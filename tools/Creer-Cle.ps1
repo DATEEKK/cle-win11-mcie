@@ -86,7 +86,7 @@ if ($SourceIso) {
     Step 'Recherche de la derniere version de Windows 11 chez Microsoft'
     $cab = Join-Path $cache 'products.cab'
     Invoke-WebRequest $CatalogUrl -OutFile $cab -UseBasicParsing
-    & expand.exe $cab -F:products.xml $cache | Out-Null
+    & expand.exe $cab (Join-Path $cache 'products.xml') | Out-Null   # expand refuse un dossier cible contenant le .cab
     [xml]$catalog = Get-Content (Join-Path $cache 'products.xml') -Raw
     $file = $catalog.SelectNodes('//File') | Where-Object {
         $_.LanguageCode -eq $Langue -and $_.Architecture -eq 'x64' -and $_.FileName -match 'CLIENTCONSUMER'
