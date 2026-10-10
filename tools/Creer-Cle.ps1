@@ -23,9 +23,11 @@ param(
     [int]$DiskNumber = -1,
     [switch]$Iso,
     [switch]$PasDeCle,                                             # seulement l'ISO, sans ecrire de cle
+    [string]$Dossier,                                              # prepare un dossier pret a copier sur une cle, sans toucher aux cles
     [string]$CatalogUrl = 'https://go.microsoft.com/fwlink/?LinkId=2156292'   # catalogue Windows 11 de l'outil Microsoft
 )
 $ErrorActionPreference = 'Stop'
+if ($Dossier) { $PasDeCle = $true }
 $ProgressPreference = 'SilentlyContinue'   # Invoke-WebRequest est tres lent avec la barre de progression
 
 if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
@@ -125,7 +127,7 @@ $commit = git -C $repo rev-parse --short HEAD 2>$null
     Set-Content (Join-Path $media 'MCIE\version.txt') -Encoding UTF8
 
 # ------------------------------------------------------------------ 4. ISO (optionnel)
-if ($Iso -or $PasDeCle) {
+if ($Iso -or ($PasDeCle -and -not $Dossier)) {
     Step "Fabrication de l'ISO"
     $oscdimg = @((Join-Path $PSScriptRoot 'oscdimg.exe'),
         "${env:ProgramFiles(x86)}\Windows Kits\10\Assessment and Deployment Kit\Deployment Tools\amd64\Oscdimg\oscdimg.exe") |
@@ -139,14 +141,24 @@ if ($Iso -or $PasDeCle) {
     }
 }
 
-# ------------------------------------------------------------------ 5. Ecriture sur la cle
-if ($usb) {
+# ------------------------------------------------------------------ 5. Ecriture sur la cle ou dans un dossier
+if ($usb -or $Dossier) {
     # FAT32 obligatoire pour demarrer en UEFI sur tous les PC : fichiers de 4 Go max, d'ou le decoupage
     $wim = "$media\sources\install.wim"
     if ((Get-Item $wim).Length -ge 4GB - 1MB) {
         Step 'Decoupage de install.wim (limite FAT32 de 4 Go)'
         Split-WindowsImage -ImagePath $wim -SplitImagePath "$media\sources\install.swm" -FileSize 3800 | Out-Null
         Remove-Item $wim -Force
+    }
+
+    if ($Dossier) {
+        Step "Copie dans le dossier $Dossier"
+        if (Test-Path $Dossier) { Remove-Item $Dossier -Recurse -Force }
+        robocopy $media $Dossier /E /NFL /NDL /NJH /NJS /R:1 /W:1 | Out-Null
+        if ($LASTEXITCODE -ge 8) { throw "Erreur de copie (robocopy code $LASTEXITCODE)" }
+        Write-Host "`nDossier pret : copier TOUT son contenu a la racine d'une cle USB formatee en FAT32." -ForegroundColor Green
+        Remove-Item $media -Recurse -Force -ErrorAction SilentlyContinue
+        return
     }
 
     Step 'Formatage de la cle'

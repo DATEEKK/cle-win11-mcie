@@ -52,6 +52,7 @@ Options, en PowerShell administrateur :
 - `.\tools\Creer-Cle.ps1 -SourceIso D:\Win11.iso` utilise une ISO déjà téléchargée.
 - `.\tools\Creer-Cle.ps1 -Iso` crée aussi `out\Win11-Pro-MCIE-AAAA-MM.iso`. Cette option nécessite `oscdimg.exe`, fourni avec le *Windows ADK*.
 - `.\tools\Creer-Cle.ps1 -PasDeCle` crée seulement l'ISO, sans écrire de clé.
+- `.\tools\Creer-Cle.ps1 -Dossier .\CLE` prépare le dossier `CLE` avec Windows et la config MCIE déjà dedans. Il suffit ensuite de copier tout son contenu à la racine d'une clé formatée en FAT32.
 
 ## Avant la première utilisation
 
