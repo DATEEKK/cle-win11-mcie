@@ -1,0 +1,8 @@
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.xml text eol=crlf
+*.txt text eol=crlf
+*.ini text eol=crlf
+*.jpg binary
+*.exe binary
+*.bat text eol=crlf

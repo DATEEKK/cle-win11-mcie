@@ -1,2 +1,67 @@
-# cle-win11-mcie
-INSTALL WIN 11 PRO
+# Clé USB Windows 11 Pro – MCIE
+
+Installation de Windows 11 Pro entièrement automatique pour Micro Concept Informatique.
+
+## Ce que fait la clé
+
+1. **Au démarrage** : on choisit la clé dans le menu de démarrage, on appuie sur une touche, puis une fenêtre demande :
+   - le nom d'utilisateur et son mot de passe (Entrée = aucun mot de passe),
+   - le nom du PC (nom NetBIOS, 15 caractères maximum),
+   - la version d'Office (Microsoft 365, Office 2021 ou aucune),
+   - les applications à installer (Entrée = toutes).
+2. **Installation de Windows** sans aucun clic : le disque 0 est effacé, Windows est installé en français (clavier AZERTY, fuseau de Paris), sans compte Microsoft, et les écrans d'accueil sont sautés.
+3. **Première ouverture de session** (automatique) :
+   - le fond d'écran LOGO MCIE 07 est appliqué en mode centré, ainsi que sur l'écran de verrouillage,
+   - le mode sombre est activé pour Windows et pour les applications,
+   - les effets visuels sont réglés en mode personnalisé comme sur les captures, et l'assistance à distance est désactivée,
+   - la protection du système est activée sur C: (10 % maximum),
+   - les applications sont installées par winget, plus les installeurs du dossier `MCIE\Installeurs`,
+   - Office est installé avec l'Office Deployment Tool de Microsoft,
+   - un point de restauration est créé à la fin.
+4. **Vérification** : un rapport HTML est créé sur le bureau, dans `C:\MCIE\Logs` et dans le dossier `Rapports` de la clé. Il liste chaque contrôle avec un état OK, ATTENTION ou ERREUR.
+
+> ⚠️ La clé efface le disque 0 de **n'importe quel PC** qui démarre dessus. Ne pas la laisser traîner.
+
+## Contenu du dépôt
+
+| Fichier | Rôle |
+|---|---|
+| `autounattend.xml` | Réponses automatiques de l'installeur Windows |
+| `MCIE\WinPE\Ask.cmd` | Questions du début, partitionnement, copie des scripts |
+| `MCIE\Scripts\Specialize.ps1` | Nom du PC, compte administrateur local |
+| `MCIE\Scripts\PostInstall.ps1` | Apparence, sauvegarde, applications, Office, point de restauration |
+| `MCIE\Scripts\Verify.ps1` | Vérification et rapport (peut être relancé à tout moment) |
+| `MCIE\apps.txt` | Liste des applications proposées (à modifier ici) |
+| `MCIE\config.ini` | Clés de licence, taille des points de restauration |
+| `MCIE\Office\*.xml` | Configuration d'Office 365 / 2021 |
+| `MCIE\Assets\logo-mcie-07.jpg` | Fond d'écran et écran de verrouillage |
+| `CREER-CLE.bat` | Double-clic : met à jour la config (git pull) et crée la clé |
+| `tools\Creer-Cle.ps1` | Télécharge Windows 11 chez Microsoft, garde l'édition Pro, ajoute la config MCIE, écrit la clé |
+
+## Créer ou mettre à jour la clé (chaque mois)
+
+1. Brancher une clé USB de 8 Go minimum.
+2. Double-cliquer sur **`CREER-CLE.bat`**, puis accepter la demande d'administrateur.
+3. Le script fait tout seul, comme l'outil de création de média de Microsoft :
+   - il récupère la dernière configuration avec `git pull`,
+   - il télécharge la dernière version de Windows 11 en français depuis les serveurs de Microsoft et vérifie son empreinte (le fichier est gardé dans `cache\` tant qu'il n'y a pas de nouvelle version),
+   - il ne garde que l'édition Pro et ajoute `autounattend.xml` et le dossier `MCIE`,
+   - il efface la clé (il faut taper OUI pour confirmer), la formate en FAT32 et copie tout dessus.
+
+Options, en PowerShell administrateur :
+- `.\tools\Creer-Cle.ps1 -SourceIso D:\Win11.iso` utilise une ISO déjà téléchargée.
+- `.\tools\Creer-Cle.ps1 -Iso` crée aussi `out\Win11-Pro-MCIE-AAAA-MM.iso`. Cette option nécessite `oscdimg.exe`, fourni avec le *Windows ADK*.
+- `.\tools\Creer-Cle.ps1 -PasDeCle` crée seulement l'ISO, sans écrire de clé.
+
+## Avant la première utilisation
+
+- Déposer l'installeur de Keyboard LEDs dans `MCIE\Installeurs\KeyboardLeds.exe`, et vérifier son option d'installation silencieuse dans `apps.txt` (`/S` par défaut).
+- Renseigner, si besoin, `CLE_WINDOWS` et `CLE_OFFICE2021` dans `MCIE\config.ini`. Les PC professionnels ont en général leur licence Windows Pro dans le BIOS : l'activation se fait alors toute seule.
+- **Tester d'abord dans une machine virtuelle** (Hyper-V : génération 2, TPM activé, au moins 64 Go de disque), puis sur un PC de test.
+
+## Limites connues
+
+- Il faut un PC en UEFI : les très anciens PC en BIOS « Legacy » ne sont pas pris en charge.
+- Internet doit être disponible pendant la première session, idéalement en Ethernet. L'écran Wi-Fi est sauté pendant l'installation.
+- Le mot de passe est saisi en clair dans la fenêtre du début. Il est effacé du disque à la fin de l'installation.
+- WinRAR est un logiciel payant pour une utilisation en entreprise.

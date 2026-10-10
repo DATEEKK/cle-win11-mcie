@@ -1,0 +1,146 @@
+﻿# Verification complete de l'installation et rapport HTML (bureau + C:\MCIE\Logs + cle USB).
+# Peut etre relance a tout moment : clic droit > Executer avec PowerShell (en administrateur).
+param([switch]$Open)
+. "$PSScriptRoot\Common.ps1"
+
+$a   = Get-McieAnswers
+$cfg = Get-McieConfig
+$checks = [System.Collections.Generic.List[object]]::new()
+function Check($Categorie, $Nom, $Etat, $Attendu, $Constate) {
+    # Etat : OK, ATTENTION ou ERREUR
+    $checks.Add([pscustomobject]@{ Categorie = $Categorie; Nom = $Nom; Etat = $Etat; Attendu = "$Attendu"; Constate = "$Constate" })
+}
+function Check-Eq($Categorie, $Nom, $Attendu, $Constate) {
+    Check $Categorie $Nom ($(if ("$Constate" -eq "$Attendu") { 'OK' } else { 'ERREUR' })) $Attendu $Constate
+}
+
+# ------------------------------------------------------------ Systeme
+$os = Get-CimInstance Win32_OperatingSystem
+Check 'Systeme' 'Edition' ($(if ($os.Caption -match 'Pro') { 'OK' } else { 'ERREUR' })) 'Windows 11 Pro' $os.Caption
+Check 'Systeme' 'Version' 'OK' '' "$($os.Version) (build $($os.BuildNumber))"
+$lic = Get-CimInstance SoftwareLicensingProduct -Filter "PartialProductKey IS NOT NULL AND Name LIKE 'Windows%'" | Select-Object -First 1
+$licTxt = @{ 0 = 'Sans licence'; 1 = 'Active'; 2 = 'Periode de grace'; 3 = 'Grace supplementaire'; 4 = 'Non authentique'; 5 = 'Notification'; 6 = 'Grace etendue' }[[int]$lic.LicenseStatus]
+Check 'Systeme' 'Activation Windows' ($(if ($lic.LicenseStatus -eq 1) { 'OK' } else { 'ATTENTION' })) 'Active' $licTxt
+$expectedPc = "$($a.NOMPC)".ToUpper()
+$pendingPc = Get-McieReg 'HKLM:\SYSTEM\CurrentControlSet\Control\ComputerName\ComputerName' 'ComputerName'
+if ($env:COMPUTERNAME -eq $expectedPc) { Check 'Systeme' 'Nom du PC (NetBIOS)' 'OK' $expectedPc $env:COMPUTERNAME }
+elseif ($pendingPc -eq $expectedPc) { Check 'Systeme' 'Nom du PC (NetBIOS)' 'ATTENTION' $expectedPc "$env:COMPUTERNAME (devient $pendingPc apres redemarrage)" }
+else { Check 'Systeme' 'Nom du PC (NetBIOS)' 'ERREUR' $expectedPc $env:COMPUTERNAME }
+
+$u = Get-LocalUser -Name $a.UTILISATEUR -ErrorAction SilentlyContinue
+Check 'Systeme' 'Compte utilisateur' ($(if ($u -and $u.Enabled) { 'OK' } else { 'ERREUR' })) $a.UTILISATEUR ($(if ($u) { "$($u.Name) (actif : $($u.Enabled))" } else { 'introuvable' }))
+$isAdmin = [bool](Get-LocalGroupMember -SID 'S-1-5-32-544' -ErrorAction SilentlyContinue | Where-Object { $_.Name -match "\\$([regex]::Escape($a.UTILISATEUR))$" })
+Check 'Systeme' 'Compte administrateur' ($(if ($isAdmin) { 'OK' } else { 'ERREUR' })) 'Membre des Administrateurs' ($(if ($isAdmin) { 'Oui' } else { 'Non' }))
+$kb = (Get-WinUserLanguageList).InputMethodTips -join ', '
+Check 'Systeme' 'Clavier' ($(if ($kb -match '040C:0000040C') { 'OK' } else { 'ERREUR' })) 'Francais AZERTY (040C:0000040C)' $kb
+Check-Eq 'Systeme' 'Fuseau horaire' 'Romance Standard Time' (Get-TimeZone).Id
+$autologon = Get-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon' 'DefaultPassword'
+Check 'Systeme' 'Mot de passe auto-logon efface' ($(if ($null -eq $autologon) { 'OK' } else { 'ERREUR' })) 'Absent' ($(if ($null -eq $autologon) { 'Absent' } else { 'Encore present' }))
+
+# ------------------------------------------------------------ Apparence
+$logo = 'C:\Windows\Web\Wallpaper\MCIE\logo-mcie-07.jpg'
+Check-Eq 'Apparence' 'Fond d''ecran' $logo (Get-McieReg 'HKCU:\Control Panel\Desktop' 'WallPaper')
+Check-Eq 'Apparence' 'Fond d''ecran centre' '0' (Get-McieReg 'HKCU:\Control Panel\Desktop' 'WallpaperStyle')
+$pers = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+Check-Eq 'Apparence' 'Mode Windows sombre' 0 (Get-McieReg $pers 'SystemUsesLightTheme')
+Check-Eq 'Apparence' 'Mode applications sombre' 0 (Get-McieReg $pers 'AppsUseLightTheme')
+$csp = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\PersonalizationCSP'
+Check-Eq 'Apparence' 'Ecran de verrouillage' $logo (Get-McieReg $csp 'LockScreenImagePath')
+Check-Eq 'Apparence' 'Ecran de verrouillage actif' 1 (Get-McieReg $csp 'LockScreenImageStatus')
+
+# ------------------------------------------------------------ Effets visuels
+Check-Eq 'Effets visuels' 'Mode Parametres personnalises' 3 (Get-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects' 'VisualFXSetting')
+if ('McieSpi' -as [type]) {
+    foreach ($e in $McieSpiBool.GetEnumerator()) {
+        Check-Eq 'Effets visuels' $e.Key $e.Value.Value (Get-McieSpiBool $e.Value.Set)
+    }
+}
+$adv = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+Check-Eq 'Effets visuels' 'Activer Peek' 1 (Get-McieReg 'HKCU:\Software\Microsoft\Windows\DWM' 'EnableAeroPeek')
+Check-Eq 'Effets visuels' 'Miniatures au lieu d''icones' 0 (Get-McieReg $adv 'IconsOnly')
+Check-Eq 'Effets visuels' 'Contenu des fenetres pendant deplacement (non)' '0' (Get-McieReg 'HKCU:\Control Panel\Desktop' 'DragFullWindows')
+Check-Eq 'Effets visuels' 'Rectangle de selection translucide (non)' 0 (Get-McieReg $adv 'ListviewAlphaSelect')
+Check-Eq 'Effets visuels' 'Animations barre des taches (non)' 0 (Get-McieReg $adv 'TaskbarAnimations')
+Check-Eq 'Effets visuels' 'Animer reduction/agrandissement (non)' '0' (Get-McieReg 'HKCU:\Control Panel\Desktop\WindowMetrics' 'MinAnimate')
+Check-Eq 'Effets visuels' 'Enregistrer miniatures barre des taches (non)' 0 (Get-McieReg 'HKCU:\Software\Microsoft\Windows\DWM' 'AlwaysHibernateThumbnails')
+Check-Eq 'Effets visuels' 'Lisser les polices ecran' '2' (Get-McieReg 'HKCU:\Control Panel\Desktop' 'FontSmoothing')
+Check-Eq 'Effets visuels' 'Ombres nom des icones du bureau' 1 (Get-McieReg $adv 'ListviewShadow')
+Check-Eq 'Securite' 'Assistance a distance desactivee' 0 (Get-McieReg 'HKLM:\SYSTEM\CurrentControlSet\Control\Remote Assistance' 'fAllowToGetHelp')
+
+# ------------------------------------------------------------ Sauvegarde
+$rp = Get-ComputerRestorePoint -ErrorAction SilentlyContinue | Where-Object Description -eq $cfg.POINT_RESTAURATION | Select-Object -Last 1
+Check 'Sauvegarde' 'Protection du systeme sur C:' ($(if (Get-ComputerRestorePoint -ErrorAction SilentlyContinue) { 'OK' } else { 'ERREUR' })) 'Activee' ($(if (Get-ComputerRestorePoint -ErrorAction SilentlyContinue) { 'Activee' } else { 'Aucun point / desactivee' }))
+$storage = (vssadmin list shadowstorage /for=C: 2>$null | Select-String 'Maximum|maximal') -join ' '
+Check 'Sauvegarde' 'Espace max points de restauration' ($(if ($storage) { 'OK' } else { 'ATTENTION' })) $cfg.PROTECTION_MAX ($storage.Trim())
+Check 'Sauvegarde' 'Point de restauration final' ($(if ($rp) { 'OK' } else { 'ERREUR' })) $cfg.POINT_RESTAURATION ($(if ($rp) { "Cree le $($rp.ConvertToDateTime($rp.CreationTime))" } else { 'Absent' }))
+
+# ------------------------------------------------------------ Applications
+$installed = foreach ($k in 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
+                           'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*',
+                           'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*') {
+    Get-ItemProperty $k -ErrorAction SilentlyContinue | Where-Object DisplayName | ForEach-Object { "$($_.DisplayName) $($_.DisplayVersion)" }
+}
+function Check-App($Nom, $Pattern) {
+    $hit = $installed | Where-Object { $_ -match $Pattern } | Select-Object -First 1
+    Check 'Applications' $Nom ($(if ($hit) { 'OK' } else { 'ERREUR' })) 'Installee' ($(if ($hit) { $hit } else { 'Non trouvee' }))
+}
+$wanted = @(("$($a.APPS)" -split '\s+') | Where-Object { $_ })
+foreach ($app in Get-McieApps | Where-Object { $wanted -contains $_.Num }) { Check-App $app.Nom $app.Detection }
+if ($a.OFFICE -eq '365')  { Check-App 'Microsoft 365' 'Microsoft 365|Microsoft Office.*365' }
+if ($a.OFFICE -eq '2021') { Check-App 'Office 2021' 'Office.*2021' }
+
+# ------------------------------------------------------------ Rapport HTML
+$ok  = @($checks | Where-Object Etat -eq 'OK').Count
+$warn = @($checks | Where-Object Etat -eq 'ATTENTION').Count
+$err = @($checks | Where-Object Etat -eq 'ERREUR').Count
+$verdict = if ($err -eq 0) { 'Installation conforme' } else { "$err point(s) a corriger" }
+$logoB64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $McieRoot 'Assets\logo-mcie-07.jpg')))
+$enc = { param($s) [System.Net.WebUtility]::HtmlEncode("$s") }
+$rows = foreach ($c in $checks) {
+    "<tr class='$($c.Etat)'><td>$(& $enc $c.Categorie)</td><td>$(& $enc $c.Nom)</td><td>$(& $enc $c.Attendu)</td><td>$(& $enc $c.Constate)</td><td class='etat'>$($c.Etat)</td></tr>"
+}
+$actionsCsv = Join-Path $McieLogs 'actions.csv'
+$actionRows = if (Test-Path $actionsCsv) {
+    foreach ($r in Import-Csv $actionsCsv) { "<li class='$(if ($r.Ok -eq 'True') {'OK'} else {'ERREUR'})'>$(& $enc $r.Etape) : $(& $enc $r.Detail)</li>" }
+}
+$date = Get-Date
+$html = @"
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Rapport $env:COMPUTERNAME</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;background:#111;color:#eee;margin:0;padding:24px}
+header{display:flex;align-items:center;gap:24px;border-bottom:1px solid #333;padding-bottom:16px}
+header img{height:110px}
+h1{margin:0;font-size:24px} .meta{color:#aaa;font-size:14px}
+.verdict{font-size:20px;margin:20px 0;padding:12px 16px;border-radius:6px}
+.v-ok{background:#12391f;color:#7ee2a0}.v-ko{background:#4a1515;color:#ff9b9b}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:6px 10px;border-bottom:1px solid #2a2a2a;text-align:left;vertical-align:top}
+th{background:#1d1d1d} .etat{font-weight:bold}
+tr.OK .etat{color:#5fd38a} tr.ATTENTION .etat{color:#f2c14e} tr.ERREUR .etat{color:#ff6b6b}
+li.OK{color:#bbb} li.ERREUR{color:#ff6b6b}
+</style></head><body>
+<header><img src="data:image/jpeg;base64,$logoB64" alt="MCIE"><div>
+<h1>Rapport d'installation Windows 11 Pro</h1>
+<div class="meta">PC : <b>$env:COMPUTERNAME</b> &middot; Utilisateur : <b>$(& $enc $a.UTILISATEUR)</b> &middot; $($date.ToString('dd/MM/yyyy HH:mm'))<br>
+$(& $enc $os.Caption) $($os.Version) &middot; N&deg; de serie : $((Get-CimInstance Win32_BIOS).SerialNumber) &middot; $((Get-CimInstance Win32_ComputerSystem).Manufacturer) $((Get-CimInstance Win32_ComputerSystem).Model)</div>
+</div></header>
+<div class="verdict $(if ($err -eq 0) {'v-ok'} else {'v-ko'})">$verdict &mdash; $ok OK, $warn attention, $err erreur(s)</div>
+<table><tr><th>Categorie</th><th>Controle</th><th>Attendu</th><th>Constate</th><th>Etat</th></tr>
+$($rows -join "`n")
+</table>
+<h2>Journal des actions</h2><ul>$($actionRows -join "`n")</ul>
+<p class="meta">Journaux complets : C:\MCIE\Logs</p>
+</body></html>
+"@
+
+$name = 'Rapport-MCIE-{0}-{1:yyyyMMdd-HHmm}.html' -f $env:COMPUTERNAME, $date
+$file = Join-Path $McieLogs $name
+[IO.File]::WriteAllText($file, $html, [Text.UTF8Encoding]::new($true))
+Copy-Item $file ([Environment]::GetFolderPath('Desktop')) -Force
+$usb = Get-McieUsbRoot
+if ($usb) {
+    New-Item -ItemType Directory -Force -Path (Join-Path $usb 'Rapports') | Out-Null
+    Copy-Item $file (Join-Path $usb 'Rapports') -Force -ErrorAction SilentlyContinue
+}
+Write-McieLog "Rapport : $file ($verdict)" ($(if ($err -eq 0) { 'OK' } else { 'ERREUR' }))
+if ($Open) { Start-Process $file }

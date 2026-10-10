@@ -1,0 +1,10 @@
+# Liste des applications proposees au debut de l'installation.
+# Format : Numero;Nom affiche;Type;Valeur;Arguments;Detection
+#   Type = winget   -> Valeur = identifiant winget (toujours la derniere version, Internet requis)
+#   Type = fichier  -> Valeur = chemin de l'installeur dans MCIE\Installeurs, Arguments = options silencieuses
+#   Detection = expression cherchee dans "Programmes installes" pour le rapport final
+# Pas d'accents dans ce fichier (il est lu par l'installeur de Windows).
+1;Google Chrome;winget;Google.Chrome;;Google Chrome
+2;VLC;winget;VideoLAN.VLC;;VLC media player
+3;WinRAR;winget;RARLab.WinRAR;;WinRAR
+4;Keyboard LEDs;fichier;Installeurs\KeyboardLeds.exe;/S;Keyboard ?LEDs
