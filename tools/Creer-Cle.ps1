@@ -119,6 +119,20 @@ if ($SourceIso) {
 }
 
 # ------------------------------------------------------------------ 3. Configuration MCIE
+# L'installeur 24H2 lance les commandes de autounattend.xml sans fenetre : on remplace son demarrage
+# (index 2 de boot.wim) par mcie-boot.cmd, qui lance MCIE\WinPE\Ask.cmd depuis la cle.
+Step 'Demarrage MCIE dans boot.wim'
+$mount = Join-Path $env:TEMP 'mcie-mount'
+if (Test-Path $mount) { Dismount-WindowsImage -Path $mount -Discard -ErrorAction SilentlyContinue | Out-Null; Remove-Item $mount -Recurse -Force }
+New-Item -ItemType Directory -Path $mount | Out-Null
+Set-ItemProperty "$media\sources\boot.wim" -Name IsReadOnly -Value $false
+Mount-WindowsImage -ImagePath "$media\sources\boot.wim" -Index 2 -Path $mount | Out-Null
+try {
+    Copy-Item (Join-Path $repo 'MCIE\WinPE\winpeshl.ini'), (Join-Path $repo 'MCIE\WinPE\mcie-boot.cmd') "$mount\Windows\System32" -Force
+    Dismount-WindowsImage -Path $mount -Save | Out-Null
+} catch { Dismount-WindowsImage -Path $mount -Discard | Out-Null; throw }
+Remove-Item $mount -Recurse -Force -ErrorAction SilentlyContinue
+
 Step 'Ajout de la configuration MCIE'
 Copy-Item (Join-Path $repo 'autounattend.xml') $media -Force
 robocopy (Join-Path $repo 'MCIE') (Join-Path $media 'MCIE') /E /XD Logs /XF answers.ini setup.exe /NFL /NDL /NJH /NJS | Out-Null

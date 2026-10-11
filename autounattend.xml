@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Installation automatique Windows 11 Pro - MCIE
-  - windowsPE  : questions (utilisateur, nom du PC, Office, applis), partitionnement du disque 0,
-                 contournement TPM/Secure Boot, copie du dossier \MCIE sur le disque.
+  - avant      : MCIE\WinPE\Ask.cmd (lance par boot.wim) pose les questions, efface le disque 0,
+                 installe l'image avec DISM et copie ce fichier dans Windows\Panther\unattend.xml.
+  - windowsPE  : langue seulement (utilisee si on lance setup.exe a la main).
   - specialize : nom du PC, creation du compte admin local, ouverture de session automatique.
   - oobeSystem : ecrans d'accueil masques, puis PostInstall.ps1 a la premiere ouverture de session.
   ATTENTION : la cle efface entierement le disque 0 du PC sur lequel elle demarre.
@@ -30,22 +31,10 @@
         </ProductKey>
         <AcceptEula>true</AcceptEula>
       </UserData>
-      <ImageInstall>
-        <OSImage>
-          <!-- Partitions creees par Ask.cmd : 1 EFI, 2 MSR, 3 Windows, 4 Recuperation -->
-          <InstallTo>
-            <DiskID>0</DiskID>
-            <PartitionID>3</PartitionID>
-          </InstallTo>
-          <Compact>false</Compact>
-        </OSImage>
-      </ImageInstall>
-      <RunSynchronous>
-        <RunSynchronousCommand wcm:action="add">
-          <Order>1</Order>
-          <Path>cmd.exe /c "for %d in (C D E F G H I J K L M N O P Q R S T U V Y Z) do @if exist %d:\MCIE\WinPE\Ask.cmd call %d:\MCIE\WinPE\Ask.cmd %d:"</Path>
-        </RunSynchronousCommand>
-      </RunSynchronous>
+      <!-- Pas de ImageInstall ni de RunSynchronous ici : avec la cle MCIE, l'installeur Windows n'est
+           pas utilise (boot.wim lance MCIE\WinPE\Ask.cmd, qui installe l'image avec DISM puis copie
+           ce fichier dans Windows\Panther pour les passes specialize et oobeSystem).
+           L'installeur 24H2 executait ces commandes sans fenetre : les questions etaient invisibles. -->
     </component>
   </settings>
 
@@ -58,6 +47,8 @@
     </component>
     <component name="Microsoft-Windows-Shell-Setup" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
       <TimeZone>Romance Standard Time</TimeZone>
+      <!-- Cle generique Pro (n'active pas) : evite l'ecran de saisie de cle apres l'installation par DISM -->
+      <ProductKey>VK7JG-NPHTM-C97JM-9MPGT-3V66T</ProductKey>
     </component>
     <component name="Microsoft-Windows-Deployment" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
       <RunSynchronous>
