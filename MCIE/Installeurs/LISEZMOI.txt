@@ -1,1 +1,1 @@
-Deposer ici KeyboardLeds.exe (installeur de Keyboard LEDs) et tout autre installeur hors winget.
+Deposer ici les installeurs hors winget, puis les ajouter dans apps.txt (type fichier).

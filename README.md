@@ -66,7 +66,7 @@ Il suffit ensuite de répondre aux questions dans la fenêtre de la VM. Le rappo
 
 ## Avant la première utilisation
 
-- Déposer l'installeur de Keyboard LEDs dans `MCIE\Installeurs\KeyboardLeds.exe`, et vérifier son option d'installation silencieuse dans `apps.txt` (`/S` par défaut).
+- Pour ajouter un logiciel hors winget, déposer son installeur dans `MCIE\Installeurs` et l'ajouter à `apps.txt` avec son option d'installation silencieuse.
 - Renseigner, si besoin, `CLE_WINDOWS` et `CLE_OFFICE2021` dans `MCIE\config.ini`. Les PC professionnels ont en général leur licence Windows Pro dans le BIOS : l'activation se fait alors toute seule.
 - **Tester d'abord dans une machine virtuelle** (Hyper-V : génération 2, TPM activé, au moins 64 Go de disque), puis sur un PC de test.
 

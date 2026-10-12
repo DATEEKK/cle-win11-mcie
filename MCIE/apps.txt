@@ -7,4 +7,3 @@
 1;Google Chrome;winget;Google.Chrome;;Google Chrome
 2;VLC;winget;VideoLAN.VLC;;VLC media player
 3;WinRAR;winget;RARLab.WinRAR;;WinRAR
-4;Keyboard LEDs;fichier;Installeurs\KeyboardLeds.exe;/S;Keyboard ?LEDs
