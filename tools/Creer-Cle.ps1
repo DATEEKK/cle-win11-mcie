@@ -190,7 +190,11 @@ if ($usb -or $Dossier) {
 
     Step 'Formatage de la cle'
     if ($usb.PartitionStyle -ne 'RAW') { Clear-Disk -Number $usb.Number -RemoveData -RemoveOEM -Confirm:$false }
-    Initialize-Disk -Number $usb.Number -PartitionStyle MBR
+    # Clear-Disk laisse parfois la cle deja initialisee (MBR ou GPT) : Initialize-Disk echoue alors
+    Start-Sleep 2
+    $style = (Get-Disk -Number $usb.Number).PartitionStyle
+    if ($style -eq 'RAW') { Initialize-Disk -Number $usb.Number -PartitionStyle MBR }
+    elseif ($style -ne 'MBR') { Set-Disk -Number $usb.Number -PartitionStyle MBR }
     $size = [math]::Min((Get-Disk -Number $usb.Number).LargestFreeExtent, 32GB)   # FAT32 limite a 32 Go par Windows
     $part = New-Partition -DiskNumber $usb.Number -Size $size -IsActive -AssignDriveLetter
     Start-Sleep 3
