@@ -72,6 +72,40 @@ public static class McieSpi {
 '@ } catch { Write-Warning "Add-Type McieSpi : $_" }
 }
 
+# Acces a IDesktopWallpaper (fond d'ecran et sa position, comme Parametres > Personnalisation).
+if (-not ('McieWallpaper' -as [type])) {
+    try { Add-Type -ErrorAction Stop @'
+using System;
+using System.Runtime.InteropServices;
+[ComImport, Guid("B92B56A9-8B55-4E14-9A89-0199BBB6F93B"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface IMcieDesktopWallpaper {
+    void SetWallpaper([MarshalAs(UnmanagedType.LPWStr)] string monitorID, [MarshalAs(UnmanagedType.LPWStr)] string wallpaper);
+    [return: MarshalAs(UnmanagedType.LPWStr)] string GetWallpaper([MarshalAs(UnmanagedType.LPWStr)] string monitorID);
+    [return: MarshalAs(UnmanagedType.LPWStr)] string GetMonitorDevicePathAt(uint monitorIndex);
+    uint GetMonitorDevicePathCount();
+    void GetMonitorRECT([MarshalAs(UnmanagedType.LPWStr)] string monitorID, IntPtr displayRect);
+    void SetBackgroundColor(uint color);
+    uint GetBackgroundColor();
+    void SetPosition(int position);
+    int GetPosition();
+}
+// PowerShell ne voit pas l'interface d'un objet COM : on passe par ces methodes statiques.
+public static class McieWallpaper {
+    static IMcieDesktopWallpaper Create() {
+        return (IMcieDesktopWallpaper)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("C2CF3110-460E-4fc1-B9D0-8A1C0C9CC4BD")));
+    }
+    // position : 0 = centrer, 1 = mosaique, 2 = etirer, 3 = ajuster, 4 = remplir, 5 = etendre
+    public static void Set(string path, int position, uint color) {
+        IMcieDesktopWallpaper w = Create();
+        w.SetBackgroundColor(color);
+        w.SetWallpaper(null, path);
+        w.SetPosition(position);
+    }
+    public static int GetPosition() { return Create().GetPosition(); }
+}
+'@ } catch { Write-Warning "Add-Type McieWallpaper : $_" }
+}
+
 # Pour ces reglages, l'action GET = action SET - 1.
 $Global:McieSpiBool = [ordered]@{
     'Animations generales (UIEffects)'                       = @{ Set = 0x103F; Value = $true  }

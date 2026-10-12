@@ -12,6 +12,16 @@ function Add-Action($Etape, $Ok, $Detail) {
     Write-McieLog "$Etape : $Detail" ($(if ($Ok) { 'OK' } else { 'ERREUR' }))
 }
 
+# ---------------------------------------------------------------- 0. Compte (cree sans mot de passe par unattend.xml)
+try {
+    $user = $a.UTILISATEUR
+    if ($a.MOTDEPASSE) {
+        Set-LocalUser -Name $user -Password (ConvertTo-SecureString $a.MOTDEPASSE -AsPlainText -Force) -ErrorAction Stop
+        Add-Action 'Mot de passe du compte' $true "Mot de passe defini pour $user"
+    }
+    Set-LocalUser -Name $user -PasswordNeverExpires $true -ErrorAction Stop
+} catch { Add-Action 'Mot de passe du compte' $false "$_" }
+
 # ---------------------------------------------------------------- 0. Nom du PC
 $pc = $a.NOMPC.ToUpper()
 if ($env:COMPUTERNAME -ne $pc) {
@@ -26,12 +36,20 @@ New-Item -ItemType Directory -Force -Path $wallDir | Out-Null
 $logo = Join-Path $wallDir 'logo-mcie-07.jpg'
 Copy-Item (Join-Path $McieRoot 'Assets\logo-mcie-07.jpg') $logo -Force
 
-# Arriere-plan : LOGO MCIE 07, centre, fond noir
-Set-McieReg 'HKCU:\Control Panel\Desktop' 'WallpaperStyle' '0' String
-Set-McieReg 'HKCU:\Control Panel\Desktop' 'TileWallpaper' '0' String
-Set-McieReg 'HKCU:\Control Panel\Colors' 'Background' '0 0 0' String
-Set-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Wallpapers' 'BackgroundType' 0
-[void][McieSpi]::SystemParametersInfo(0x0014, 0, $logo, 3)   # SPI_SETDESKWALLPAPER
+# Arriere-plan : LOGO MCIE 07, centre, fond noir.
+# Applique aussi a la fin du script : a la premiere ouverture de session, Windows applique son theme
+# en meme temps que ce script et remet le fond en "Remplir" (WallpaperStyle 10).
+function Set-McieWallpaper {
+    Set-McieReg 'HKCU:\Control Panel\Desktop' 'WallpaperStyle' '0' String
+    Set-McieReg 'HKCU:\Control Panel\Desktop' 'TileWallpaper' '0' String
+    Set-McieReg 'HKCU:\Control Panel\Colors' 'Background' '0 0 0' String
+    Set-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Wallpapers' 'BackgroundType' 0
+    try { [McieWallpaper]::Set($logo, 0, 0) }      # centre, fond noir
+    catch { Write-McieLog "IDesktopWallpaper indisponible pour l'instant, registre utilise" }   # normal avant le demarrage du bureau
+    [void][McieSpi]::SystemParametersInfo(0x0014, 0, $logo, 3)   # SPI_SETDESKWALLPAPER
+    Set-McieReg 'HKCU:\Control Panel\Desktop' 'WallpaperStyle' '0' String
+}
+Set-McieWallpaper
 
 # Couleurs : mode personnalise, Windows sombre + applications sombres
 $pers = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
@@ -113,14 +131,16 @@ function Get-Winget {
 $winget = $null
 if ($apps | Where-Object Type -eq 'winget') {
     $winget = Get-Winget
-    if ($winget) { & $winget source update --disable-interactivity | Out-Null }
+    if ($winget) { & $winget source update --name winget --disable-interactivity | Out-Null }
     else { Add-Action 'winget' $false 'winget introuvable, applis winget non installees' }
 }
 
 foreach ($app in $apps) {
     Write-McieLog "Installation de $($app.Nom)"
     if ($app.Type -eq 'winget' -and $winget) {
-        & $winget install --id $app.Valeur --exact --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
+        # --source winget : sinon winget cherche aussi dans le Microsoft Store (msstore), qui echoue
+        # souvent juste apres l'installation (0x8A15005E, certificat), et il refuse alors de choisir.
+        & $winget install --id $app.Valeur --exact --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
         Add-Action $app.Nom ($LASTEXITCODE -eq 0) "winget code $LASTEXITCODE"
     } elseif ($app.Type -eq 'fichier') {
         $exe = Join-Path $McieRoot $app.Valeur
@@ -164,8 +184,10 @@ Remove-ItemProperty -Path $wl -Name 'DefaultPassword', 'AutoLogonCount' -ErrorAc
 Remove-Item (Join-Path $McieRoot 'answers.ini') -Force -ErrorAction SilentlyContinue   # contenait le mot de passe
 $results | Export-Csv (Join-Path $McieLogs 'actions.csv') -NoTypeInformation -Encoding UTF8
 
-# Redemarrage de l'explorateur pour appliquer l'apparence
+# Redemarrage de l'explorateur pour appliquer l'apparence, puis fond d'ecran remis (voir plus haut)
 Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
+Start-Sleep 10
+Set-McieWallpaper
 
 # ---------------------------------------------------------------- 9. Verification + rapport
 Write-McieLog 'Verification finale' ETAPE
