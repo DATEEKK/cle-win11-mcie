@@ -29,17 +29,17 @@ $vhd   = Join-Path $vmDir 'cle-usb.vhd'
 function Step($t) { Write-Host "`n=== $t ===" -ForegroundColor Cyan }
 
 # ------------------------------------------------------------------ 1. Dossier CLE
-if ($Reconstruire -or -not (Test-Path (Join-Path $cle 'sources\boot.wim'))) {
+$requis = 'autounattend.xml', 'MCIE\WinPE\Ask.cmd', 'sources\boot.wim', 'efi\boot\bootx64.efi', 'sources\install.*'
+$incomplet = @($requis | Where-Object { -not (Test-Path (Join-Path $cle $_)) })
+if ($Reconstruire -or $incomplet) {
     Step 'Preparation du dossier CLE (telechargement de Windows 11 si besoin)'
     & (Join-Path $PSScriptRoot 'Creer-Cle.ps1') -Dossier $cle
 } else {
     Write-Host "Dossier CLE deja present ($cle). Utiliser -Reconstruire pour le refaire."
 }
-foreach ($f in 'autounattend.xml', 'MCIE\WinPE\Ask.cmd', 'sources\boot.wim', 'efi\boot\bootx64.efi') {
+foreach ($f in $requis) {
     if (-not (Test-Path (Join-Path $cle $f))) { throw "Fichier manquant dans CLE : $f" }
 }
-# Windows : install.wim, ou install.swm + install2.swm une fois decoupe pour FAT32
-if (-not (Test-Path (Join-Path $cle 'sources\install.*'))) { throw 'Fichier manquant dans CLE : sources\install.wim / install.swm' }
 
 # ------------------------------------------------------------------ 2. VirtualBox
 $vbm = Join-Path $env:ProgramFiles 'Oracle\VirtualBox\VBoxManage.exe'
