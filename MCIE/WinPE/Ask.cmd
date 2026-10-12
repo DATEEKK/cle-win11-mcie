@@ -88,6 +88,7 @@ call :VALIDE PC_MCIE "abcdefghijklmnopqrstuvwxyz0123456789-"
 if errorlevel 1 ( echo   Lettres, chiffres et tiret uniquement. & goto PCNAME )
 call :VALIDE PC_MCIE "0123456789"
 if not errorlevel 1 ( echo   Le nom ne peut pas etre uniquement des chiffres. & goto PCNAME )
+if /i "!PC_MCIE!"=="!USERNAME_MCIE!" ( echo   Le nom du PC doit etre different du nom d'utilisateur. & goto PCNAME )
 
 rem ---------------- Office ----------------
 echo.
@@ -168,9 +169,12 @@ if exist W:\Windows\System32\Recovery\Winre.wim (
 )
 
 rem ---------------- Reponses pour la suite de l'installation ----------------
+rem Le compte doit etre declare dans unattend.xml des maintenant : un compte cree plus tard par script
+rem n'est pas reconnu par l'accueil Windows, qui reste alors bloque sur "Veuillez patienter".
 mkdir W:\Windows\Panther 2>nul
-copy /y "%SRC%\autounattend.xml" W:\Windows\Panther\unattend.xml >> "%LOG%" 2>&1
+call :UNATTEND "%SRC%\autounattend.xml" W:\Windows\Panther\unattend.xml
 if not exist W:\Windows\Panther\unattend.xml call :ECHEC "Copie de autounattend.xml impossible"
+echo unattend.xml ecrit pour le compte !USERNAME_MCIE! et le PC !PC_MCIE! >> "%LOG%"
 
 xcopy "%MCIE%" W:\MCIE\ /e /i /h /y /q >> "%LOG%" 2>&1
 mkdir W:\MCIE\Logs 2>nul
@@ -204,6 +208,27 @@ set "V_TROUVE="
 for /l %%i in (0,1,40) do if not defined V_TROUVE if /i "!V_OK:~%%i,1!"=="!V_C!" set "V_TROUVE=1"
 if not defined V_TROUVE exit /b 1
 goto VALIDE_BOUCLE
+
+rem  :UNATTEND source destination -> copie le fichier en remplacant MCIE_UTILISATEUR et MCIE_NOMPC par
+rem  les reponses (lettres, chiffres, espace . - _ seulement : rien a echapper dans le XML).
+rem  Expansion retardee coupee pendant la lecture pour garder les "!" des commentaires XML.
+:UNATTEND
+setlocal DisableDelayedExpansion
+> "%~2" (
+  for /f "usebackq delims=" %%L in ("%~1") do (
+    set "U_LIGNE=%%L"
+    call :UNATTEND_LIGNE
+  )
+)
+endlocal
+exit /b
+:UNATTEND_LIGNE
+setlocal EnableDelayedExpansion
+set "U_LIGNE=!U_LIGNE:MCIE_UTILISATEUR=%USERNAME_MCIE%!"
+set "U_LIGNE=!U_LIGNE:MCIE_NOMPC=%PC_MCIE%!"
+echo(!U_LIGNE!
+endlocal
+exit /b
 
 rem  :ECHEC "message" -> affiche le journal et eteint le PC
 :ECHEC
