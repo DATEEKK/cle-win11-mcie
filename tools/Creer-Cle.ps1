@@ -36,7 +36,10 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 
 $repo  = Split-Path $PSScriptRoot -Parent
 $cache = Join-Path $repo 'cache'
-$media = Join-Path $env:TEMP 'mcie-media'
+# Dossiers de travail hors de %TEMP% : le nettoyage automatique de Windows (Assistant stockage)
+# y efface les fichiers "anciens", or les fichiers de Windows gardent leur date d'origine.
+$travail = Join-Path $repo 'travail'
+$media = Join-Path $travail 'media'
 New-Item -ItemType Directory -Force -Path $cache | Out-Null
 function Step($t) { Write-Host "`n=== $t ===" -ForegroundColor Cyan }
 
@@ -122,8 +125,14 @@ if ($SourceIso) {
 # L'installeur 24H2 lance les commandes de autounattend.xml sans fenetre : on remplace son demarrage
 # (index 2 de boot.wim) par mcie-boot.cmd, qui lance MCIE\WinPE\Ask.cmd depuis la cle.
 Step 'Demarrage MCIE dans boot.wim'
-$mount = Join-Path $env:TEMP 'mcie-mount'
-if (Test-Path $mount) { Dismount-WindowsImage -Path $mount -Discard -ErrorAction SilentlyContinue | Out-Null; Remove-Item $mount -Recurse -Force }
+# Un montage reste parfois enregistre apres un script interrompu : on le libere, puis on monte
+# dans un dossier neuf pour ne jamais dependre d'un ancien montage.
+Get-WindowsImage -Mounted -ErrorAction SilentlyContinue | Where-Object { $_.Path -match '\\mcie-mount|\\travail\\montage' } |
+    ForEach-Object { Dismount-WindowsImage -Path $_.Path -Discard -ErrorAction SilentlyContinue | Out-Null }
+Clear-WindowsCorruptMountPoint -ErrorAction SilentlyContinue | Out-Null
+Get-ChildItem $env:TEMP, $travail -Directory -ErrorAction SilentlyContinue | Where-Object Name -match '^(mcie-mount|montage)' |
+    Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+$mount = Join-Path $travail ('montage-{0:yyyyMMddHHmmss}' -f (Get-Date))
 New-Item -ItemType Directory -Path $mount | Out-Null
 Set-ItemProperty "$media\sources\boot.wim" -Name IsReadOnly -Value $false
 Mount-WindowsImage -ImagePath "$media\sources\boot.wim" -Index 2 -Path $mount | Out-Null
@@ -132,6 +141,10 @@ try {
     Dismount-WindowsImage -Path $mount -Save | Out-Null
 } catch { Dismount-WindowsImage -Path $mount -Discard | Out-Null; throw }
 Remove-Item $mount -Recurse -Force -ErrorAction SilentlyContinue
+
+foreach ($f in 'efi\boot\bootx64.efi', 'bootmgr', 'sources\boot.wim', 'sources\install.wim') {
+    if (-not (Test-Path (Join-Path $media $f))) { throw "Fichier manquant dans les fichiers d'installation : $f" }
+}
 
 Step 'Ajout de la configuration MCIE'
 Copy-Item (Join-Path $repo 'autounattend.xml') $media -Force
