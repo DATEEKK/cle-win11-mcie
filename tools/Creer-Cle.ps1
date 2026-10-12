@@ -136,7 +136,7 @@ Remove-Item $mount -Recurse -Force -ErrorAction SilentlyContinue
 Step 'Ajout de la configuration MCIE'
 Copy-Item (Join-Path $repo 'autounattend.xml') $media -Force
 robocopy (Join-Path $repo 'MCIE') (Join-Path $media 'MCIE') /E /XD Logs /XF answers.ini setup.exe /NFL /NDL /NJH /NJS | Out-Null
-$commit = git -C $repo rev-parse --short HEAD 2>$null
+$commit = try { $ErrorActionPreference = 'Continue'; (git -C $repo rev-parse --short HEAD 2>&1) -join '' } catch { 'inconnu' } finally { $ErrorActionPreference = 'Stop' }
 "Cle creee le $(Get-Date -Format 'dd/MM/yyyy HH:mm') - Windows : $sourceTxt - config : commit $commit" |
     Set-Content (Join-Path $media 'MCIE\version.txt') -Encoding UTF8
 

@@ -36,6 +36,7 @@ Installation de Windows 11 Pro entièrement automatique pour Micro Concept Infor
 | `MCIE\Office\*.xml` | Configuration d'Office 365 / 2021 |
 | `MCIE\Assets\logo-mcie-07.jpg` | Fond d'écran et écran de verrouillage |
 | `CREER-CLE.bat` | Double-clic : met à jour la config (git pull) et crée la clé |
+| `TESTER-VM.bat` / `tools\Tester-VM.ps1` | Teste la clé dans une machine virtuelle VirtualBox, sans toucher aux disques réels |
 | `tools\Creer-Cle.ps1` | Télécharge Windows 11 chez Microsoft, garde l'édition Pro, ajoute la config MCIE, écrit la clé |
 
 ## Créer ou mettre à jour la clé (chaque mois)
@@ -53,6 +54,15 @@ Options, en PowerShell administrateur :
 - `.\tools\Creer-Cle.ps1 -Iso` crée aussi `out\Win11-Pro-MCIE-AAAA-MM.iso`. Cette option nécessite `oscdimg.exe`, fourni avec le *Windows ADK*.
 - `.\tools\Creer-Cle.ps1 -PasDeCle` crée seulement l'ISO, sans écrire de clé.
 - `.\tools\Creer-Cle.ps1 -Dossier .\CLE` prépare le dossier `CLE` avec Windows et la config MCIE déjà dedans. Il suffit ensuite de copier tout son contenu à la racine d'une clé formatée en FAT32.
+
+## Tester dans une machine virtuelle
+
+Double-cliquer sur **`TESTER-VM.bat`** :
+- il prépare le dossier `CLE`, en téléchargeant Windows 11 si besoin,
+- il installe VirtualBox s'il est absent,
+- il crée la VM `MCIE-TEST`, avec un disque virtuel qui remplace la clé USB, puis la démarre.
+
+Il suffit ensuite de répondre aux questions dans la fenêtre de la VM. Le rapport final s'affiche sur le bureau de la VM. Ajouter `-Reconstruire` pour refaire le dossier `CLE` après une mise à jour des scripts.
 
 ## Avant la première utilisation
 
