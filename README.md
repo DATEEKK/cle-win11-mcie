@@ -64,6 +64,8 @@ Double-cliquer sur **`TESTER-VM.bat`** :
 
 Il suffit ensuite de répondre aux questions dans la fenêtre de la VM. Le rapport final s'affiche sur le bureau de la VM. Ajouter `-Reconstruire` pour refaire le dossier `CLE` après une mise à jour des scripts.
 
+**Si Hyper-V est actif sur le PC** (VirtualBox est alors trop lent et reste sur un écran noir), double-cliquer plutôt sur **`TESTER-HYPERV.bat`** : même test, dans une VM Hyper-V (génération 2, démarrage sécurisé, TPM). La fenêtre « Connexion à une machine virtuelle » montre l'écran de la VM.
+
 ## Avant la première utilisation
 
 - Pour ajouter un logiciel hors winget, déposer son installeur dans `MCIE\Installeurs` et l'ajouter à `apps.txt` avec son option d'installation silencieuse.
