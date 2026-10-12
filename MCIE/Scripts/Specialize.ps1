@@ -47,5 +47,8 @@ Set-McieReg $wl 'AutoLogonCount' 2
 
 # --- Pas de compte Microsoft ni de reseau obligatoire pendant l'accueil ---
 Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\OOBE' 'BypassNRO' 1
+# Le compte est cree par ce script et non par l'accueil : sans ce reglage, l'accueil croit qu'il
+# n'y a aucun compte, ouvre la session temporaire defaultuser0 et reste bloque sur "Veuillez patienter".
+Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Setup\OOBE' 'UnattendCreatedUser' 1
 
 Stop-Transcript | Out-Null
