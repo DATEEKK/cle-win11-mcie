@@ -49,10 +49,14 @@ Installation de Windows 11 Pro entièrement automatique pour Micro Concept Infor
    - il ne garde que l'édition Pro et ajoute `autounattend.xml` et le dossier `MCIE`,
    - il efface la clé (il faut taper OUI pour confirmer), la formate en FAT32 et copie tout dessus.
 
+Une barre d'avancement affiche l'étape en cours, le pourcentage global, la vitesse de copie et le temps restant.
+Les fichiers Windows construits (édition Pro, démarrage MCIE) sont gardés dans `cache\`. Tant que Microsoft ne publie pas de nouvelle version, les clés suivantes sautent cette étape, la plus longue, et il ne reste que le formatage et la copie. La configuration MCIE (`autounattend.xml`, dossier `MCIE`) est toujours reprise du dépôt.
+
 Options, en PowerShell administrateur :
 - `.\tools\Creer-Cle.ps1 -SourceIso D:\Win11.iso` utilise une ISO déjà téléchargée.
 - `.\tools\Creer-Cle.ps1 -Iso` crée aussi `out\Win11-Pro-MCIE-AAAA-MM.iso`. Cette option nécessite `oscdimg.exe`, fourni avec le *Windows ADK*.
 - `.\tools\Creer-Cle.ps1 -PasDeCle` crée seulement l'ISO, sans écrire de clé.
+- `.\tools\Creer-Cle.ps1 -Reconstruire` refait les fichiers Windows même s'ils sont déjà dans `cache\`.
 - `.\tools\Creer-Cle.ps1 -Dossier .\CLE` prépare le dossier `CLE` avec Windows et la config MCIE déjà dedans. Il suffit ensuite de copier tout son contenu à la racine d'une clé formatée en FAT32.
 
 ## Tester dans une machine virtuelle

@@ -5,9 +5,12 @@
 .DESCRIPTION
   1. Telecharge la derniere version de Windows 11 directement chez Microsoft (le meme catalogue que
      l'outil de creation de media), verifie l'empreinte du fichier et le garde en cache.
-  2. Construit les fichiers d'installation en ne gardant que l'edition Pro.
-  3. Ajoute autounattend.xml et le dossier MCIE.
+  2. Construit les fichiers d'installation en ne gardant que l'edition Pro. Le resultat est garde dans
+     cache\ : tant que Microsoft ne publie pas de nouvelle version, les cles suivantes sont creees sans
+     refaire cette etape (la plus longue).
+  3. Ajoute autounattend.xml et le dossier MCIE (toujours la configuration du moment).
   4. Efface et formate la cle USB choisie, puis copie tout dessus.
+  Une barre d'avancement indique l'etape en cours, le pourcentage, la vitesse et le temps restant.
   Option -Iso : fabrique aussi une ISO (necessite oscdimg.exe du Windows ADK ou dans tools\).
 
   Le plus simple : double-cliquer sur CREER-CLE.bat a la racine du depot.
@@ -16,6 +19,7 @@
   .\tools\Creer-Cle.ps1                         # telecharge Windows 11 et cree la cle
   .\tools\Creer-Cle.ps1 -SourceIso D:\Win11.iso  # utilise une ISO deja telechargee
   .\tools\Creer-Cle.ps1 -Iso                     # cree aussi out\Win11-Pro-MCIE-AAAA-MM.iso
+  .\tools\Creer-Cle.ps1 -Reconstruire            # refait les fichiers Windows meme s'ils sont en cache
 #>
 param(
     [string]$Langue = 'fr-fr',
@@ -24,11 +28,12 @@ param(
     [switch]$Iso,
     [switch]$PasDeCle,                                             # seulement l'ISO, sans ecrire de cle
     [string]$Dossier,                                              # prepare un dossier pret a copier sur une cle, sans toucher aux cles
+    [switch]$Reconstruire,                                         # ignore les fichiers Windows deja construits
     [string]$CatalogUrl = 'https://go.microsoft.com/fwlink/?LinkId=2156292'   # catalogue Windows 11 de l'outil Microsoft
 )
 $ErrorActionPreference = 'Stop'
 if ($Dossier) { $PasDeCle = $true }
-$ProgressPreference = 'SilentlyContinue'   # Invoke-WebRequest est tres lent avec la barre de progression
+$debut = Get-Date
 
 if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     throw 'Lancer ce script en administrateur (ou double-cliquer sur CREER-CLE.bat).'
@@ -39,14 +44,73 @@ $cache = Join-Path $repo 'cache'
 # Dossiers de travail hors de %TEMP% : le nettoyage automatique de Windows (Assistant stockage)
 # y efface les fichiers "anciens", or les fichiers de Windows gardent leur date d'origine.
 $travail = Join-Path $repo 'travail'
-$media = Join-Path $travail 'media'
-New-Item -ItemType Directory -Force -Path $cache | Out-Null
-function Step($t) { Write-Host "`n=== $t ===" -ForegroundColor Cyan }
+New-Item -ItemType Directory -Force -Path $cache, $travail | Out-Null
+
+# ------------------------------------------------------------------ Affichage de l'avancement
+$titre = 'Creation de la cle Windows 11 MCIE'
+$script:pct = 0
+function Step([string]$t, [int]$Pct = $script:pct) {
+    $script:pct = $Pct
+    Write-Host "`n=== $t ===" -ForegroundColor Cyan
+    Write-Progress -Id 0 -Activity $titre -Status "$Pct % - $t" -PercentComplete $Pct
+    $Host.UI.RawUI.WindowTitle = "MCIE $Pct % - $t"
+}
+function Format-Duree([double]$s) {
+    if ($s -lt 0 -or [double]::IsInfinity($s) -or [double]::IsNaN($s)) { return '?' }
+    $t = [TimeSpan]::FromSeconds([math]::Round($s))
+    if ($t.TotalHours -ge 1) { '{0}h{1:00}' -f [int][math]::Floor($t.TotalHours), $t.Minutes } else { '{0} min {1:00} s' -f $t.Minutes, $t.Seconds }
+}
+
+# Copie un dossier fichier par fichier avec une barre d'avancement (Go copies, vitesse, temps restant).
+# $De / $A : pourcentage global de debut et de fin de l'etape. -Direct : ecriture sans cache Windows
+# (cle USB) : la barre suit la vraie vitesse de la cle et rien ne reste en attente a la fin.
+function Copy-Dossier([string]$Source, [string]$Cible, [string]$Libelle, [int]$De, [int]$A, [switch]$Direct) {
+    $fichiers = @(Get-ChildItem $Source -Recurse -File -Force)
+    $total = [double](($fichiers | Measure-Object Length -Sum).Sum)
+    if ($total -le 0) { $total = 1 }
+    $fait = 0.0
+    $chrono = [Diagnostics.Stopwatch]::StartNew()
+    $dernier = -1000
+    $buffer = New-Object byte[] (4MB)
+    $options = if ($Direct) { [IO.FileOptions]::WriteThrough } else { [IO.FileOptions]::SequentialScan }
+    $racine = (Resolve-Path $Source).Path.TrimEnd('\')
+    foreach ($f in $fichiers) {
+        $dest = Join-Path $Cible $f.FullName.Substring($racine.Length).TrimStart('\')
+        New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null
+        $in = [IO.File]::OpenRead($f.FullName)
+        try {
+            $out = New-Object IO.FileStream($dest, [IO.FileMode]::Create, [IO.FileAccess]::Write, [IO.FileShare]::None, 1MB, $options)
+            try {
+                while (($n = $in.Read($buffer, 0, $buffer.Length)) -gt 0) {
+                    $out.Write($buffer, 0, $n)
+                    $fait += $n
+                    if ($chrono.ElapsedMilliseconds - $dernier -ge 500) {
+                        $dernier = $chrono.ElapsedMilliseconds
+                        $vitesse = $fait / [math]::Max($chrono.Elapsed.TotalSeconds, 0.1)
+                        $frac = $fait / $total
+                        $glob = [int]($De + ($A - $De) * $frac)
+                        Write-Progress -Id 0 -Activity $titre -Status "$glob % - $Libelle" -PercentComplete $glob
+                        Write-Progress -Id 1 -ParentId 0 -Activity $Libelle -PercentComplete ([int](100 * $frac)) `
+                            -Status ('{0:N2} Go sur {1:N2} Go - {2:N0} Mo/s - reste {3}' -f ($fait / 1GB), ($total / 1GB), ($vitesse / 1MB), (Format-Duree (($total - $fait) / [math]::Max($vitesse, 1))))
+                        $Host.UI.RawUI.WindowTitle = "MCIE $glob % - $Libelle"
+                    }
+                }
+            } finally { $out.Dispose() }
+        } finally { $in.Dispose() }
+    }
+    Write-Progress -Id 1 -ParentId 0 -Activity $Libelle -Completed
+    $script:pct = $A
+    Write-Host ('{0:N2} Go copies en {1}' -f ($total / 1GB), (Format-Duree $chrono.Elapsed.TotalSeconds))
+}
+
+# Fichiers de demarrage MCIE ajoutes a boot.wim : s'ils changent, les fichiers Windows sont reconstruits
+$lanceurs = (Join-Path $repo 'MCIE\WinPE\winpeshl.ini'), (Join-Path $repo 'MCIE\WinPE\mcie-boot.cmd')
+$empreinteLanceurs = (($lanceurs | ForEach-Object { (Get-FileHash $_ -Algorithm SHA1).Hash }) -join '').Substring(0, 8)
 
 # ------------------------------------------------------------------ 1. Choix de la cle USB
 $usb = $null
 if (-not $PasDeCle) {
-    Step 'Choix de la cle USB'
+    Step 'Choix de la cle USB' 0
     $disks = @(Get-Disk | Where-Object BusType -eq 'USB')
     if (-not $disks) { throw 'Aucune cle USB detectee. Branchez une cle de 8 Go minimum.' }
     $disks | Format-Table Number, FriendlyName, @{ n = 'Taille (Go)'; e = { [math]::Round($_.Size / 1GB, 1) } } -AutoSize | Out-Host
@@ -60,10 +124,7 @@ if (-not $PasDeCle) {
     if ((Read-Host 'Taper OUI pour continuer') -ne 'OUI') { throw 'Annule.' }
 }
 
-# ------------------------------------------------------------------ 2. Recuperation de Windows 11
-if (Test-Path $media) { Remove-Item $media -Recurse -Force }
-New-Item -ItemType Directory -Path $media | Out-Null
-
+# ------------------------------------------------------------------ 2. Fichiers Windows (cache\windows-*)
 function Get-ProIndex([string]$Image) {
     foreach ($i in Get-WindowsImage -ImagePath $Image) {
         $d = Get-WindowsImage -ImagePath $Image -Index $i.ImageIndex
@@ -73,22 +134,15 @@ function Get-ProIndex([string]$Image) {
 }
 
 if ($SourceIso) {
-    Step "Copie de l'ISO $SourceIso"
-    $isoPath = (Resolve-Path $SourceIso).Path
-    $img = Mount-DiskImage -ImagePath $isoPath -PassThru
-    try {
-        $drive = ($img | Get-Volume).DriveLetter + ':\'
-        robocopy $drive $media /E /XF install.wim install.esd /NFL /NDL /NJH /NJS /R:1 /W:1 | Out-Null
-        $src = @("${drive}sources\install.wim", "${drive}sources\install.esd") | Where-Object { Test-Path $_ } | Select-Object -First 1
-        $pro = Get-ProIndex $src
-        Write-Host "Edition : $($pro.ImageName) - version $($pro.Version)"
-        Export-WindowsImage -SourceImagePath $src -SourceIndex $pro.ImageIndex -DestinationImagePath "$media\sources\install.wim" -CompressionType max | Out-Null
-    } finally { Dismount-DiskImage -ImagePath $isoPath | Out-Null }
-    $sourceTxt = Split-Path $isoPath -Leaf
+    $isoItem = Get-Item (Resolve-Path $SourceIso).Path
+    $sourceTxt = $isoItem.Name
+    $cle = 'iso-{0}-{1}' -f $isoItem.Length, $isoItem.LastWriteTimeUtc.Ticks
 } else {
-    Step 'Recherche de la derniere version de Windows 11 chez Microsoft'
+    Step 'Recherche de la derniere version de Windows 11 chez Microsoft' 2
     $cab = Join-Path $cache 'products.cab'
+    $ProgressPreference = 'SilentlyContinue'   # Invoke-WebRequest est tres lent avec sa barre de progression
     Invoke-WebRequest $CatalogUrl -OutFile $cab -UseBasicParsing
+    $ProgressPreference = 'Continue'
     & expand.exe $cab (Join-Path $cache 'products.xml') | Out-Null   # expand refuse un dossier cible contenant le .cab
     [xml]$catalog = Get-Content (Join-Path $cache 'products.xml') -Raw
     $file = $catalog.SelectNodes('//File') | Where-Object {
@@ -96,99 +150,156 @@ if ($SourceIso) {
     } | Select-Object -First 1
     if (-not $file) { throw "Aucun fichier Windows 11 x64 '$Langue' dans le catalogue Microsoft." }
     Write-Host "Version trouvee : $($file.FileName) ($([math]::Round([int64]$file.Size / 1GB, 2)) Go)"
+    $sourceTxt = $file.FileName
+    $cle = [IO.Path]::GetFileNameWithoutExtension($file.FileName)
+}
+$cle = ($cle -replace '[^A-Za-z0-9._-]', '_') + "-$empreinteLanceurs"
+$base = Join-Path $cache "windows-$cle"
+if ($Reconstruire -and (Test-Path $base)) { Remove-Item $base -Recurse -Force }
 
-    $esd = Join-Path $cache $file.FileName
-    $expected = "$($file.Sha1)".ToUpper()
-    $valid = (Test-Path $esd) -and ((Get-FileHash $esd -Algorithm SHA1).Hash -eq $expected)
-    if ($valid) { Write-Host 'Deja telechargee (cache), empreinte verifiee.' -ForegroundColor Green }
-    else {
-        Get-ChildItem $cache -Filter *.esd | Remove-Item -Force   # anciennes versions
-        Step 'Telechargement de Windows 11 (plusieurs Go, patience)'
-        Start-BitsTransfer -Source $file.FilePath -Destination $esd -DisplayName 'Windows 11 MCIE' -Priority Foreground
-        Step "Verification de l'empreinte du fichier"
-        if ((Get-FileHash $esd -Algorithm SHA1).Hash -ne $expected) { Remove-Item $esd -Force; throw 'Fichier corrompu (empreinte SHA1 incorrecte), relancer le script.' }
-        Write-Host 'Empreinte correcte.' -ForegroundColor Green
+if (Test-Path (Join-Path $base 'pret.txt')) {
+    Step 'Fichiers Windows deja construits (cache) : etape sautee' 70
+} else {
+    $media = Join-Path $travail 'media'
+    if (Test-Path $media) { Remove-Item $media -Recurse -Force }
+    New-Item -ItemType Directory -Path $media | Out-Null
+    $ProgressPreference = 'Continue'   # barres de progression de BITS et de DISM
+
+    if ($SourceIso) {
+        Step "Copie de l'ISO $sourceTxt" 5
+        $img = Mount-DiskImage -ImagePath $isoItem.FullName -PassThru
+        try {
+            $drive = ($img | Get-Volume).DriveLetter + ':\'
+            robocopy $drive $media /E /XF install.wim install.esd /NFL /NDL /NJH /NJS /R:1 /W:1 | Out-Null
+            $src = @("${drive}sources\install.wim", "${drive}sources\install.esd") | Where-Object { Test-Path $_ } | Select-Object -First 1
+            $pro = Get-ProIndex $src
+            Write-Host "Edition : $($pro.ImageName) - version $($pro.Version)"
+            Step "Extraction de l'edition Pro" 20
+            Export-WindowsImage -SourceImagePath $src -SourceIndex $pro.ImageIndex -DestinationImagePath "$media\sources\install.wim" -CompressionType max | Out-Null
+        } finally { Dismount-DiskImage -ImagePath $isoItem.FullName | Out-Null }
+    } else {
+        $esd = Join-Path $cache $file.FileName
+        $expected = "$($file.Sha1)".ToUpper()
+        # L'empreinte d'un fichier deja verifie est notee a cote : pas besoin de relire 4 Go a chaque fois
+        $marque = "$esd.verifie"
+        $signature = '{0}|{1}|{2}' -f $expected, (Get-Item $esd -ErrorAction SilentlyContinue).Length, (Get-Item $esd -ErrorAction SilentlyContinue).LastWriteTimeUtc.Ticks
+        $valid = (Test-Path $esd) -and (Test-Path $marque) -and ((Get-Content $marque -Raw).Trim() -eq $signature)
+        if (-not $valid -and (Test-Path $esd)) {
+            Step "Verification de l'empreinte du fichier deja telecharge" 5
+            $valid = (Get-FileHash $esd -Algorithm SHA1).Hash -eq $expected
+        }
+        if ($valid) { Write-Host 'Deja telechargee (cache), empreinte verifiee.' -ForegroundColor Green }
+        else {
+            Get-ChildItem $cache -Filter *.esd | Remove-Item -Force   # anciennes versions
+            Get-ChildItem $cache -Filter *.esd.verifie | Remove-Item -Force
+            Step 'Telechargement de Windows 11 (plusieurs Go, patience)' 5
+            Start-BitsTransfer -Source $file.FilePath -Destination $esd -DisplayName 'Telechargement de Windows 11' -Priority Foreground
+            Step "Verification de l'empreinte du fichier" 30
+            if ((Get-FileHash $esd -Algorithm SHA1).Hash -ne $expected) { Remove-Item $esd -Force; throw 'Fichier corrompu (empreinte SHA1 incorrecte), relancer le script.' }
+            Write-Host 'Empreinte correcte.' -ForegroundColor Green
+        }
+        $i = Get-Item $esd
+        '{0}|{1}|{2}' -f $expected, $i.Length, $i.LastWriteTimeUtc.Ticks | Set-Content $marque -Encoding ASCII
+
+        # Le fichier ESD contient : 1 = fichiers du support, 2 = WinPE, 3 = Setup, puis les editions
+        Step "Construction des fichiers d'installation (1/3 : support)" 35
+        Expand-WindowsImage -ImagePath $esd -Index 1 -ApplyPath $media | Out-Null
+        Step "Construction des fichiers d'installation (2/3 : demarrage)" 38
+        Export-WindowsImage -SourceImagePath $esd -SourceIndex 2 -DestinationImagePath "$media\sources\boot.wim" -CompressionType max | Out-Null
+        Export-WindowsImage -SourceImagePath $esd -SourceIndex 3 -DestinationImagePath "$media\sources\boot.wim" -CompressionType max -Setbootable | Out-Null
+        $pro = Get-ProIndex $esd
+        Write-Host "Edition : $($pro.ImageName) - version $($pro.Version)"
+        Step "Construction des fichiers d'installation (3/3 : Windows 11 Pro, l'etape la plus longue)" 45
+        Export-WindowsImage -SourceImagePath $esd -SourceIndex $pro.ImageIndex -DestinationImagePath "$media\sources\install.wim" -CompressionType max | Out-Null
     }
 
-    # Le fichier ESD contient : 1 = fichiers du support, 2 = WinPE, 3 = Setup, puis les editions
-    Step "Construction des fichiers d'installation"
-    Expand-WindowsImage -ImagePath $esd -Index 1 -ApplyPath $media | Out-Null
-    Export-WindowsImage -SourceImagePath $esd -SourceIndex 2 -DestinationImagePath "$media\sources\boot.wim" -CompressionType max | Out-Null
-    Export-WindowsImage -SourceImagePath $esd -SourceIndex 3 -DestinationImagePath "$media\sources\boot.wim" -CompressionType max -Setbootable | Out-Null
-    $pro = Get-ProIndex $esd
-    Write-Host "Edition : $($pro.ImageName) - version $($pro.Version)"
-    Export-WindowsImage -SourceImagePath $esd -SourceIndex $pro.ImageIndex -DestinationImagePath "$media\sources\install.wim" -CompressionType max | Out-Null
-    $sourceTxt = $file.FileName
+    # L'installeur 24H2 lance les commandes de autounattend.xml sans fenetre : on remplace son demarrage
+    # (index 2 de boot.wim) par mcie-boot.cmd, qui lance MCIE\WinPE\Ask.cmd depuis la cle.
+    Step 'Demarrage MCIE dans boot.wim' 62
+    # Un montage reste parfois enregistre apres un script interrompu : on le libere, puis on monte
+    # dans un dossier neuf pour ne jamais dependre d'un ancien montage.
+    Get-WindowsImage -Mounted -ErrorAction SilentlyContinue | Where-Object { $_.Path -match '\\mcie-mount|\\travail\\montage' } |
+        ForEach-Object { Dismount-WindowsImage -Path $_.Path -Discard -ErrorAction SilentlyContinue | Out-Null }
+    Clear-WindowsCorruptMountPoint -ErrorAction SilentlyContinue | Out-Null
+    Get-ChildItem $env:TEMP, $travail -Directory -ErrorAction SilentlyContinue | Where-Object Name -match '^(mcie-mount|montage)' |
+        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+    $mount = Join-Path $travail ('montage-{0:yyyyMMddHHmmss}' -f (Get-Date))
+    New-Item -ItemType Directory -Path $mount | Out-Null
+    Set-ItemProperty "$media\sources\boot.wim" -Name IsReadOnly -Value $false
+    Mount-WindowsImage -ImagePath "$media\sources\boot.wim" -Index 2 -Path $mount | Out-Null
+    try {
+        Copy-Item $lanceurs "$mount\Windows\System32" -Force
+        Dismount-WindowsImage -Path $mount -Save | Out-Null
+    } catch { Dismount-WindowsImage -Path $mount -Discard | Out-Null; throw }
+    Remove-Item $mount -Recurse -Force -ErrorAction SilentlyContinue
+
+    foreach ($f in 'efi\boot\bootx64.efi', 'bootmgr', 'sources\boot.wim', 'sources\install.wim') {
+        if (-not (Test-Path (Join-Path $media $f))) { throw "Fichier manquant dans les fichiers d'installation : $f" }
+    }
+
+    # FAT32 obligatoire pour demarrer en UEFI sur tous les PC : fichiers de 4 Go max, d'ou le decoupage.
+    # Ask.cmd et l'installeur savent installer depuis install.swm, y compris dans une ISO.
+    $wim = "$media\sources\install.wim"
+    if ((Get-Item $wim).Length -ge 4GB - 1MB) {
+        Step 'Decoupage de install.wim (limite FAT32 de 4 Go)' 66
+        Split-WindowsImage -ImagePath $wim -SplitImagePath "$media\sources\install.swm" -FileSize 3800 | Out-Null
+        Remove-Item $wim -Force
+    }
+
+    # Mise en cache (simple renommage, meme disque) ; les anciennes versions sont supprimees
+    Get-ChildItem $cache -Directory -Filter 'windows-*' | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+    Move-Item $media $base
+    "Windows : $sourceTxt - construit le $(Get-Date -Format 'dd/MM/yyyy HH:mm')" | Set-Content (Join-Path $base 'pret.txt') -Encoding UTF8
 }
+Write-Progress -Id 1 -ParentId 0 -Activity 'DISM' -Completed
 
-# ------------------------------------------------------------------ 3. Configuration MCIE
-# L'installeur 24H2 lance les commandes de autounattend.xml sans fenetre : on remplace son demarrage
-# (index 2 de boot.wim) par mcie-boot.cmd, qui lance MCIE\WinPE\Ask.cmd depuis la cle.
-Step 'Demarrage MCIE dans boot.wim'
-# Un montage reste parfois enregistre apres un script interrompu : on le libere, puis on monte
-# dans un dossier neuf pour ne jamais dependre d'un ancien montage.
-Get-WindowsImage -Mounted -ErrorAction SilentlyContinue | Where-Object { $_.Path -match '\\mcie-mount|\\travail\\montage' } |
-    ForEach-Object { Dismount-WindowsImage -Path $_.Path -Discard -ErrorAction SilentlyContinue | Out-Null }
-Clear-WindowsCorruptMountPoint -ErrorAction SilentlyContinue | Out-Null
-Get-ChildItem $env:TEMP, $travail -Directory -ErrorAction SilentlyContinue | Where-Object Name -match '^(mcie-mount|montage)' |
-    Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
-$mount = Join-Path $travail ('montage-{0:yyyyMMddHHmmss}' -f (Get-Date))
-New-Item -ItemType Directory -Path $mount | Out-Null
-Set-ItemProperty "$media\sources\boot.wim" -Name IsReadOnly -Value $false
-Mount-WindowsImage -ImagePath "$media\sources\boot.wim" -Index 2 -Path $mount | Out-Null
-try {
-    Copy-Item (Join-Path $repo 'MCIE\WinPE\winpeshl.ini'), (Join-Path $repo 'MCIE\WinPE\mcie-boot.cmd') "$mount\Windows\System32" -Force
-    Dismount-WindowsImage -Path $mount -Save | Out-Null
-} catch { Dismount-WindowsImage -Path $mount -Discard | Out-Null; throw }
-Remove-Item $mount -Recurse -Force -ErrorAction SilentlyContinue
-
-foreach ($f in 'efi\boot\bootx64.efi', 'bootmgr', 'sources\boot.wim', 'sources\install.wim') {
-    if (-not (Test-Path (Join-Path $media $f))) { throw "Fichier manquant dans les fichiers d'installation : $f" }
-}
-
-Step 'Ajout de la configuration MCIE'
-Copy-Item (Join-Path $repo 'autounattend.xml') $media -Force
-robocopy (Join-Path $repo 'MCIE') (Join-Path $media 'MCIE') /E /XD Logs /XF answers.ini setup.exe /NFL /NDL /NJH /NJS | Out-Null
+# ------------------------------------------------------------------ 3. Configuration MCIE (refaite a chaque fois)
+Step 'Ajout de la configuration MCIE' 72
+$config = Join-Path $travail 'config'
+if (Test-Path $config) { Remove-Item $config -Recurse -Force }
+New-Item -ItemType Directory -Path $config | Out-Null
+Copy-Item (Join-Path $repo 'autounattend.xml') $config -Force
+robocopy (Join-Path $repo 'MCIE') (Join-Path $config 'MCIE') /E /XD Logs /XF answers.ini setup.exe /NFL /NDL /NJH /NJS | Out-Null
 $commit = try { $ErrorActionPreference = 'Continue'; (git -C $repo rev-parse --short HEAD 2>&1) -join '' } catch { 'inconnu' } finally { $ErrorActionPreference = 'Stop' }
 "Cle creee le $(Get-Date -Format 'dd/MM/yyyy HH:mm') - Windows : $sourceTxt - config : commit $commit" |
-    Set-Content (Join-Path $media 'MCIE\version.txt') -Encoding UTF8
+    Set-Content (Join-Path $config 'MCIE\version.txt') -Encoding UTF8
+function Copy-Config([string]$Cible) {
+    robocopy $config $Cible /E /NFL /NDL /NJH /NJS /R:1 /W:1 | Out-Null
+    if ($LASTEXITCODE -ge 8) { throw "Erreur de copie de la configuration MCIE (robocopy code $LASTEXITCODE)" }
+}
 
 # ------------------------------------------------------------------ 4. ISO (optionnel)
 if ($Iso -or ($PasDeCle -and -not $Dossier)) {
-    Step "Fabrication de l'ISO"
+    Step "Fabrication de l'ISO" 74
     $oscdimg = @((Join-Path $PSScriptRoot 'oscdimg.exe'),
         "${env:ProgramFiles(x86)}\Windows Kits\10\Assessment and Deployment Kit\Deployment Tools\amd64\Oscdimg\oscdimg.exe") |
         Where-Object { Test-Path $_ } | Select-Object -First 1
     if (-not $oscdimg) { Write-Warning 'oscdimg.exe introuvable (Windows ADK) : ISO non creee.' }
     else {
+        $staging = Join-Path $travail 'iso'
+        if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
+        Copy-Dossier $base $staging 'Preparation de l''ISO' 74 77
+        Remove-Item (Join-Path $staging 'pret.txt') -Force
+        Copy-Config $staging
         $out = Join-Path $repo ('out\Win11-Pro-MCIE-{0:yyyy-MM}.iso' -f (Get-Date))
         New-Item -ItemType Directory -Force -Path (Split-Path $out) | Out-Null
-        & $oscdimg -m -o -u2 -udfver102 -lWIN11_MCIE "-bootdata:2#p0,e,b$media\boot\etfsboot.com#pEF,e,b$media\efi\microsoft\boot\efisys.bin" $media $out
+        & $oscdimg -m -o -u2 -udfver102 -lWIN11_MCIE "-bootdata:2#p0,e,b$staging\boot\etfsboot.com#pEF,e,b$staging\efi\microsoft\boot\efisys.bin" $staging $out
         if ($LASTEXITCODE -eq 0) { Write-Host "ISO : $out" -ForegroundColor Green } else { Write-Warning "oscdimg a echoue (code $LASTEXITCODE)" }
+        Remove-Item $staging -Recurse -Force -ErrorAction SilentlyContinue
     }
 }
 
 # ------------------------------------------------------------------ 5. Ecriture sur la cle ou dans un dossier
-if ($usb -or $Dossier) {
-    # FAT32 obligatoire pour demarrer en UEFI sur tous les PC : fichiers de 4 Go max, d'ou le decoupage
-    $wim = "$media\sources\install.wim"
-    if ((Get-Item $wim).Length -ge 4GB - 1MB) {
-        Step 'Decoupage de install.wim (limite FAT32 de 4 Go)'
-        Split-WindowsImage -ImagePath $wim -SplitImagePath "$media\sources\install.swm" -FileSize 3800 | Out-Null
-        Remove-Item $wim -Force
-    }
-
-    if ($Dossier) {
-        Step "Copie dans le dossier $Dossier"
-        if (Test-Path $Dossier) { Remove-Item $Dossier -Recurse -Force }
-        robocopy $media $Dossier /E /NFL /NDL /NJH /NJS /R:1 /W:1 | Out-Null
-        if ($LASTEXITCODE -ge 8) { throw "Erreur de copie (robocopy code $LASTEXITCODE)" }
-        Write-Host "`nDossier pret : copier TOUT son contenu a la racine d'une cle USB formatee en FAT32." -ForegroundColor Green
-        Remove-Item $media -Recurse -Force -ErrorAction SilentlyContinue
-        return
-    }
-
-    Step 'Formatage de la cle'
+if ($Dossier) {
+    Step "Copie dans le dossier $Dossier" 78
+    if (Test-Path $Dossier) { Remove-Item $Dossier -Recurse -Force }
+    Copy-Dossier $base $Dossier "Copie dans le dossier $Dossier" 78 99
+    Remove-Item (Join-Path $Dossier 'pret.txt') -Force
+    Copy-Config $Dossier
+    Write-Host "`nDossier pret : copier TOUT son contenu a la racine d'une cle USB formatee en FAT32." -ForegroundColor Green
+}
+elseif ($usb) {
+    Step 'Formatage de la cle' 78
     if ($usb.PartitionStyle -ne 'RAW') { Clear-Disk -Number $usb.Number -RemoveData -RemoveOEM -Confirm:$false }
     # Clear-Disk laisse parfois la cle deja initialisee (MBR ou GPT) : Initialize-Disk echoue alors
     Start-Sleep 2
@@ -201,9 +312,13 @@ if ($usb -or $Dossier) {
     Format-Volume -Partition $part -FileSystem FAT32 -NewFileSystemLabel 'WIN11_MCIE' -Confirm:$false | Out-Null
     $letter = (Get-Partition -DiskNumber $usb.Number -PartitionNumber $part.PartitionNumber).DriveLetter
 
-    Step "Copie des fichiers sur la cle $letter`:"
-    robocopy $media "$letter`:\" /E /NFL /NDL /NJH /NJS /R:1 /W:1 | Out-Null
-    if ($LASTEXITCODE -ge 8) { throw "Erreur de copie sur la cle (robocopy code $LASTEXITCODE)" }
+    Step "Copie des fichiers sur la cle $letter`:" 80
+    Copy-Dossier $base "$letter`:\" "Copie de Windows sur la cle $letter`:" 80 99 -Direct
+    Remove-Item "$letter`:\pret.txt" -Force
+    Copy-Config "$letter`:\"
     Write-Host "`nCle prete ($letter`:). Version : $sourceTxt" -ForegroundColor Green
 }
-Remove-Item $media -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item $config -Recurse -Force -ErrorAction SilentlyContinue
+Write-Progress -Id 0 -Activity $titre -Completed
+$Host.UI.RawUI.WindowTitle = 'MCIE - termine'
+Write-Host ("Termine en {0}." -f (Format-Duree ((Get-Date) - $debut).TotalSeconds)) -ForegroundColor Green
