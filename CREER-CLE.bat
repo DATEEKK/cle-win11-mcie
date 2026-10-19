@@ -5,7 +5,15 @@ net session >nul 2>&1 || (
   exit /b
 )
 cd /d "%~dp0"
-where git >nul 2>&1 && ( echo Mise a jour de la configuration depuis GitHub... & git pull )
+if not exist "%~dp0.git" (
+  echo.
+  echo  ATTENTION : ce dossier n'est pas relie a GitHub, la configuration ne sera pas mise a jour.
+  echo  Utilisez plutot le dossier Documents\cle-win11-mcie-git ^(ou faites : git clone https://github.com/DATEEKK/cle-win11-mcie^).
+  echo.
+  pause
+) else (
+  where git >nul 2>&1 && ( echo Mise a jour de la configuration depuis GitHub... & git pull )
+)
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\Creer-Cle.ps1" %*
 echo.
 pause
