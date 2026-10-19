@@ -76,7 +76,7 @@ function Copy-Dossier([string]$Source, [string]$Cible, [string]$Libelle, [int]$D
     $racine = (Resolve-Path $Source).Path.TrimEnd('\')
     foreach ($f in $fichiers) {
         $dest = Join-Path $Cible $f.FullName.Substring($racine.Length).TrimStart('\')
-        New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null
+        [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($dest))   # New-Item refuse la racine d'un lecteur (D:\)
         $in = [IO.File]::OpenRead($f.FullName)
         try {
             $out = New-Object IO.FileStream($dest, [IO.FileMode]::Create, [IO.FileAccess]::Write, [IO.FileShare]::None, 1MB, $options)
