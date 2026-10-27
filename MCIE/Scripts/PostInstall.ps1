@@ -128,8 +128,14 @@ function Get-Winget {
     }
     return $null
 }
+# Installeur sur la cle en priorite ; winget seulement pour le type winget ou en secours
+function Get-Installeur($app) {
+    if ($app.Type -ne 'fichier') { return $null }
+    $f = Join-Path $McieRoot $app.Valeur
+    if (Test-Path $f) { return $f } else { return $null }
+}
 $winget = $null
-if ($apps | Where-Object Type -eq 'winget') {
+if ($apps | Where-Object { -not (Get-Installeur $_) -and ($_.Type -eq 'winget' -or $_.Winget) }) {
     $winget = Get-Winget
     if ($winget) { & $winget source update --name winget --disable-interactivity | Out-Null }
     else { Add-Action 'winget' $false 'winget introuvable, applis winget non installees' }
@@ -137,18 +143,22 @@ if ($apps | Where-Object Type -eq 'winget') {
 
 foreach ($app in $apps) {
     Write-McieLog "Installation de $($app.Nom)"
-    if ($app.Type -eq 'winget' -and $winget) {
+    $exe = Get-Installeur $app
+    $id = if ($app.Type -eq 'winget') { $app.Valeur } else { $app.Winget }
+    if ($exe) {
+        if ([IO.Path]::GetExtension($exe) -eq '.msi') {
+            $p = Start-Process msiexec.exe -ArgumentList "/i `"$exe`" $($app.Args)" -Wait -PassThru
+        } elseif ($app.Args) {
+            $p = Start-Process $exe -ArgumentList $app.Args -Wait -PassThru
+        } else { $p = Start-Process $exe -Wait -PassThru }
+        Add-Action $app.Nom ($p.ExitCode -in 0, 3010) "installeur de la cle ($(Split-Path $exe -Leaf)) code $($p.ExitCode)"
+    } elseif ($id -and $winget) {
         # --source winget : sinon winget cherche aussi dans le Microsoft Store (msstore), qui echoue
         # souvent juste apres l'installation (0x8A15005E, certificat), et il refuse alors de choisir.
-        & $winget install --id $app.Valeur --exact --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
-        Add-Action $app.Nom ($LASTEXITCODE -eq 0) "winget code $LASTEXITCODE"
-    } elseif ($app.Type -eq 'fichier') {
-        $exe = Join-Path $McieRoot $app.Valeur
-        if (Test-Path $exe) {
-            $p = Start-Process $exe -ArgumentList $app.Args -Wait -PassThru
-            Add-Action $app.Nom ($p.ExitCode -eq 0) "installeur code $($p.ExitCode)"
-        } else { Add-Action $app.Nom $false "Installeur absent : MCIE\$($app.Valeur)" }
-    }
+        & $winget install --id $id --exact --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
+        $detail = if ($app.Type -eq 'fichier') { "installeur absent de la cle, winget code $LASTEXITCODE" } else { "winget code $LASTEXITCODE" }
+        Add-Action $app.Nom ($LASTEXITCODE -eq 0) $detail
+    } else { Add-Action $app.Nom $false "Installeur absent : MCIE\$($app.Valeur)" }
 }
 
 # ---------------------------------------------------------------- 6. Office

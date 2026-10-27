@@ -15,7 +15,7 @@ Installation de Windows 11 Pro entièrement automatique pour Micro Concept Infor
    - le mode sombre est activé pour Windows et pour les applications,
    - les effets visuels sont réglés en mode personnalisé comme sur les captures, et l'assistance à distance est désactivée,
    - la protection du système est activée sur C: (10 % maximum),
-   - les applications sont installées par winget, plus les installeurs du dossier `MCIE\Installeurs`,
+   - les applications (Chrome, VLC, WinRAR) sont installées depuis la clé, avec les installeurs du dossier `MCIE\Installeurs` : pas besoin de winget ni d'Internet pour elles,
    - Office est installé avec l'Office Deployment Tool de Microsoft,
    - un point de restauration est créé à la fin.
 4. **Vérification** : un rapport HTML est créé sur le bureau, dans `C:\MCIE\Logs` et dans le dossier `Rapports` de la clé. Il liste chaque contrôle avec un état OK, ATTENTION ou ERREUR.
@@ -47,6 +47,7 @@ Installation de Windows 11 Pro entièrement automatique pour Micro Concept Infor
    - il récupère la dernière configuration avec `git pull`,
    - il télécharge la dernière version de Windows 11 en français depuis les serveurs de Microsoft et vérifie son empreinte (le fichier est gardé dans `cache\` tant qu'il n'y a pas de nouvelle version),
    - il ne garde que l'édition Pro et ajoute `autounattend.xml` et le dossier `MCIE`,
+   - il télécharge la dernière version de Chrome, VLC et WinRAR chez leurs éditeurs (signature vérifiée) et les met sur la clé,
    - il efface la clé (il faut taper OUI pour confirmer), la formate en FAT32 et copie tout dessus.
 
 Une barre d'avancement affiche l'étape en cours, le pourcentage global, la vitesse de copie et le temps restant.
@@ -72,7 +73,7 @@ Il suffit ensuite de répondre aux questions dans la fenêtre de la VM. Le rappo
 
 ## Avant la première utilisation
 
-- Pour ajouter un logiciel hors winget, déposer son installeur dans `MCIE\Installeurs` et l'ajouter à `apps.txt` avec son option d'installation silencieuse.
+- Pour ajouter un logiciel, l'ajouter à `apps.txt` (type `fichier`) avec son option d'installation silencieuse, et soit son adresse de téléchargement (colonne Source), soit son installeur déposé dans `MCIE\Installeurs`. Si l'installeur manque sur la clé, l'identifiant winget de la dernière colonne sert de secours.
 - Renseigner, si besoin, `CLE_WINDOWS` et `CLE_OFFICE2021` dans `MCIE\config.ini`. Les PC professionnels ont en général leur licence Windows Pro dans le BIOS : l'activation se fait alors toute seule.
 - **Tester d'abord dans une machine virtuelle** (Hyper-V : génération 2, TPM activé, au moins 64 Go de disque), puis sur un PC de test.
 

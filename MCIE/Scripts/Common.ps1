@@ -21,7 +21,7 @@ function Get-McieApps {
         Where-Object { $_ -and $_ -notmatch '^\s*#' } |
         ForEach-Object {
             $f = $_.Split(';')
-            [pscustomobject]@{ Num = $f[0].Trim(); Nom = $f[1]; Type = $f[2]; Valeur = $f[3]; Args = $f[4]; Detection = $f[5] }
+            [pscustomobject]@{ Num = $f[0].Trim(); Nom = $f[1]; Type = $f[2]; Valeur = $f[3]; Args = $f[4]; Detection = $f[5]; Source = $f[6]; Winget = $f[7] }
         }
 }
 

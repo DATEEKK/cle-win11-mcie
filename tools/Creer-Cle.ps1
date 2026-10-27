@@ -260,6 +260,42 @@ if (Test-Path $config) { Remove-Item $config -Recurse -Force }
 New-Item -ItemType Directory -Path $config | Out-Null
 Copy-Item (Join-Path $repo 'autounattend.xml') $config -Force
 robocopy (Join-Path $repo 'MCIE') (Join-Path $config 'MCIE') /E /XD Logs /XF answers.ini setup.exe /NFL /NDL /NJH /NJS | Out-Null
+# Installeurs des applications : derniere version telechargee chez l'editeur au moment de creer la cle,
+# pour que l'installation se fasse depuis la cle, sans winget. Garde en cache si le site ne repond pas.
+Step 'Telechargement des applications' 73
+# Meme lecture de apps.txt que MCIE\Scripts\Common.ps1 (Get-McieApps)
+$applis = Get-Content (Join-Path $repo 'MCIE\apps.txt') | Where-Object { $_ -and $_ -notmatch '^\s*#' } | ForEach-Object {
+    $f = $_.Split(';')
+    [pscustomobject]@{ Nom = $f[1]; Type = $f[2]; Valeur = $f[3]; Source = $f[6] }
+}
+$cacheApps = Join-Path $cache 'installeurs'
+New-Item -ItemType Directory -Force -Path $cacheApps, (Join-Path $config 'MCIE\Installeurs') | Out-Null
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+$ProgressPreference = 'SilentlyContinue'
+foreach ($app in $applis | Where-Object { $_.Type -eq 'fichier' -and $_.Source }) {
+    $nom = Split-Path $app.Valeur -Leaf
+    $enCache = Join-Path $cacheApps $nom
+    try {
+        $source, $motif = $app.Source.Trim() -split '\s+', 2
+        if ($motif) {
+            $page = Invoke-WebRequest $source -UseBasicParsing
+            $m = [regex]::Match($page.Content, 'href="([^"]*?' + $motif + ')"', 'IgnoreCase')
+            if (-not $m.Success) { throw "lien introuvable sur $source" }
+            $source = [Uri]::new($page.BaseResponse.ResponseUri, $m.Groups[1].Value).AbsoluteUri
+        }
+        $tmp = "$enCache.tmp"
+        Invoke-WebRequest $source -OutFile $tmp -UseBasicParsing
+        $sig = Get-AuthenticodeSignature $tmp
+        if ($sig.Status -ne 'Valid') { Remove-Item $tmp -Force; throw "signature de l'editeur invalide ($($sig.Status))" }
+        Move-Item $tmp $enCache -Force
+        Write-Host ("{0} : {1} ({2:N0} Mo, signe par {3})" -f $app.Nom, (Split-Path ([Uri]$source).AbsolutePath -Leaf), ((Get-Item $enCache).Length / 1MB), $sig.SignerCertificate.GetNameInfo('SimpleName', $false))
+    } catch {
+        if (Test-Path $enCache) { Write-Warning "$($app.Nom) : telechargement impossible ($_), version en cache utilisee." }
+        else { Write-Warning "$($app.Nom) : telechargement impossible ($_). Il sera installe par winget si Internet est disponible." }
+    }
+    if (Test-Path $enCache) { Copy-Item $enCache (Join-Path $config "MCIE\$($app.Valeur)") -Force }
+}
+$ProgressPreference = 'Continue'
 $commit = try { $ErrorActionPreference = 'Continue'; (git -C $repo rev-parse --short HEAD 2>&1) -join '' } catch { 'inconnu' } finally { $ErrorActionPreference = 'Stop' }
 "Cle creee le $(Get-Date -Format 'dd/MM/yyyy HH:mm') - Windows : $sourceTxt - config : commit $commit" |
     Set-Content (Join-Path $config 'MCIE\version.txt') -Encoding UTF8
