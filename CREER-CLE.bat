@@ -12,7 +12,7 @@ if not exist "%~dp0.git" (
   echo.
   pause
 ) else (
-  where git >nul 2>&1 && ( echo Mise a jour de la configuration depuis GitHub... & git pull )
+  where git >nul 2>&1 && ( echo Mise a jour de la configuration depuis GitHub... & set "GIT_TERMINAL_PROMPT=0" & set "GCM_INTERACTIVE=never" & git -c credential.interactive=never pull --ff-only || echo  Mise a jour GitHub impossible ^(connexion ?^) : la configuration deja presente est utilisee. )
 )
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\Creer-Cle.ps1" %*
 echo.
