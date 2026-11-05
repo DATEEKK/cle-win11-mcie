@@ -5,6 +5,7 @@ net session >nul 2>&1 || (
   exit /b
 )
 cd /d "%~dp0"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\Sans-EditionRapide.ps1" >nul 2>&1
 if not exist "%~dp0.git" (
   echo.
   echo  ATTENTION : ce dossier n'est pas relie a GitHub, la configuration ne sera pas mise a jour.
