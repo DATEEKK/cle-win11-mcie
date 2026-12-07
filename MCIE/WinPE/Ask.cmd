@@ -6,6 +6,12 @@ rem  Pas d'accents dans ce fichier : la console de l'installeur ne les affiche p
 rem  L'environnement de l'installeur n'a pas findstr : tout est fait en cmd pur.
 rem ======================================================================
 setlocal EnableExtensions EnableDelayedExpansion
+rem Un clic dans la fenetre la mettait en pause (mode "Selection") : relance dans une fenetre sans ce mode.
+if /i not "%~2"=="SANSPAUSE" (
+  reg add HKCU\Console /v QuickEdit /t REG_DWORD /d 0 /f >nul 2>&1
+  start "MCIE" /wait cmd /c ""%~f0" %1 SANSPAUSE"
+  exit /b
+)
 set "SRC=%~1"
 set "MCIE=%SRC%\MCIE"
 set "LOG=X:\mcie-winpe.log"
