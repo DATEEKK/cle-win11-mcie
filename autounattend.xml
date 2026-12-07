@@ -107,7 +107,7 @@
       <FirstLogonCommands>
         <SynchronousCommand wcm:action="add">
           <Order>1</Order>
-          <CommandLine>powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Normal -File C:\MCIE\Scripts\PostInstall.ps1</CommandLine>
+          <CommandLine>powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File C:\MCIE\Scripts\PostInstall.ps1</CommandLine>
           <Description>Personnalisation MCIE, applications, verification</Description>
           <RequiresUserInput>false</RequiresUserInput>
         </SynchronousCommand>

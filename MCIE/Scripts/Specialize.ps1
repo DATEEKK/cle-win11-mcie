@@ -20,4 +20,49 @@ Write-McieLog "Nom du PC attendu : $pc (actuel : $env:COMPUTERNAME)"
 # --- Pas de compte Microsoft ni de reseau obligatoire pendant l'accueil ---
 Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\OOBE' 'BypassNRO' 1
 
+# --- Reglages Windows demandes par Val (2026-12-07) ---
+# Exigences Windows 11 (TPM, Secure Boot...) : deja ignorees a l'installation (DISM), et aussi
+# pour les futures mises a jour de version.
+Set-McieReg 'HKLM:\SYSTEM\Setup\MoSetup' 'AllowUpgradesWithUnsupportedTPMOrCPU' 1
+
+# Smart App Control desactive (on ne peut plus le reactiver ensuite)
+Set-McieReg 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy' 'VerifiedAndReputablePolicyState' 0
+# SmartScreen desactive dans Windows et Edge
+Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer' 'SmartScreenEnabled' 'Off' String
+Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' 'EnableSmartScreen' 0
+Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'SmartScreenEnabled' 0
+Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'SmartScreenPuaEnabled' 0
+# Edge : pas de demarrage anticipe ni de fonctionnement en arriere-plan, pas de raccourci bureau
+Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'StartupBoostEnabled' 0
+Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'BackgroundModeEnabled' 0
+Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\EdgeUpdate' 'CreateDesktopShortcutDefault' 0
+# Widgets (actualites et meteo en bas a gauche) desactives
+Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Dsh' 'AllowNewsAndInterests' 0
+# Pas de telechargement d'applications liees au materiel
+Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Device Metadata' 'PreventDeviceMetadataFromNetwork' 1
+Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Device Metadata' 'PreventDeviceMetadataFromNetwork' 1
+# Scripts PowerShell autorises (RemoteSigned)
+try { Set-ExecutionPolicy RemoteSigned -Scope LocalMachine -Force -ErrorAction Stop } catch { Write-McieLog "ExecutionPolicy : $_" ERREUR }
+# Mots de passe sans expiration
+net.exe accounts /maxpwage:UNLIMITED | Out-Null
+
+# --- Applications Windows retirees ---
+$appx = 'MicrosoftCorporationII.MicrosoftFamily', 'Microsoft.WindowsFeedbackHub', 'Microsoft.GetHelp',
+        'Microsoft.BingNews', 'Microsoft.OutlookForWindows', 'MicrosoftCorporationII.QuickAssist',
+        'Microsoft.SkypeApp', 'Microsoft.MicrosoftSolitaireCollection', 'Microsoft.Wallet'
+Get-AppxProvisionedPackage -Online | Where-Object { $appx -contains $_.DisplayName } | ForEach-Object {
+    $p = $_
+    try { Remove-AppxProvisionedPackage -Online -PackageName $p.PackageName -ErrorAction Stop | Out-Null; Write-McieLog "Retire : $($p.DisplayName)" }
+    catch { Write-McieLog "Retrait $($p.DisplayName) : $_" ERREUR }
+}
+# Internet Explorer, Enregistreur d'actions, Quick Assist (ancien) : fonctionnalites a la demande
+Get-WindowsCapability -Online | Where-Object { $_.State -eq 'Installed' -and $_.Name -match '^(Browser\.InternetExplorer|App\.StepsRecorder|App\.Support\.QuickAssist)~' } | ForEach-Object {
+    $c = $_
+    try { Remove-WindowsCapability -Online -Name $c.Name -ErrorAction Stop | Out-Null; Write-McieLog "Retire : $($c.Name)" }
+    catch { Write-McieLog "Retrait $($c.Name) : $_" ERREUR }
+}
+# Fonctionnalites multimedia (ancien Lecteur Windows Media)
+try { Disable-WindowsOptionalFeature -Online -FeatureName MediaPlayback -NoRestart -ErrorAction Stop | Out-Null; Write-McieLog 'Retire : MediaPlayback' }
+catch { Write-McieLog "Retrait MediaPlayback : $_" ERREUR }
+
 Stop-Transcript | Out-Null

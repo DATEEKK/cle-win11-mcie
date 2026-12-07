@@ -67,6 +67,26 @@ Check-Eq 'Effets visuels' 'Lisser les polices ecran' '2' (Get-McieReg 'HKCU:\Con
 Check-Eq 'Effets visuels' 'Ombres nom des icones du bureau' 1 (Get-McieReg $adv 'ListviewShadow')
 Check-Eq 'Securite' 'Assistance a distance desactivee' 0 (Get-McieReg 'HKLM:\SYSTEM\CurrentControlSet\Control\Remote Assistance' 'fAllowToGetHelp')
 
+Check-Eq 'Securite' 'Smart App Control desactive' 0 (Get-McieReg 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy' 'VerifiedAndReputablePolicyState')
+Check-Eq 'Securite' 'SmartScreen Windows desactive' 0 (Get-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' 'EnableSmartScreen')
+Check-Eq 'Securite' 'SmartScreen Edge desactive' 0 (Get-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'SmartScreenEnabled')
+Check-Eq 'Securite' 'Scripts PowerShell autorises' 'RemoteSigned' (Get-ExecutionPolicy -Scope LocalMachine)
+$maxAge = (net.exe accounts | Select-String 'maxim' | Select-Object -First 1)
+Check 'Securite' 'Mots de passe sans expiration' ($(if ("$maxAge" -match 'Illimit|Unlimited|Jamais|Never') { 'OK' } else { 'ATTENTION' })) 'Illimite' ("$maxAge".Trim())
+Check-Eq 'Windows' 'Edge : demarrage anticipe (non)' 0 (Get-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'StartupBoostEnabled')
+Check-Eq 'Windows' 'Edge : arriere-plan (non)' 0 (Get-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'BackgroundModeEnabled')
+Check-Eq 'Windows' 'Widgets desactives' 0 (Get-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Dsh' 'AllowNewsAndInterests')
+Check-Eq 'Windows' 'Applis liees au materiel bloquees' 1 (Get-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Device Metadata' 'PreventDeviceMetadataFromNetwork')
+Check-Eq 'Windows' 'Recherche en grand dans la barre des taches' 2 (Get-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' 'SearchboxTaskbarMode')
+$np = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel'
+Check-Eq 'Windows' 'Icone Ce PC' 0 (Get-McieReg $np '{20D04FE0-3AEA-1069-A2D8-08002B30309D}')
+Check-Eq 'Windows' 'Icone Documents' 0 (Get-McieReg $np '{d3162b92-9365-467a-956b-92703aca08af}')
+Check-Eq 'Windows' 'Icone Telechargements' 0 (Get-McieReg $np '{088e3905-0323-4b02-9826-5d99428e115f}')
+$edgeLnk = Test-Path 'C:\Users\Public\Desktop\Microsoft Edge.lnk'
+Check 'Windows' 'Raccourci Edge sur le bureau' ($(if ($edgeLnk) { 'ATTENTION' } else { 'OK' })) 'Absent' ($(if ($edgeLnk) { 'Present' } else { 'Absent' }))
+$restantes = @(Get-AppxPackage -AllUsers -ErrorAction SilentlyContinue | Where-Object { $_.Name -in 'MicrosoftCorporationII.MicrosoftFamily', 'Microsoft.WindowsFeedbackHub', 'Microsoft.GetHelp', 'Microsoft.BingNews', 'Microsoft.OutlookForWindows', 'MicrosoftCorporationII.QuickAssist', 'Microsoft.SkypeApp', 'Microsoft.MicrosoftSolitaireCollection', 'Microsoft.Wallet' } | ForEach-Object Name | Sort-Object -Unique)
+Check 'Windows' 'Applications Windows retirees' ($(if ($restantes.Count -eq 0) { 'OK' } else { 'ATTENTION' })) 'Aucune restante' ($(if ($restantes.Count -eq 0) { 'Aucune restante' } else { $restantes -join ', ' }))
+
 # ------------------------------------------------------------ Sauvegarde
 $rp = Get-ComputerRestorePoint -ErrorAction SilentlyContinue | Where-Object Description -eq $cfg.POINT_RESTAURATION | Select-Object -Last 1
 Check 'Sauvegarde' 'Protection du systeme sur C:' ($(if (Get-ComputerRestorePoint -ErrorAction SilentlyContinue) { 'OK' } else { 'ERREUR' })) 'Activee' ($(if (Get-ComputerRestorePoint -ErrorAction SilentlyContinue) { 'Activee' } else { 'Aucun point / desactivee' }))

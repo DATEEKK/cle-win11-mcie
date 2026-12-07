@@ -90,6 +90,23 @@ Add-Action 'Effets visuels' $true 'Parametres personnalises appliques'
 Set-McieReg 'HKLM:\SYSTEM\CurrentControlSet\Control\Remote Assistance' 'fAllowToGetHelp' 0
 Add-Action 'Assistance a distance' $true 'Desactivee'
 
+# Barre des taches : recherche en grand champ. Bureau : Ce PC, Documents, Telechargements seulement.
+Set-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' 'SearchboxTaskbarMode' 2
+$icones = @{
+    '{20D04FE0-3AEA-1069-A2D8-08002B30309D}' = 0   # Ce PC
+    '{d3162b92-9365-467a-956b-92703aca08af}' = 0   # Documents
+    '{088e3905-0323-4b02-9826-5d99428e115f}' = 0   # Telechargements
+    '{645FF040-5081-101B-9F08-00AA002F954E}' = 1   # Corbeille
+    '{59031a47-3f72-44a7-89c5-5595fe6b30ee}' = 1   # Dossier utilisateur
+    '{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}' = 1   # Reseau
+    '{5399E694-6CE5-4D6C-8FCE-1D8870FDCBA0}' = 1   # Panneau de configuration
+    '{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}' = 1   # Galerie
+    '{f874310e-b6b7-47dc-bc84-b9e6b38f5903}' = 1   # Accueil
+    '{2cc5ca98-6485-489a-920e-b3e88a6ccce3}' = 1   # "En savoir plus sur cette image"
+}
+foreach ($k in $icones.Keys) { Set-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel' $k $icones[$k] }
+Add-Action 'Bureau et barre des taches' $true 'Recherche en grand, icones Ce PC / Documents / Telechargements'
+
 # ---------------------------------------------------------------- 2. Protection du systeme
 Write-McieLog 'Protection du systeme' ETAPE
 try {
@@ -195,6 +212,8 @@ Remove-Item (Join-Path $McieRoot 'answers.ini') -Force -ErrorAction SilentlyCont
 $results | Export-Csv (Join-Path $McieLogs 'actions.csv') -NoTypeInformation -Encoding UTF8
 
 # Redemarrage de l'explorateur pour appliquer l'apparence, puis fond d'ecran remis (voir plus haut)
+# Raccourci Edge supprime du bureau (recree par Edge a sa premiere mise a jour)
+Remove-Item 'C:\Users\Public\Desktop\Microsoft Edge.lnk', (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Microsoft Edge.lnk') -Force -ErrorAction SilentlyContinue
 Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
 Start-Sleep 10
 Set-McieWallpaper
