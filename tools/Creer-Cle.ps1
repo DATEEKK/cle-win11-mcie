@@ -295,66 +295,6 @@ foreach ($app in $applis | Where-Object { $_.Type -eq 'fichier' -and $_.Source }
     }
     if (Test-Path $enCache) { Copy-Item $enCache (Join-Path $config "MCIE\$($app.Valeur)") -Force }
 }
-
-# Pilotes Wi-Fi et stockage (Intel RST/VMD) : dernier pilote du catalogue Microsoft Update pour chaque
-# puce de MCIE\pilotes.txt, verifie (signature Microsoft) et garde en cache si le catalogue ne repond pas.
-# Ils vont dans \Pilotes a la racine de la cle (pas dans MCIE, pour ne pas les recopier sur le PC).
-Step 'Telechargement des pilotes Wi-Fi et stockage' 73
-$cachePil = Join-Path $cache 'pilotes'
-New-Item -ItemType Directory -Force -Path $cachePil | Out-Null
-$catalogue = 'https://www.catalog.update.microsoft.com'
-$dejaPris = @{}
-foreach ($ligne in Get-Content (Join-Path $repo 'MCIE\pilotes.txt') | Where-Object { $_ -and $_ -notmatch '^\s*#' }) {
-    $cat, $nom, $hwid, $motTitre = $ligne.Split(';')
-    $dossier = Join-Path $cachePil ($cat + '\' + ($nom -replace '[^\w\-]', '_'))
-    try {
-        $page = (Invoke-WebRequest "$catalogue/Search.aspx?q=$([Uri]::EscapeDataString($hwid))" -UseBasicParsing -TimeoutSec 60).Content
-        # Une ligne de resultat = cellules id="<guid>_C<colonne>_R<ligne>" : 1 titre, 2 produits, 4 date, 5 version
-        $res = @{}
-        foreach ($m in [regex]::Matches($page, 'id="([0-9a-fA-F-]{36})_C(\d)_R\d+"[^>]*>(.*?)</td>', 'Singleline')) {
-            $g = $m.Groups[1].Value
-            if (-not $res[$g]) { $res[$g] = @{ Guid = $g } }
-            $res[$g][[int]$m.Groups[2].Value] = ([regex]::Replace($m.Groups[3].Value, '<[^>]+>', ' ') -replace '\s+', ' ').Trim()
-        }
-        $choix = $res.Values | Where-Object { $_[2] -match 'Windows 11' -and $_[1] -match $motTitre } | ForEach-Object {
-            $d = [datetime]::MinValue; [void][datetime]::TryParseExact($_[4], 'M/d/yyyy', [Globalization.CultureInfo]::InvariantCulture, 'None', [ref]$d)
-            $v = [version]'0.0'; [void][version]::TryParse($_[5], [ref]$v)
-            [pscustomobject]@{ Guid = $_.Guid; Titre = $_[1]; Date = $d; Version = $v }
-        } | Sort-Object Date, Version -Descending | Select-Object -First 1
-        if (-not $choix) { throw 'aucun pilote Windows 11 trouve dans le catalogue' }
-        $deja = Join-Path $dossier 'guid.txt'
-        if ((Test-Path $deja) -and (Get-Content $deja -Raw).Trim() -eq $choix.Guid) {
-            Write-Host "$nom : $($choix.Titre) (cache)"
-        } else {
-            $corps = @{ updateIDs = '[{"size":0,"languages":"","uidInfo":"' + $choix.Guid + '","updateID":"' + $choix.Guid + '"}]' }
-            $dl = (Invoke-WebRequest "$catalogue/DownloadDialog.aspx" -Method Post -Body $corps -UseBasicParsing -TimeoutSec 60).Content
-            $url = [regex]::Match($dl, "url\s*=\s*'(https?://[^']+)'").Groups[1].Value
-            if (-not $url) { throw 'lien de telechargement introuvable' }
-            $fichier = Join-Path $cachePil "telechargement$([IO.Path]::GetExtension(([Uri]$url).AbsolutePath))"
-            Invoke-WebRequest $url -OutFile $fichier -UseBasicParsing
-            $sig = Get-AuthenticodeSignature $fichier
-            if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'Microsoft') { Remove-Item $fichier -Force; throw "signature Microsoft invalide ($($sig.Status))" }
-            $neuf = "$dossier.tmp"
-            Remove-Item $neuf -Recurse -Force -ErrorAction SilentlyContinue
-            New-Item -ItemType Directory -Force -Path $neuf | Out-Null
-            & expand.exe $fichier -F:* $neuf | Out-Null
-            Remove-Item $fichier -Force
-            if (-not (Get-ChildItem $neuf -Recurse -Filter *.inf)) { throw 'archive sans fichier .inf' }
-            Set-Content (Join-Path $neuf 'guid.txt') $choix.Guid
-            Remove-Item $dossier -Recurse -Force -ErrorAction SilentlyContinue
-            Move-Item $neuf $dossier
-            Write-Host "$nom : $($choix.Titre) du $($choix.Date.ToString('dd/MM/yyyy'))"
-        }
-    } catch {
-        if (Test-Path $dossier) { Write-Warning "$nom : catalogue Microsoft indisponible ($_), version en cache utilisee." }
-        else { Write-Warning "$nom : pilote non telecharge ($_)." ; continue }
-    }
-    # Plusieurs puces peuvent avoir le meme pilote : copie une seule fois
-    $g = (Get-Content (Join-Path $dossier 'guid.txt') -Raw).Trim()
-    if ($dejaPris[$g]) { continue }
-    $dejaPris[$g] = $true
-    robocopy $dossier (Join-Path $config ('Pilotes\' + $cat + '\' + (Split-Path $dossier -Leaf))) /E /XF guid.txt /NFL /NDL /NJH /NJS | Out-Null
-}
 $ProgressPreference = 'Continue'
 $commit = try { $ErrorActionPreference = 'Continue'; (git -C $repo rev-parse --short HEAD 2>&1) -join '' } catch { 'inconnu' } finally { $ErrorActionPreference = 'Stop' }
 "Cle creee le $(Get-Date -Format 'dd/MM/yyyy HH:mm') - Windows : $sourceTxt - config : commit $commit" |
