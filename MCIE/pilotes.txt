@@ -1,0 +1,25 @@
+# Pilotes telecharges par CREER-CLE depuis le catalogue Microsoft Update (pilotes signes Microsoft),
+# pour toutes les marques de PC (Asus, HP, Lenovo, Dell...) : c'est la puce qui compte, pas la marque.
+# Stockage = charges au demarrage de la cle (sinon le disque n'apparait pas sur les PC Intel en mode RST/VMD),
+# puis ajoutes a Windows. Wifi = ajoutes a Windows pendant l'installation.
+# Format : Categorie;Nom;ID materiel;Mot attendu dans le titre du pilote
+Stockage;Intel RST VMD 11e gen;PCI\VEN_8086&DEV_9A0B;SCSIAdapter|HDC|Storage
+Stockage;Intel RST VMD 12e gen;PCI\VEN_8086&DEV_467F;SCSIAdapter|HDC|Storage
+Stockage;Intel RST VMD 13e-14e gen;PCI\VEN_8086&DEV_A77F;SCSIAdapter|HDC|Storage
+Stockage;Intel RST VMD Core Ultra;PCI\VEN_8086&DEV_7D0B;SCSIAdapter|HDC|Storage
+Stockage;Intel RST VMD Core Ultra 200;PCI\VEN_8086&DEV_AD0B;SCSIAdapter|HDC|Storage
+Wifi;Intel AX200;PCI\VEN_8086&DEV_2723;Net
+Wifi;Intel AX210-AX211;PCI\VEN_8086&DEV_2725;Net
+Wifi;Intel BE200;PCI\VEN_8086&DEV_272B;Net
+Wifi;Intel AX201 11e gen;PCI\VEN_8086&DEV_A0F0;Net
+Wifi;Intel AX211 12e gen;PCI\VEN_8086&DEV_51F0;Net
+Wifi;Intel AX211 13e gen;PCI\VEN_8086&DEV_7AF0;Net
+Wifi;Intel Core Ultra;PCI\VEN_8086&DEV_7E40;Net
+Wifi;MediaTek MT7921 (AMD RZ608-RZ616);PCI\VEN_14C3&DEV_7961;Net
+Wifi;MediaTek MT7922 (AMD RZ616);PCI\VEN_14C3&DEV_0616;Net
+Wifi;MediaTek MT7925 (AMD RZ717);PCI\VEN_14C3&DEV_7925;Net
+Wifi;Realtek RTL8821CE;PCI\VEN_10EC&DEV_C821;Net
+Wifi;Realtek RTL8822CE;PCI\VEN_10EC&DEV_C822;Net
+Wifi;Realtek RTL8852AE;PCI\VEN_10EC&DEV_8852;Net
+Wifi;Realtek RTL8852BE;PCI\VEN_10EC&DEV_B852;Net
+Wifi;Qualcomm WCN685x;PCI\VEN_17CB&DEV_1103;Net

@@ -13,6 +13,13 @@ title MCIE - Installation Windows 11 Pro
 color 0F
 echo Demarrage %date% %time% > "%LOG%"
 
+rem --- Pilotes de stockage (Intel RST / VMD) : sans eux le disque n'apparait pas sur certains PC ---
+rem Charges avant tout le reste : ils peuvent changer la numerotation des disques.
+if exist "%SRC%\Pilotes\Stockage" (
+  echo   Chargement des pilotes de stockage...
+  for /r "%SRC%\Pilotes\Stockage" %%f in (*.inf) do drvload "%%f" >> "%LOG%" 2>&1
+)
+
 rem --- Securite : la cle USB ne doit pas etre le disque 0 (celui qui sera efface) ---
 (echo select volume %SRC:~0,1%& echo detail volume) > X:\dp-usb.txt
 diskpart /s X:\dp-usb.txt > X:\dp-usb-out.txt
@@ -156,6 +163,12 @@ echo   Installation de Windows (10 a 20 minutes)...
 dism /Apply-Image %IMG% /Index:1 /ApplyDir:W:\
 if errorlevel 1 call :ECHEC "Echec de l'installation de l'image Windows (dism)"
 echo dism OK >> "%LOG%"
+
+rem Pilotes Wi-Fi et stockage de la cle ajoutes a Windows (non bloquant : Windows ne garde que ceux du PC)
+if exist "%SRC%\Pilotes" (
+  echo   Ajout des pilotes Wi-Fi et stockage...
+  dism /Image:W:\ /Add-Driver /Driver:"%SRC%\Pilotes" /Recurse >> "%LOG%" 2>&1
+)
 
 echo   Demarrage du disque...
 W:\Windows\System32\bcdboot.exe W:\Windows /l fr-fr /s S: /f UEFI >> "%LOG%" 2>&1
