@@ -21,7 +21,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("MCIE - Cle Windows 11 Pro")]
 [assembly: AssemblyProduct("Micro Concept Informatique")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
 
 namespace Mcie
 {
@@ -538,6 +538,14 @@ namespace Mcie
                 if (dansDepot) try { if (File.Exists(ancien)) File.Delete(ancien); File.Move(exe, ancien); renomme = true; } catch { }
                 int code;
                 var sortie = Outils.Git("pull --ff-only origin main", 120000, out code);
+                // Historique GitHub reecrit (copie locale divergente) : proposer de repartir de GitHub
+                bool diverge = false;
+                if (code != 0) { int cf; Outils.Git("fetch --quiet origin main", 60000, out cf); var avance = cf == 0 ? Outils.Git("rev-list --count origin/main..HEAD") : null; diverge = avance != null && avance != "0"; }
+                if (diverge)
+                {
+                    bool ok = (bool)Invoke((Func<bool>)(() => MessageBox.Show(this, "La configuration sur GitHub a été réorganisée et ne correspond plus à la copie de ce PC.\n\nRemplacer la copie de ce PC par celle de GitHub ?\n(Les téléchargements en cache et le fichier config-prive.ini sont gardés.)", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes));
+                    if (ok) sortie = Outils.Git("reset --hard origin/main", 120000, out code);
+                }
                 bool nouvelExe = false;
                 if (renomme)
                 {

@@ -46,6 +46,27 @@ $cache = Join-Path $repo 'cache'
 $travail = Join-Path $repo 'travail'
 New-Item -ItemType Directory -Force -Path $cache, $travail | Out-Null
 
+# Reglages secrets (mot de passe du compte de secours, cles de licence) : fichier config-prive.ini
+# a la racine du depot, jamais envoye sur GitHub (.gitignore). Ajoutes au config.ini de la cle.
+$prive = Join-Path $repo 'config-prive.ini'
+if (-not (Test-Path $prive)) {
+    Write-Host ''
+    Write-Host 'Premiere creation de cle sur ce PC : mot de passe du compte administrateur de secours MCIE07.' -ForegroundColor Yellow
+    Write-Host "Il est garde dans $prive (jamais envoye sur GitHub)."
+    Write-Host 'Laisser vide pour ne pas creer ce compte.'
+    do {
+        $m1 = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR((Read-Host 'Mot de passe MCIE07' -AsSecureString)))
+        if (-not $m1) { break }
+        $m2 = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR((Read-Host 'Confirmer le mot de passe' -AsSecureString)))
+        if ($m1 -ne $m2) { Write-Host 'Les deux mots de passe sont differents, recommencez.' -ForegroundColor Red }
+    } while ($m1 -ne $m2)
+    $lignes = @('# Reglages secrets MCIE, ajoutes au config.ini de la cle. Ne pas envoyer sur GitHub.',
+                '# Possible aussi : CLE_WINDOWS=... et CLE_OFFICE2021=...',
+                'COMPTE_ADMIN2=' + $(if ($m1) { 'MCIE07' } else { '' }),
+                'MDP_ADMIN2=' + $m1)
+    Set-Content $prive $lignes -Encoding ASCII
+}
+
 # ------------------------------------------------------------------ Affichage de l'avancement
 $titre = 'Creation de la cle Windows 11 MCIE'
 $script:pct = 0
@@ -267,6 +288,15 @@ Remove-Dossier $config
 New-Item -ItemType Directory -Path $config | Out-Null
 Copy-Item (Join-Path $repo 'autounattend.xml') $config -Force
 robocopy (Join-Path $repo 'MCIE') (Join-Path $config 'MCIE') /E /XD Logs /XF answers.ini setup.exe /NFL /NDL /NJH /NJS | Out-Null
+# Ajout des reglages secrets (config-prive.ini) au config.ini de la cle
+$cfgCle = Join-Path $config 'MCIE\config.ini'
+$contenu = [Collections.Generic.List[string]](Get-Content $cfgCle)
+foreach ($l in Get-Content $prive | Where-Object { $_ -match '^\s*([A-Z0-9_]+)=(.*)$' }) {
+    $cle = $Matches[1]; $val = $Matches[2].Trim()
+    $i = $contenu.FindIndex({ param($x) $x -match "^$cle=" })
+    if ($i -ge 0) { $contenu[$i] = "$cle=$val" } else { $contenu.Add("$cle=$val") }
+}
+Set-Content $cfgCle $contenu -Encoding ASCII
 # Installeurs des applications : derniere version telechargee chez l'editeur au moment de creer la cle,
 # pour que l'installation se fasse depuis la cle, sans winget. Garde en cache si le site ne repond pas.
 Step 'Telechargement des applications' 73
