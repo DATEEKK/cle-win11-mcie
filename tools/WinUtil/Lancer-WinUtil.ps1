@@ -21,5 +21,20 @@ if (-not (Test-Path $Config)) {
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 Write-Host "Telechargement de WinUtil ($Commande)..." -ForegroundColor Cyan
 $script = Invoke-RestMethod $Commande
-# Mode automatique officiel de WinUtil : -Config <fichier> -Run applique les choix du fichier sans interaction
-& ([ScriptBlock]::Create($script)) -Config $Config -Run
+# Garder le controle : afficher les choix du fichier, puis demander comment les appliquer
+$choix = Get-Content $Config -Raw | ConvertFrom-Json
+Write-Host ''
+Write-Host 'Choix enregistres dans winutil-config.json :' -ForegroundColor Yellow
+foreach ($groupe in $choix.PSObject.Properties) {
+    $liste = @($groupe.Value) | Where-Object { $_ } | ForEach-Object { "$_" }
+    if ($liste) { Write-Host ("  {0} : {1}" -f $groupe.Name, ($liste -join ', ')) }
+}
+Write-Host ''
+Write-Host '  A = appliquer ces choix automatiquement'
+Write-Host '  V = ouvrir WinUtil avec ces choix deja coches (vous verifiez et cliquez vous-meme)'
+Write-Host '  Q = quitter'
+switch ((Read-Host 'Votre choix (A/V/Q)').Trim().ToUpper()) {
+    'A'     { & ([ScriptBlock]::Create($script)) -Config $Config -Run }   # mode automatique officiel de WinUtil
+    'V'     { & ([ScriptBlock]::Create($script)) -Config $Config }        # interface WinUtil, choix pre-coches
+    default { Write-Host 'Annule.' }
+}
