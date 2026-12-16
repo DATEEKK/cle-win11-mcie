@@ -42,7 +42,8 @@ Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Dsh' 'AllowNewsAndInterests' 0
 Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Device Metadata' 'PreventDeviceMetadataFromNetwork' 1
 Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Device Metadata' 'PreventDeviceMetadataFromNetwork' 1
 # Scripts PowerShell autorises (RemoteSigned)
-try { Set-ExecutionPolicy RemoteSigned -Scope LocalMachine -Force -ErrorAction Stop } catch { Write-McieLog "ExecutionPolicy : $_" ERREUR }
+# (ecrit directement : Set-ExecutionPolicy leve une fausse erreur quand ce script tourne en Bypass)
+Set-McieReg 'HKLM:\SOFTWARE\Microsoft\PowerShell\1\ShellIds\Microsoft.PowerShell' 'ExecutionPolicy' 'RemoteSigned' String
 # Mots de passe sans expiration
 net.exe accounts /maxpwage:UNLIMITED | Out-Null
 
@@ -64,5 +65,15 @@ Get-WindowsCapability -Online | Where-Object { $_.State -eq 'Installed' -and $_.
 # Fonctionnalites multimedia (ancien Lecteur Windows Media)
 try { Disable-WindowsOptionalFeature -Online -FeatureName MediaPlayback -NoRestart -ErrorAction Stop | Out-Null; Write-McieLog 'Retire : MediaPlayback' }
 catch { Write-McieLog "Retrait MediaPlayback : $_" ERREUR }
+
+# --- Installation hors ligne jusqu'au bureau ---
+# Reseau coupe : pas d'ecran "Recherche de mises a jour" ni de telechargement pendant l'accueil Windows.
+# PostInstall.ps1 rallume tout une fois sur le bureau, puis lance la recherche de mises a jour.
+$cartes = @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object Status -ne 'Disabled')
+$cartes | ForEach-Object { Disable-NetAdapter -Name $_.Name -Confirm:$false -ErrorAction SilentlyContinue }
+# Pare-feu : sorties bloquees aussi, pour une carte reseau qui apparaitrait plus tard
+Set-NetFirewallProfile -All -DefaultOutboundAction Block -ErrorAction SilentlyContinue
+Set-Content (Join-Path $McieRoot 'hors-ligne.txt') 'Reseau coupe par Specialize.ps1, rallume par PostInstall.ps1'
+Write-McieLog "Hors ligne : $($cartes.Count) carte(s) reseau coupee(s), sorties bloquees jusqu'au bureau"
 
 Stop-Transcript | Out-Null

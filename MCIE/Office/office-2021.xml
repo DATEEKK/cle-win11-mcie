@@ -1,10 +1,12 @@
 <Configuration>
-  <Add OfficeClientEdition="64" Channel="Current">
+  <!-- SourcePath ajoute par PostInstall.ps1 : Office est installe depuis la cle (copie a l'avance par CREER-CLE), sans Internet -->
+  <Add OfficeClientEdition="64" Channel="Current" AllowCdnFallback="True">
     <!-- PIDKEY ajoute automatiquement si CLE_OFFICE2021 est renseignee dans config.ini -->
     <Product ID="ProPlus2021Retail">
       <Language ID="fr-fr" />
       <ExcludeApp ID="Groove" />
       <ExcludeApp ID="Lync" />
+      <ExcludeApp ID="Access" />
     </Product>
   </Add>
   <Property Name="FORCEAPPSHUTDOWN" Value="TRUE" />

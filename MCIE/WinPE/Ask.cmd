@@ -1,6 +1,6 @@
 @echo off
 rem ======================================================================
-rem  MCIE - Questions au debut de l'installation, puis installation de Windows sur le disque 0
+rem  MCIE - Questions au debut de l'installation, puis installation de Windows sur le disque interne (UEFI ou BIOS)
 rem  Lance par mcie-boot.cmd (integre a boot.wim). Argument : lettre de la cle (ex. D:)
 rem  Pas d'accents dans ce fichier : la console de l'installeur ne les affiche pas.
 rem  L'environnement de l'installeur n'a pas findstr : tout est fait en cmd pur.
@@ -19,7 +19,14 @@ title MCIE - Installation Windows 11 Pro
 color 0F
 echo Demarrage %date% %time% > "%LOG%"
 
-rem --- Securite : la cle USB ne doit pas etre le disque 0 (celui qui sera efface) ---
+rem --- Pilotes de stockage (Intel RST / VMD) : sans eux le disque n'apparait pas sur certains PC ---
+rem Charges avant tout le reste : ils peuvent changer la numerotation des disques.
+if exist "%SRC%\Pilotes\Stockage" (
+  echo   Chargement des pilotes de stockage...
+  for /r "%SRC%\Pilotes\Stockage" %%f in (*.inf) do drvload "%%f" >> "%LOG%" 2>&1
+)
+
+rem --- Securite : la cle USB est reperee pour ne jamais l'effacer ---
 (echo select volume %SRC:~0,1%& echo detail volume) > X:\dp-usb.txt
 diskpart /s X:\dp-usb.txt > X:\dp-usb-out.txt
 set "USBDISK="
@@ -35,11 +42,29 @@ if not defined USBDISK (
   wpeutil shutdown
   exit /b 1
 )
-if "%USBDISK%"=="0" (
+rem --- Type de demarrage : UEFI (PC recents) ou BIOS (anciens PC, ou mode "Legacy/CSM") ---
+wpeutil UpdateBootInfo >nul 2>&1
+set "FW=UEFI"
+for /f "tokens=3" %%a in ('reg query HKLM\System\CurrentControlSet\Control /v PEFirmwareType 2^>nul') do if "%%a"=="0x1" set "FW=BIOS"
+echo Demarrage en mode %FW% >> "%LOG%"
+
+rem --- Disques internes (tous sauf la cle et les autres disques USB) ---
+echo list disk > X:\dp-list.txt
+diskpart /s X:\dp-list.txt > X:\dp-list-out.txt
+set "NBDISK=0"
+set "CIBLE="
+set "LISTE="
+for /f "usebackq tokens=1,2" %%a in ("X:\dp-list-out.txt") do (
+  if /i "%%a"=="Disk" call :DISQUE %%b
+  if /i "%%a"=="Disque" call :DISQUE %%b
+)
+echo Disques internes :%LISTE% >> "%LOG%"
+if "%NBDISK%"=="0" (
   color 4F
   echo.
-  echo  La cle USB est le disque 0 : installation annulee pour ne pas l'effacer.
-  echo  Demarrez la cle sur un autre port USB, ou verifiez que le PC a bien un disque interne.
+  echo  Aucun disque interne trouve : installation annulee.
+  echo  Sur un PC Intel recent, verifiez dans le BIOS le mode du disque ^(AHCI, RAID ou VMD^).
+  type X:\dp-list-out.txt
   echo.
   pause
   wpeutil shutdown
@@ -66,7 +91,7 @@ echo  ==================================================================
 echo              MICRO CONCEPT INFORMATIQUE - Windows 11 Pro
 echo  ==================================================================
 echo.
-echo   ATTENTION : tout le contenu du disque 0 de ce PC va etre efface.
+echo   ATTENTION : tout le contenu du disque interne choisi va etre efface.
 echo   Pour annuler, eteignez le PC maintenant.
 echo.
 
@@ -121,6 +146,24 @@ if defined APPS_MCIE (
   if errorlevel 1 ( echo   Chiffres et espaces uniquement. & goto APPS )
 )
 
+rem ---------------- Disque (question seulement si le PC a plusieurs disques internes) ----------------
+if %NBDISK% GTR 1 (
+  echo.
+  echo   Ce PC a plusieurs disques internes :
+  type X:\dp-list-out.txt
+  echo   La cle USB est le disque %USBDISK%. Disques possibles :%LISTE%
+)
+:DISK
+if %NBDISK% GTR 1 (
+  set "DSK_MCIE="
+  set /p "DSK_MCIE=  Numero du disque a effacer pour Windows [!CIBLE!] : "
+  if not defined DSK_MCIE set "DSK_MCIE=!CIBLE!"
+  set "DSK_OK="
+  for %%d in (%LISTE%) do if "%%d"=="!DSK_MCIE!" set "DSK_OK=1"
+  if not defined DSK_OK ( echo   Choisissez un des disques possibles. & goto DISK )
+  set "CIBLE=!DSK_MCIE!"
+)
+
 rem ---------------- Recapitulatif ----------------
 echo.
 echo   Utilisateur : !USERNAME_MCIE!
@@ -128,16 +171,18 @@ if defined PASS_MCIE ( echo   Mot de passe : oui ) else ( echo   Mot de passe : 
 echo   Nom du PC   : !PC_MCIE!
 echo   Office      : %OFFICE%
 echo   Applis      : !APPS_MCIE!
+echo   Disque      : !CIBLE! ^(demarrage %FW%^)
 echo.
 set "OK_MCIE="
 set /p "OK_MCIE=  Entree pour lancer l'installation, N pour recommencer : "
 if /i "!OK_MCIE!"=="N" goto ENTETE
 
-rem ---------------- Partitionnement du disque 0 (UEFI / GPT) ----------------
+rem ---------------- Partitionnement : GPT en UEFI, MBR en BIOS ----------------
 echo.
-echo   Preparation du disque...
+echo   Preparation du disque %CIBLE%...
+if "%FW%"=="UEFI" (
 (
-echo select disk 0
+echo select disk %CIBLE%
 echo clean
 echo convert gpt
 echo create partition efi size=300
@@ -154,6 +199,25 @@ echo assign letter=R
 echo set id="de94bba4-06d1-4d40-a16a-bfd50179d6ac"
 echo gpt attributes=0x8000000000000001
 ) > X:\dp-disk.txt
+) else (
+(
+echo select disk %CIBLE%
+echo clean
+echo convert mbr
+echo create partition primary size=500
+echo format quick fs=ntfs label="System"
+echo assign letter=S
+echo active
+echo create partition primary
+echo shrink minimum=1000
+echo format quick fs=ntfs label="Windows"
+echo assign letter=W
+echo create partition primary
+echo format quick fs=ntfs label="Recovery"
+echo assign letter=R
+echo set id=27
+) > X:\dp-disk.txt
+)
 diskpart /s X:\dp-disk.txt >> "%LOG%" 2>&1
 if not exist W:\ call :ECHEC "Echec du partitionnement"
 
@@ -163,8 +227,14 @@ dism /Apply-Image %IMG% /Index:1 /ApplyDir:W:\
 if errorlevel 1 call :ECHEC "Echec de l'installation de l'image Windows (dism)"
 echo dism OK >> "%LOG%"
 
+rem Pilotes de la cle ajoutes a Windows (non bloquant : Windows ne garde que ceux du PC)
+if exist "%SRC%\Pilotes" (
+  echo   Ajout des pilotes ^(stockage, Wi-Fi, reseau, pave tactile^)...
+  dism /Image:W:\ /Add-Driver /Driver:"%SRC%\Pilotes" /Recurse >> "%LOG%" 2>&1
+)
+
 echo   Demarrage du disque...
-W:\Windows\System32\bcdboot.exe W:\Windows /l fr-fr /s S: /f UEFI >> "%LOG%" 2>&1
+W:\Windows\System32\bcdboot.exe W:\Windows /l fr-fr /s S: /f %FW% >> "%LOG%" 2>&1
 if errorlevel 1 call :ECHEC "Echec de bcdboot"
 
 rem Environnement de recuperation (non bloquant)
@@ -199,6 +269,23 @@ echo   Vous pouvez retirer la cle USB.
 ping -n 11 127.0.0.1 >nul
 wpeutil reboot
 endlocal
+exit /b 0
+
+rem ----------------------------------------------------------------------
+rem  :DISQUE numero -> ajoute le disque a LISTE s'il n'est ni la cle ni un disque USB
+:DISQUE
+set "D_N=%~1"
+call :VALIDE D_N "0123456789"
+if errorlevel 1 exit /b 0
+if "%D_N%"=="%USBDISK%" exit /b 0
+(echo select disk %D_N%& echo detail disk) > X:\dp-d.txt
+diskpart /s X:\dp-d.txt > X:\dp-d-out.txt
+set "D_USB="
+for /f "usebackq tokens=1-3" %%x in ("X:\dp-d-out.txt") do if /i "%%x"=="Type" if /i "%%z"=="USB" set "D_USB=1"
+if defined D_USB exit /b 0
+set /a NBDISK+=1
+if not defined CIBLE set "CIBLE=%D_N%"
+set "LISTE=%LISTE% %D_N%"
 exit /b 0
 
 rem ----------------------------------------------------------------------

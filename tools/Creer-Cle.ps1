@@ -55,6 +55,13 @@ function Step([string]$t, [int]$Pct = $script:pct) {
     Write-Progress -Id 0 -Activity $titre -Status "$Pct % - $t" -PercentComplete $Pct
     $Host.UI.RawUI.WindowTitle = "MCIE $Pct % - $t"
 }
+# Suppression d'un dossier, y compris dans un dossier synchronise (OneDrive...) ou Remove-Item
+# echoue parfois sur "fichier introuvable" : rd en secours.
+function Remove-Dossier([string]$Chemin) {
+    if (-not (Test-Path $Chemin)) { return }
+    try { Remove-Item $Chemin -Recurse -Force -ErrorAction Stop }
+    catch { cmd /c "rd /s /q `"$Chemin`"" 2>$null; if (Test-Path $Chemin) { throw "Impossible de vider $Chemin : $_" } }
+}
 function Format-Duree([double]$s) {
     if ($s -lt 0 -or [double]::IsInfinity($s) -or [double]::IsNaN($s)) { return '?' }
     $t = [TimeSpan]::FromSeconds([math]::Round($s))
@@ -256,7 +263,7 @@ Write-Progress -Id 1 -ParentId 0 -Activity 'DISM' -Completed
 # ------------------------------------------------------------------ 3. Configuration MCIE (refaite a chaque fois)
 Step 'Ajout de la configuration MCIE' 72
 $config = Join-Path $travail 'config'
-if (Test-Path $config) { Remove-Item $config -Recurse -Force }
+Remove-Dossier $config
 New-Item -ItemType Directory -Path $config | Out-Null
 Copy-Item (Join-Path $repo 'autounattend.xml') $config -Force
 robocopy (Join-Path $repo 'MCIE') (Join-Path $config 'MCIE') /E /XD Logs /XF answers.ini setup.exe /NFL /NDL /NJH /NJS | Out-Null
@@ -295,6 +302,104 @@ foreach ($app in $applis | Where-Object { $_.Type -eq 'fichier' -and $_.Source }
     }
     if (Test-Path $enCache) { Copy-Item $enCache (Join-Path $config "MCIE\$($app.Valeur)") -Force }
 }
+
+# Pilotes de MCIE\pilotes.txt (stockage Intel RST/VMD et AMD RAID, Wi-Fi, Ethernet, pave tactile) : dernier pilote du catalogue Microsoft Update pour chaque
+# puce de MCIE\pilotes.txt, verifie (signature Microsoft) et garde en cache si le catalogue ne repond pas.
+# Ils vont dans \Pilotes a la racine de la cle (pas dans MCIE, pour ne pas les recopier sur le PC).
+Step 'Telechargement des pilotes (stockage, Wi-Fi, reseau, pave tactile)' 73
+$cachePil = Join-Path $cache 'pilotes'
+New-Item -ItemType Directory -Force -Path $cachePil | Out-Null
+$catalogue = 'https://www.catalog.update.microsoft.com'
+$dejaPris = @{}
+foreach ($ligne in Get-Content (Join-Path $repo 'MCIE\pilotes.txt') | Where-Object { $_ -and $_ -notmatch '^\s*#' }) {
+    $cat, $nom, $hwid, $motTitre = $ligne.Split(';')
+    $dossier = Join-Path $cachePil ($cat + '\' + ($nom -replace '[^\w\-]', '_'))
+    try {
+        $page = (Invoke-WebRequest "$catalogue/Search.aspx?q=$([Uri]::EscapeDataString($hwid))" -UseBasicParsing -TimeoutSec 60).Content
+        # Une ligne de resultat = cellules id="<guid>_C<colonne>_R<ligne>" : 1 titre, 2 produits, 4 date, 5 version
+        $res = @{}
+        foreach ($m in [regex]::Matches($page, 'id="([0-9a-fA-F-]{36})_C(\d)_R\d+"[^>]*>(.*?)</td>', 'Singleline')) {
+            $g = $m.Groups[1].Value
+            if (-not $res[$g]) { $res[$g] = @{ Guid = $g } }
+            $res[$g][[int]$m.Groups[2].Value] = ([regex]::Replace($m.Groups[3].Value, '<[^>]+>', ' ') -replace '\s+', ' ').Trim()
+        }
+        $choix = $res.Values | Where-Object { $_[2] -match 'Windows 11' -and $_[1] -match $motTitre } | ForEach-Object {
+            $d = [datetime]::MinValue; [void][datetime]::TryParseExact($_[4], 'M/d/yyyy', [Globalization.CultureInfo]::InvariantCulture, 'None', [ref]$d)
+            $v = [version]'0.0'; [void][version]::TryParse($_[5], [ref]$v)
+            [pscustomobject]@{ Guid = $_.Guid; Titre = $_[1]; Date = $d; Version = $v }
+        } | Sort-Object Date, Version -Descending | Select-Object -First 1
+        if (-not $choix) { throw 'aucun pilote Windows 11 trouve dans le catalogue' }
+        $deja = Join-Path $dossier 'guid.txt'
+        if ((Test-Path $deja) -and (Get-Content $deja -Raw).Trim() -eq $choix.Guid) {
+            Write-Host "$nom : $($choix.Titre) (cache)"
+        } else {
+            $corps = @{ updateIDs = '[{"size":0,"languages":"","uidInfo":"' + $choix.Guid + '","updateID":"' + $choix.Guid + '"}]' }
+            $dl = (Invoke-WebRequest "$catalogue/DownloadDialog.aspx" -Method Post -Body $corps -UseBasicParsing -TimeoutSec 60).Content
+            $url = [regex]::Match($dl, "url\s*=\s*'(https?://[^']+)'").Groups[1].Value
+            if (-not $url) { throw 'lien de telechargement introuvable' }
+            $fichier = Join-Path $cachePil "telechargement$([IO.Path]::GetExtension(([Uri]$url).AbsolutePath))"
+            Invoke-WebRequest $url -OutFile $fichier -UseBasicParsing
+            $sig = Get-AuthenticodeSignature $fichier
+            if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'Microsoft') { Remove-Item $fichier -Force; throw "signature Microsoft invalide ($($sig.Status))" }
+            $neuf = "$dossier.tmp"
+            Remove-Item $neuf -Recurse -Force -ErrorAction SilentlyContinue
+            New-Item -ItemType Directory -Force -Path $neuf | Out-Null
+            & expand.exe $fichier -F:* $neuf | Out-Null
+            Remove-Item $fichier -Force
+            if (-not (Get-ChildItem $neuf -Recurse -Filter *.inf)) { throw 'archive sans fichier .inf' }
+            Set-Content (Join-Path $neuf 'guid.txt') $choix.Guid
+            Remove-Item $dossier -Recurse -Force -ErrorAction SilentlyContinue
+            Move-Item $neuf $dossier
+            Write-Host "$nom : $($choix.Titre) du $($choix.Date.ToString('dd/MM/yyyy'))"
+        }
+    } catch {
+        if (Test-Path $dossier) { Write-Warning "$nom : catalogue Microsoft indisponible ($_), version en cache utilisee." }
+        else { Write-Warning "$nom : pilote non telecharge ($_)." ; continue }
+    }
+    # Plusieurs puces peuvent avoir le meme pilote : copie une seule fois
+    $g = (Get-Content (Join-Path $dossier 'guid.txt') -Raw).Trim()
+    if ($dejaPris[$g]) { continue }
+    $dejaPris[$g] = $true
+    robocopy $dossier (Join-Path $config ('Pilotes\' + $cat + '\' + (Split-Path $dossier -Leaf))) /E /XF guid.txt /NFL /NDL /NJH /NJS | Out-Null
+}
+# Office 365 / 2021 : fichiers d'installation telecharges ici (Office Deployment Tool de Microsoft), pour que
+# l'installation du PC se fasse depuis la cle, sans Internet. Garde en cache : seule une nouvelle version
+# d'Office est retelechargee. 365 et 2021 (canal Current) utilisent les memes fichiers.
+Step 'Telechargement d''Office (premiere fois : plusieurs Go)' 73
+$cacheOffice = Join-Path $cache 'office'
+New-Item -ItemType Directory -Force -Path $cacheOffice | Out-Null
+$odt = Join-Path $cacheOffice 'setup.exe'
+try {
+    Invoke-WebRequest 'https://officecdn.microsoft.com/pr/wsus/setup.exe' -OutFile "$odt.tmp" -UseBasicParsing
+    $sig = Get-AuthenticodeSignature "$odt.tmp"
+    if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'Microsoft') { throw "signature Microsoft invalide ($($sig.Status))" }
+    Move-Item "$odt.tmp" $odt -Force
+} catch {
+    Remove-Item "$odt.tmp" -Force -ErrorAction SilentlyContinue
+    if (Test-Path $odt) { Write-Warning "Outil Office : telechargement impossible ($_), version en cache utilisee." }
+    else { Write-Warning "Outil Office : telechargement impossible ($_)." }
+}
+if (Test-Path $odt) {
+    [xml]$doc = Get-Content (Join-Path $repo 'MCIE\Office\office-365.xml')
+    $doc.Configuration.Add.SetAttribute('SourcePath', $cacheOffice)
+    $doc.Configuration.Add.RemoveAttribute('AllowCdnFallback')
+    $xmlDl = Join-Path $cacheOffice 'telechargement.xml'
+    $doc.Save($xmlDl)
+    $p = Start-Process $odt -ArgumentList "/download `"$xmlDl`"" -Wait -PassThru -NoNewWindow
+    if ($p.ExitCode -ne 0) { Write-Warning "Telechargement d'Office : code $($p.ExitCode)$(if (Test-Path "$cacheOffice\Office\Data") { ', version en cache utilisee' })" }
+    # Une seule version gardee : la plus recente
+    $versions = @(Get-ChildItem "$cacheOffice\Office\Data" -Directory -ErrorAction SilentlyContinue | Where-Object Name -match '^\d+\.\d+' | Sort-Object { [version]$_.Name } -Descending)
+    $versions | Select-Object -Skip 1 | ForEach-Object { Remove-Dossier $_.FullName }
+    if ($versions) {
+        $trop = Get-ChildItem "$cacheOffice\Office" -Recurse -File | Where-Object Length -ge 4GB
+        if ($trop) { Write-Warning "Office : $($trop.Name) depasse 4 Go, impossible sur une cle FAT32." }
+        Copy-Item $odt (Join-Path $config 'MCIE\Office\setup.exe') -Force
+        robocopy "$cacheOffice\Office" (Join-Path $config 'MCIE\Office\Office') /E /NFL /NDL /NJH /NJS | Out-Null
+        Write-Host ("Office {0} : {1:N1} Go sur la cle" -f $versions[0].Name, ((Get-ChildItem "$cacheOffice\Office" -Recurse -File | Measure-Object Length -Sum).Sum / 1GB))
+    }
+}
+if (-not (Test-Path (Join-Path $config 'MCIE\Office\Office\Data'))) { Write-Warning 'Office absent de la cle : il ne pourra pas etre installe sans Internet.' }
+
 $ProgressPreference = 'Continue'
 $commit = try { $ErrorActionPreference = 'Continue'; (git -C $repo rev-parse --short HEAD 2>&1) -join '' } catch { 'inconnu' } finally { $ErrorActionPreference = 'Stop' }
 "Cle creee le $(Get-Date -Format 'dd/MM/yyyy HH:mm') - Windows : $sourceTxt - config : commit $commit" |
@@ -328,7 +433,7 @@ if ($Iso -or ($PasDeCle -and -not $Dossier)) {
 # ------------------------------------------------------------------ 5. Ecriture sur la cle ou dans un dossier
 if ($Dossier) {
     Step "Copie dans le dossier $Dossier" 78
-    if (Test-Path $Dossier) { Remove-Item $Dossier -Recurse -Force }
+    Remove-Dossier $Dossier
     Copy-Dossier $base $Dossier "Copie dans le dossier $Dossier" 78 99
     Remove-Item (Join-Path $Dossier 'pret.txt') -Force
     Copy-Config $Dossier
@@ -347,6 +452,10 @@ elseif ($usb) {
     Start-Sleep 3
     Format-Volume -Partition $part -FileSystem FAT32 -NewFileSystemLabel 'WIN11_MCIE' -Confirm:$false | Out-Null
     $letter = (Get-Partition -DiskNumber $usb.Number -PartitionNumber $part.PartitionNumber).DriveLetter
+    # Secteur de demarrage pour les anciens PC (BIOS / Legacy / CSM) ; les PC UEFI demarrent sur efi\boot
+    $bootsect = Join-Path $base 'boot\bootsect.exe'
+    if (Test-Path $bootsect) { & $bootsect /nt60 "$letter`:" /force /mbr | Out-Null }
+    else { Write-Warning 'bootsect.exe introuvable : la cle ne demarrera qu''en UEFI.' }
 
     Step "Copie des fichiers sur la cle $letter`:" 80
     Copy-Dossier $base "$letter`:\" "Copie de Windows sur la cle $letter`:" 80 99 -Direct
@@ -354,7 +463,7 @@ elseif ($usb) {
     Copy-Config "$letter`:\"
     Write-Host "`nCle prete ($letter`:). Version : $sourceTxt" -ForegroundColor Green
 }
-Remove-Item $config -Recurse -Force -ErrorAction SilentlyContinue
+try { Remove-Dossier $config } catch { Write-Warning "$_" }
 Write-Progress -Id 0 -Activity $titre -Completed
 $Host.UI.RawUI.WindowTitle = 'MCIE - termine'
 Write-Host ("Termine en {0}." -f (Format-Duree ((Get-Date) - $debut).TotalSeconds)) -ForegroundColor Green

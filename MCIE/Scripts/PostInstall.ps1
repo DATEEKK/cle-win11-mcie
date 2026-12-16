@@ -1,5 +1,5 @@
-﻿# Premiere ouverture de session : apparence, sauvegarde, applications, Office, point de
-# restauration puis rapport de verification.
+﻿# Premiere ouverture de session : apparence, sauvegarde, applications et Office depuis la cle (hors ligne),
+# point de restauration, puis reseau rallume, mises a jour Windows lancees et rapport de verification.
 . "$PSScriptRoot\Common.ps1"
 $Host.UI.RawUI.WindowTitle = 'MCIE - Finalisation de l''installation (ne pas fermer)'
 Start-Transcript -Path (Join-Path $McieLogs 'postinstall.log') -Append | Out-Null
@@ -119,92 +119,55 @@ try {
 # ---------------------------------------------------------------- 3. Activation Windows
 if ($cfg.CLE_WINDOWS) {
     cscript //nologo C:\Windows\System32\slmgr.vbs /ipk $cfg.CLE_WINDOWS | Out-Null
-    cscript //nologo C:\Windows\System32\slmgr.vbs /ato | Out-Null
-    Add-Action 'Activation Windows' $true 'Cle de config.ini installee'
+    Add-Action 'Activation Windows' $true 'Cle de config.ini installee (activation une fois le reseau rallume)'
 }
 
-# ---------------------------------------------------------------- 4. Internet
-Write-McieLog 'Attente de la connexion Internet' ETAPE
-$online = $false
-for ($i = 0; $i -lt 60 -and -not $online; $i++) {
-    try { $online = (Invoke-WebRequest 'http://www.msftconnecttest.com/connecttest.txt' -UseBasicParsing -TimeoutSec 5).Content -match 'Microsoft' } catch { Start-Sleep 10 }
-}
-Add-Action 'Connexion Internet' $online ($(if ($online) { 'Disponible' } else { 'Absente apres 10 minutes' }))
-
-# ---------------------------------------------------------------- 5. Applications
+# ---------------------------------------------------------------- 4. Applications (depuis la cle, sans Internet)
 Write-McieLog 'Applications' ETAPE
 $wanted = @(($a.APPS -split '\s+') | Where-Object { $_ })
 $apps = Get-McieApps | Where-Object { $wanted -contains $_.Num }
-
-function Get-Winget {
-    for ($i = 0; $i -lt 30; $i++) {
-        $w = Get-Command winget.exe -ErrorAction SilentlyContinue
-        if ($w) { return $w.Source }
-        if ($i -eq 0) { Add-AppxPackage -RegisterByFamilyName -MainPackage Microsoft.DesktopAppInstaller_8wekyb3d8bbwe -ErrorAction SilentlyContinue }
-        Start-Sleep 10
-    }
-    return $null
-}
-# Installeur sur la cle en priorite ; winget seulement pour le type winget ou en secours
-function Get-Installeur($app) {
-    if ($app.Type -ne 'fichier') { return $null }
-    $f = Join-Path $McieRoot $app.Valeur
-    if (Test-Path $f) { return $f } else { return $null }
-}
-$winget = $null
-if ($apps | Where-Object { -not (Get-Installeur $_) -and ($_.Type -eq 'winget' -or $_.Winget) }) {
-    $winget = Get-Winget
-    if ($winget) { & $winget source update --name winget --disable-interactivity | Out-Null }
-    else { Add-Action 'winget' $false 'winget introuvable, applis winget non installees' }
-}
-
 foreach ($app in $apps) {
     Write-McieLog "Installation de $($app.Nom)"
-    $exe = Get-Installeur $app
-    $id = if ($app.Type -eq 'winget') { $app.Valeur } else { $app.Winget }
-    if ($exe) {
-        if ([IO.Path]::GetExtension($exe) -eq '.msi') {
-            $p = Start-Process msiexec.exe -ArgumentList "/i `"$exe`" $($app.Args)" -Wait -PassThru
-        } elseif ($app.Args) {
-            $p = Start-Process $exe -ArgumentList $app.Args -Wait -PassThru
-        } else { $p = Start-Process $exe -Wait -PassThru }
-        Add-Action $app.Nom ($p.ExitCode -in 0, 3010) "installeur de la cle ($(Split-Path $exe -Leaf)) code $($p.ExitCode)"
-    } elseif ($id -and $winget) {
-        # --source winget : sinon winget cherche aussi dans le Microsoft Store (msstore), qui echoue
-        # souvent juste apres l'installation (0x8A15005E, certificat), et il refuse alors de choisir.
-        & $winget install --id $id --exact --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
-        $detail = if ($app.Type -eq 'fichier') { "installeur absent de la cle, winget code $LASTEXITCODE" } else { "winget code $LASTEXITCODE" }
-        Add-Action $app.Nom ($LASTEXITCODE -eq 0) $detail
-    } else { Add-Action $app.Nom $false "Installeur absent : MCIE\$($app.Valeur)" }
+    $exe = if ($app.Type -eq 'fichier') { Join-Path $McieRoot $app.Valeur } else { $null }
+    if (-not $exe -or -not (Test-Path $exe)) { Add-Action $app.Nom $false "Installeur absent de la cle : MCIE\$($app.Valeur) (relancer CREER-CLE avec Internet)"; continue }
+    if ([IO.Path]::GetExtension($exe) -eq '.msi') {
+        $p = Start-Process msiexec.exe -ArgumentList "/i `"$exe`" $($app.Args)" -Wait -PassThru -WindowStyle Hidden
+    } elseif ($app.Args) {
+        $p = Start-Process $exe -ArgumentList $app.Args -Wait -PassThru -WindowStyle Hidden
+    } else { $p = Start-Process $exe -Wait -PassThru }
+    Add-Action $app.Nom ($p.ExitCode -in 0, 3010) "installeur de la cle ($(Split-Path $exe -Leaf)) code $($p.ExitCode)"
 }
 
-# ---------------------------------------------------------------- 6. Office
+# ---------------------------------------------------------------- 5. Office (depuis la cle, sans Internet)
 if ($a.OFFICE -in '365', '2021') {
-    Write-McieLog "Office $($a.OFFICE) (peut prendre 15 a 30 minutes)" ETAPE
+    Write-McieLog "Office $($a.OFFICE)" ETAPE
     $odt = Join-Path $McieRoot 'Office\setup.exe'
+    $source = Join-Path $McieRoot 'Office'
     try {
-        if (-not (Test-Path $odt)) { Invoke-WebRequest 'https://officecdn.microsoft.com/pr/wsus/setup.exe' -OutFile $odt -UseBasicParsing }
-        $xml = Join-Path $McieRoot "Office\office-$($a.OFFICE).xml"
-        if ($a.OFFICE -eq '2021' -and $cfg.CLE_OFFICE2021) {
-            [xml]$doc = Get-Content $xml
-            $doc.Configuration.Add.Product.SetAttribute('PIDKEY', $cfg.CLE_OFFICE2021)
-            $xml = Join-Path $McieRoot 'Office\office-2021-cle.xml'
-            $doc.Save($xml)
-        }
-        $p = Start-Process $odt -ArgumentList "/configure `"$xml`"" -Wait -PassThru
-        Add-Action "Office $($a.OFFICE)" ($p.ExitCode -eq 0) "Office Deployment Tool code $($p.ExitCode)"
-        Remove-Item (Join-Path $McieRoot 'Office\office-2021-cle.xml') -ErrorAction SilentlyContinue
+        if (-not (Test-Path $odt)) { throw 'setup.exe absent de la cle (relancer CREER-CLE avec Internet)' }
+        if (-not (Test-Path (Join-Path $source 'Office\Data'))) { throw 'fichiers Office absents de la cle (relancer CREER-CLE avec Internet)' }
+        [xml]$doc = Get-Content (Join-Path $McieRoot "Office\office-$($a.OFFICE).xml")
+        $doc.Configuration.Add.SetAttribute('SourcePath', $source)
+        if ($a.OFFICE -eq '2021' -and $cfg.CLE_OFFICE2021) { $doc.Configuration.Add.Product.SetAttribute('PIDKEY', $cfg.CLE_OFFICE2021) }
+        $xml = Join-Path $env:TEMP 'mcie-office.xml'
+        $doc.Save($xml)
+        $debutOffice = Get-Date
+        $p = Start-Process $odt -ArgumentList "/configure `"$xml`"" -Wait -PassThru -WindowStyle Hidden
+        Add-Action "Office $($a.OFFICE)" ($p.ExitCode -eq 0) ("installe depuis la cle en {0:N0} min, code {1}" -f ((Get-Date) - $debutOffice).TotalMinutes, $p.ExitCode)
+        Remove-Item $xml -Force -ErrorAction SilentlyContinue
     } catch { Add-Action "Office $($a.OFFICE)" $false "$_" }
 }
+# Fichiers d'installation d'Office supprimes du disque (plusieurs Go)
+Remove-Item (Join-Path $McieRoot 'Office\Office') -Recurse -Force -ErrorAction SilentlyContinue
 
-# ---------------------------------------------------------------- 7. Point de restauration
+# ---------------------------------------------------------------- 6. Point de restauration
 Write-McieLog 'Point de restauration' ETAPE
 try {
     Checkpoint-Computer -Description $cfg.POINT_RESTAURATION -RestorePointType MODIFY_SETTINGS -ErrorAction Stop
     Add-Action 'Point de restauration' $true $cfg.POINT_RESTAURATION
 } catch { Add-Action 'Point de restauration' $false "$_" }
 
-# ---------------------------------------------------------------- 8. Nettoyage
+# ---------------------------------------------------------------- 7. Nettoyage
 $wl = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
 Set-McieReg $wl 'AutoAdminLogon' '0' String
 Remove-ItemProperty -Path $wl -Name 'DefaultPassword', 'AutoLogonCount' -ErrorAction SilentlyContinue
@@ -218,7 +181,20 @@ Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
 Start-Sleep 10
 Set-McieWallpaper
 
-# ---------------------------------------------------------------- 9. Verification + rapport
+# ---------------------------------------------------------------- 9. Reseau rallume, puis mises a jour Windows
+Write-McieLog 'Reseau et mises a jour' ETAPE
+Set-NetFirewallProfile -All -DefaultOutboundAction NotConfigured -ErrorAction SilentlyContinue
+Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object Status -eq 'Disabled' |
+    ForEach-Object { Enable-NetAdapter -Name $_.Name -Confirm:$false -ErrorAction SilentlyContinue }
+Remove-Item (Join-Path $McieRoot 'hors-ligne.txt') -Force -ErrorAction SilentlyContinue
+Add-Action 'Reseau' $true 'Rallume apres l''installation hors ligne'
+Start-Sleep 15
+Start-Process UsoClient.exe -ArgumentList 'StartInteractiveScan' -WindowStyle Hidden -ErrorAction SilentlyContinue
+Start-Process 'ms-settings:windowsupdate' -ErrorAction SilentlyContinue
+if ($cfg.CLE_WINDOWS) { cscript //nologo C:\Windows\System32\slmgr.vbs /ato | Out-Null }
+Add-Action 'Mises a jour Windows' $true 'Recherche lancee (Parametres > Windows Update)'
+
+# ---------------------------------------------------------------- 10. Verification + rapport
 Write-McieLog 'Verification finale' ETAPE
 & "$PSScriptRoot\Verify.ps1" -Open
 Stop-Transcript | Out-Null

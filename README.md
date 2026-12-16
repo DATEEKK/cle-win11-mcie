@@ -8,19 +8,21 @@ Installation de Windows 11 Pro entièrement automatique pour Micro Concept Infor
    - le nom d'utilisateur et son mot de passe (Entrée = aucun mot de passe),
    - le nom du PC (nom NetBIOS, 15 caractères maximum),
    - la version d'Office (Microsoft 365, Office 2021 ou aucune),
-   - les applications à installer (Entrée = toutes).
-2. **Installation de Windows** sans aucun clic : le disque 0 est effacé, Windows est installé en français (clavier AZERTY, fuseau de Paris), sans compte Microsoft, et les écrans d'accueil sont sautés.
+   - les applications à installer (Entrée = toutes),
+   - le disque à effacer, seulement si le PC a plusieurs disques internes.
+2. **Installation de Windows** sans aucun clic et **sans Internet** : le disque interne est effacé (la clé et les disques USB ne sont jamais proposés), en UEFI ou en BIOS selon le PC, les pilotes de la clé sont ajoutés (stockage Intel RST/VMD et AMD RAID, Wi-Fi, Ethernet, pavé tactile), Windows est installé en français (clavier AZERTY, fuseau de Paris), sans compte Microsoft, et les écrans d'accueil sont sautés.
 3. **Première ouverture de session** (automatique) :
    - le fond d'écran LOGO MCIE 07 est appliqué en mode centré, ainsi que sur l'écran de verrouillage,
    - le mode sombre est activé pour Windows et pour les applications,
    - les effets visuels sont réglés en mode personnalisé comme sur les captures, et l'assistance à distance est désactivée,
    - la protection du système est activée sur C: (10 % maximum),
    - les applications (Chrome, VLC, WinRAR) sont installées depuis la clé, avec les installeurs du dossier `MCIE\Installeurs` : pas besoin de winget ni d'Internet pour elles,
-   - Office est installé avec l'Office Deployment Tool de Microsoft,
-   - un point de restauration est créé à la fin.
+   - Office est installé depuis la clé (sans Access), avec l'Office Deployment Tool de Microsoft,
+   - un point de restauration est créé,
+   - le réseau, coupé depuis le début de l'installation, est rallumé et la recherche de mises à jour Windows est lancée.
 4. **Vérification** : un rapport HTML est créé sur le bureau, dans `C:\MCIE\Logs` et dans le dossier `Rapports` de la clé. Il liste chaque contrôle avec un état OK, ATTENTION ou ERREUR.
 
-> ⚠️ La clé efface le disque 0 de **n'importe quel PC** qui démarre dessus. Ne pas la laisser traîner.
+> ⚠️ La clé efface le disque interne de **n'importe quel PC** qui démarre dessus. Ne pas la laisser traîner.
 
 ## Contenu du dépôt
 
@@ -79,7 +81,7 @@ Il suffit ensuite de répondre aux questions dans la fenêtre de la VM. Le rappo
 
 ## Limites connues
 
-- Il faut un PC en UEFI : les très anciens PC en BIOS « Legacy » ne sont pas pris en charge.
-- Internet doit être disponible pendant la première session, idéalement en Ethernet. L'écran Wi-Fi est sauté pendant l'installation.
+- CREER-CLE a besoin d'Internet : il télécharge Windows, les applications, Office (plusieurs Go, gardés en cache) et les pilotes du fichier `MCIE\pilotes.txt`. Une clé de 32 Go est conseillée.
+- Le PC n'a pas besoin d'Internet pendant l'installation. L'activation de Windows et d'Office et les mises à jour se font ensuite, une fois sur le bureau.
 - Le mot de passe est saisi en clair dans la fenêtre du début. Il est effacé du disque à la fin de l'installation.
 - WinRAR est un logiciel payant pour une utilisation en entreprise.
