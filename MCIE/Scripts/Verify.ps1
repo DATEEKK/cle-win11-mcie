@@ -31,6 +31,11 @@ $u = Get-LocalUser -Name $a.UTILISATEUR -ErrorAction SilentlyContinue
 Check 'Systeme' 'Compte utilisateur' ($(if ($u -and $u.Enabled) { 'OK' } else { 'ERREUR' })) $a.UTILISATEUR ($(if ($u) { "$($u.Name) (actif : $($u.Enabled))" } else { 'introuvable' }))
 $isAdmin = [bool](Get-LocalGroupMember -SID 'S-1-5-32-544' -ErrorAction SilentlyContinue | Where-Object { $_.Name -match "\\$([regex]::Escape($a.UTILISATEUR))$" })
 Check 'Systeme' 'Compte administrateur' ($(if ($isAdmin) { 'OK' } else { 'ERREUR' })) 'Membre des Administrateurs' ($(if ($isAdmin) { 'Oui' } else { 'Non' }))
+if ($cfg.COMPTE_ADMIN2) {
+    $u2 = Get-LocalUser -Name $cfg.COMPTE_ADMIN2 -ErrorAction SilentlyContinue
+    $u2Admin = [bool](Get-LocalGroupMember -SID 'S-1-5-32-544' -ErrorAction SilentlyContinue | Where-Object { $_.Name -match "\\$([regex]::Escape($cfg.COMPTE_ADMIN2))$" })
+    Check 'Systeme' "Compte admin de secours ($($cfg.COMPTE_ADMIN2))" ($(if ($u2 -and $u2.Enabled -and $u2Admin) { 'OK' } else { 'ERREUR' })) 'Cree et administrateur' ($(if ($u2) { "actif : $($u2.Enabled), admin : $u2Admin" } else { 'introuvable' }))
+}
 $kb = (Get-WinUserLanguageList).InputMethodTips -join ', '
 Check 'Systeme' 'Clavier' ($(if ($kb -match '040C:0000040C') { 'OK' } else { 'ERREUR' })) 'Francais AZERTY (040C:0000040C)' $kb
 Check-Eq 'Systeme' 'Fuseau horaire' 'Romance Standard Time' (Get-TimeZone).Id

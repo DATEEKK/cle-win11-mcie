@@ -22,6 +22,25 @@ try {
     Set-LocalUser -Name $user -PasswordNeverExpires $true -ErrorAction Stop
 } catch { Add-Action 'Mot de passe du compte' $false "$_" }
 
+# ---------------------------------------------------------------- 0 bis. Deuxieme compte administrateur (secours)
+if ($cfg.COMPTE_ADMIN2 -and $cfg.MDP_ADMIN2) {
+    try {
+        $nom2 = $cfg.COMPTE_ADMIN2
+        $mdp2 = ConvertTo-SecureString $cfg.MDP_ADMIN2 -AsPlainText -Force
+        if (Get-LocalUser -Name $nom2 -ErrorAction SilentlyContinue) {
+            Set-LocalUser -Name $nom2 -Password $mdp2 -ErrorAction Stop
+        } else {
+            New-LocalUser -Name $nom2 -Password $mdp2 -FullName $nom2 -Description 'Compte administrateur de secours MCIE' -ErrorAction Stop | Out-Null
+        }
+        Set-LocalUser -Name $nom2 -PasswordNeverExpires $true -ErrorAction SilentlyContinue
+        # Membre des Administrateurs (groupe par SID, independant de la langue)
+        if (-not (Get-LocalGroupMember -SID 'S-1-5-32-544' -ErrorAction SilentlyContinue | Where-Object { $_.Name -match "\\$([regex]::Escape($nom2))$" })) {
+            Add-LocalGroupMember -SID 'S-1-5-32-544' -Member $nom2 -ErrorAction Stop
+        }
+        Add-Action "Compte administrateur $nom2" $true 'Cree, membre des Administrateurs'
+    } catch { Add-Action "Compte administrateur $($cfg.COMPTE_ADMIN2)" $false "$_" }
+}
+
 # ---------------------------------------------------------------- 0. Nom du PC
 $pc = $a.NOMPC.ToUpper()
 if ($env:COMPUTERNAME -ne $pc) {
