@@ -83,7 +83,7 @@ Il suffit ensuite de répondre aux questions dans la fenêtre de la VM. Le rappo
 
 ## Limites connues
 
-- CREER-CLE a besoin d'Internet : il télécharge Windows, les applications, Office (plusieurs Go, gardés en cache) et les pilotes du fichier `MCIE\pilotes.txt`. Une clé de 32 Go est conseillée.
+- CREER-CLE a besoin d'Internet : il télécharge Windows, les applications, Office (plusieurs Go, gardés en cache) et les pilotes du fichier `MCIE\pilotes.txt`. Une clé de 32 Go est conseillée. Office (environ 3,3 Go) n'est retéléchargé que si la version en cache a plus de 60 jours, car les PC le mettent à jour eux-mêmes une fois au bureau. Pour forcer : `CREER-CLE.bat -OfficeNeuf`.
 - Le PC n'a pas besoin d'Internet pendant l'installation. L'activation de Windows et d'Office et les mises à jour se font ensuite, une fois sur le bureau.
 - Le mot de passe est saisi en clair dans la fenêtre du début. Il est effacé du disque à la fin de l'installation.
 - WinRAR est un logiciel payant pour une utilisation en entreprise.

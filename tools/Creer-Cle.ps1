@@ -29,6 +29,7 @@ param(
     [switch]$PasDeCle,                                             # seulement l'ISO, sans ecrire de cle
     [string]$Dossier,                                              # prepare un dossier pret a copier sur une cle, sans toucher aux cles
     [switch]$Reconstruire,                                         # ignore les fichiers Windows deja construits
+    [switch]$OfficeNeuf,                                           # retelecharge Office meme si la version en cache est recente
     [string]$CatalogUrl = 'https://go.microsoft.com/fwlink/?LinkId=2156292'   # catalogue Windows 11 de l'outil Microsoft
 )
 $ErrorActionPreference = 'Stop'
@@ -409,14 +410,34 @@ try {
     if (Test-Path $odt) { Write-Warning "Outil Office : telechargement impossible ($_), version en cache utilisee." }
     else { Write-Warning "Outil Office : telechargement impossible ($_)." }
 }
-if (Test-Path $odt) {
+# Office se met a jour tout seul sur chaque PC une fois au bureau : inutile de retelecharger
+# 3 Go a chaque cle. La version en cache est reutilisee tant qu'elle a moins de 60 jours.
+$dejaLa = @(Get-ChildItem "$cacheOffice\Office\Data" -Directory -ErrorAction SilentlyContinue | Where-Object Name -match '^\d+\.\d+')
+$ageOffice = if ($dejaLa) { ((Get-Date) - ($dejaLa | Sort-Object LastWriteTime -Descending)[0].LastWriteTime).TotalDays } else { 9999 }
+if ($ageOffice -lt 60 -and -not $OfficeNeuf) {
+    Write-Host ("Office en cache ({0}, {1:N0} jours) reutilise : pas de telechargement. Les PC le mettent a jour une fois au bureau." -f $dejaLa[0].Name, $ageOffice)
+} elseif (Test-Path $odt) {
     [xml]$doc = Get-Content (Join-Path $repo 'MCIE\Office\office-365.xml')
     $doc.Configuration.Add.SetAttribute('SourcePath', $cacheOffice)
     $doc.Configuration.Add.RemoveAttribute('AllowCdnFallback')
     $xmlDl = Join-Path $cacheOffice 'telechargement.xml'
     $doc.Save($xmlDl)
-    $p = Start-Process $odt -ArgumentList "/download `"$xmlDl`"" -Wait -PassThru -NoNewWindow
+    # L'outil Office n'affiche rien : la barre suit la taille du dossier telecharge (environ 3,3 Go)
+    $avant = [double]((Get-ChildItem "$cacheOffice\Office" -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum)
+    $p = Start-Process $odt -ArgumentList "/download `"$xmlDl`"" -PassThru -NoNewWindow
+    $chrono = [Diagnostics.Stopwatch]::StartNew()
+    while (-not $p.WaitForExit(2000)) {
+        $fait = [math]::Max(0, [double]((Get-ChildItem "$cacheOffice\Office" -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum) - $avant)
+        $vitesse = $fait / [math]::Max($chrono.Elapsed.TotalSeconds, 1)
+        $frac = [math]::Min($fait / 3.3GB, 0.99)
+        Write-Progress -Id 1 -ParentId 0 -Activity 'Telechargement d''Office' -PercentComplete ([int](100 * $frac)) `
+            -Status ('{0:N2} Go sur environ 3,3 Go - {1:N1} Mo/s - reste environ {2}' -f ($fait / 1GB), ($vitesse / 1MB), (Format-Duree ((3.3GB - $fait) / [math]::Max($vitesse, 1))))
+        $Host.UI.RawUI.WindowTitle = "MCIE $script:pct % - Office {0:N1} Go" -f ($fait / 1GB)
+    }
+    Write-Progress -Id 1 -ParentId 0 -Activity 'Telechargement d''Office' -Completed
     if ($p.ExitCode -ne 0) { Write-Warning "Telechargement d'Office : code $($p.ExitCode)$(if (Test-Path "$cacheOffice\Office\Data") { ', version en cache utilisee' })" }
+}
+if (Test-Path $odt) {
     # Une seule version gardee : la plus recente
     $versions = @(Get-ChildItem "$cacheOffice\Office\Data" -Directory -ErrorAction SilentlyContinue | Where-Object Name -match '^\d+\.\d+' | Sort-Object { [version]$_.Name } -Descending)
     $versions | Select-Object -Skip 1 | ForEach-Object { Remove-Dossier $_.FullName }
