@@ -1,7 +1,8 @@
 @echo off
 rem Double-clic : cree la cle USB Windows 11 Pro MCIE (telechargement Microsoft + configuration).
+rem Windows 11 Famille : CREER-CLE.bat -Edition Famille (ou le choix "Famille" dans le logiciel MCIE-CLE).
 net session >nul 2>&1 || (
-  powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -Verb RunAs"
+  if "%~1"=="" ( powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -Verb RunAs" ) else ( powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -ArgumentList '%*' -Verb RunAs" )
   exit /b
 )
 cd /d "%~dp0"

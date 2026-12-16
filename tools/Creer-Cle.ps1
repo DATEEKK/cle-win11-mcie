@@ -29,11 +29,16 @@ param(
     [switch]$PasDeCle,                                             # seulement l'ISO, sans ecrire de cle
     [string]$Dossier,                                              # prepare un dossier pret a copier sur une cle, sans toucher aux cles
     [switch]$Reconstruire,                                         # ignore les fichiers Windows deja construits
+    [ValidateSet('Pro', 'Famille')][string]$Edition = 'Pro',      # edition de Windows 11 mise sur la cle
     [switch]$OfficeNeuf,                                           # retelecharge Office meme si la version en cache est recente
     [string]$CatalogUrl = 'https://go.microsoft.com/fwlink/?LinkId=2156292'   # catalogue Windows 11 de l'outil Microsoft
 )
 $ErrorActionPreference = 'Stop'
 if ($Dossier) { $PasDeCle = $true }
+# Pro : edition "Professional", compte de secours MCIE07. Famille : edition "Core", sans compte de secours.
+$editionId  = @{ Pro = 'Professional'; Famille = 'Core' }[$Edition]
+$nomEdition = "Windows 11 $Edition"
+$cleGenerique = @{ Pro = 'VK7JG-NPHTM-C97JM-9MPGT-3V66T'; Famille = 'YTMG3-N6DKC-DKB77-7M9GH-8HVX7' }[$Edition]   # cles generiques publiques Microsoft, n'activent pas
 $debut = Get-Date
 
 if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
@@ -157,9 +162,9 @@ if (-not $PasDeCle) {
 function Get-ProIndex([string]$Image) {
     foreach ($i in Get-WindowsImage -ImagePath $Image) {
         $d = Get-WindowsImage -ImagePath $Image -Index $i.ImageIndex
-        if ($d.EditionId -eq 'Professional') { return $d }
+        if ($d.EditionId -eq $editionId) { return $d }
     }
-    throw "Edition Pro introuvable dans $Image"
+    throw "Edition $Edition introuvable dans $Image"
 }
 
 if ($SourceIso) {
@@ -183,6 +188,7 @@ if ($SourceIso) {
     $cle = [IO.Path]::GetFileNameWithoutExtension($file.FileName)
 }
 $cle = ($cle -replace '[^A-Za-z0-9._-]', '_') + "-$empreinteLanceurs"
+if ($Edition -ne 'Pro') { $cle = "$($Edition.ToLower())-$cle" }   # Pro garde le nom de cache d'avant
 $base = Join-Path $cache "windows-$cle"
 if ($Reconstruire -and (Test-Path $base)) { Remove-Item $base -Recurse -Force }
 
@@ -203,7 +209,7 @@ if (Test-Path (Join-Path $base 'pret.txt')) {
             $src = @("${drive}sources\install.wim", "${drive}sources\install.esd") | Where-Object { Test-Path $_ } | Select-Object -First 1
             $pro = Get-ProIndex $src
             Write-Host "Edition : $($pro.ImageName) - version $($pro.Version)"
-            Step "Extraction de l'edition Pro" 20
+            Step "Extraction de l'edition $Edition" 20
             Export-WindowsImage -SourceImagePath $src -SourceIndex $pro.ImageIndex -DestinationImagePath "$media\sources\install.wim" -CompressionType max | Out-Null
         } finally { Dismount-DiskImage -ImagePath $isoItem.FullName | Out-Null }
     } else {
@@ -238,7 +244,7 @@ if (Test-Path (Join-Path $base 'pret.txt')) {
         Export-WindowsImage -SourceImagePath $esd -SourceIndex 3 -DestinationImagePath "$media\sources\boot.wim" -CompressionType max -Setbootable | Out-Null
         $pro = Get-ProIndex $esd
         Write-Host "Edition : $($pro.ImageName) - version $($pro.Version)"
-        Step "Construction des fichiers d'installation (3/3 : Windows 11 Pro, l'etape la plus longue)" 45
+        Step "Construction des fichiers d'installation (3/3 : $nomEdition, l'etape la plus longue)" 45
         Export-WindowsImage -SourceImagePath $esd -SourceIndex $pro.ImageIndex -DestinationImagePath "$media\sources\install.wim" -CompressionType max | Out-Null
     }
 
@@ -297,7 +303,21 @@ foreach ($l in Get-Content $prive | Where-Object { $_ -match '^\s*([A-Z0-9_]+)=(
     $i = $contenu.FindIndex({ param($x) $x -match "^$cle=" })
     if ($i -ge 0) { $contenu[$i] = "$cle=$val" } else { $contenu.Add("$cle=$val") }
 }
+# Edition notee sur la cle ; Famille : pas de compte de secours ni de cle Pro de l'entreprise
+function Set-Reglage([string]$Nom, [string]$Valeur) {
+    $i = $contenu.FindIndex({ param($x) $x -match "^$Nom=" })
+    if ($i -ge 0) { $contenu[$i] = "$Nom=$Valeur" } else { $contenu.Add("$Nom=$Valeur") }
+}
+Set-Reglage 'EDITION' $Edition
+if ($Edition -eq 'Famille') { Set-Reglage 'COMPTE_ADMIN2' ''; Set-Reglage 'MDP_ADMIN2' ''; Set-Reglage 'CLE_WINDOWS' '' }
 Set-Content $cfgCle $contenu -Encoding ASCII
+if ($Edition -ne 'Pro') {
+    # Cle generique et textes de l'edition choisie dans le fichier de reponses et l'ecran de questions
+    $f = Join-Path $config 'autounattend.xml'
+    (Get-Content $f -Raw) -replace 'VK7JG-NPHTM-C97JM-9MPGT-3V66T', $cleGenerique -replace 'Windows 11 Pro', $nomEdition | Set-Content $f -Encoding ASCII -NoNewline
+    $f = Join-Path $config 'MCIE\WinPE\Ask.cmd'
+    (Get-Content $f -Raw) -replace 'Windows 11 Pro', $nomEdition | Set-Content $f -Encoding ASCII -NoNewline
+}
 # Installeurs des applications : derniere version telechargee chez l'editeur au moment de creer la cle,
 # pour que l'installation se fasse depuis la cle, sans winget. Garde en cache si le site ne repond pas.
 Step 'Telechargement des applications' 73
@@ -453,7 +473,7 @@ if (-not (Test-Path (Join-Path $config 'MCIE\Office\Office\Data'))) { Write-Warn
 
 $ProgressPreference = 'Continue'
 $commit = try { $ErrorActionPreference = 'Continue'; (git -C $repo rev-parse --short HEAD 2>&1) -join '' } catch { 'inconnu' } finally { $ErrorActionPreference = 'Stop' }
-"Cle creee le $(Get-Date -Format 'dd/MM/yyyy HH:mm') - Windows : $sourceTxt - config : commit $commit" |
+"Cle creee le $(Get-Date -Format 'dd/MM/yyyy HH:mm') - Edition : $Edition - Windows : $sourceTxt - config : commit $commit" |
     Set-Content (Join-Path $config 'MCIE\version.txt') -Encoding UTF8
 function Copy-Config([string]$Cible) {
     robocopy $config $Cible /E /NFL /NDL /NJH /NJS /R:1 /W:1 | Out-Null
@@ -473,7 +493,7 @@ if ($Iso -or ($PasDeCle -and -not $Dossier)) {
         Copy-Dossier $base $staging 'Preparation de l''ISO' 74 77
         Remove-Item (Join-Path $staging 'pret.txt') -Force
         Copy-Config $staging
-        $out = Join-Path $repo ('out\Win11-Pro-MCIE-{0:yyyy-MM}.iso' -f (Get-Date))
+        $out = Join-Path $repo ('out\Win11-{0}-MCIE-{1:yyyy-MM}.iso' -f $Edition, (Get-Date))
         New-Item -ItemType Directory -Force -Path (Split-Path $out) | Out-Null
         & $oscdimg -m -o -u2 -udfver102 -lWIN11_MCIE "-bootdata:2#p0,e,b$staging\boot\etfsboot.com#pEF,e,b$staging\efi\microsoft\boot\efisys.bin" $staging $out
         if ($LASTEXITCODE -eq 0) { Write-Host "ISO : $out" -ForegroundColor Green } else { Write-Warning "oscdimg a echoue (code $LASTEXITCODE)" }
@@ -512,7 +532,7 @@ elseif ($usb) {
     Copy-Dossier $base "$letter`:\" "Copie de Windows sur la cle $letter`:" 80 99 -Direct
     Remove-Item "$letter`:\pret.txt" -Force
     Copy-Config "$letter`:\"
-    Write-Host "`nCle prete ($letter`:). Version : $sourceTxt" -ForegroundColor Green
+    Write-Host "`nCle $nomEdition prete ($letter`:). Version : $sourceTxt" -ForegroundColor Green
 }
 try { Remove-Dossier $config } catch { Write-Warning "$_" }
 Write-Progress -Id 0 -Activity $titre -Completed

@@ -7,7 +7,7 @@ SetCompressor /SOLID lzma
 !define NOM "MCIE - Clé Windows 11"
 !define EDITEUR "Micro Concept Informatique"
 !ifndef VERSION
-  !define VERSION "1.5.1"
+  !define VERSION "1.6.0"
 !endif
 !define CLE_DESINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\MCIE-CLE"
 

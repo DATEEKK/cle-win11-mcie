@@ -21,7 +21,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("MCIE - Cle Windows 11 Pro")]
 [assembly: AssemblyProduct("Micro Concept Informatique")]
-[assembly: AssemblyVersion("1.5.1.0")]
+[assembly: AssemblyVersion("1.6.0.0")]
 
 namespace Mcie
 {
@@ -366,7 +366,8 @@ namespace Mcie
         Image logo;
         Carte heros, carteMaj;
         CarteEtat carteGit, carteCle;
-        Pilule btnCreer, btnVerifier, btnMajGit, btnMajLogiciel;
+        Pilule btnCreer, btnVerifier, btnMajGit, btnMajLogiciel, btnPro, btnFamille;
+        string edition = "Pro";
         Label lblTitre, lblMajTitre, lblMajLien, lblMajEtat, lblPied;
         Panel lignesMaj;
         List<VersionWindows> versions;
@@ -401,8 +402,15 @@ namespace Mcie
             lblTitre = Etiquette("Windows 11 Pro", fTitre, Couleurs.Texte);
             btnCreer = new Pilule("Créer la clé", true) { Font = fGras };
             btnVerifier = new Pilule("Vérifier la clé", false) { Font = fGras };
-            heros.Controls.AddRange(new Control[] { lblTitre, btnCreer, btnVerifier });
-            lblTitre.SetBounds(S(22), S(70), S(520), S(56));
+            // Choix de l'edition : Pro (avec compte de secours MCIE07) ou Famille (sans)
+            btnPro = new Pilule("Pro", true) { Font = fGras };
+            btnFamille = new Pilule("Famille", false) { Font = fGras };
+            btnPro.SetBounds(S(26), S(26), S(110), S(32));
+            btnFamille.SetBounds(S(144), S(26), S(110), S(32));
+            btnPro.Click += delegate { ChoisirEdition("Pro"); };
+            btnFamille.Click += delegate { ChoisirEdition("Famille"); };
+            heros.Controls.AddRange(new Control[] { btnPro, btnFamille, lblTitre, btnCreer, btnVerifier });
+            lblTitre.SetBounds(S(22), S(84), S(560), S(56));
             btnCreer.SetBounds(S(26), S(184), S(170), S(38));
             btnVerifier.SetBounds(S(208), S(184), S(170), S(38));
             btnCreer.Click += delegate { CreerCle(); };
@@ -550,6 +558,8 @@ namespace Mcie
                     else if (nb != null) { cleValeur = "À refaire (" + lecteur + ")"; cleCouleur = Couleurs.Orange; cleDetail = "Créée le " + creee + ", " + nb + " modification(s) de configuration depuis."; }
                     else { cleValeur = "Ancienne (" + lecteur + ")"; cleCouleur = Couleurs.Orange; cleDetail = "Créée le " + creee + ". À refaire avec la dernière configuration."; }
                 }
+                var mEdition = version == null ? Match.Empty : Regex.Match(version, @"Edition : (\w+)");
+                if (lecteur != null) cleDetail = "Windows 11 " + (mEdition.Success ? mEdition.Groups[1].Value : "Pro") + ". " + cleDetail;
                 BeginInvoke((Action)(() =>
                 {
                     carteGit.Etat(gitValeur, gitCouleur, gitDetail);
@@ -654,14 +664,22 @@ namespace Mcie
             }) { IsBackground = true }.Start();
         }
 
+        void ChoisirEdition(string e)
+        {
+            edition = e;
+            btnPro.Plein = e == "Pro"; btnFamille.Plein = e == "Famille";
+            btnPro.Invalidate(); btnFamille.Invalidate();
+            lblTitre.Text = "Windows 11 " + e;
+        }
+
         void CreerCle()
         {
             string bat;
             if (Outils.Repo == null) { MessageBox.Show(this, "Téléchargez d'abord la configuration (bouton « Télécharger »).", Text, MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
             bat = Path.Combine(Outils.Repo, "CREER-CLE.bat");
             if (!File.Exists(bat)) { MessageBox.Show(this, "CREER-CLE.bat introuvable dans " + Outils.Repo, Text, MessageBoxButtons.OK, MessageBoxIcon.Error); return; }
-            if (MessageBox.Show(this, "La création de la clé va s'ouvrir dans une fenêtre noire.\n\nBranchez la clé USB (32 Go conseillés) : elle sera entièrement effacée.\nUne fois terminé, cliquez sur « Vérifier la clé ».", Text, MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
-            try { Process.Start(new ProcessStartInfo(bat) { UseShellExecute = true, WorkingDirectory = Outils.Repo }); }
+            if (MessageBox.Show(this, "Création d'une clé Windows 11 " + edition + (edition == "Famille" ? " (sans le compte de secours MCIE07)" : "") + ".\nElle va s'ouvrir dans une fenêtre noire.\n\nBranchez la clé USB (32 Go conseillés) : elle sera entièrement effacée.\nUne fois terminé, cliquez sur « Vérifier la clé ».", Text, MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
+            try { Process.Start(new ProcessStartInfo(bat, "-Edition " + edition) { UseShellExecute = true, WorkingDirectory = Outils.Repo }); }
             catch (Exception e) { MessageBox.Show(this, e.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error); }
         }
 

@@ -16,7 +16,9 @@ function Check-Eq($Categorie, $Nom, $Attendu, $Constate) {
 
 # ------------------------------------------------------------ Systeme
 $os = Get-CimInstance Win32_OperatingSystem
-Check 'Systeme' 'Edition' ($(if ($os.Caption -match 'Pro') { 'OK' } else { 'ERREUR' })) 'Windows 11 Pro' $os.Caption
+$edition = if ($cfg.EDITION -eq 'Famille') { 'Famille' } else { 'Pro' }
+$motif = if ($edition -eq 'Famille') { 'Famille|Home' } else { 'Pro' }
+Check 'Systeme' 'Edition' ($(if ($os.Caption -match $motif) { 'OK' } else { 'ERREUR' })) "Windows 11 $edition" $os.Caption
 Check 'Systeme' 'Version' 'OK' '' "$($os.Version) (build $($os.BuildNumber))"
 $lic = Get-CimInstance SoftwareLicensingProduct -Filter "PartialProductKey IS NOT NULL AND Name LIKE 'Windows%'" | Select-Object -First 1
 $licTxt = @{ 0 = 'Sans licence'; 1 = 'Active'; 2 = 'Periode de grace'; 3 = 'Grace supplementaire'; 4 = 'Non authentique'; 5 = 'Notification'; 6 = 'Grace etendue' }[[int]$lic.LicenseStatus]
@@ -147,7 +149,7 @@ tr.OK .etat{color:#5fd38a} tr.ATTENTION .etat{color:#f2c14e} tr.ERREUR .etat{col
 li.OK{color:#bbb} li.ERREUR{color:#ff6b6b}
 </style></head><body>
 <header><img src="data:image/jpeg;base64,$logoB64" alt="MCIE"><div>
-<h1>Rapport d'installation Windows 11 Pro</h1>
+<h1>Rapport d'installation Windows 11 $edition</h1>
 <div class="meta">PC : <b>$env:COMPUTERNAME</b> &middot; Utilisateur : <b>$(& $enc $a.UTILISATEUR)</b> &middot; $($date.ToString('dd/MM/yyyy HH:mm'))<br>
 $(& $enc $os.Caption) $($os.Version) &middot; N&deg; de serie : $((Get-CimInstance Win32_BIOS).SerialNumber) &middot; $((Get-CimInstance Win32_ComputerSystem).Manufacturer) $((Get-CimInstance Win32_ComputerSystem).Model)</div>
 </div></header>
