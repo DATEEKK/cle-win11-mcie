@@ -21,19 +21,19 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("MCIE - Cle Windows 11 Pro")]
 [assembly: AssemblyProduct("Micro Concept Informatique")]
-[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.4.0.0")]
 
 namespace Mcie
 {
     static class Couleurs
     {
-        public static readonly Color FondHaut = Color.FromArgb(46, 38, 34);
-        public static readonly Color FondBas = Color.FromArgb(18, 17, 19);
-        public static readonly Color Carte = Color.FromArgb(38, 33, 31);
-        public static readonly Color Bord = Color.FromArgb(62, 54, 50);
-        public static readonly Color Texte = Color.FromArgb(245, 241, 238);
-        public static readonly Color Gris = Color.FromArgb(160, 150, 144);
-        public static readonly Color Accent = Color.FromArgb(240, 122, 43);
+        public static readonly Color FondHaut = Color.FromArgb(22, 38, 68);
+        public static readonly Color FondBas = Color.FromArgb(7, 11, 21);
+        public static readonly Color Carte = Color.FromArgb(20, 31, 52);
+        public static readonly Color Bord = Color.FromArgb(46, 64, 96);
+        public static readonly Color Texte = Color.FromArgb(240, 244, 250);
+        public static readonly Color Gris = Color.FromArgb(148, 162, 186);
+        public static readonly Color Accent = Color.FromArgb(92, 168, 255);
         public static readonly Color Vert = Color.FromArgb(110, 214, 140);
         public static readonly Color Orange = Color.FromArgb(242, 176, 72);
         public static readonly Color Rouge = Color.FromArgb(255, 110, 100);
@@ -65,9 +65,9 @@ namespace Mcie
             using (var p = Dessin.Arrondi(r, Height / 2))
             {
                 Color fond, texte;
-                if (!Enabled) { fond = Color.FromArgb(70, 64, 60); texte = Couleurs.Gris; }
-                else if (Plein) { fond = survol ? Color.FromArgb(255, 236, 222) : Color.White; texte = Color.FromArgb(30, 26, 24); }
-                else { fond = survol ? Color.FromArgb(60, 52, 48) : Couleurs.Carte; texte = Couleurs.Texte; }
+                if (!Enabled) { fond = Color.FromArgb(44, 56, 80); texte = Couleurs.Gris; }
+                else if (Plein) { fond = survol ? Color.FromArgb(222, 236, 255) : Color.White; texte = Color.FromArgb(12, 20, 36); }
+                else { fond = survol ? Color.FromArgb(34, 50, 80) : Couleurs.Carte; texte = Couleurs.Texte; }
                 using (var b = new SolidBrush(fond)) g.FillPath(b, p);
                 if (!Plein && Enabled) using (var pen = new Pen(Couleurs.Bord, 1.2f)) g.DrawPath(pen, p);
                 TextRenderer.DrawText(g, Text, Font, r, texte, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
@@ -105,7 +105,7 @@ namespace Mcie
             g.SmoothingMode = SmoothingMode.AntiAlias;
             var r = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
             using (var p = Dessin.Arrondi(r, 16))
-            using (var b = new LinearGradientBrush(new Rectangle(0, 0, Width, Height), Color.FromArgb(44, 38, 35), Color.FromArgb(32, 29, 28), 90f))
+            using (var b = new LinearGradientBrush(new Rectangle(0, 0, Width, Height), Color.FromArgb(26, 40, 66), Color.FromArgb(15, 24, 42), 90f))
             using (var pen = new Pen(Couleurs.Bord, 1f))
             {
                 g.FillPath(b, p);
@@ -440,7 +440,7 @@ namespace Mcie
             using (var p = new GraphicsPath())
             {
                 p.AddEllipse(S(240), S(-80), S(520), S(360));
-                using (var b = new PathGradientBrush(p) { CenterColor = Color.FromArgb(70, 240, 122, 43), SurroundColors = new[] { Color.FromArgb(0, 240, 122, 43) } })
+                using (var b = new PathGradientBrush(p) { CenterColor = Color.FromArgb(80, 70, 140, 255), SurroundColors = new[] { Color.FromArgb(0, 70, 140, 255) } })
                     g.FillPath(b, p);
             }
             if (logo != null)
@@ -705,7 +705,7 @@ namespace Mcie
                 lien.TextAlign = ContentAlignment.MiddleRight; lien.Cursor = Cursors.Hand;
                 lien.Click += delegate { Outils.Ouvrir(Outils.PageVersions); };
                 ligne.Controls.AddRange(new Control[] { nom, date, etat, lien });
-                ligne.Paint += (s, e) => { using (var pen = new Pen(Color.FromArgb(55, 48, 45))) e.Graphics.DrawLine(pen, S(8), 0, ligne.Width - S(8), 0); };
+                ligne.Paint += (s, e) => { using (var pen = new Pen(Color.FromArgb(40, 54, 80))) e.Graphics.DrawLine(pen, S(8), 0, ligne.Width - S(8), 0); };
                 lignesMaj.Controls.Add(ligne);
                 y += S(52);
             }
