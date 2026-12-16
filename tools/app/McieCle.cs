@@ -1,0 +1,531 @@
+﻿// MCIE-CLE.exe : verifie la configuration GitHub et la cle USB, lance la creation de la cle,
+// et affiche les mises a jour majeures de Windows 11.
+// Compile avec le compilateur C# fourni avec Windows (.NET Framework 4) : voir CONSTRUIRE-APPLI.bat.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Text;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Windows.Forms;
+
+[assembly: AssemblyTitle("MCIE - Cle Windows 11 Pro")]
+[assembly: AssemblyProduct("Micro Concept Informatique")]
+[assembly: AssemblyVersion("1.0.0.0")]
+
+namespace Mcie
+{
+    static class Couleurs
+    {
+        public static readonly Color FondHaut = Color.FromArgb(46, 38, 34);
+        public static readonly Color FondBas = Color.FromArgb(18, 17, 19);
+        public static readonly Color Carte = Color.FromArgb(38, 33, 31);
+        public static readonly Color Bord = Color.FromArgb(62, 54, 50);
+        public static readonly Color Texte = Color.FromArgb(245, 241, 238);
+        public static readonly Color Gris = Color.FromArgb(160, 150, 144);
+        public static readonly Color Accent = Color.FromArgb(240, 122, 43);
+        public static readonly Color Vert = Color.FromArgb(110, 214, 140);
+        public static readonly Color Orange = Color.FromArgb(242, 176, 72);
+        public static readonly Color Rouge = Color.FromArgb(255, 110, 100);
+    }
+
+    // ------------------------------------------------------------------ Boutons arrondis
+    class Pilule : Control
+    {
+        public bool Plein;
+        bool survol;
+        public Pilule(string texte, bool plein)
+        {
+            Text = texte; Plein = plein;
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor, true);
+            Cursor = Cursors.Hand;
+            BackColor = Color.Transparent;
+        }
+        protected override void OnMouseEnter(EventArgs e) { survol = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { survol = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnEnabledChanged(EventArgs e) { Invalidate(); base.OnEnabledChanged(e); }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+            var r = new Rectangle(0, 0, Width - 1, Height - 1);
+            using (var p = Dessin.Arrondi(r, Height / 2))
+            {
+                Color fond, texte;
+                if (!Enabled) { fond = Color.FromArgb(70, 64, 60); texte = Couleurs.Gris; }
+                else if (Plein) { fond = survol ? Color.FromArgb(255, 236, 222) : Color.White; texte = Color.FromArgb(30, 26, 24); }
+                else { fond = survol ? Color.FromArgb(60, 52, 48) : Couleurs.Carte; texte = Couleurs.Texte; }
+                using (var b = new SolidBrush(fond)) g.FillPath(b, p);
+                if (!Plein && Enabled) using (var pen = new Pen(Couleurs.Bord, 1.2f)) g.DrawPath(pen, p);
+                TextRenderer.DrawText(g, Text, Font, r, texte, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+            }
+        }
+    }
+
+    static class Dessin
+    {
+        public static GraphicsPath Arrondi(RectangleF r, float rayon)
+        {
+            var p = new GraphicsPath();
+            float d = Math.Min(rayon * 2, Math.Min(r.Width, r.Height));
+            p.AddArc(r.X, r.Y, d, d, 180, 90);
+            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            p.CloseFigure();
+            return p;
+        }
+    }
+
+    // ------------------------------------------------------------------ Carte (panneau arrondi)
+    class Carte : Panel
+    {
+        public Carte()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor, true);
+            BackColor = Color.Transparent;
+        }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            var r = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
+            using (var p = Dessin.Arrondi(r, 16))
+            using (var b = new LinearGradientBrush(new Rectangle(0, 0, Width, Height), Color.FromArgb(44, 38, 35), Color.FromArgb(32, 29, 28), 90f))
+            using (var pen = new Pen(Couleurs.Bord, 1f))
+            {
+                g.FillPath(b, p);
+                g.DrawPath(pen, p);
+            }
+            base.OnPaint(e);
+        }
+    }
+
+    // ------------------------------------------------------------------ Carte d'etat (GitHub, cle USB)
+    class CarteEtat : Carte
+    {
+        public readonly Label Titre = new Label(), Valeur = new Label(), Detail = new Label();
+        public readonly Pilule Action;
+        public CarteEtat(string titre, Font petit, Font grand, Pilule action)
+        {
+            foreach (var l in new[] { Titre, Valeur, Detail }) { l.BackColor = Color.Transparent; l.AutoSize = false; Controls.Add(l); }
+            Titre.Text = titre; Titre.Font = petit; Titre.ForeColor = Couleurs.Gris;
+            Valeur.Font = grand; Valeur.ForeColor = Couleurs.Texte; Valeur.Text = "...";
+            Detail.Font = petit; Detail.ForeColor = Couleurs.Gris;
+            Action = action;
+            if (action != null) { action.Visible = false; Controls.Add(action); }
+        }
+        public void Placer(Func<int, int> s)
+        {
+            Titre.SetBounds(s(18), s(14), Width - s(36), s(20));
+            Valeur.SetBounds(s(18), s(36), Width - s(36), s(34));
+            Detail.SetBounds(s(18), s(72), Width - s(36), Height - s(80));
+            if (Action != null) Action.SetBounds(Width - s(18) - s(120), s(16), s(120), s(30));
+        }
+        public void Etat(string valeur, Color c, string detail)
+        {
+            Valeur.Text = valeur; Valeur.ForeColor = c; Detail.Text = detail;
+        }
+    }
+
+    // ------------------------------------------------------------------ Donnees
+    class VersionWindows
+    {
+        public string Nom;      // 26H2
+        public DateTime Sortie;
+        public int Build;       // 26300
+    }
+
+    static class Outils
+    {
+        public static string Repo = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
+        public const string PageVersions = "https://learn.microsoft.com/fr-fr/windows/release-health/windows11-release-information";
+        const string PageVersionsEn = "https://learn.microsoft.com/en-us/windows/release-health/windows11-release-information";
+
+        // git sans aucune fenetre ni demande de connexion
+        public static string Git(string args, int delaiMs, out int code)
+        {
+            code = -1;
+            try
+            {
+                var psi = new ProcessStartInfo("git", "-c credential.interactive=never " + args)
+                {
+                    WorkingDirectory = Repo, UseShellExecute = false, CreateNoWindow = true,
+                    RedirectStandardOutput = true, RedirectStandardError = true,
+                    StandardOutputEncoding = Encoding.UTF8
+                };
+                psi.EnvironmentVariables["GIT_TERMINAL_PROMPT"] = "0";
+                psi.EnvironmentVariables["GCM_INTERACTIVE"] = "never";
+                using (var p = Process.Start(psi))
+                {
+                    var sortie = p.StandardOutput.ReadToEndAsync();
+                    var erreur = p.StandardError.ReadToEndAsync();
+                    if (!p.WaitForExit(delaiMs)) { try { p.Kill(); } catch { } return "delai depasse"; }
+                    code = p.ExitCode;
+                    return (sortie.Result + erreur.Result).Trim();
+                }
+            }
+            catch (Exception e) { return e.Message; }
+        }
+
+        public static string Git(string args)
+        {
+            int code; var r = Git(args, 30000, out code);
+            return code == 0 ? r : null;
+        }
+
+        public static List<VersionWindows> VersionsMicrosoft()
+        {
+            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+            string html;
+            using (var w = new WebClient())
+            {
+                w.Headers[HttpRequestHeader.UserAgent] = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) MCIE-CLE/1.0";
+                w.Encoding = Encoding.UTF8;
+                var test = Environment.GetEnvironmentVariable("MCIE_PAGE_TEST");
+                html = string.IsNullOrEmpty(test) ? w.DownloadString(PageVersionsEn) : File.ReadAllText(test);
+            }
+            var texte = WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]+>", " "));
+            var builds = new Dictionary<string, int>();
+            foreach (Match m in Regex.Matches(texte, @"Version\s+(\d{2}H\d)\s*\(OS build (\d{5})\)"))
+                if (!builds.ContainsKey(m.Groups[1].Value)) builds[m.Groups[1].Value] = int.Parse(m.Groups[2].Value);
+
+            var liste = new List<VersionWindows>();
+            foreach (Match tr in Regex.Matches(html, "<tr[^>]*>(.*?)</tr>", RegexOptions.Singleline | RegexOptions.IgnoreCase))
+            {
+                var cellules = Regex.Matches(tr.Groups[1].Value, "<t[dh][^>]*>(.*?)</t[dh]>", RegexOptions.Singleline | RegexOptions.IgnoreCase)
+                    .Cast<Match>().Select(c => WebUtility.HtmlDecode(Regex.Replace(c.Groups[1].Value, "<[^>]+>", "")).Trim()).ToList();
+                if (cellules.Count < 3 || !Regex.IsMatch(cellules[0], @"^\d{2}H\d$")) continue;
+                DateTime d;
+                var date = cellules.FirstOrDefault(c => DateTime.TryParseExact(c, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d));
+                if (date == null || liste.Any(v => v.Nom == cellules[0])) continue;
+                int b; builds.TryGetValue(cellules[0], out b);
+                liste.Add(new VersionWindows { Nom = cellules[0], Sortie = DateTime.ParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture), Build = b });
+            }
+            return liste.OrderByDescending(v => v.Sortie).ToList();
+        }
+
+        // Cle MCIE branchee : lecteur qui contient MCIE\version.txt
+        public static string TrouverCle(out string version)
+        {
+            version = null;
+            foreach (var d in DriveInfo.GetDrives())
+            {
+                try
+                {
+                    if (!d.IsReady || d.DriveType == DriveType.CDRom) continue;
+                    var f = Path.Combine(d.RootDirectory.FullName, @"MCIE\version.txt");
+                    if (File.Exists(f)) { version = File.ReadAllText(f).Trim(); return d.Name.TrimEnd('\\'); }
+                }
+                catch { }
+            }
+            return null;
+        }
+
+        public static int BuildDe(string texte)
+        {
+            if (texte == null) return 0;
+            var m = Regex.Match(texte, @"\b(2\d{4})\.\d+");
+            return m.Success ? int.Parse(m.Groups[1].Value) : 0;
+        }
+
+        public static void Ouvrir(string url)
+        {
+            try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
+        }
+    }
+
+    // ------------------------------------------------------------------ Fenetre principale
+    class Principale : Form
+    {
+        [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int attr, ref int val, int size);
+
+        float echelle = 1f;
+        int S(int v) { return (int)Math.Round(v * echelle); }
+
+        Font fPetit, fNormal, fGras, fGrand, fTitre, fSection;
+        Image logo;
+        Carte heros, carteMaj;
+        CarteEtat carteGit, carteCle;
+        Pilule btnCreer, btnVerifier, btnMajGit;
+        Label lblSurTitre, lblTitre, lblSousTitre, lblMajTitre, lblMajLien, lblMajEtat, lblPied;
+        Panel lignesMaj;
+        List<VersionWindows> versions;
+        int buildCle;
+
+        public Principale()
+        {
+            Text = "MCIE - Clé Windows 11 Pro";
+            using (var g = CreateGraphics()) echelle = g.DpiX / 96f;
+            ClientSize = new Size(S(940), S(660));
+            FormBorderStyle = FormBorderStyle.FixedSingle;
+            MaximizeBox = false;
+            StartPosition = FormStartPosition.CenterScreen;
+            BackColor = Couleurs.FondBas;
+            DoubleBuffered = true;
+            try { Icon = Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location); } catch { }
+
+            var famille = "Segoe UI";
+            fPetit = new Font(famille, 9f);
+            fNormal = new Font(famille, 10f);
+            fGras = new Font("Segoe UI Semibold", 10f);
+            fGrand = new Font("Segoe UI Semibold", 17f);
+            fSection = new Font("Segoe UI Semibold", 12f);
+            fTitre = new Font("Segoe UI Light", 26f);
+
+            using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("logo.png"))
+                if (s != null) logo = Image.FromStream(s);
+
+            // ---- Carte principale
+            heros = new Carte();
+            heros.SetBounds(S(24), S(112), S(560), S(236));
+            lblSurTitre = Etiquette("Clé d'installation MCIE", fGras, Couleurs.Accent);
+            lblTitre = Etiquette("Windows 11 Pro\nhors ligne, tous PC", fTitre, Couleurs.Texte);
+            lblSousTitre = Etiquette("Créez une nouvelle clé avec la dernière version, ou vérifiez si la clé branchée est à jour.", fNormal, Couleurs.Gris);
+            btnCreer = new Pilule("Créer la clé", true) { Font = fGras };
+            btnVerifier = new Pilule("Vérifier la clé", false) { Font = fGras };
+            heros.Controls.AddRange(new Control[] { lblSurTitre, lblTitre, lblSousTitre, btnCreer, btnVerifier });
+            lblSurTitre.SetBounds(S(26), S(22), S(500), S(22));
+            lblTitre.SetBounds(S(22), S(44), S(520), S(96));
+            lblSousTitre.SetBounds(S(26), S(142), S(510), S(40));
+            btnCreer.SetBounds(S(26), S(184), S(170), S(38));
+            btnVerifier.SetBounds(S(208), S(184), S(170), S(38));
+            btnCreer.Click += delegate { CreerCle(); };
+            btnVerifier.Click += delegate { Actualiser(); };
+
+            // ---- Cartes d'etat
+            btnMajGit = new Pilule("Mettre à jour", true) { Font = fPetit };
+            btnMajGit.Click += delegate { MettreAJourGit(); };
+            carteGit = new CarteEtat("CONFIGURATION (GITHUB)", fPetit, fGrand, btnMajGit);
+            carteGit.SetBounds(S(600), S(112), S(316), S(112));
+            carteCle = new CarteEtat("CLÉ USB", fPetit, fGrand, null);
+            carteCle.SetBounds(S(600), S(236), S(316), S(112));
+            carteGit.Placer(S); carteCle.Placer(S);
+
+            // ---- Mises a jour majeures de Windows
+            carteMaj = new Carte();
+            carteMaj.SetBounds(S(24), S(364), S(892), S(252));
+            lblMajTitre = Etiquette("Mises à jour majeures de Windows 11", fSection, Couleurs.Texte);
+            lblMajLien = Etiquette("Toutes les versions  ›", fGras, Couleurs.Accent);
+            lblMajLien.Cursor = Cursors.Hand; lblMajLien.TextAlign = ContentAlignment.MiddleRight;
+            lblMajLien.Click += delegate { Outils.Ouvrir(Outils.PageVersions); };
+            lblMajEtat = Etiquette("Recherche chez Microsoft…", fNormal, Couleurs.Gris);
+            lignesMaj = new Panel { BackColor = Color.Transparent };
+            carteMaj.Controls.AddRange(new Control[] { lblMajTitre, lblMajLien, lblMajEtat, lignesMaj });
+            lblMajTitre.SetBounds(S(24), S(18), S(500), S(26));
+            lblMajLien.SetBounds(S(620), S(18), S(248), S(26));
+            lblMajEtat.SetBounds(S(24), S(50), S(840), S(22));
+            lignesMaj.SetBounds(S(16), S(78), S(860), S(164));
+
+            lblPied = Etiquette("", fPetit, Couleurs.Gris);
+            lblPied.SetBounds(S(24), S(626), S(892), S(22));
+
+            Controls.AddRange(new Control[] { heros, carteGit, carteCle, carteMaj, lblPied });
+            Load += delegate { Actualiser(); ChargerVersions(); };
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            int oui = 1;   // barre de titre sombre (Windows 11)
+            try { DwmSetWindowAttribute(Handle, 20, ref oui, 4); } catch { }
+        }
+
+        Label Etiquette(string t, Font f, Color c)
+        {
+            return new Label { Text = t, Font = f, ForeColor = c, BackColor = Color.Transparent, AutoSize = false };
+        }
+
+        protected override void OnPaintBackground(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            using (var b = new LinearGradientBrush(ClientRectangle, Couleurs.FondHaut, Couleurs.FondBas, 60f)) g.FillRectangle(b, ClientRectangle);
+            // halo orange discret derriere la carte principale
+            using (var p = new GraphicsPath())
+            {
+                p.AddEllipse(S(240), S(-80), S(520), S(360));
+                using (var b = new PathGradientBrush(p) { CenterColor = Color.FromArgb(70, 240, 122, 43), SurroundColors = new[] { Color.FromArgb(0, 240, 122, 43) } })
+                    g.FillPath(b, p);
+            }
+            if (logo != null)
+            {
+                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                int h = S(78), w = logo.Width * h / logo.Height;
+                g.DrawImage(logo, S(24), S(18), w, h);
+            }
+            TextRenderer.DrawText(g, "Outil clé USB Windows 11", fGras, new Rectangle(S(560), S(34), S(356), S(22)), Couleurs.Texte, TextFormatFlags.Right);
+            TextRenderer.DrawText(g, "Version " + Assembly.GetExecutingAssembly().GetName().Version.ToString(2), fPetit, new Rectangle(S(560), S(56), S(356), S(20)), Couleurs.Gris, TextFormatFlags.Right);
+        }
+
+        // ------------------------------------------------------------------ Etat GitHub + cle USB
+        void Actualiser()
+        {
+            btnVerifier.Enabled = false;
+            carteGit.Etat("...", Couleurs.Texte, "Vérification sur GitHub…");
+            carteCle.Etat("...", Couleurs.Texte, "Recherche de la clé…");
+            btnMajGit.Visible = false;
+            new Thread(() =>
+            {
+                string gitValeur, gitDetail; Color gitCouleur; bool retard = false;
+                string head = null;
+                if (!File.Exists(Path.Combine(Outils.Repo, "CREER-CLE.bat")) || !Directory.Exists(Path.Combine(Outils.Repo, ".git")))
+                {
+                    gitValeur = "Dossier incorrect"; gitCouleur = Couleurs.Rouge;
+                    gitDetail = "Placez MCIE-CLE.exe dans le dossier cle-win11-mcie (copie GitHub).";
+                }
+                else
+                {
+                    head = Outils.Git("rev-parse --short HEAD");
+                    int code;
+                    Outils.Git("fetch --quiet origin main", 30000, out code);
+                    var derriere = code == 0 ? Outils.Git("rev-list --count HEAD..origin/main") : null;
+                    var date = Outils.Git("log -1 --format=%cd --date=format:%d/%m/%Y HEAD");
+                    if (code != 0) { gitValeur = "Hors ligne"; gitCouleur = Couleurs.Orange; gitDetail = "GitHub ne répond pas. Configuration locale du " + date + "."; }
+                    else if (derriere == "0") { gitValeur = "À jour"; gitCouleur = Couleurs.Vert; gitDetail = "Dernière modification le " + date + " (" + head + ")."; }
+                    else { retard = true; gitValeur = derriere + " nouveauté(s)"; gitCouleur = Couleurs.Orange; gitDetail = "Cliquez sur « Mettre à jour » avant de créer la clé."; }
+                }
+
+                string cleValeur, cleDetail; Color cleCouleur; string version;
+                var lecteur = Outils.TrouverCle(out version);
+                buildCle = Outils.BuildDe(version);
+                if (lecteur == null) { cleValeur = "Aucune clé"; cleCouleur = Couleurs.Gris; cleDetail = "Branchez une clé MCIE pour la vérifier."; }
+                else
+                {
+                    var mDate = Regex.Match(version, @"le (\d{2}/\d{2}/\d{4})");
+                    var mCommit = Regex.Match(version, @"commit ([0-9a-f]{7,})");
+                    var creee = mDate.Success ? mDate.Groups[1].Value : "?";
+                    string nb = null;
+                    if (mCommit.Success && head != null) nb = mCommit.Groups[1].Value.StartsWith(head) || head.StartsWith(mCommit.Groups[1].Value) ? "0" : Outils.Git("rev-list --count " + mCommit.Groups[1].Value + "..HEAD");
+                    if (nb == "0") { cleValeur = "À jour (" + lecteur + ")"; cleCouleur = Couleurs.Vert; cleDetail = "Créée le " + creee + " avec la dernière configuration."; }
+                    else if (nb != null) { cleValeur = "À refaire (" + lecteur + ")"; cleCouleur = Couleurs.Orange; cleDetail = "Créée le " + creee + ", " + nb + " modification(s) de configuration depuis."; }
+                    else { cleValeur = "Ancienne (" + lecteur + ")"; cleCouleur = Couleurs.Orange; cleDetail = "Créée le " + creee + ". À refaire avec la dernière configuration."; }
+                }
+                BeginInvoke((Action)(() =>
+                {
+                    carteGit.Etat(gitValeur, gitCouleur, gitDetail);
+                    btnMajGit.Visible = retard;
+                    carteCle.Etat(cleValeur, cleCouleur, cleDetail);
+                    btnVerifier.Enabled = true;
+                    lblPied.Text = "Dossier : " + Outils.Repo;
+                    AfficherVersions();
+                }));
+            }) { IsBackground = true }.Start();
+        }
+
+        // git pull : l'exe en cours ne peut pas etre remplace, il est renomme le temps de la mise a jour
+        void MettreAJourGit()
+        {
+            btnMajGit.Enabled = false;
+            carteGit.Etat("Mise à jour…", Couleurs.Texte, "Récupération de la configuration sur GitHub.");
+            new Thread(() =>
+            {
+                var exe = Assembly.GetExecutingAssembly().Location;
+                var ancien = Path.ChangeExtension(exe, ".old.exe");
+                bool renomme = false;
+                try { if (File.Exists(ancien)) File.Delete(ancien); File.Move(exe, ancien); renomme = true; } catch { }
+                int code;
+                var sortie = Outils.Git("pull --ff-only origin main", 120000, out code);
+                bool nouvelExe = false;
+                if (renomme)
+                {
+                    if (File.Exists(exe)) nouvelExe = true;
+                    else { int c2; Outils.Git("checkout -- " + Path.GetFileName(exe), 30000, out c2); if (!File.Exists(exe)) try { File.Move(ancien, exe); } catch { } }
+                }
+                BeginInvoke((Action)(() =>
+                {
+                    btnMajGit.Enabled = true;
+                    if (code != 0) { carteGit.Etat("Échec", Couleurs.Rouge, sortie.Length > 140 ? sortie.Substring(0, 140) : sortie); return; }
+                    if (nouvelExe && MessageBox.Show(this, "Une nouvelle version de cet outil a été téléchargée. La lancer maintenant ?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+                    {
+                        Process.Start(exe); Close(); return;
+                    }
+                    Actualiser();
+                }));
+            }) { IsBackground = true }.Start();
+        }
+
+        void CreerCle()
+        {
+            var bat = Path.Combine(Outils.Repo, "CREER-CLE.bat");
+            if (!File.Exists(bat)) { MessageBox.Show(this, "CREER-CLE.bat introuvable dans " + Outils.Repo, Text, MessageBoxButtons.OK, MessageBoxIcon.Error); return; }
+            if (MessageBox.Show(this, "La création de la clé va s'ouvrir dans une fenêtre noire.\n\nBranchez la clé USB (32 Go conseillés) : elle sera entièrement effacée.\nUne fois terminé, cliquez sur « Vérifier la clé ».", Text, MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
+            try { Process.Start(new ProcessStartInfo(bat) { UseShellExecute = true, WorkingDirectory = Outils.Repo }); }
+            catch (Exception e) { MessageBox.Show(this, e.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        }
+
+        // ------------------------------------------------------------------ Versions Windows
+        void ChargerVersions()
+        {
+            new Thread(() =>
+            {
+                List<VersionWindows> v = null; string erreur = null;
+                try { v = Outils.VersionsMicrosoft(); } catch (Exception e) { erreur = e.Message; }
+                BeginInvoke((Action)(() =>
+                {
+                    versions = v;
+                    if (v == null || v.Count == 0) lblMajEtat.Text = "Impossible de joindre Microsoft" + (erreur != null ? " (" + erreur + ")" : "") + ".";
+                    AfficherVersions();
+                }));
+            }) { IsBackground = true }.Start();
+        }
+
+        void AfficherVersions()
+        {
+            if (versions == null || versions.Count == 0) return;
+            lignesMaj.SuspendLayout();
+            lignesMaj.Controls.Clear();
+            var fr = new CultureInfo("fr-FR");
+            // Versions "H1" recentes : reservees aux nouveaux PC, pas proposees aux PC existants
+            var derniere = versions.FirstOrDefault(x => x.Nom.EndsWith("H2")) ?? versions[0];
+            if (buildCle == 0) lblMajEtat.Text = "Dernière version : " + derniere.Nom + ", sortie le " + derniere.Sortie.ToString("d MMMM yyyy", fr) + ".";
+            else if (derniere.Build > buildCle) { lblMajEtat.Text = "Nouvelle version majeure disponible : " + derniere.Nom + ". La clé branchée contient une version plus ancienne : refaites-la."; lblMajEtat.ForeColor = Couleurs.Orange; }
+            else { lblMajEtat.Text = "La clé branchée contient la dernière version majeure (" + derniere.Nom + ")."; lblMajEtat.ForeColor = Couleurs.Vert; }
+
+            int y = 0;
+            foreach (var v in versions.Take(3))
+            {
+                var ligne = new Panel { BackColor = Color.Transparent };
+                ligne.SetBounds(0, y, lignesMaj.Width, S(48));
+                var nom = Etiquette("Windows 11 " + v.Nom, fGras, Couleurs.Texte); nom.SetBounds(S(8), S(12), S(220), S(24));
+                var date = Etiquette("Sortie le " + v.Sortie.ToString("d MMMM yyyy", fr), fNormal, Couleurs.Gris); date.SetBounds(S(230), S(12), S(220), S(24));
+                string badge; Color cb;
+                if (buildCle != 0 && v.Build == buildCle) { badge = "Sur la clé"; cb = Couleurs.Vert; }
+                else if (v.Nom.EndsWith("H1")) { badge = "Nouveaux PC seulement"; cb = Couleurs.Gris; }
+                else if (v == derniere) { badge = "Dernière version"; cb = Couleurs.Accent; }
+                else { badge = ""; cb = Couleurs.Gris; }
+                var etat = Etiquette(badge, fGras, cb); etat.SetBounds(S(460), S(12), S(220), S(24));
+                var lien = Etiquette("Infos  ›", fGras, Couleurs.Accent); lien.SetBounds(S(700), S(12), S(140), S(24));
+                foreach (var l in new[] { nom, date, etat }) l.TextAlign = ContentAlignment.MiddleLeft;
+                lien.TextAlign = ContentAlignment.MiddleRight; lien.Cursor = Cursors.Hand;
+                lien.Click += delegate { Outils.Ouvrir(Outils.PageVersions); };
+                ligne.Controls.AddRange(new Control[] { nom, date, etat, lien });
+                ligne.Paint += (s, e) => { using (var pen = new Pen(Color.FromArgb(55, 48, 45))) e.Graphics.DrawLine(pen, S(8), 0, ligne.Width - S(8), 0); };
+                lignesMaj.Controls.Add(ligne);
+                y += S(52);
+            }
+            lignesMaj.ResumeLayout();
+        }
+
+        [STAThread]
+        static void Main()
+        {
+            try { SetProcessDPIAware(); } catch { }
+            // Ancienne version laissee par une mise a jour
+            try { var old = Path.ChangeExtension(Assembly.GetExecutingAssembly().Location, ".old.exe"); if (File.Exists(old)) File.Delete(old); } catch { }
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            Application.Run(new Principale());
+        }
+        [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+    }
+}

@@ -37,6 +37,8 @@ Installation de Windows 11 Pro entièrement automatique pour Micro Concept Infor
 | `MCIE\config.ini` | Clés de licence, taille des points de restauration |
 | `MCIE\Office\*.xml` | Configuration d'Office 365 / 2021 |
 | `MCIE\Assets\logo-mcie-07.jpg` | Fond d'écran et écran de verrouillage |
+| `MCIE-CLE.exe` | Application : créer la clé, vérifier si elle est à jour, voir les grosses mises à jour de Windows 11 |
+| `CONSTRUIRE-APPLI.bat` / `tools\app\` | Source de l'application et commande pour la recompiler sous Windows |
 | `CREER-CLE.bat` | Double-clic : met à jour la config (git pull) et crée la clé |
 | `TESTER-VM.bat` / `tools\Tester-VM.ps1` | Teste la clé dans une machine virtuelle VirtualBox, sans toucher aux disques réels |
 | `tools\Creer-Cle.ps1` | Télécharge Windows 11 chez Microsoft, garde l'édition Pro, ajoute la config MCIE, écrit la clé |
