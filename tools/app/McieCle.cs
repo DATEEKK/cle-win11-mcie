@@ -21,7 +21,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("MCIE - Cle Windows 11 Pro")]
 [assembly: AssemblyProduct("Micro Concept Informatique")]
-[assembly: AssemblyVersion("1.6.0.0")]
+[assembly: AssemblyVersion("1.7.0.0")]
 
 namespace Mcie
 {
@@ -116,6 +116,7 @@ namespace Mcie
     // ------------------------------------------------------------------ Carte (panneau arrondi)
     class Carte : Panel
     {
+        public Color Teinte = Color.Empty;   // couleur de la carte (sinon verre neutre)
         public Carte()
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor, true);
@@ -130,7 +131,9 @@ namespace Mcie
             using (var p = Dessin.Arrondi(r, 18))
             {
                 // verre depoli : voile blanc tres leger qui laisse voir le fond
-                using (var b = new LinearGradientBrush(new Rectangle(0, 0, Width, Height), Color.FromArgb(30, 190, 215, 255), Color.FromArgb(12, 160, 190, 255), 90f)) g.FillPath(b, p);
+                var c1 = Teinte.IsEmpty ? Color.FromArgb(30, 190, 215, 255) : Color.FromArgb(125, Teinte);
+                var c2 = Teinte.IsEmpty ? Color.FromArgb(12, 160, 190, 255) : Color.FromArgb(45, Teinte);
+                using (var b = new LinearGradientBrush(new Rectangle(0, 0, Width, Height), c1, c2, 70f)) g.FillPath(b, p);
                 // reflet en haut de la carte
                 var haut = new Rectangle(0, 0, Width, Math.Max(2, Math.Min(Height / 2, 90)));
                 using (var b = new LinearGradientBrush(haut, Color.FromArgb(26, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90f))
@@ -364,11 +367,10 @@ namespace Mcie
 
         Font fPetit, fNormal, fGras, fGrand, fTitre, fSection;
         Image logo;
-        Carte heros, carteMaj;
+        Carte cartePro, carteFamille, carteMaj;
         CarteEtat carteGit, carteCle;
-        Pilule btnCreer, btnVerifier, btnMajGit, btnMajLogiciel, btnPro, btnFamille;
-        string edition = "Pro";
-        Label lblTitre, lblMajTitre, lblMajLien, lblMajEtat, lblPied;
+        Pilule btnCreerPro, btnCreerFamille, btnVerifier, btnMajGit, btnMajLogiciel;
+        Label lblMajTitre, lblMajLien, lblMajEtat, lblPied;
         Panel lignesMaj;
         List<VersionWindows> versions;
         int buildCle;
@@ -396,24 +398,12 @@ namespace Mcie
             using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("logo.png"))
                 if (s != null) logo = Image.FromStream(s);
 
-            // ---- Carte principale
-            heros = new Carte();
-            heros.SetBounds(S(24), S(112), S(560), S(236));
-            lblTitre = Etiquette("Windows 11 Pro", fTitre, Couleurs.Texte);
-            btnCreer = new Pilule("Créer la clé", true) { Font = fGras };
-            btnVerifier = new Pilule("Vérifier la clé", false) { Font = fGras };
-            // Choix de l'edition : Pro (avec compte de secours MCIE07) ou Famille (sans)
-            btnPro = new Pilule("Pro", true) { Font = fGras };
-            btnFamille = new Pilule("Famille", false) { Font = fGras };
-            btnPro.SetBounds(S(26), S(26), S(110), S(32));
-            btnFamille.SetBounds(S(144), S(26), S(110), S(32));
-            btnPro.Click += delegate { ChoisirEdition("Pro"); };
-            btnFamille.Click += delegate { ChoisirEdition("Famille"); };
-            heros.Controls.AddRange(new Control[] { btnPro, btnFamille, lblTitre, btnCreer, btnVerifier });
-            lblTitre.SetBounds(S(22), S(84), S(560), S(56));
-            btnCreer.SetBounds(S(26), S(184), S(170), S(38));
-            btnVerifier.SetBounds(S(208), S(184), S(170), S(38));
-            btnCreer.Click += delegate { CreerCle(); };
+            // ---- Deux cartes cote a cote : Pro (rouge, avec compte de secours) et Famille (bleu, sans)
+            cartePro = CarteEdition("Pro", "Avec le compte de secours MCIE07", Color.FromArgb(235, 40, 55), out btnCreerPro);
+            carteFamille = CarteEdition("Famille", "Sans compte de secours", Color.FromArgb(40, 120, 255), out btnCreerFamille);
+            cartePro.SetBounds(S(24), S(112), S(272), S(236));
+            carteFamille.SetBounds(S(312), S(112), S(272), S(236));
+            btnVerifier = new Pilule("Vérifier", false) { Font = fPetit };
             btnVerifier.Click += delegate { Actualiser(); };
 
             // ---- Cartes d'etat
@@ -421,9 +411,13 @@ namespace Mcie
             btnMajGit.Click += delegate { MettreAJourGit(); };
             carteGit = new CarteEtat("CONFIGURATION (GITHUB)", fPetit, fGrand, btnMajGit);
             carteGit.SetBounds(S(600), S(112), S(316), S(112));
-            carteCle = new CarteEtat("CLÉ USB", fPetit, fGrand, null);
+            carteCle = new CarteEtat("CLÉ USB", fPetit, fGrand, btnVerifier);
             carteCle.SetBounds(S(600), S(236), S(316), S(112));
             carteGit.Placer(S); carteCle.Placer(S);
+            // bouton "Verifier" toujours visible, en haut a droite de la carte de la cle
+            btnVerifier.SetBounds(carteCle.Width - S(18) - S(96), S(10), S(96), S(26));
+            carteCle.Valeur.Width = carteCle.Width - S(36);
+            btnVerifier.Visible = true;
 
             // ---- Mises a jour majeures de Windows
             carteMaj = new Carte();
@@ -450,7 +444,7 @@ namespace Mcie
             btnMajLogiciel.SetBounds(S(916) - S(200), S(72), S(200), S(28));
             btnMajLogiciel.Click += delegate { MettreAJourLogiciel(); };
 
-            Controls.AddRange(new Control[] { heros, carteGit, carteCle, carteMaj, lblPied, btnMajLogiciel });
+            Controls.AddRange(new Control[] { cartePro, carteFamille, carteGit, carteCle, carteMaj, lblPied, btnMajLogiciel });
             Outils.Repo = Outils.TrouverDepot();
             Load += delegate { Actualiser(); ChargerVersions(); VerifierLogiciel(); };
         }
@@ -664,21 +658,29 @@ namespace Mcie
             }) { IsBackground = true }.Start();
         }
 
-        void ChoisirEdition(string e)
+        Carte CarteEdition(string edition, string detail, Color teinte, out Pilule bouton)
         {
-            edition = e;
-            btnPro.Plein = e == "Pro"; btnFamille.Plein = e == "Famille";
-            btnPro.Invalidate(); btnFamille.Invalidate();
-            lblTitre.Text = "Windows 11 " + e;
+            var c = new Carte { Teinte = teinte };
+            var haut = Etiquette("WINDOWS 11", fPetit, Color.FromArgb(220, 230, 245));
+            var titre = Etiquette(edition, fTitre, Couleurs.Texte);
+            var sous = Etiquette(detail, fPetit, Color.FromArgb(200, 212, 230));
+            bouton = new Pilule("Créer la clé", true) { Font = fGras };
+            haut.SetBounds(S(24), S(24), S(230), S(20));
+            titre.SetBounds(S(20), S(44), S(240), S(56));
+            sous.SetBounds(S(24), S(104), S(230), S(40));
+            bouton.SetBounds(S(24), S(176), S(224), S(38));
+            bouton.Click += delegate { CreerCle(edition); };
+            c.Controls.AddRange(new Control[] { haut, titre, sous, bouton });
+            return c;
         }
 
-        void CreerCle()
+        void CreerCle(string edition)
         {
             string bat;
             if (Outils.Repo == null) { MessageBox.Show(this, "Téléchargez d'abord la configuration (bouton « Télécharger »).", Text, MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
             bat = Path.Combine(Outils.Repo, "CREER-CLE.bat");
             if (!File.Exists(bat)) { MessageBox.Show(this, "CREER-CLE.bat introuvable dans " + Outils.Repo, Text, MessageBoxButtons.OK, MessageBoxIcon.Error); return; }
-            if (MessageBox.Show(this, "Création d'une clé Windows 11 " + edition + (edition == "Famille" ? " (sans le compte de secours MCIE07)" : "") + ".\nElle va s'ouvrir dans une fenêtre noire.\n\nBranchez la clé USB (32 Go conseillés) : elle sera entièrement effacée.\nUne fois terminé, cliquez sur « Vérifier la clé ».", Text, MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
+            if (MessageBox.Show(this, "Création d'une clé Windows 11 " + edition + (edition == "Famille" ? " (sans le compte de secours MCIE07)" : "") + ".\nElle va s'ouvrir dans une fenêtre noire.\n\nBranchez la clé USB (32 Go conseillés) : elle sera entièrement effacée.\nUne fois terminé, cliquez sur « Vérifier ».", Text, MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
             try { Process.Start(new ProcessStartInfo(bat, "-Edition " + edition) { UseShellExecute = true, WorkingDirectory = Outils.Repo }); }
             catch (Exception e) { MessageBox.Show(this, e.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error); }
         }
