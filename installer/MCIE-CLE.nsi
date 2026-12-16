@@ -7,7 +7,7 @@ SetCompressor /SOLID lzma
 !define NOM "MCIE - Clé Windows 11"
 !define EDITEUR "Micro Concept Informatique"
 !ifndef VERSION
-  !define VERSION "1.2.1"
+  !define VERSION "1.3.0"
 !endif
 !define CLE_DESINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\MCIE-CLE"
 
@@ -67,6 +67,9 @@ Section "Installation"
   WriteRegStr HKCU "${CLE_DESINST}" "UninstallString" '"$INSTDIR\Desinstaller.exe"'
   WriteRegDWORD HKCU "${CLE_DESINST}" "NoModify" 1
   WriteRegDWORD HKCU "${CLE_DESINST}" "NoRepair" 1
+  ; mise a jour lancee depuis le logiciel (mode silencieux) : on le rouvre
+  IfSilent 0 +2
+    Exec '"$INSTDIR\MCIE-CLE.exe"'
 SectionEnd
 
 ; La desinstallation retire l'outil seulement : la configuration telechargee (dossier MCIE-CLE) et ses caches restent.

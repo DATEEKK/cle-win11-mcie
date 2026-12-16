@@ -21,7 +21,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("MCIE - Cle Windows 11 Pro")]
 [assembly: AssemblyProduct("Micro Concept Informatique")]
-[assembly: AssemblyVersion("1.2.1.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
 
 namespace Mcie
 {
@@ -159,6 +159,31 @@ namespace Mcie
     {
         public static string Repo;   // copie GitHub (depot) utilisee, null si introuvable
         public const string UrlDepot = "https://github.com/DATEEKK/cle-win11-mcie.git";
+        const string UrlBrut = "https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/main/appli/";
+
+        // Derniere version du logiciel publiee sur GitHub (appli/version.txt), null si injoignable
+        public static Version VersionLogicielEnLigne()
+        {
+            try
+            {
+                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+                using (var w = new WebClient())
+                {
+                    w.Headers[HttpRequestHeader.UserAgent] = "MCIE-CLE";
+                    w.Headers[HttpRequestHeader.CacheControl] = "no-cache";
+                    return new Version(w.DownloadString(UrlBrut + "version.txt").Trim());
+                }
+            }
+            catch { return null; }
+        }
+
+        public static string TelechargerInstallateur()
+        {
+            var f = Path.Combine(Path.GetTempPath(), "MCIE-CLE-Setup.exe");
+            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+            using (var w = new WebClient()) { w.Headers[HttpRequestHeader.UserAgent] = "MCIE-CLE"; w.DownloadFile(UrlBrut + "MCIE-CLE-Setup.exe", f); }
+            return f;
+        }
         static string Reglages { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"MCIE\MCIE-CLE.ini"); } }
         public static string DossierParDefaut { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "MCIE-CLE"); } }
 
@@ -313,7 +338,7 @@ namespace Mcie
         Image logo;
         Carte heros, carteMaj;
         CarteEtat carteGit, carteCle;
-        Pilule btnCreer, btnVerifier, btnMajGit;
+        Pilule btnCreer, btnVerifier, btnMajGit, btnMajLogiciel;
         Label lblTitre, lblMajTitre, lblMajLien, lblMajEtat, lblPied;
         Panel lignesMaj;
         List<VersionWindows> versions;
@@ -384,9 +409,14 @@ namespace Mcie
             lblPied.Cursor = Cursors.Hand;
             lblPied.Click += delegate { ChoisirDepot(); };
 
-            Controls.AddRange(new Control[] { heros, carteGit, carteCle, carteMaj, lblPied });
+            // ---- Mise a jour du logiciel (visible seulement si une version plus recente est sur GitHub)
+            btnMajLogiciel = new Pilule("Mettre à jour le logiciel", true) { Font = fPetit, Visible = false };
+            btnMajLogiciel.SetBounds(S(916) - S(200), S(72), S(200), S(28));
+            btnMajLogiciel.Click += delegate { MettreAJourLogiciel(); };
+
+            Controls.AddRange(new Control[] { heros, carteGit, carteCle, carteMaj, lblPied, btnMajLogiciel });
             Outils.Repo = Outils.TrouverDepot();
-            Load += delegate { Actualiser(); ChargerVersions(); };
+            Load += delegate { Actualiser(); ChargerVersions(); VerifierLogiciel(); };
         }
 
         protected override void OnHandleCreated(EventArgs e)
@@ -419,8 +449,8 @@ namespace Mcie
                 int h = S(78), w = logo.Width * h / logo.Height;
                 g.DrawImage(logo, S(24), S(18), w, h);
             }
-            TextRenderer.DrawText(g, "Outil clé USB Windows 11", fGras, new Rectangle(S(560), S(34), S(356), S(22)), Couleurs.Texte, TextFormatFlags.Right);
-            TextRenderer.DrawText(g, "Version " + Assembly.GetExecutingAssembly().GetName().Version.ToString(2), fPetit, new Rectangle(S(560), S(56), S(356), S(20)), Couleurs.Gris, TextFormatFlags.Right);
+            TextRenderer.DrawText(g, "Outil clé USB Windows 11", fGras, new Rectangle(S(560), S(22), S(356), S(22)), Couleurs.Texte, TextFormatFlags.Right);
+            TextRenderer.DrawText(g, "Version " + Assembly.GetExecutingAssembly().GetName().Version.ToString(3), fPetit, new Rectangle(S(560), S(44), S(356), S(20)), Couleurs.Gris, TextFormatFlags.Right);
         }
 
         // ------------------------------------------------------------------ Etat GitHub + cle USB
@@ -587,6 +617,49 @@ namespace Mcie
         }
 
         // ------------------------------------------------------------------ Versions Windows
+        Version versionEnLigne;
+
+        void VerifierLogiciel()
+        {
+            new Thread(() =>
+            {
+                var v = Outils.VersionLogicielEnLigne();
+                BeginInvoke((Action)(() =>
+                {
+                    versionEnLigne = v;
+                    if (v != null && v > Assembly.GetExecutingAssembly().GetName().Version)
+                    {
+                        btnMajLogiciel.Text = "Mettre à jour le logiciel (" + v.ToString(3) + ")";
+                        btnMajLogiciel.Visible = true;
+                    }
+                }));
+            }) { IsBackground = true }.Start();
+        }
+
+        // Telecharge l'installateur depuis GitHub et le lance en mode silencieux : il ferme l'outil, le remplace et le relance
+        void MettreAJourLogiciel()
+        {
+            if (MessageBox.Show(this, "La version " + versionEnLigne.ToString(3) + " du logiciel va être téléchargée et installée.\nLe logiciel va se fermer puis se rouvrir tout seul.", Text, MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
+            btnMajLogiciel.Enabled = false;
+            btnMajLogiciel.Text = "Téléchargement…";
+            new Thread(() =>
+            {
+                string f = null, erreur = null;
+                try { f = Outils.TelechargerInstallateur(); } catch (Exception e) { erreur = e.Message; }
+                BeginInvoke((Action)(() =>
+                {
+                    if (f == null)
+                    {
+                        btnMajLogiciel.Enabled = true; btnMajLogiciel.Text = "Mettre à jour le logiciel (" + versionEnLigne.ToString(3) + ")";
+                        MessageBox.Show(this, "Téléchargement impossible : " + erreur, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
+                    }
+                    try { Process.Start(f, "/S"); Close(); }
+                    catch (Exception e) { btnMajLogiciel.Enabled = true; MessageBox.Show(this, e.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+                }));
+            }) { IsBackground = true }.Start();
+        }
+
         void ChargerVersions()
         {
             new Thread(() =>
