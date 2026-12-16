@@ -1,6 +1,7 @@
 ﻿// MCIE-CLE.exe : verifie la configuration GitHub et la cle USB, lance la creation de la cle,
 // et affiche les mises a jour majeures de Windows 11.
-// Compile avec le compilateur C# fourni avec Windows (.NET Framework 4) : voir CONSTRUIRE-APPLI.bat.
+// Compile avec le compilateur C# fourni avec Windows (.NET Framework 4) : voir tools\app\CONSTRUIRE-APPLI.bat.
+// Installe par appli\MCIE-CLE-Setup.exe ; la copie GitHub (depot) est cherchee ou telechargee au premier lancement.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -20,7 +21,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("MCIE - Cle Windows 11 Pro")]
 [assembly: AssemblyProduct("Micro Concept Informatique")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 
 namespace Mcie
 {
@@ -53,6 +54,7 @@ namespace Mcie
         protected override void OnMouseEnter(EventArgs e) { survol = true; Invalidate(); base.OnMouseEnter(e); }
         protected override void OnMouseLeave(EventArgs e) { survol = false; Invalidate(); base.OnMouseLeave(e); }
         protected override void OnEnabledChanged(EventArgs e) { Invalidate(); base.OnEnabledChanged(e); }
+        protected override void OnTextChanged(EventArgs e) { Invalidate(); base.OnTextChanged(e); }
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
@@ -130,7 +132,12 @@ namespace Mcie
             Titre.SetBounds(s(18), s(14), Width - s(36), s(20));
             Valeur.SetBounds(s(18), s(36), Width - s(36), s(34));
             Detail.SetBounds(s(18), s(72), Width - s(36), Height - s(80));
-            if (Action != null) Action.SetBounds(Width - s(18) - s(120), s(16), s(120), s(30));
+            if (Action != null)
+            {
+                Valeur.Width = Width - s(36) - s(128);
+                Action.SetBounds(Width - s(18) - s(120), s(38), s(120), s(30));
+                Action.BringToFront();
+            }
         }
         public void Etat(string valeur, Color c, string detail)
         {
@@ -148,24 +155,63 @@ namespace Mcie
 
     static class Outils
     {
-        public static string Repo = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
+        public static string Repo;   // copie GitHub (depot) utilisee, null si introuvable
+        public const string UrlDepot = "https://github.com/DATEEKK/cle-win11-mcie.git";
+        static string Reglages { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"MCIE\MCIE-CLE.ini"); } }
+        public static string DossierParDefaut { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "MCIE-CLE"); } }
+
+        public static bool EstDepot(string d)
+        {
+            return !string.IsNullOrEmpty(d) && File.Exists(Path.Combine(d, "CREER-CLE.bat")) && Directory.Exists(Path.Combine(d, ".git"));
+        }
+
+        // Ordre : dossier de l'exe (copie portable), reglage enregistre, emplacements connus
+        public static string TrouverDepot()
+        {
+            var exe = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
+            var candidats = new List<string> { exe, Path.GetDirectoryName(exe) };
+            try { foreach (var l in File.ReadAllLines(Reglages)) if (l.StartsWith("depot=")) candidats.Add(l.Substring(6).Trim()); } catch { }
+            var docs = new[] { Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Documents") };
+            candidats.Add(DossierParDefaut);
+            foreach (var d in docs)
+            {
+                if (string.IsNullOrEmpty(d)) continue;
+                candidats.Add(Path.Combine(d, "cle-win11-mcie-git"));
+                candidats.Add(Path.Combine(d, @"WIN11\cle-win11-mcie"));
+                candidats.Add(Path.Combine(d, "cle-win11-mcie"));
+            }
+            foreach (var c in candidats) if (EstDepot(c)) return c;
+            return null;
+        }
+
+        public static void Enregistrer(string depot)
+        {
+            try { Directory.CreateDirectory(Path.GetDirectoryName(Reglages)); File.WriteAllText(Reglages, "depot=" + depot + "\r\n"); } catch { }
+            Repo = depot;
+        }
         public const string PageVersions = "https://learn.microsoft.com/fr-fr/windows/release-health/windows11-release-information";
         const string PageVersionsEn = "https://learn.microsoft.com/en-us/windows/release-health/windows11-release-information";
 
         // git sans aucune fenetre ni demande de connexion
         public static string Git(string args, int delaiMs, out int code)
         {
+            return Git(args, delaiMs, out code, Repo, false);
+        }
+
+        // interactif : autorise la fenetre de connexion GitHub (premier telechargement)
+        public static string Git(string args, int delaiMs, out int code, string dossier, bool interactif)
+        {
             code = -1;
             try
             {
-                var psi = new ProcessStartInfo("git", "-c credential.interactive=never " + args)
+                var psi = new ProcessStartInfo("git", (interactif ? "" : "-c credential.interactive=never ") + args)
                 {
-                    WorkingDirectory = Repo, UseShellExecute = false, CreateNoWindow = true,
+                    WorkingDirectory = dossier, UseShellExecute = false, CreateNoWindow = true,
                     RedirectStandardOutput = true, RedirectStandardError = true,
                     StandardOutputEncoding = Encoding.UTF8
                 };
                 psi.EnvironmentVariables["GIT_TERMINAL_PROMPT"] = "0";
-                psi.EnvironmentVariables["GCM_INTERACTIVE"] = "never";
+                if (!interactif) psi.EnvironmentVariables["GCM_INTERACTIVE"] = "never";
                 using (var p = Process.Start(psi))
                 {
                     var sortie = p.StandardOutput.ReadToEndAsync();
@@ -175,7 +221,15 @@ namespace Mcie
                     return (sortie.Result + erreur.Result).Trim();
                 }
             }
+            catch (System.ComponentModel.Win32Exception) { code = -2; return "Git n'est pas installé sur ce PC."; }
             catch (Exception e) { return e.Message; }
+        }
+
+        // Version de l'outil presente dans le depot (appli\MCIE-CLE.exe), null si absente
+        public static Version VersionOutilDepot(out string chemin)
+        {
+            chemin = Repo == null ? null : Path.Combine(Repo, @"appli\MCIE-CLE.exe");
+            try { return chemin != null && File.Exists(chemin) ? AssemblyName.GetAssemblyName(chemin).Version : null; } catch { return null; }
         }
 
         public static string Git(string args)
@@ -325,8 +379,11 @@ namespace Mcie
 
             lblPied = Etiquette("", fPetit, Couleurs.Gris);
             lblPied.SetBounds(S(24), S(626), S(892), S(22));
+            lblPied.Cursor = Cursors.Hand;
+            lblPied.Click += delegate { ChoisirDepot(); };
 
             Controls.AddRange(new Control[] { heros, carteGit, carteCle, carteMaj, lblPied });
+            Outils.Repo = Outils.TrouverDepot();
             Load += delegate { Actualiser(); ChargerVersions(); };
         }
 
@@ -374,10 +431,11 @@ namespace Mcie
             {
                 string gitValeur, gitDetail; Color gitCouleur; bool retard = false;
                 string head = null;
-                if (!File.Exists(Path.Combine(Outils.Repo, "CREER-CLE.bat")) || !Directory.Exists(Path.Combine(Outils.Repo, ".git")))
+                if (!Outils.EstDepot(Outils.Repo)) Outils.Repo = Outils.TrouverDepot();
+                if (Outils.Repo == null)
                 {
-                    gitValeur = "Dossier incorrect"; gitCouleur = Couleurs.Rouge;
-                    gitDetail = "Placez MCIE-CLE.exe dans le dossier cle-win11-mcie (copie GitHub).";
+                    retard = true; gitValeur = "À télécharger"; gitCouleur = Couleurs.Orange;
+                    gitDetail = "Première utilisation : cliquez sur « Télécharger » pour récupérer la configuration.";
                 }
                 else
                 {
@@ -389,6 +447,10 @@ namespace Mcie
                     if (code != 0) { gitValeur = "Hors ligne"; gitCouleur = Couleurs.Orange; gitDetail = "GitHub ne répond pas. Configuration locale du " + date + "."; }
                     else if (derriere == "0") { gitValeur = "À jour"; gitCouleur = Couleurs.Vert; gitDetail = "Dernière modification le " + date + " (" + head + ")."; }
                     else { retard = true; gitValeur = derriere + " nouveauté(s)"; gitCouleur = Couleurs.Orange; gitDetail = "Cliquez sur « Mettre à jour » avant de créer la clé."; }
+                    string cheminOutil;
+                    var vDepot = Outils.VersionOutilDepot(out cheminOutil);
+                    if (!retard && vDepot != null && vDepot > Assembly.GetExecutingAssembly().GetName().Version && !MemeFichier(cheminOutil))
+                    { retard = true; gitDetail = "Nouvelle version de cet outil disponible (" + vDepot.ToString(2) + ")."; }
                 }
 
                 string cleValeur, cleDetail; Color cleCouleur; string version;
@@ -409,39 +471,91 @@ namespace Mcie
                 BeginInvoke((Action)(() =>
                 {
                     carteGit.Etat(gitValeur, gitCouleur, gitDetail);
+                    btnMajGit.Text = Outils.Repo == null ? "Télécharger" : "Mettre à jour";
                     btnMajGit.Visible = retard;
                     carteCle.Etat(cleValeur, cleCouleur, cleDetail);
                     btnVerifier.Enabled = true;
-                    lblPied.Text = "Dossier : " + Outils.Repo;
+                    lblPied.Text = Outils.Repo == null ? "Configuration : pas encore téléchargée" : "Configuration : " + Outils.Repo + "   (changer)";
                     AfficherVersions();
                 }));
             }) { IsBackground = true }.Start();
         }
 
-        // git pull : l'exe en cours ne peut pas etre remplace, il est renomme le temps de la mise a jour
+        static bool MemeFichier(string chemin)
+        {
+            try { return string.Equals(Path.GetFullPath(chemin), Path.GetFullPath(Assembly.GetExecutingAssembly().Location), StringComparison.OrdinalIgnoreCase); } catch { return false; }
+        }
+
+        // Premier lancement : telecharge la configuration (git clone), la fenetre de connexion GitHub peut s'ouvrir
+        void TelechargerDepot()
+        {
+            var cible = Outils.DossierParDefaut;
+            if (MessageBox.Show(this, "La configuration va être téléchargée depuis GitHub dans :\n" + cible + "\n\nSi une fenêtre de connexion GitHub s'ouvre, connectez-vous avec le compte qui a accès au dépôt.", Text, MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
+            btnMajGit.Enabled = false;
+            carteGit.Etat("Téléchargement…", Couleurs.Texte, "Récupération de la configuration sur GitHub.");
+            new Thread(() =>
+            {
+                int code; string sortie;
+                if (Directory.Exists(cible) && Directory.EnumerateFileSystemEntries(cible).Any()) { code = -1; sortie = "Le dossier " + cible + " existe déjà et n'est pas vide."; }
+                else sortie = Outils.Git("clone " + Outils.UrlDepot + " \"" + cible + "\"", 900000, out code, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), true);
+                BeginInvoke((Action)(() =>
+                {
+                    btnMajGit.Enabled = true;
+                    if (code == 0 && Outils.EstDepot(cible)) { Outils.Enregistrer(cible); Actualiser(); return; }
+                    if (code == -2 && MessageBox.Show(this, "Git n'est pas installé sur ce PC. Il est nécessaire pour récupérer la configuration.\n\nOuvrir la page de téléchargement de Git ?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
+                        Outils.Ouvrir("https://git-scm.com/download/win");
+                    carteGit.Etat("Échec", Couleurs.Rouge, sortie.Length > 140 ? sortie.Substring(0, 140) : sortie);
+                }));
+            }) { IsBackground = true }.Start();
+        }
+
+        void ChoisirDepot()
+        {
+            using (var dlg = new FolderBrowserDialog { Description = "Choisissez le dossier de la configuration (celui qui contient CREER-CLE.bat)." })
+            {
+                if (Outils.Repo != null) dlg.SelectedPath = Outils.Repo;
+                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                if (!Outils.EstDepot(dlg.SelectedPath)) { MessageBox.Show(this, "Ce dossier ne contient pas la configuration MCIE (CREER-CLE.bat et la copie GitHub).", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+                Outils.Enregistrer(dlg.SelectedPath);
+                Actualiser();
+            }
+        }
+
+        // git pull, puis remplacement de cet outil si le depot en contient une version plus recente.
+        // Un exe en cours ne peut pas etre ecrase mais peut etre renomme : l'ancien devient .old.exe et sera supprime au prochain lancement.
         void MettreAJourGit()
         {
+            if (Outils.Repo == null) { TelechargerDepot(); return; }
             btnMajGit.Enabled = false;
             carteGit.Etat("Mise à jour…", Couleurs.Texte, "Récupération de la configuration sur GitHub.");
             new Thread(() =>
             {
                 var exe = Assembly.GetExecutingAssembly().Location;
                 var ancien = Path.ChangeExtension(exe, ".old.exe");
+                string cheminOutil; Outils.VersionOutilDepot(out cheminOutil);
+                bool dansDepot = MemeFichier(cheminOutil);
                 bool renomme = false;
-                try { if (File.Exists(ancien)) File.Delete(ancien); File.Move(exe, ancien); renomme = true; } catch { }
+                if (dansDepot) try { if (File.Exists(ancien)) File.Delete(ancien); File.Move(exe, ancien); renomme = true; } catch { }
                 int code;
                 var sortie = Outils.Git("pull --ff-only origin main", 120000, out code);
                 bool nouvelExe = false;
                 if (renomme)
                 {
                     if (File.Exists(exe)) nouvelExe = true;
-                    else { int c2; Outils.Git("checkout -- " + Path.GetFileName(exe), 30000, out c2); if (!File.Exists(exe)) try { File.Move(ancien, exe); } catch { } }
+                    else { int c2; Outils.Git("checkout -- appli/MCIE-CLE.exe", 30000, out c2); if (!File.Exists(exe)) try { File.Move(ancien, exe); } catch { } }
+                }
+                else if (code == 0)
+                {
+                    var vDepot = Outils.VersionOutilDepot(out cheminOutil);
+                    if (vDepot != null && vDepot > Assembly.GetExecutingAssembly().GetName().Version)
+                        try { if (File.Exists(ancien)) File.Delete(ancien); File.Move(exe, ancien); File.Copy(cheminOutil, exe); nouvelExe = true; }
+                        catch { if (!File.Exists(exe) && File.Exists(ancien)) try { File.Move(ancien, exe); } catch { } }
                 }
                 BeginInvoke((Action)(() =>
                 {
                     btnMajGit.Enabled = true;
                     if (code != 0) { carteGit.Etat("Échec", Couleurs.Rouge, sortie.Length > 140 ? sortie.Substring(0, 140) : sortie); return; }
-                    if (nouvelExe && MessageBox.Show(this, "Une nouvelle version de cet outil a été téléchargée. La lancer maintenant ?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+                    if (nouvelExe && MessageBox.Show(this, "Une nouvelle version de cet outil a été installée. La lancer maintenant ?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
                     {
                         Process.Start(exe); Close(); return;
                     }
@@ -452,7 +566,9 @@ namespace Mcie
 
         void CreerCle()
         {
-            var bat = Path.Combine(Outils.Repo, "CREER-CLE.bat");
+            string bat;
+            if (Outils.Repo == null) { MessageBox.Show(this, "Téléchargez d'abord la configuration (bouton « Télécharger »).", Text, MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+            bat = Path.Combine(Outils.Repo, "CREER-CLE.bat");
             if (!File.Exists(bat)) { MessageBox.Show(this, "CREER-CLE.bat introuvable dans " + Outils.Repo, Text, MessageBoxButtons.OK, MessageBoxIcon.Error); return; }
             if (MessageBox.Show(this, "La création de la clé va s'ouvrir dans une fenêtre noire.\n\nBranchez la clé USB (32 Go conseillés) : elle sera entièrement effacée.\nUne fois terminé, cliquez sur « Vérifier la clé ».", Text, MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
             try { Process.Start(new ProcessStartInfo(bat) { UseShellExecute = true, WorkingDirectory = Outils.Repo }); }
