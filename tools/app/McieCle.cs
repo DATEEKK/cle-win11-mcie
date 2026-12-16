@@ -258,7 +258,7 @@ namespace Mcie
         Carte heros, carteMaj;
         CarteEtat carteGit, carteCle;
         Pilule btnCreer, btnVerifier, btnMajGit;
-        Label lblSurTitre, lblTitre, lblSousTitre, lblMajTitre, lblMajLien, lblMajEtat, lblPied;
+        Label lblTitre, lblMajTitre, lblMajLien, lblMajEtat, lblPied;
         Panel lignesMaj;
         List<VersionWindows> versions;
         int buildCle;
@@ -289,15 +289,11 @@ namespace Mcie
             // ---- Carte principale
             heros = new Carte();
             heros.SetBounds(S(24), S(112), S(560), S(236));
-            lblSurTitre = Etiquette("Clé d'installation MCIE", fGras, Couleurs.Accent);
-            lblTitre = Etiquette("Windows 11 Pro\nhors ligne, tous PC", fTitre, Couleurs.Texte);
-            lblSousTitre = Etiquette("Créez une nouvelle clé avec la dernière version, ou vérifiez si la clé branchée est à jour.", fNormal, Couleurs.Gris);
+            lblTitre = Etiquette("Windows 11 Pro", fTitre, Couleurs.Texte);
             btnCreer = new Pilule("Créer la clé", true) { Font = fGras };
             btnVerifier = new Pilule("Vérifier la clé", false) { Font = fGras };
-            heros.Controls.AddRange(new Control[] { lblSurTitre, lblTitre, lblSousTitre, btnCreer, btnVerifier });
-            lblSurTitre.SetBounds(S(26), S(22), S(500), S(22));
-            lblTitre.SetBounds(S(22), S(44), S(520), S(96));
-            lblSousTitre.SetBounds(S(26), S(142), S(510), S(40));
+            heros.Controls.AddRange(new Control[] { lblTitre, btnCreer, btnVerifier });
+            lblTitre.SetBounds(S(22), S(70), S(520), S(56));
             btnCreer.SetBounds(S(26), S(184), S(170), S(38));
             btnVerifier.SetBounds(S(208), S(184), S(170), S(38));
             btnCreer.Click += delegate { CreerCle(); };
