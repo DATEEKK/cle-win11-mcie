@@ -21,7 +21,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("MCIE - Cle Windows 11 Pro")]
 [assembly: AssemblyProduct("Micro Concept Informatique")]
-[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.2.1.0")]
 
 namespace Mcie
 {
@@ -57,6 +57,7 @@ namespace Mcie
         protected override void OnTextChanged(EventArgs e) { Invalidate(); base.OnTextChanged(e); }
         protected override void OnPaint(PaintEventArgs e)
         {
+            if (ClientSize.Width <= 1 || ClientSize.Height <= 1) return;   // fenetre reduite : rien a dessiner
             var g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
@@ -99,6 +100,7 @@ namespace Mcie
         }
         protected override void OnPaint(PaintEventArgs e)
         {
+            if (ClientSize.Width <= 1 || ClientSize.Height <= 1) return;   // fenetre reduite : rien a dessiner
             var g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             var r = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
@@ -401,6 +403,7 @@ namespace Mcie
 
         protected override void OnPaintBackground(PaintEventArgs e)
         {
+            if (ClientSize.Width <= 1 || ClientSize.Height <= 1) return;   // fenetre reduite : rien a dessiner
             var g = e.Graphics;
             using (var b = new LinearGradientBrush(ClientRectangle, Couleurs.FondHaut, Couleurs.FondBas, 60f)) g.FillRectangle(b, ClientRectangle);
             // halo orange discret derriere la carte principale
@@ -642,6 +645,12 @@ namespace Mcie
             try { SetProcessDPIAware(); } catch { }
             // Ancienne version laissee par une mise a jour
             try { var old = Path.ChangeExtension(Assembly.GetExecutingAssembly().Location, ".old.exe"); if (File.Exists(old)) File.Delete(old); } catch { }
+            // Filet de securite : une erreur d'affichage ne doit pas faire planter l'outil, elle est notee dans un journal
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+            Application.ThreadException += (o, ev) =>
+            {
+                try { File.AppendAllText(Path.Combine(Path.GetTempPath(), "MCIE-CLE-erreurs.txt"), DateTime.Now + " " + ev.Exception + "\r\n"); } catch { }
+            };
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.Run(new Principale());
