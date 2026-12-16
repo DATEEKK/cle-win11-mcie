@@ -21,7 +21,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("MCIE - Cle Windows 11 Pro")]
 [assembly: AssemblyProduct("Micro Concept Informatique")]
-[assembly: AssemblyVersion("1.7.0.0")]
+[assembly: AssemblyVersion("1.8.0.0")]
 
 namespace Mcie
 {
@@ -74,10 +74,16 @@ namespace Mcie
                 }
                 else
                 {
-                    using (var b = new SolidBrush(Color.FromArgb(survol ? 46 : 22, 255, 255, 255))) g.FillPath(b, p);
+                    Dessin.Verre(g, Width, Height, Height / 2f, Color.FromArgb(survol ? 50 : 28, 220, 235, 255), Color.FromArgb(survol ? 24 : 10, 200, 220, 255));
                     texte = Couleurs.Texte;
                 }
-                if (Enabled) Dessin.BordChrome(g, p, new Rectangle(0, 0, Width, Height), Plein ? 140 : 90);
+                if (Enabled && Plein)
+                {
+                    // reflet brillant sur la moitie haute du bouton blanc
+                    using (var b = new LinearGradientBrush(new Rectangle(0, 0, Width, Height / 2 + 1), Color.FromArgb(120, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90f))
+                    { g.SetClip(p); g.FillRectangle(b, 0, 0, Width, Height / 2); g.ResetClip(); }
+                    Dessin.BordChrome(g, p, new Rectangle(0, 0, Width, Height), 140);
+                }
                 TextRenderer.DrawText(g, Text, Font, r, texte, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
             }
         }
@@ -95,6 +101,46 @@ namespace Mcie
             p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
             p.CloseFigure();
             return p;
+        }
+
+        // Effet "verre liquide" : voile translucide, reflet bombe en haut, liseres lumineux en haut et en bas
+        public static void Verre(Graphics g, int w, int h, float rayon, Color c1, Color c2)
+        {
+            if (w < 4 || h < 4) return;
+            var r = new RectangleF(0.5f, 0.5f, w - 1.5f, h - 1.5f);
+            using (var p = Arrondi(r, rayon))
+            {
+                using (var b = new LinearGradientBrush(new Rectangle(0, 0, w, h), c1, c2, 70f)) g.FillPath(b, p);
+                g.SetClip(p);
+                // reflet bombe : grande ellipse claire qui deborde en haut
+                using (var e = new GraphicsPath())
+                {
+                    e.AddEllipse(-w * 0.25f, -h * 0.85f, w * 1.5f, h * 1.3f);
+                    using (var b = new PathGradientBrush(e) { CenterColor = Color.FromArgb(0, 255, 255, 255), SurroundColors = new[] { Color.FromArgb(0, 255, 255, 255) } })
+                    {
+                        b.CenterColor = Color.FromArgb(34, 255, 255, 255);
+                        b.FocusScales = new PointF(0.7f, 0.55f);
+                        g.FillPath(b, e);
+                    }
+                }
+                // lueur interne en bas (lumiere qui traverse le verre)
+                var bas = new Rectangle(0, h - Math.Max(4, h / 3), w, Math.Max(4, h / 3));
+                using (var b = new LinearGradientBrush(new Rectangle(bas.X, bas.Y - 1, bas.Width, bas.Height + 2), Color.FromArgb(0, 255, 255, 255), Color.FromArgb(22, 200, 225, 255), 90f)) g.FillRectangle(b, bas);
+                g.ResetClip();
+            }
+            // lisere speculaire : trait fin tres clair en haut, qui s'efface vers le bas
+            var ri = new RectangleF(1.5f, 1.5f, w - 3.5f, h - 3.5f);
+            using (var p = Arrondi(ri, Math.Max(1, rayon - 1)))
+            using (var b = new LinearGradientBrush(new Rectangle(0, 0, w, h), Color.Black, Color.Black, 90f))
+            {
+                b.InterpolationColors = new ColorBlend
+                {
+                    Colors = new[] { Color.FromArgb(150, 255, 255, 255), Color.FromArgb(25, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), Color.FromArgb(45, 210, 230, 255) },
+                    Positions = new[] { 0f, 0.22f, 0.6f, 1f }
+                };
+                using (var pen = new Pen(b, 1.3f)) g.DrawPath(pen, p);
+            }
+            using (var p = Arrondi(r, rayon)) BordChrome(g, p, new Rectangle(0, 0, w, h), 90);
         }
 
         // Bord "chrome" : clair en haut a gauche, presque invisible au milieu, un peu clair en bas a droite
@@ -127,21 +173,9 @@ namespace Mcie
             if (ClientSize.Width <= 1 || ClientSize.Height <= 1) return;   // fenetre reduite : rien a dessiner
             var g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            var r = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
-            using (var p = Dessin.Arrondi(r, 18))
-            {
-                // verre depoli : voile blanc tres leger qui laisse voir le fond
-                var c1 = Teinte.IsEmpty ? Color.FromArgb(30, 190, 215, 255) : Color.FromArgb(125, Teinte);
-                var c2 = Teinte.IsEmpty ? Color.FromArgb(12, 160, 190, 255) : Color.FromArgb(45, Teinte);
-                using (var b = new LinearGradientBrush(new Rectangle(0, 0, Width, Height), c1, c2, 70f)) g.FillPath(b, p);
-                // reflet en haut de la carte
-                var haut = new Rectangle(0, 0, Width, Math.Max(2, Math.Min(Height / 2, 90)));
-                using (var b = new LinearGradientBrush(haut, Color.FromArgb(26, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90f))
-                {
-                    g.SetClip(p); g.FillRectangle(b, haut); g.ResetClip();
-                }
-                Dessin.BordChrome(g, p, new Rectangle(0, 0, Width, Height), 110);
-            }
+            var c1 = Teinte.IsEmpty ? Color.FromArgb(26, 200, 220, 255) : Color.FromArgb(120, Teinte);
+            var c2 = Teinte.IsEmpty ? Color.FromArgb(8, 160, 190, 255) : Color.FromArgb(40, Teinte);
+            Dessin.Verre(g, Width, Height, 20, c1, c2);
             base.OnPaint(e);
         }
     }
@@ -475,6 +509,17 @@ namespace Mcie
                 Halo(g, new Rectangle(S(260), S(-140), S(560), S(400)), Color.FromArgb(95, 60, 130, 255));
                 Halo(g, new Rectangle(S(-160), S(300), S(520), S(420)), Color.FromArgb(70, 40, 190, 230));
                 Halo(g, new Rectangle(S(620), S(260), S(480), S(420)), Color.FromArgb(60, 120, 90, 255));
+                // ombres douces sous les cartes en verre
+                foreach (Control c in Controls)
+                {
+                    if (!(c is Carte)) continue;
+                    for (int i = 10; i >= 1; i--)
+                    {
+                        var rr = new RectangleF(c.Left - i + S(2), c.Top - i + S(8), c.Width + 2 * i - S(4), c.Height + 2 * i - S(4));
+                        using (var p = Dessin.Arrondi(rr, S(20) + i))
+                        using (var b = new SolidBrush(Color.FromArgb(7, 0, 0, 10))) g.FillPath(b, p);
+                    }
+                }
             }
             return bmp;
         }
@@ -500,8 +545,6 @@ namespace Mcie
                 int h = S(78), w = logo.Width * h / logo.Height;
                 g.DrawImage(logo, S(24), S(18), w, h);
             }
-            TextRenderer.DrawText(g, "Outil clé USB Windows 11", fGras, new Rectangle(S(560), S(22), S(356), S(22)), Couleurs.Texte, TextFormatFlags.Right);
-            TextRenderer.DrawText(g, "Version " + Assembly.GetExecutingAssembly().GetName().Version.ToString(3), fPetit, new Rectangle(S(560), S(44), S(356), S(20)), Couleurs.Gris, TextFormatFlags.Right);
         }
 
         // ------------------------------------------------------------------ Etat GitHub + cle USB
@@ -562,6 +605,7 @@ namespace Mcie
                     carteCle.Etat(cleValeur, cleCouleur, cleDetail);
                     btnVerifier.Enabled = true;
                     lblPied.Text = Outils.Repo == null ? "Configuration : pas encore téléchargée" : "Configuration : " + Outils.Repo + "   (changer)";
+                    lblPied.Text += "      ·      Version " + Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
                     AfficherVersions();
                 }));
             }) { IsBackground = true }.Start();
