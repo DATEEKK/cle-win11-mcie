@@ -7,7 +7,7 @@ SetCompressor /SOLID lzma
 !define NOM "MCIE - Clé Windows 11"
 !define EDITEUR "Micro Concept Informatique"
 !ifndef VERSION
-  !define VERSION "1.5.0"
+  !define VERSION "1.5.1"
 !endif
 !define CLE_DESINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\MCIE-CLE"
 
@@ -52,17 +52,25 @@ Section "Installation"
   Sleep 500
   SetOutPath "$INSTDIR"
   File "..\appli\MCIE-CLE.exe"
+  ; icone a part, avec la version dans le nom : Windows ne peut pas reprendre une ancienne icone de son cache
+  Delete "$INSTDIR\mcie-*.ico"
+  File "/oname=mcie-${VERSION}.ico" "..\tools\app\mcie.ico"
   Delete "$INSTDIR\MCIE-CLE.old.exe"
   WriteUninstaller "$INSTDIR\Desinstaller.exe"
 
-  CreateShortcut "$DESKTOP\${NOM}.lnk" "$INSTDIR\MCIE-CLE.exe"
-  CreateShortcut "$SMPROGRAMS\${NOM}.lnk" "$INSTDIR\MCIE-CLE.exe"
+  Delete "$DESKTOP\${NOM}.lnk"
+  Delete "$SMPROGRAMS\${NOM}.lnk"
+  CreateShortcut "$DESKTOP\${NOM}.lnk" "$INSTDIR\MCIE-CLE.exe" "" "$INSTDIR\mcie-${VERSION}.ico" 0
+  CreateShortcut "$SMPROGRAMS\${NOM}.lnk" "$INSTDIR\MCIE-CLE.exe" "" "$INSTDIR\mcie-${VERSION}.ico" 0
+  ; previent l'Explorateur que les icones ont change
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+
 
   WriteRegStr HKCU "Software\MCIE\MCIE-CLE" "Dossier" "$INSTDIR"
   WriteRegStr HKCU "${CLE_DESINST}" "DisplayName" "${NOM}"
   WriteRegStr HKCU "${CLE_DESINST}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${CLE_DESINST}" "Publisher" "${EDITEUR}"
-  WriteRegStr HKCU "${CLE_DESINST}" "DisplayIcon" "$INSTDIR\MCIE-CLE.exe"
+  WriteRegStr HKCU "${CLE_DESINST}" "DisplayIcon" "$INSTDIR\mcie-${VERSION}.ico"
   WriteRegStr HKCU "${CLE_DESINST}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${CLE_DESINST}" "UninstallString" '"$INSTDIR\Desinstaller.exe"'
   WriteRegDWORD HKCU "${CLE_DESINST}" "NoModify" 1
@@ -81,6 +89,7 @@ Section "Uninstall"
   Delete "$INSTDIR\MCIE-CLE.exe"
   Delete "$INSTDIR\MCIE-CLE.old.exe"
   Delete "$INSTDIR\Desinstaller.exe"
+  Delete "$INSTDIR\mcie-*.ico"
   RMDir "$INSTDIR"
   DeleteRegKey HKCU "${CLE_DESINST}"
   DeleteRegKey HKCU "Software\MCIE\MCIE-CLE"
