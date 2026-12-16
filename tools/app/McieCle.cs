@@ -21,7 +21,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("MCIE - Cle Windows 11 Pro")]
 [assembly: AssemblyProduct("Micro Concept Informatique")]
-[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyVersion("1.5.0.0")]
 
 namespace Mcie
 {
@@ -64,12 +64,20 @@ namespace Mcie
             var r = new Rectangle(0, 0, Width - 1, Height - 1);
             using (var p = Dessin.Arrondi(r, Height / 2))
             {
-                Color fond, texte;
-                if (!Enabled) { fond = Color.FromArgb(44, 56, 80); texte = Couleurs.Gris; }
-                else if (Plein) { fond = survol ? Color.FromArgb(222, 236, 255) : Color.White; texte = Color.FromArgb(12, 20, 36); }
-                else { fond = survol ? Color.FromArgb(34, 50, 80) : Couleurs.Carte; texte = Couleurs.Texte; }
-                using (var b = new SolidBrush(fond)) g.FillPath(b, p);
-                if (!Plein && Enabled) using (var pen = new Pen(Couleurs.Bord, 1.2f)) g.DrawPath(pen, p);
+                Color texte;
+                if (!Enabled) { using (var b = new SolidBrush(Color.FromArgb(40, 255, 255, 255))) g.FillPath(b, p); texte = Couleurs.Gris; }
+                else if (Plein)
+                {
+                    // blanc legerement chrome : degrade vertical et reflet en haut
+                    using (var b = new LinearGradientBrush(new Rectangle(0, 0, Width, Height), survol ? Color.FromArgb(235, 244, 255) : Color.White, survol ? Color.FromArgb(196, 214, 240) : Color.FromArgb(212, 222, 238), 90f)) g.FillPath(b, p);
+                    texte = Color.FromArgb(12, 20, 36);
+                }
+                else
+                {
+                    using (var b = new SolidBrush(Color.FromArgb(survol ? 46 : 22, 255, 255, 255))) g.FillPath(b, p);
+                    texte = Couleurs.Texte;
+                }
+                if (Enabled) Dessin.BordChrome(g, p, new Rectangle(0, 0, Width, Height), Plein ? 140 : 90);
                 TextRenderer.DrawText(g, Text, Font, r, texte, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
             }
         }
@@ -88,6 +96,21 @@ namespace Mcie
             p.CloseFigure();
             return p;
         }
+
+        // Bord "chrome" : clair en haut a gauche, presque invisible au milieu, un peu clair en bas a droite
+        public static void BordChrome(Graphics g, GraphicsPath p, Rectangle r, int force)
+        {
+            if (r.Width < 2 || r.Height < 2) return;
+            using (var b = new LinearGradientBrush(r, Color.Black, Color.Black, 60f))
+            {
+                b.InterpolationColors = new ColorBlend
+                {
+                    Colors = new[] { Color.FromArgb(force, 255, 255, 255), Color.FromArgb(force / 5, 200, 220, 255), Color.FromArgb(force / 6, 200, 220, 255), Color.FromArgb(force * 2 / 3, 210, 230, 255) },
+                    Positions = new[] { 0f, 0.35f, 0.7f, 1f }
+                };
+                using (var pen = new Pen(b, 1.2f)) g.DrawPath(pen, p);
+            }
+        }
     }
 
     // ------------------------------------------------------------------ Carte (panneau arrondi)
@@ -104,12 +127,17 @@ namespace Mcie
             var g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             var r = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
-            using (var p = Dessin.Arrondi(r, 16))
-            using (var b = new LinearGradientBrush(new Rectangle(0, 0, Width, Height), Color.FromArgb(26, 40, 66), Color.FromArgb(15, 24, 42), 90f))
-            using (var pen = new Pen(Couleurs.Bord, 1f))
+            using (var p = Dessin.Arrondi(r, 18))
             {
-                g.FillPath(b, p);
-                g.DrawPath(pen, p);
+                // verre depoli : voile blanc tres leger qui laisse voir le fond
+                using (var b = new LinearGradientBrush(new Rectangle(0, 0, Width, Height), Color.FromArgb(30, 190, 215, 255), Color.FromArgb(12, 160, 190, 255), 90f)) g.FillPath(b, p);
+                // reflet en haut de la carte
+                var haut = new Rectangle(0, 0, Width, Math.Max(2, Math.Min(Height / 2, 90)));
+                using (var b = new LinearGradientBrush(haut, Color.FromArgb(26, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90f))
+                {
+                    g.SetClip(p); g.FillRectangle(b, haut); g.ResetClip();
+                }
+                Dessin.BordChrome(g, p, new Rectangle(0, 0, Width, Height), 110);
             }
             base.OnPaint(e);
         }
@@ -431,18 +459,39 @@ namespace Mcie
             return new Label { Text = t, Font = f, ForeColor = c, BackColor = Color.Transparent, AutoSize = false };
         }
 
+        Bitmap fondCache;
+
+        // Fond calcule une seule fois : degrade bleu nuit et halos colores flous, vus a travers les cartes en verre
+        Bitmap DessinerFond(Size taille)
+        {
+            var bmp = new Bitmap(taille.Width, taille.Height);
+            using (var g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                var r = new Rectangle(Point.Empty, taille);
+                using (var b = new LinearGradientBrush(r, Couleurs.FondHaut, Couleurs.FondBas, 70f)) g.FillRectangle(b, r);
+                Halo(g, new Rectangle(S(260), S(-140), S(560), S(400)), Color.FromArgb(95, 60, 130, 255));
+                Halo(g, new Rectangle(S(-160), S(300), S(520), S(420)), Color.FromArgb(70, 40, 190, 230));
+                Halo(g, new Rectangle(S(620), S(260), S(480), S(420)), Color.FromArgb(60, 120, 90, 255));
+            }
+            return bmp;
+        }
+
+        static void Halo(Graphics g, Rectangle r, Color c)
+        {
+            using (var p = new GraphicsPath())
+            {
+                p.AddEllipse(r);
+                using (var b = new PathGradientBrush(p) { CenterColor = c, SurroundColors = new[] { Color.FromArgb(0, c) } }) g.FillPath(b, p);
+            }
+        }
+
         protected override void OnPaintBackground(PaintEventArgs e)
         {
             if (ClientSize.Width <= 1 || ClientSize.Height <= 1) return;   // fenetre reduite : rien a dessiner
             var g = e.Graphics;
-            using (var b = new LinearGradientBrush(ClientRectangle, Couleurs.FondHaut, Couleurs.FondBas, 60f)) g.FillRectangle(b, ClientRectangle);
-            // halo orange discret derriere la carte principale
-            using (var p = new GraphicsPath())
-            {
-                p.AddEllipse(S(240), S(-80), S(520), S(360));
-                using (var b = new PathGradientBrush(p) { CenterColor = Color.FromArgb(80, 70, 140, 255), SurroundColors = new[] { Color.FromArgb(0, 70, 140, 255) } })
-                    g.FillPath(b, p);
-            }
+            if (fondCache == null || fondCache.Size != ClientSize) { if (fondCache != null) fondCache.Dispose(); fondCache = DessinerFond(ClientSize); }
+            g.DrawImageUnscaled(fondCache, 0, 0);
             if (logo != null)
             {
                 g.InterpolationMode = InterpolationMode.HighQualityBicubic;
@@ -705,7 +754,7 @@ namespace Mcie
                 lien.TextAlign = ContentAlignment.MiddleRight; lien.Cursor = Cursors.Hand;
                 lien.Click += delegate { Outils.Ouvrir(Outils.PageVersions); };
                 ligne.Controls.AddRange(new Control[] { nom, date, etat, lien });
-                ligne.Paint += (s, e) => { using (var pen = new Pen(Color.FromArgb(40, 54, 80))) e.Graphics.DrawLine(pen, S(8), 0, ligne.Width - S(8), 0); };
+                ligne.Paint += (s, e) => { using (var pen = new Pen(Color.FromArgb(22, 255, 255, 255))) e.Graphics.DrawLine(pen, S(8), 0, ligne.Width - S(8), 0); };
                 lignesMaj.Controls.Add(ligne);
                 y += S(52);
             }
