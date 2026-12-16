@@ -47,6 +47,19 @@ Set-McieReg 'HKLM:\SOFTWARE\Microsoft\PowerShell\1\ShellIds\Microsoft.PowerShell
 # Mots de passe sans expiration
 net.exe accounts /maxpwage:UNLIMITED | Out-Null
 
+# --- Reglages repris d'Atlas OS, gardes seulement s'ils sont surs pour des PC de bureau et portables ---
+# Pas d'applis "suggerees" (jeux, pubs) installees en arriere-plan a la premiere session : plus rapide
+Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\CloudContent' 'DisableWindowsConsumerFeatures' 1
+Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\CloudContent' 'DisableCloudOptimizedContent' 1
+# Recherche du menu Demarrer sans resultats web Bing
+Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Explorer' 'DisableSearchBoxSuggestions' 1
+# Telemetrie au minimum possible sur Pro (niveau "requis")
+Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection' 'AllowTelemetry' 1
+# Recall (captures d'ecran IA) desactive
+Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsAI' 'DisableAIDataAnalysis' 1
+# Demarrage rapide desactive : vrai redemarrage a chaque arret, evite des soucis de pilotes et de mises a jour
+Set-McieReg 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power' 'HiberbootEnabled' 0
+
 # --- Applications Windows retirees ---
 $appx = 'MicrosoftCorporationII.MicrosoftFamily', 'Microsoft.WindowsFeedbackHub', 'Microsoft.GetHelp',
         'Microsoft.BingNews', 'Microsoft.OutlookForWindows', 'MicrosoftCorporationII.QuickAssist',
