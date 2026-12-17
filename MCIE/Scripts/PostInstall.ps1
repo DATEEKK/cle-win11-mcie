@@ -191,6 +191,11 @@ $wl = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
 Set-McieReg $wl 'AutoAdminLogon' '0' String
 Remove-ItemProperty -Path $wl -Name 'DefaultPassword', 'AutoLogonCount' -ErrorAction SilentlyContinue
 Remove-Item (Join-Path $McieRoot 'answers.ini') -Force -ErrorAction SilentlyContinue   # contenait le mot de passe
+# Le mot de passe du compte de secours ne reste pas en clair sur le PC
+$cfgPc = Join-Path $McieRoot 'config.ini'
+if (Test-Path $cfgPc) { (Get-Content $cfgPc) -replace '^MDP_ADMIN2=.*', 'MDP_ADMIN2=' | Set-Content $cfgPc -Encoding ASCII }
+# Lanceur de la cle inutile sur le PC (et il pourrait etre pris pour la cle lors d'une reinstallation)
+Remove-Item (Join-Path $McieRoot 'WinPE') -Recurse -Force -ErrorAction SilentlyContinue
 $results | Export-Csv (Join-Path $McieLogs 'actions.csv') -NoTypeInformation -Encoding UTF8
 
 # Redemarrage de l'explorateur pour appliquer l'apparence, puis fond d'ecran remis (voir plus haut)
