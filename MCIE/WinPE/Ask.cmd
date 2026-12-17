@@ -13,6 +13,14 @@ if /i not "%~2"=="SANSPAUSE" (
   exit /b
 )
 set "SRC=%~1"
+rem Le lecteur recu doit contenir l'image Windows. Sinon (ancien lanceur qui a pris le C:\MCIE d'un PC
+rem deja installe), on cherche la vraie cle et on relance son Ask.cmd, avant de toucher a quoi que ce soit.
+call :IMAGE "%SRC%"
+if not defined IMG for %%d in (C D E F G H I J K L M N O P Q R S T U V Y Z) do if not defined IMG if exist %%d:\MCIE\WinPE\Ask.cmd call :IMAGE "%%d:"
+if defined IMG if /i not "%IMGSRC%"=="%SRC%" (
+  call "%IMGSRC%\MCIE\WinPE\Ask.cmd" %IMGSRC% SANSPAUSE
+  exit /b
+)
 set "MCIE=%SRC%\MCIE"
 set "LOG=X:\mcie-winpe.log"
 title MCIE - Installation Windows 11 Pro
@@ -72,13 +80,13 @@ if "%NBDISK%"=="0" (
 )
 
 rem --- Image Windows a installer ---
-set "IMG="
-if exist "%SRC%\sources\install.wim" set "IMG=/ImageFile:%SRC%\sources\install.wim"
-if exist "%SRC%\sources\install.esd" set "IMG=/ImageFile:%SRC%\sources\install.esd"
-if exist "%SRC%\sources\install.swm" set "IMG=/ImageFile:%SRC%\sources\install.swm /SWMFile:%SRC%\sources\install*.swm"
+call :IMAGE "%SRC%"
 if not defined IMG (
   color 4F
   echo  Image Windows introuvable dans %SRC%\sources. Installation annulee.
+  echo.
+  echo  Lecteurs vus :
+  for %%d in (C D E F G H I J K L M N O P Q R S T U V Y Z) do if exist %%d:\ (echo   %%d: & dir /b %%d:\sources\install* %%d:\sources\boot.wim 2^>nul)
   pause
   wpeutil shutdown
   exit /b 1
@@ -333,3 +341,12 @@ echo.
 pause
 wpeutil shutdown
 exit
+
+rem  :IMAGE lecteur -> IMG et IMGSRC si le lecteur contient l'image Windows
+:IMAGE
+set "IMG="
+if exist "%~1\sources\install.wim" set "IMG=/ImageFile:%~1\sources\install.wim"
+if exist "%~1\sources\install.esd" set "IMG=/ImageFile:%~1\sources\install.esd"
+if exist "%~1\sources\install.swm" set "IMG=/ImageFile:%~1\sources\install.swm /SWMFile:%~1\sources\install*.swm"
+if defined IMG set "IMGSRC=%~1"
+exit /b 0
