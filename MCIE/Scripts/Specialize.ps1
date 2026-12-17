@@ -1,4 +1,4 @@
-# Passe "specialize" : copie des reponses pour le rapport, reglages machine.
+﻿# Passe "specialize" : copie des reponses pour le rapport, reglages machine.
 # Le nom du PC, le compte administrateur local et l'ouverture de session automatique sont dans unattend.xml
 # (passe oobeSystem, nom ecrit par Ask.cmd) : un compte cree ici par script n'est pas reconnu
 # par l'accueil Windows, qui ouvre alors la session avec son compte temporaire defaultuser0 et
@@ -78,6 +78,24 @@ Get-WindowsCapability -Online | Where-Object { $_.State -eq 'Installed' -and $_.
 # Fonctionnalites multimedia (ancien Lecteur Windows Media)
 try { Disable-WindowsOptionalFeature -Online -FeatureName MediaPlayback -NoRestart -ErrorAction Stop | Out-Null; Write-McieLog 'Retire : MediaPlayback' }
 catch { Write-McieLog "Retrait MediaPlayback : $_" ERREUR }
+
+# --- Barre des taches : seulement l'Explorateur (fichier OEM applique a la premiere ouverture de session) ---
+$oem = 'C:\Windows\OEM'
+New-Item -ItemType Directory -Force -Path $oem | Out-Null
+@'
+<?xml version="1.0" encoding="utf-8"?>
+<LayoutModificationTemplate xmlns="http://schemas.microsoft.com/Start/2014/LayoutModification" xmlns:defaultlayout="http://schemas.microsoft.com/Start/2014/FullDefaultLayout" xmlns:start="http://schemas.microsoft.com/Start/2014/StartLayout" xmlns:taskbar="http://schemas.microsoft.com/Start/2014/TaskbarLayout" Version="1">
+  <CustomTaskbarLayoutCollection PinListPlacement="Replace">
+    <defaultlayout:TaskbarLayout>
+      <taskbar:TaskbarPinList>
+        <taskbar:DesktopApp DesktopApplicationID="Microsoft.Windows.Explorer" />
+      </taskbar:TaskbarPinList>
+    </defaultlayout:TaskbarLayout>
+  </CustomTaskbarLayoutCollection>
+</LayoutModificationTemplate>
+'@ | Set-Content (Join-Path $oem 'TaskbarLayoutModification.xml') -Encoding UTF8
+Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer' 'LayoutXMLPath' (Join-Path $oem 'TaskbarLayoutModification.xml') String
+Write-McieLog 'Barre des taches : Explorateur seul'
 
 # --- Installation hors ligne jusqu'au bureau ---
 # Reseau coupe : pas d'ecran "Recherche de mises a jour" ni de telechargement pendant l'accueil Windows.

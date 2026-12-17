@@ -29,6 +29,11 @@ Reseau;Intel I225-V 2.5G;PCI\VEN_8086&DEV_15F3;Net
 Reseau;Intel I226-V 2.5G;PCI\VEN_8086&DEV_125C;Net
 Reseau;Realtek RTL8125 2.5G;PCI\VEN_10EC&DEV_8125;Net
 Reseau;Realtek RTL8168-8111;PCI\VEN_10EC&DEV_8168;Net
+Reseau;Realtek RTL8111 (variante 8161);PCI\VEN_10EC&DEV_8161;Net
+Reseau;Realtek RTL8126 5G;PCI\VEN_10EC&DEV_8126;Net
+Reseau;Motorcomm YT6801 (mini PC);PCI\VEN_1F0A&DEV_6801;Net
+Reseau;Intel I211;PCI\VEN_8086&DEV_1539;Net
+Reseau;Realtek USB RTL8153 (adaptateurs USB-Ethernet);USB\VID_0BDA&PID_8153;Net
 Divers;Intel Serial IO I2C 11e gen (pave tactile);PCI\VEN_8086&DEV_A0E8;System
 Divers;Intel Serial IO I2C 12e-13e gen (pave tactile);PCI\VEN_8086&DEV_51E8;System
 Divers;Intel Serial IO I2C 12e-14e gen bureau;PCI\VEN_8086&DEV_7ACC;System

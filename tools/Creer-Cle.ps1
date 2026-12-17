@@ -388,12 +388,15 @@ foreach ($ligne in Get-Content (Join-Path $repo 'MCIE\pilotes.txt') | Where-Obje
             if (-not $res[$g]) { $res[$g] = @{ Guid = $g } }
             $res[$g][[int]$m.Groups[2].Value] = ([regex]::Replace($m.Groups[3].Value, '<[^>]+>', ' ') -replace '\s+', ' ').Trim()
         }
-        $choix = $res.Values | Where-Object { $_[2] -match 'Windows 11' -and $_[1] -match $motTitre } | ForEach-Object {
+        # Pilote Windows 11 de preference ; sinon pilote "Windows 10 et ulterieur" (beaucoup de puces Ethernet Realtek n'ont que ca)
+        $candidats = @($res.Values | Where-Object { $_[2] -match 'Windows 11' -and $_[1] -match $motTitre -and "$($_[1]) $($_[2])" -notmatch 'ARM64' })
+        if (-not $candidats) { $candidats = @($res.Values | Where-Object { $_[2] -match 'Windows 10' -and $_[2] -notmatch 'Server' -and $_[1] -match $motTitre -and "$($_[1]) $($_[2])" -notmatch 'ARM64' }) }
+        $choix = $candidats | ForEach-Object {
             $d = [datetime]::MinValue; [void][datetime]::TryParseExact($_[4], 'M/d/yyyy', [Globalization.CultureInfo]::InvariantCulture, 'None', [ref]$d)
             $v = [version]'0.0'; [void][version]::TryParse($_[5], [ref]$v)
             [pscustomobject]@{ Guid = $_.Guid; Titre = $_[1]; Date = $d; Version = $v }
         } | Sort-Object Date, Version -Descending | Select-Object -First 1
-        if (-not $choix) { throw 'aucun pilote Windows 11 trouve dans le catalogue' }
+        if (-not $choix) { throw 'aucun pilote Windows 10/11 trouve dans le catalogue' }
         $deja = Join-Path $dossierPilote 'guid.txt'
         if ((Test-Path $deja) -and (Get-Content $deja -Raw).Trim() -eq $choix.Guid) {
             Write-Host "$nom : $($choix.Titre) (cache)"
