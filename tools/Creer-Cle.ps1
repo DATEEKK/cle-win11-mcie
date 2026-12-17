@@ -52,6 +52,20 @@ $cache = Join-Path $repo 'cache'
 $travail = Join-Path $repo 'travail'
 New-Item -ItemType Directory -Force -Path $cache, $travail | Out-Null
 
+# Journal complet de chaque creation (pour retrouver l'erreur si la fenetre a ete fermee)
+$journal = Join-Path $cache ('journaux\creer-cle-{0:yyyy-MM-dd_HH-mm}.txt' -f (Get-Date))
+New-Item -ItemType Directory -Force -Path (Split-Path $journal) | Out-Null
+try { Start-Transcript -Path $journal -Force | Out-Null } catch { }
+trap {
+    Write-Host ''
+    Write-Host "ECHEC de la creation de la cle : $_" -ForegroundColor Red
+    Write-Host "Ligne $($_.InvocationInfo.ScriptLineNumber) : $($_.InvocationInfo.Line.Trim())" -ForegroundColor Red
+    Write-Host "Journal : $journal" -ForegroundColor Yellow
+    if ($usb) { Write-Host 'La cle a peut-etre ete videe : relancez la creation une fois le probleme regle.' -ForegroundColor Yellow }
+    try { Stop-Transcript | Out-Null } catch { }
+    break
+}
+
 # Reglages secrets (mot de passe du compte de secours, cles de licence) : fichier config-prive.ini
 # a la racine du depot, jamais envoye sur GitHub (.gitignore). Ajoutes au config.ini de la cle.
 $prive = Join-Path $repo 'config-prive.ini'
@@ -538,3 +552,4 @@ try { Remove-Dossier $config } catch { Write-Warning "$_" }
 Write-Progress -Id 0 -Activity $titre -Completed
 $Host.UI.RawUI.WindowTitle = 'MCIE - termine'
 Write-Host ("Termine en {0}." -f (Format-Duree ((Get-Date) - $debut).TotalSeconds)) -ForegroundColor Green
+try { Stop-Transcript | Out-Null } catch { }
