@@ -378,7 +378,7 @@ $catalogue = 'https://www.catalog.update.microsoft.com'
 $dejaPris = @{}
 foreach ($ligne in Get-Content (Join-Path $repo 'MCIE\pilotes.txt') | Where-Object { $_ -and $_ -notmatch '^\s*#' }) {
     $cat, $nom, $hwid, $motTitre = $ligne.Split(';')
-    $dossier = Join-Path $cachePil ($cat + '\' + ($nom -replace '[^\w\-]', '_'))
+    $dossierPilote = Join-Path $cachePil ($cat + '\' + ($nom -replace '[^\w\-]', '_'))
     try {
         $page = (Invoke-WebRequest "$catalogue/Search.aspx?q=$([Uri]::EscapeDataString($hwid))" -UseBasicParsing -TimeoutSec 60).Content
         # Une ligne de resultat = cellules id="<guid>_C<colonne>_R<ligne>" : 1 titre, 2 produits, 4 date, 5 version
@@ -394,7 +394,7 @@ foreach ($ligne in Get-Content (Join-Path $repo 'MCIE\pilotes.txt') | Where-Obje
             [pscustomobject]@{ Guid = $_.Guid; Titre = $_[1]; Date = $d; Version = $v }
         } | Sort-Object Date, Version -Descending | Select-Object -First 1
         if (-not $choix) { throw 'aucun pilote Windows 11 trouve dans le catalogue' }
-        $deja = Join-Path $dossier 'guid.txt'
+        $deja = Join-Path $dossierPilote 'guid.txt'
         if ((Test-Path $deja) -and (Get-Content $deja -Raw).Trim() -eq $choix.Guid) {
             Write-Host "$nom : $($choix.Titre) (cache)"
         } else {
@@ -406,26 +406,26 @@ foreach ($ligne in Get-Content (Join-Path $repo 'MCIE\pilotes.txt') | Where-Obje
             Invoke-WebRequest $url -OutFile $fichier -UseBasicParsing
             $sig = Get-AuthenticodeSignature $fichier
             if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'Microsoft') { Remove-Item $fichier -Force; throw "signature Microsoft invalide ($($sig.Status))" }
-            $neuf = "$dossier.tmp"
+            $neuf = "$dossierPilote.tmp"
             Remove-Item $neuf -Recurse -Force -ErrorAction SilentlyContinue
             New-Item -ItemType Directory -Force -Path $neuf | Out-Null
             & expand.exe $fichier -F:* $neuf | Out-Null
             Remove-Item $fichier -Force
             if (-not (Get-ChildItem $neuf -Recurse -Filter *.inf)) { throw 'archive sans fichier .inf' }
             Set-Content (Join-Path $neuf 'guid.txt') $choix.Guid
-            Remove-Item $dossier -Recurse -Force -ErrorAction SilentlyContinue
-            Move-Item $neuf $dossier
+            Remove-Item $dossierPilote -Recurse -Force -ErrorAction SilentlyContinue
+            Move-Item $neuf $dossierPilote
             Write-Host "$nom : $($choix.Titre) du $($choix.Date.ToString('dd/MM/yyyy'))"
         }
     } catch {
-        if (Test-Path $dossier) { Write-Warning "$nom : catalogue Microsoft indisponible ($_), version en cache utilisee." }
+        if (Test-Path $dossierPilote) { Write-Warning "$nom : catalogue Microsoft indisponible ($_), version en cache utilisee." }
         else { Write-Warning "$nom : pilote non telecharge ($_)." ; continue }
     }
     # Plusieurs puces peuvent avoir le meme pilote : copie une seule fois
-    $g = (Get-Content (Join-Path $dossier 'guid.txt') -Raw).Trim()
+    $g = (Get-Content (Join-Path $dossierPilote 'guid.txt') -Raw).Trim()
     if ($dejaPris[$g]) { continue }
     $dejaPris[$g] = $true
-    robocopy $dossier (Join-Path $config ('Pilotes\' + $cat + '\' + (Split-Path $dossier -Leaf))) /E /XF guid.txt /NFL /NDL /NJH /NJS | Out-Null
+    robocopy $dossierPilote (Join-Path $config ('Pilotes\' + $cat + '\' + (Split-Path $dossierPilote -Leaf))) /E /XF guid.txt /NFL /NDL /NJH /NJS | Out-Null
 }
 # Office 365 / 2021 : fichiers d'installation telecharges ici (Office Deployment Tool de Microsoft), pour que
 # l'installation du PC se fasse depuis la cle, sans Internet. Garde en cache : seule une nouvelle version
