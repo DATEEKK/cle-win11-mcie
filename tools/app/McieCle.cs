@@ -21,7 +21,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("MCIE - Cle Windows 11 Pro")]
 [assembly: AssemblyProduct("Micro Concept Informatique")]
-[assembly: AssemblyVersion("1.8.0.0")]
+[assembly: AssemblyVersion("1.9.0.0")]
 
 namespace Mcie
 {
@@ -724,9 +724,36 @@ namespace Mcie
             if (Outils.Repo == null) { MessageBox.Show(this, "Téléchargez d'abord la configuration (bouton « Télécharger »).", Text, MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
             bat = Path.Combine(Outils.Repo, "CREER-CLE.bat");
             if (!File.Exists(bat)) { MessageBox.Show(this, "CREER-CLE.bat introuvable dans " + Outils.Repo, Text, MessageBoxButtons.OK, MessageBoxIcon.Error); return; }
-            if (MessageBox.Show(this, "Création d'une clé Windows 11 " + edition + (edition == "Famille" ? " (sans le compte de secours MCIE07)" : "") + ".\nElle va s'ouvrir dans une fenêtre noire.\n\nBranchez la clé USB (32 Go conseillés) : elle sera entièrement effacée.\nUne fois terminé, cliquez sur « Vérifier ».", Text, MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
-            try { Process.Start(new ProcessStartInfo(bat, "-Edition " + edition) { UseShellExecute = true, WorkingDirectory = Outils.Repo }); }
+            bool complete;
+            if (!DemanderCreation(edition, out complete)) return;
+            string args = "-Edition " + edition + (complete ? " -Reconstruire -OfficeNeuf" : "");
+            try { Process.Start(new ProcessStartInfo(bat, args) { UseShellExecute = true, WorkingDirectory = Outils.Repo }); }
             catch (Exception e) { MessageBox.Show(this, e.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        }
+
+        // Fenetre de confirmation avec le choix « Reconstruction complète » (vide le cache Windows et Office)
+        bool DemanderCreation(string edition, out bool complete)
+        {
+            complete = false;
+            using (var f = new Form())
+            {
+                f.Text = "Créer la clé Windows 11 " + edition;
+                f.FormBorderStyle = FormBorderStyle.FixedDialog; f.MaximizeBox = false; f.MinimizeBox = false;
+                f.StartPosition = FormStartPosition.CenterParent; f.ShowInTaskbar = false;
+                f.BackColor = Color.FromArgb(14, 24, 44); f.ForeColor = Color.White; f.Font = new Font("Segoe UI", 10f);
+                f.AutoScaleMode = AutoScaleMode.Dpi; f.ClientSize = new Size(520, 270);
+                var texte = new Label { AutoSize = false, Location = new Point(20, 18), Size = new Size(480, 120),
+                    Text = "Création d'une clé Windows 11 " + edition + (edition == "Famille" ? " (sans le compte de secours MCIE07)" : "") + ". Elle va s'ouvrir dans une fenêtre noire.\n\nBranchez la clé USB (32 Go conseillés) : elle sera entièrement effacée.\nUne fois terminé, cliquez sur « Vérifier »." };
+                var coche = new CheckBox { AutoSize = false, Location = new Point(20, 142), Size = new Size(480, 64), ForeColor = Color.FromArgb(255, 205, 120),
+                    Text = "Reconstruction complète : refait Windows et Office depuis zéro, sans rien reprendre du cache (plus long). À cocher si une clé pose problème." };
+                var ok = new Button { Text = "Créer la clé", DialogResult = DialogResult.OK, Location = new Point(270, 222), Size = new Size(130, 34), FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(40, 110, 220) };
+                var annuler = new Button { Text = "Annuler", DialogResult = DialogResult.Cancel, Location = new Point(410, 222), Size = new Size(90, 34), FlatStyle = FlatStyle.Flat };
+                f.Controls.AddRange(new Control[] { texte, coche, ok, annuler });
+                f.AcceptButton = ok; f.CancelButton = annuler;
+                if (f.ShowDialog(this) != DialogResult.OK) return false;
+                complete = coche.Checked;
+                return true;
+            }
         }
 
         // ------------------------------------------------------------------ Versions Windows
