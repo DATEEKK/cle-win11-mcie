@@ -169,7 +169,7 @@ if (-not $PasDeCle) {
     if (-not $usb) { throw "Le disque $DiskNumber n'est pas une cle USB." }
     if ($usb.Size -lt 7GB) { throw 'La cle doit faire au moins 8 Go.' }
     Write-Host "La cle '$($usb.FriendlyName)' ($([math]::Round($usb.Size / 1GB, 1)) Go) va etre ENTIEREMENT effacee." -ForegroundColor Yellow
-    if ((Read-Host 'Taper OUI pour continuer') -ne 'OUI') { throw 'Annule.' }
+    if (((Read-Host 'Taper OUI pour continuer') -replace '[^a-zA-Z]', '') -notin 'OUI', 'O') { throw 'Annule.' }
 }
 
 # ------------------------------------------------------------------ 2. Fichiers Windows (cache\windows-*)
