@@ -333,7 +333,7 @@ function Install-McieMisesAJour([int]$De, [int]$A) {
     if ($liste.Count -eq 0) { return @{ Nombre = 0; Redemarrage = $false } }
     $poids = @($liste | ForEach-Object { [Math]::Max(1.0, [double]$_.MaxDownloadSize) })
     $total = ($poids | Measure-Object -Sum).Sum
-    $titre = { param($u) $t = "$($u.Title)"; if ($t.Length -gt 60) { $t.Substring(0, 57) + '...' } else { $t } }
+    $titre = { param($u) $t = "$($u.Title)"; if ($t.Length -gt 90) { $t.Substring(0, 87) + '...' } else { $t } }
     # Telechargement, une mise a jour a la fois pour un avancement precis
     $cumul = 0.0
     for ($i = 0; $i -lt $liste.Count; $i++) {

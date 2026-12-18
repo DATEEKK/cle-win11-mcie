@@ -24,6 +24,7 @@ public class McieProgression : Form
     DateTime depuis = DateTime.Now, lu = DateTime.MinValue, fin = DateTime.MaxValue;
     float reflet = 0;
     Bitmap fond;
+    Form[] autresEcrans = new Form[0];   // ecrans secondaires : simple fond sombre, le PC reste entierement couvert
 
     public McieProgression(string fichier, string iconePng, int pid)
     {
@@ -32,6 +33,17 @@ public class McieProgression : Form
         FormBorderStyle = FormBorderStyle.None; StartPosition = FormStartPosition.Manual; Bounds = Screen.PrimaryScreen.Bounds;
         TopMost = true; ShowInTaskbar = false; BackColor = Color.FromArgb(7, 11, 21); Cursor = Cursors.WaitCursor;
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
+        Screen[] ecrans = Screen.AllScreens;
+        var liste = new System.Collections.Generic.List<Form>();
+        foreach (Screen e in ecrans)
+        {
+            if (e.Primary) continue;
+            var f = new Form { FormBorderStyle = FormBorderStyle.None, StartPosition = FormStartPosition.Manual, Bounds = e.Bounds,
+                               TopMost = true, ShowInTaskbar = false, BackColor = Color.FromArgb(7, 11, 21), Cursor = Cursors.WaitCursor };
+            f.FormClosing += (s, a) => { if (a.CloseReason == CloseReason.UserClosing && fin == DateTime.MaxValue) a.Cancel = true; };
+            liste.Add(f);
+        }
+        autresEcrans = liste.ToArray();
         minuteur.Tick += delegate { Avancer(); };
         minuteur.Start();
     }
@@ -42,6 +54,13 @@ public class McieProgression : Form
         // "Continuer sans Internet" : PostInstall voit ce fichier et passe la suite
         if (mode == "cable" && bouton.Contains(e.Location)) { try { File.WriteAllText(FichierSansReseau, DateTime.Now.ToString()); } catch { } texte = "Suite de l'installation…"; mode = ""; }
         base.OnMouseClick(e);
+    }
+
+    protected override void OnShown(EventArgs e)
+    {
+        base.OnShown(e);
+        foreach (Form f in autresEcrans) { try { f.Show(this); } catch { } }
+        Activate();
     }
 
     protected override void OnFormClosing(FormClosingEventArgs e) { if (e.CloseReason == CloseReason.UserClosing && fin == DateTime.MaxValue) e.Cancel = true; base.OnFormClosing(e); }
@@ -78,8 +97,13 @@ public class McieProgression : Form
             {
                 try
                 {
+                    // Toujours en plein ecran : jamais reduite (Win+D), et recalee si la resolution change
+                    // (pilote graphique installe par les mises a jour)
+                    if (WindowState != FormWindowState.Normal) WindowState = FormWindowState.Normal;
+                    if (Bounds != Screen.PrimaryScreen.Bounds) Bounds = Screen.PrimaryScreen.Bounds;
                     if (!IsWindowVisible(Handle)) { ShowWindow(Handle, 5); SetForegroundWindow(Handle); }
                     SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0013);
+                    foreach (Form f in autresEcrans) if (f.IsHandleCreated) { if (f.WindowState != FormWindowState.Normal) f.WindowState = FormWindowState.Normal; SetWindowPos(f.Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0013); }
                 }
                 catch { }
             }
@@ -161,7 +185,7 @@ public class McieProgression : Form
         Verre(g, carte, 28 * k, 34);
         if (icone != null) g.DrawImage(icone, carte.X + (w - 96 * k) / 2, carte.Y + 34 * k, 96 * k, 96 * k);
         if (mode == "cable") { DessinerCable(g, carte, k); return; }
-        var centre = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
+        var centre = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
         using (var f = new Font("Segoe UI Light", 22f)) using (var b = new SolidBrush(Color.FromArgb(240, 244, 250)))
             g.DrawString("Préparation de votre PC", f, b, new RectangleF(carte.X, carte.Y + 140 * k, w, 44 * k), centre);
         using (var f = new Font("Segoe UI Semibold", 40f)) using (var b = new LinearGradientBrush(new RectangleF(carte.X, carte.Y + 190 * k, w, 70 * k), Color.White, Color.FromArgb(170, 195, 230), 90f))
@@ -185,7 +209,11 @@ public class McieProgression : Form
             }
         }
         using (var f = new Font("Segoe UI", 11f)) using (var b = new SolidBrush(Color.FromArgb(170, 185, 210)))
-            g.DrawString(texte, f, b, new RectangleF(carte.X, carte.Y + 306 * k, w, 30 * k), centre);
+        {
+            // Texte de l'etape sur deux lignes au plus (titres de mises a jour), coupe proprement sinon
+            var deuxLignes = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Near, Trimming = StringTrimming.EllipsisWord };
+            g.DrawString(texte, f, b, new RectangleF(carte.X + 28 * k, carte.Y + 296 * k, w - 56 * k, 46 * k), deuxLignes);
+        }
         using (var f = new Font("Segoe UI", 9.5f)) using (var b = new SolidBrush(Color.FromArgb(120, 140, 170)))
             g.DrawString("Ne pas éteindre l'ordinateur  ·  Micro Concept Informatique", f, b, new RectangleF(carte.X, carte.Bottom - 44 * k, w, 30 * k), centre);
     }
@@ -194,7 +222,7 @@ public class McieProgression : Form
     void DessinerCable(Graphics g, RectangleF carte, float k)
     {
         float w = carte.Width;
-        var centre = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
+        var centre = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
         double phase = (DateTime.Now - depuis).TotalSeconds % 2.0 / 2.0;
         var c = new PointF(carte.X + w / 2, carte.Y + 34 * k + 48 * k);
         for (int i = 0; i < 2; i++)
