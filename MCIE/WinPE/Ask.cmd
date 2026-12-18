@@ -16,6 +16,8 @@ set "SRC=%~1"
 rem Le lecteur recu doit contenir l'image Windows. Sinon (ancien lanceur qui a pris le C:\MCIE d'un PC
 rem deja installe), on cherche la vraie cle et on relance son Ask.cmd, avant de toucher a quoi que ce soit.
 call :IMAGE "%SRC%"
+rem Priorite au lecteur depuis lequel le PC a demarre (la cle), puis aux autres lecteurs
+if not defined IMG for /f "tokens=3" %%a in ('reg query HKLM\System\CurrentControlSet\Control /v PEBootRamdiskSourceDrive 2^>nul') do if exist "%%~da\MCIE\WinPE\Ask.cmd" call :IMAGE "%%~da"
 if not defined IMG for %%d in (C D E F G H I J K L M N O P Q R S T U V Y Z) do if not defined IMG if exist %%d:\MCIE\WinPE\Ask.cmd call :IMAGE "%%d:"
 if defined IMG if /i not "%IMGSRC%"=="%SRC%" (
   call "%IMGSRC%\MCIE\WinPE\Ask.cmd" %IMGSRC% SANSPAUSE
@@ -85,6 +87,7 @@ if not defined IMG (
   color 4F
   echo  Image Windows introuvable dans %SRC%\sources. Installation annulee.
   echo.
+  echo  Version de la cle : & type "%~dp0..\version.txt" 2>nul
   echo  Lecteurs vus :
   for %%d in (C D E F G H I J K L M N O P Q R S T U V Y Z) do if exist %%d:\ (echo   %%d: & dir /b %%d:\sources\install* %%d:\sources\boot.wim 2^>nul)
   pause
