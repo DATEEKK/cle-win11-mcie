@@ -92,6 +92,9 @@ Check-Eq 'Windows' 'Icone Ce PC' 0 (Get-McieReg $np '{20D04FE0-3AEA-1069-A2D8-08
 $bureau = [Environment]::GetFolderPath('Desktop')
 foreach ($n in 'Documents', 'Téléchargements') { $ok = Test-Path (Join-Path $bureau "$n.lnk"); Check 'Windows' "Raccourci $n sur le bureau" ($(if ($ok) { 'OK' } else { 'ATTENTION' })) 'Present' ($(if ($ok) { 'Present' } else { 'Absent' })) }
 Check-Eq 'Windows' 'Barre des taches : Explorateur seul (fichier OEM)' 'C:\Windows\OEM\TaskbarLayoutModification.xml' (Get-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer' 'LayoutXMLPath')
+$epingles = @(Get-ChildItem (Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar') -Filter *.lnk -ErrorAction SilentlyContinue | ForEach-Object BaseName)
+$epEdge = @($epingles | Where-Object { $_ -match 'Edge' })
+Check 'Windows' 'Edge epingle dans la barre des taches' ($(if ($epEdge) { 'ATTENTION' } else { 'OK' })) 'Non' ($(if ($epEdge) { 'Oui' } else { 'Non' }))
 $edgeLnk = Test-Path 'C:\Users\Public\Desktop\Microsoft Edge.lnk'
 Check 'Windows' 'Raccourci Edge sur le bureau' ($(if ($edgeLnk) { 'ATTENTION' } else { 'OK' })) 'Absent' ($(if ($edgeLnk) { 'Present' } else { 'Absent' }))
 $restantes = @(Get-AppxPackage -AllUsers -ErrorAction SilentlyContinue | Where-Object { $_.Name -in 'MicrosoftCorporationII.MicrosoftFamily', 'Microsoft.WindowsFeedbackHub', 'Microsoft.GetHelp', 'Microsoft.BingNews', 'Microsoft.OutlookForWindows', 'MicrosoftCorporationII.QuickAssist', 'Microsoft.SkypeApp', 'Microsoft.MicrosoftSolitaireCollection', 'Microsoft.Wallet' } | ForEach-Object Name | Sort-Object -Unique)

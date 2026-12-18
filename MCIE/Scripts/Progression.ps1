@@ -72,6 +72,17 @@ public class McieProgression : Form
         if ((DateTime.Now - lu).TotalMilliseconds > 500)
         {
             lu = DateTime.Now; Lire();
+            // Lance par Start-Process -WindowStyle Hidden : Windows peut cacher la premiere fenetre affichee.
+            // On la remontrait sinon jamais ; elle reste aussi au premier plan quand l'explorateur redemarre.
+            if (IsHandleCreated)
+            {
+                try
+                {
+                    if (!IsWindowVisible(Handle)) { ShowWindow(Handle, 5); SetForegroundWindow(Handle); }
+                    SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0013);
+                }
+                catch { }
+            }
             if (pidSuivi > 0) { try { Process.GetProcessById(pidSuivi); } catch { if (fin == DateTime.MaxValue) { pct = cible = 100; texte = "Terminé"; } } }
         }
         // l'objectif avance doucement vers la cible de l'etape (longues etapes : Office), sans jamais l'atteindre
@@ -205,6 +216,10 @@ public class McieProgression : Form
     }
 
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr apres, int x, int y, int cx, int cy, uint flags);
     public static void Lancer(string fichier, string iconePng, int pid)
     {
         try { SetProcessDPIAware(); } catch { }

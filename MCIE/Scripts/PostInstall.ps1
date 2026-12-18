@@ -152,7 +152,7 @@ Add-Action 'Bureau et barre des taches' $true 'Recherche en grand, icones Ce PC 
 Set-McieReg $adv 'ShowTaskViewButton' 0
 Set-McieReg $adv 'ShowCopilotButton' 0
 Set-McieReg $adv 'TaskbarMn' 0
-Remove-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband' -Recurse -Force -ErrorAction SilentlyContinue
+# (la cle Taskband n'est plus effacee : au redemarrage de l'explorateur, Windows remettait alors Edge et le Store)
 # Raccourcis Telechargements et Documents sur le bureau (Ce PC est l'icone systeme ci-dessus)
 try {
     $wsh = New-Object -ComObject WScript.Shell
@@ -249,6 +249,9 @@ Remove-Item 'C:\Users\Public\Desktop\Microsoft Edge.lnk', (Join-Path ([Environme
 Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
 Start-Sleep 10
 Set-McieWallpaper
+# Epingles appliquees (Explorateur seul) : verrou de la barre des taches leve, l'utilisateur peut epingler ensuite.
+# Les nouveaux comptes gardent la disposition OEM (LayoutXMLPath).
+Remove-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Explorer' -Name 'LockedStartLayout', 'StartLayoutFile' -ErrorAction SilentlyContinue
 
 # ---------------------------------------------------------------- 9. Reseau rallume, puis mises a jour Windows
 Write-McieLog 'Reseau et mises a jour' ETAPE
@@ -266,7 +269,8 @@ Remove-Item $sansReseau -Force -ErrorAction SilentlyContinue
 $limite = (Get-Date).AddSeconds(20)
 while (-not (Get-EthernetBranche) -and (Get-Date) -lt $limite) { Start-Sleep 2 }
 # Sans ecran de progression (il ne s'est pas ouvert ou a ete ferme), pas de pause : personne ne verrait la demande
-while (-not (Get-EthernetBranche) -and -not (Test-Path $sansReseau) -and $ecranProgression -and -not $ecranProgression.HasExited) {
+$finAttente = (Get-Date).AddMinutes(30)   # au-dela, l'installation continue sans Internet
+while (-not (Get-EthernetBranche) -and -not (Test-Path $sansReseau) -and $ecranProgression -and -not $ecranProgression.HasExited -and (Get-Date) -lt $finAttente) {
     $cartesEth = @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object MediaType -eq '802.3')
     $consigne = if ($cartesEth) { "L'installation reprendra automatiquement dès que le câble sera branché." }
                 else { "Aucune carte Ethernet n'est reconnue sur ce PC (pilote manquant). Branchez un adaptateur USB-Ethernet, ou continuez sans Internet." }

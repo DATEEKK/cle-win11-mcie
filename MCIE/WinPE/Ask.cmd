@@ -115,6 +115,10 @@ if not "!USERNAME_MCIE:~20,1!"=="" ( echo   Trop long. & goto USER )
 call :VALIDE USERNAME_MCIE "abcdefghijklmnopqrstuvwxyz0123456789._- "
 if errorlevel 1 ( echo   Caracteres non autorises. & goto USER )
 if "!USERNAME_MCIE: =!"=="" goto USER
+rem Noms deja pris par Windows ou par le compte de secours : le compte ne serait pas cree
+set "ADMIN2="
+for /f "usebackq tokens=1,* delims==" %%a in ("%MCIE%\config.ini") do if /i "%%a"=="COMPTE_ADMIN2" set "ADMIN2=%%b"
+for %%r in (administrateur administrator invite guest defaultaccount defaultuser0 wdagutilityaccount system !ADMIN2!) do if /i "!USERNAME_MCIE!"=="%%r" ( echo   Ce nom est reserve, choisissez-en un autre. & goto USER )
 
 rem ---------------- Mot de passe ----------------
 set "PASS_MCIE="
@@ -292,7 +296,8 @@ if "%D_N%"=="%USBDISK%" exit /b 0
 (echo select disk %D_N%& echo detail disk) > X:\dp-d.txt
 diskpart /s X:\dp-d.txt > X:\dp-d-out.txt
 set "D_USB="
-for /f "usebackq tokens=1-3" %%x in ("X:\dp-d-out.txt") do if /i "%%x"=="Type" if /i "%%z"=="USB" set "D_USB=1"
+rem Cles et disques USB, lecteurs de cartes SD : jamais proposes pour Windows
+for /f "usebackq tokens=1-3" %%x in ("X:\dp-d-out.txt") do if /i "%%x"=="Type" for %%t in (USB SD MMC) do if /i "%%z"=="%%t" set "D_USB=1"
 if defined D_USB exit /b 0
 set /a NBDISK+=1
 if not defined CIBLE set "CIBLE=%D_N%"

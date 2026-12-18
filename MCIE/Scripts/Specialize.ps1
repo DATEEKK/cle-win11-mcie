@@ -95,6 +95,11 @@ New-Item -ItemType Directory -Force -Path $oem | Out-Null
 </LayoutModificationTemplate>
 '@ | Set-Content (Join-Path $oem 'TaskbarLayoutModification.xml') -Encoding UTF8
 Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer' 'LayoutXMLPath' (Join-Path $oem 'TaskbarLayoutModification.xml') String
+# Le fichier OEM seul ne suffisait pas (Edge et Store revenaient) : il est aussi impose par strategie
+# pendant la premiere session, puis PostInstall.ps1 leve le verrou pour que l'on puisse epingler ensuite.
+$strat = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Explorer'
+Set-McieReg $strat 'StartLayoutFile' (Join-Path $oem 'TaskbarLayoutModification.xml') ExpandString
+Set-McieReg $strat 'LockedStartLayout' 1
 Write-McieLog 'Barre des taches : Explorateur seul'
 
 # --- Installation hors ligne jusqu'au bureau ---
