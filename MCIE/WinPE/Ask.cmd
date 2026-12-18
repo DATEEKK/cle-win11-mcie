@@ -58,6 +58,12 @@ set "FW=UEFI"
 for /f "tokens=3" %%a in ('reg query HKLM\System\CurrentControlSet\Control /v PEFirmwareType 2^>nul') do if "%%a"=="0x1" set "FW=BIOS"
 echo Demarrage en mode %FW% >> "%LOG%"
 
+rem --- PC deja installe avec la cle mais configuration pas finie (answers.ini est supprime par PostInstall.ps1
+rem a la toute fin) : le PC a redemarre sur la cle au lieu du disque. On repart sur Windows au lieu de tout effacer.
+set "ENCOURS="
+for %%d in (C D E F G H I J K L M N O P Q R S T U V Y Z) do if not defined ENCOURS if /i not "%%d:"=="%SRC%" if exist %%d:\MCIE\answers.ini if exist %%d:\Windows\System32\config\SYSTEM set "ENCOURS=%%d:"
+if defined ENCOURS call :ENCOURS
+
 rem --- Disques internes (tous sauf la cle et les autres disques USB) ---
 echo list disk > X:\dp-list.txt
 diskpart /s X:\dp-list.txt > X:\dp-list-out.txt
@@ -277,14 +283,80 @@ set "ANS=W:\MCIE\answers.ini"
 >>"%ANS%" echo(APPS=!APPS_MCIE!
 >>"%ANS%" echo(CLE_USB_DISQUE=%USBDISK%
 echo Fin %date% %time% >> "%LOG%"
+rem Prochain demarrage sur Windows (disque interne) et pas sur la cle : en UEFI, Windows passe en tete
+rem de l'ordre de demarrage et il est force pour le prochain demarrage (BootNext).
+if "%FW%"=="UEFI" (
+  bcdedit /set {fwbootmgr} displayorder {bootmgr} /addfirst >> "%LOG%" 2>&1
+  bcdedit /set {fwbootmgr} bootsequence {bootmgr} >> "%LOG%" 2>&1
+)
 copy /y "%LOG%" W:\MCIE\Logs\winpe.log >nul
 echo.
-echo   OK, le PC va redemarrer et l'installation de Windows continue toute seule.
+echo   OK, le PC va redemarrer sur Windows (disque interne), la suite est automatique.
 echo   Vous pouvez retirer la cle USB.
+if "%FW%"=="BIOS" echo   Si le PC redemarre quand meme sur la cle, retirez-la : il repartira sur Windows.
 ping -n 11 127.0.0.1 >nul
 wpeutil reboot
 endlocal
 exit /b 0
+
+rem ----------------------------------------------------------------------
+rem  :ENCOURS -> Windows deja installe sur %ENCOURS%, configuration pas finie : redemarrage sur Windows
+rem  (ou R pour tout reinstaller). Ne revient que si R est choisi.
+:ENCOURS
+cls
+color 1F
+echo.
+echo  ==================================================================
+echo     Windows est deja installe sur ce PC (lecteur %ENCOURS%)
+echo     et sa configuration n'est pas terminee.
+echo  ==================================================================
+echo.
+echo   Le PC a redemarre sur la cle USB au lieu du disque.
+echo   Il va repartir sur Windows pour finir l'installation.
+echo.
+set "CHOIX=D"
+set "CHOICEEXE="
+if exist X:\Windows\System32\choice.exe set "CHOICEEXE=X:\Windows\System32\choice.exe"
+if not defined CHOICEEXE if exist "%MCIE%\WinPE\outils\choice.exe" set "CHOICEEXE=%MCIE%\WinPE\outils\choice.exe"
+if defined CHOICEEXE (
+  "!CHOICEEXE!" /c DR /t 15 /d D /n /m "  Demarrage sur Windows dans 15 secondes. R = tout reinstaller (efface le disque) : "
+  if "!errorlevel!"=="2" set "CHOIX=R"
+) else (
+  set /p "CHOIX=  Entree = demarrer sur Windows, R = tout reinstaller (efface le disque) : "
+)
+if /i "!CHOIX!"=="R" (
+  color 0F
+  echo %ENCOURS% en cours, reinstallation demandee >> "%LOG%"
+  exit /b 0
+)
+echo %ENCOURS% en cours : redemarrage sur Windows >> "%LOG%"
+rem UEFI : Windows force pour le prochain demarrage. Une seule tentative (fichier sur le disque, efface par
+rem Specialize.ps1) : si le PC revient quand meme sur la cle, on demande de la retirer.
+set "ESSAI=%ENCOURS%\MCIE\Logs\relance-disque.txt"
+if "%FW%"=="UEFI" if not exist "%ESSAI%" (
+  echo %date% %time% > "%ESSAI%"
+  bcdedit /set {fwbootmgr} displayorder {bootmgr} /addfirst >> "%LOG%" 2>&1
+  bcdedit /set {fwbootmgr} bootsequence {bootmgr} >> "%LOG%" 2>&1
+  if not errorlevel 1 (
+    echo.
+    echo   Redemarrage sur Windows...
+    ping -n 4 127.0.0.1 >nul
+    wpeutil reboot
+    exit
+  )
+)
+rem BIOS, ou le PC ignore l'ordre de demarrage : on attend que la cle soit retiree, puis redemarrage.
+rem L'attente tourne depuis X: (en memoire) : ce fichier-ci est sur la cle et ne peut plus etre lu ensuite.
+(
+echo @echo off
+echo :BOUCLE
+echo ping -n 3 127.0.0.1 ^>nul
+echo if exist %SRC%\sources\boot.wim goto BOUCLE
+echo wpeutil reboot
+) > X:\attente.cmd
+echo.
+echo   RETIREZ LA CLE USB : le PC redemarrera tout seul sur Windows.
+X:\attente.cmd
 
 rem ----------------------------------------------------------------------
 rem  :DISQUE numero -> ajoute le disque a LISTE s'il n'est ni la cle ni un disque USB

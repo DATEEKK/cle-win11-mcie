@@ -7,6 +7,8 @@
 Start-Transcript -Path (Join-Path $McieLogs 'specialize.log') -Append | Out-Null
 
 $a = Get-McieAnswers
+# Le PC a bien demarre sur Windows : Ask.cmd pourra de nouveau forcer ce demarrage si la cle reprend la main
+Remove-Item (Join-Path $McieLogs 'relance-disque.txt') -Force -ErrorAction SilentlyContinue
 $pc = $a.NOMPC.ToUpper()
 
 # Copie sans mot de passe pour le rapport final

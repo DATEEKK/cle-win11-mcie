@@ -309,6 +309,16 @@ Remove-Dossier $config
 New-Item -ItemType Directory -Path $config | Out-Null
 Copy-Item (Join-Path $repo 'autounattend.xml') $config -Force
 robocopy (Join-Path $repo 'MCIE') (Join-Path $config 'MCIE') /E /XD Logs /XF answers.ini setup.exe /NFL /NDL /NJH /NJS | Out-Null
+# choice.exe (absent de WinPE) : compte a rebours de l'ecran "Windows deja installe" de Ask.cmd, sans reconstruire boot.wim
+try {
+    $outils = Join-Path $config 'MCIE\WinPE\outils'
+    New-Item -ItemType Directory -Force -Path $outils | Out-Null
+    Copy-Item (Join-Path $env:WINDIR 'System32\choice.exe') $outils -Force
+    foreach ($l in 'fr-FR', 'en-US') {
+        $mui = Join-Path $env:WINDIR "System32\$l\choice.exe.mui"
+        if (Test-Path $mui) { New-Item -ItemType Directory -Force -Path (Join-Path $outils $l) | Out-Null; Copy-Item $mui (Join-Path $outils $l) -Force }
+    }
+} catch { Write-Warning "choice.exe non copie : $_" }
 # Ajout des reglages secrets (config-prive.ini) au config.ini de la cle
 $cfgCle = Join-Path $config 'MCIE\config.ini'
 $contenu = [Collections.Generic.List[string]](Get-Content $cfgCle)
