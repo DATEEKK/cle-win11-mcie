@@ -37,6 +37,8 @@ Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'SmartScreenPuaEnabled' 0
 # Edge : pas de demarrage anticipe ni de fonctionnement en arriere-plan, pas de raccourci bureau
 Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'StartupBoostEnabled' 0
 Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'BackgroundModeEnabled' 0
+# Pas d'ecrans de bienvenue d'Edge (le rapport final s'ouvre directement)
+Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'HideFirstRunExperience' 1
 Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\EdgeUpdate' 'CreateDesktopShortcutDefault' 0
 # Widgets (actualites et meteo en bas a gauche) desactives
 Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Dsh' 'AllowNewsAndInterests' 0

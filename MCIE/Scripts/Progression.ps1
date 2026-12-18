@@ -83,7 +83,7 @@ public class McieProgression : Form
                 }
                 catch { }
             }
-            if (pidSuivi > 0) { try { Process.GetProcessById(pidSuivi); } catch { if (fin == DateTime.MaxValue) { pct = cible = 100; texte = "Terminé"; } } }
+            if (pidSuivi > 0) { try { Process.GetProcessById(pidSuivi); } catch { if (fin == DateTime.MaxValue && mode != "redemarrage") { pct = cible = 100; texte = "Terminé"; } } }
         }
         // l'objectif avance doucement vers la cible de l'etape (longues etapes : Office), sans jamais l'atteindre
         double t = (DateTime.Now - depuis).TotalSeconds;
@@ -161,7 +161,7 @@ public class McieProgression : Form
         Verre(g, carte, 28 * k, 34);
         if (icone != null) g.DrawImage(icone, carte.X + (w - 96 * k) / 2, carte.Y + 34 * k, 96 * k, 96 * k);
         if (mode == "cable") { DessinerCable(g, carte, k); return; }
-        var centre = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+        var centre = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
         using (var f = new Font("Segoe UI Light", 22f)) using (var b = new SolidBrush(Color.FromArgb(240, 244, 250)))
             g.DrawString("Préparation de votre PC", f, b, new RectangleF(carte.X, carte.Y + 140 * k, w, 44 * k), centre);
         using (var f = new Font("Segoe UI Semibold", 40f)) using (var b = new LinearGradientBrush(new RectangleF(carte.X, carte.Y + 190 * k, w, 70 * k), Color.White, Color.FromArgb(170, 195, 230), 90f))
@@ -194,7 +194,7 @@ public class McieProgression : Form
     void DessinerCable(Graphics g, RectangleF carte, float k)
     {
         float w = carte.Width;
-        var centre = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+        var centre = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
         double phase = (DateTime.Now - depuis).TotalSeconds % 2.0 / 2.0;
         var c = new PointF(carte.X + w / 2, carte.Y + 34 * k + 48 * k);
         for (int i = 0; i < 2; i++)
