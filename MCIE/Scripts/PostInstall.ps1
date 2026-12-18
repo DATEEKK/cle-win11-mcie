@@ -13,7 +13,21 @@ function Set-McieProgression([int]$Pct, [int]$Cible, [string]$Texte, [string]$Mo
     try { [IO.File]::WriteAllText($fichierProgression, "$Pct|$Cible|$Texte|$Mode", [Text.Encoding]::UTF8) } catch { }
 }
 Set-McieProgression 1 8 'Réglages du compte et de l''apparence'
-Start-Process powershell.exe -WindowStyle Hidden -ArgumentList "-NoProfile -ExecutionPolicy Bypass -STA -File `"$PSScriptRoot\Progression.ps1`" -Pid $PID"
+$ecranProgression = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList "-NoProfile -ExecutionPolicy Bypass -STA -File `"$PSScriptRoot\Progression.ps1`" -ParentPid $PID"
+
+# Reseau rallume des l'arrivee sur le bureau (coupe par Specialize.ps1 pendant l'installation) : meme si
+# la suite echoue, le PC ne reste pas sans reseau. Les mises a jour sont lancees a la fin.
+function Enable-McieReseau {
+    Set-NetFirewallProfile -All -DefaultOutboundAction NotConfigured -ErrorAction SilentlyContinue
+    $fichier = Join-Path $McieRoot 'hors-ligne.txt'
+    $noms = @(if (Test-Path $fichier) { Get-Content $fichier | Where-Object { $_ -and -not $_.StartsWith('#') } })
+    # Pas de -Physical : une carte desactivee n'y apparait plus
+    Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Disabled' -and ($_.HardwareInterface -or $noms -contains $_.Name) } |
+        ForEach-Object { Enable-NetAdapter -Name $_.Name -Confirm:$false -ErrorAction SilentlyContinue }
+    foreach ($n in $noms) { Enable-NetAdapter -Name $n -Confirm:$false -ErrorAction SilentlyContinue }
+    Remove-Item $fichier -Force -ErrorAction SilentlyContinue
+}
+Enable-McieReseau
 
 function Add-Action($Etape, $Ok, $Detail) {
     $results.Add([pscustomobject]@{ Etape = $Etape; Ok = $Ok; Detail = $Detail })
@@ -239,11 +253,9 @@ Set-McieWallpaper
 # ---------------------------------------------------------------- 9. Reseau rallume, puis mises a jour Windows
 Write-McieLog 'Reseau et mises a jour' ETAPE
 Set-McieProgression 93 97 'Connexion au réseau'
-Set-NetFirewallProfile -All -DefaultOutboundAction NotConfigured -ErrorAction SilentlyContinue
-Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object Status -eq 'Disabled' |
-    ForEach-Object { Enable-NetAdapter -Name $_.Name -Confirm:$false -ErrorAction SilentlyContinue }
-Remove-Item (Join-Path $McieRoot 'hors-ligne.txt') -Force -ErrorAction SilentlyContinue
-Add-Action 'Reseau' $true 'Rallume apres l''installation hors ligne'
+Enable-McieReseau
+$desactivees = @(Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object { $_.HardwareInterface -and $_.Status -eq 'Disabled' })
+Add-Action 'Reseau' ($desactivees.Count -eq 0) $(if ($desactivees) { 'Carte(s) encore desactivee(s) : ' + ($desactivees.Name -join ', ') } else { 'Rallume apres l''installation hors ligne' })
 
 # Il faut un cable Ethernet pour les mises a jour (aucun Wi-Fi n'est configure sur un PC neuf).
 # Sans cable branche : l'ecran de progression met l'installation en pause et le demande ;
@@ -253,7 +265,8 @@ $sansReseau = Join-Path $McieLogs 'sans-reseau.txt'
 Remove-Item $sansReseau -Force -ErrorAction SilentlyContinue
 $limite = (Get-Date).AddSeconds(20)
 while (-not (Get-EthernetBranche) -and (Get-Date) -lt $limite) { Start-Sleep 2 }
-while (-not (Get-EthernetBranche) -and -not (Test-Path $sansReseau)) {
+# Sans ecran de progression (il ne s'est pas ouvert ou a ete ferme), pas de pause : personne ne verrait la demande
+while (-not (Get-EthernetBranche) -and -not (Test-Path $sansReseau) -and $ecranProgression -and -not $ecranProgression.HasExited) {
     $cartesEth = @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object MediaType -eq '802.3')
     $consigne = if ($cartesEth) { "L'installation reprendra automatiquement dès que le câble sera branché." }
                 else { "Aucune carte Ethernet n'est reconnue sur ce PC (pilote manquant). Branchez un adaptateur USB-Ethernet, ou continuez sans Internet." }
@@ -269,16 +282,20 @@ if (Get-EthernetBranche) {
         if (-not $enLigne) { Start-Sleep 3 }
     }
 }
+Set-McieProgression 96 97 'Lancement des mises à jour Windows'
+if ($enLigne -and $cfg.CLE_WINDOWS) { cscript //nologo C:\Windows\System32\slmgr.vbs /ato | Out-Null }
+# Recherche lancee dans tous les cas, de trois facons (selon la version de Windows, l'une ou l'autre est
+# prise en compte) ; sans Internet, Windows la refait seul des que le PC est connecte.
+Start-Service wuauserv, UsoSvc -ErrorAction SilentlyContinue
+try { (New-Object -ComObject Microsoft.Update.AutoUpdate).DetectNow() } catch { }
+Start-Process UsoClient.exe -ArgumentList 'StartInteractiveScan' -WindowStyle Hidden -ErrorAction SilentlyContinue
 if ($enLigne) {
-    Set-McieProgression 96 97 'Lancement des mises à jour Windows'
-    if ($cfg.CLE_WINDOWS) { cscript //nologo C:\Windows\System32\slmgr.vbs /ato | Out-Null }
-    # Recherche lancee de trois facons (selon la version de Windows, l'une ou l'autre est prise en compte)
-    try { (New-Object -ComObject Microsoft.Update.AutoUpdate).DetectNow() } catch { }
-    Start-Process UsoClient.exe -ArgumentList 'StartInteractiveScan' -WindowStyle Hidden -ErrorAction SilentlyContinue
     Start-Process 'ms-settings:windowsupdate-action' -ErrorAction SilentlyContinue   # ouvre Windows Update et clique sur "Rechercher"
     Add-Action 'Mises a jour Windows' $true 'Recherche lancee (Parametres > Windows Update)'
 } else {
-    Add-Action 'Mises a jour Windows' $false 'Pas d''Internet : brancher un cable Ethernet puis Parametres > Windows Update > Rechercher des mises a jour'
+    # Ouverture de session suivante : la page Windows Update s'ouvre et lance la recherche
+    Set-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce' 'MCIE-MisesAJour' 'explorer.exe ms-settings:windowsupdate-action' -ErrorAction SilentlyContinue
+    Add-Action 'Mises a jour Windows' $false 'Pas d''Internet : la recherche se relancera a la prochaine ouverture de session (ou Parametres > Windows Update)'
 }
 
 # ---------------------------------------------------------------- 10. Verification + rapport

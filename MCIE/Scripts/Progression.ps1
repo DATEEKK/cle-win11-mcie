@@ -1,7 +1,7 @@
 ﻿# Ecran de progression plein ecran (verre et chrome, comme le logiciel MCIE-CLE), affiche pendant PostInstall.ps1.
 # Lit C:\MCIE\Logs\progression.txt ("pourcentage|cible de l'etape|texte"), ecrit par Set-McieProgression.
 # Se ferme a 100 % ou si PostInstall.ps1 s'arrete.
-param([int]$Pid = 0)
+param([int]$ParentPid = 0)   # pas $Pid : variable automatique de PowerShell, en lecture seule (le script plantait)
 $ErrorActionPreference = 'Stop'
 Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition @'
 using System;
@@ -214,4 +214,4 @@ public class McieProgression : Form
 }
 
 '@
-[McieProgression]::Lancer('C:\MCIE\Logs\progression.txt', (Join-Path (Split-Path $PSScriptRoot -Parent) 'Assets\icone-mcie.png'), $Pid)
+[McieProgression]::Lancer('C:\MCIE\Logs\progression.txt', (Join-Path (Split-Path $PSScriptRoot -Parent) 'Assets\icone-mcie.png'), $ParentPid)

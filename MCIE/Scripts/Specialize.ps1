@@ -104,7 +104,8 @@ $cartes = @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Objec
 $cartes | ForEach-Object { Disable-NetAdapter -Name $_.Name -Confirm:$false -ErrorAction SilentlyContinue }
 # Pare-feu : sorties bloquees aussi, pour une carte reseau qui apparaitrait plus tard
 Set-NetFirewallProfile -All -DefaultOutboundAction Block -ErrorAction SilentlyContinue
-Set-Content (Join-Path $McieRoot 'hors-ligne.txt') 'Reseau coupe par Specialize.ps1, rallume par PostInstall.ps1'
+# Noms des cartes coupees : une carte desactivee n'est plus listee par Get-NetAdapter -Physical, PostInstall les rallume par leur nom
+@('# Reseau coupe par Specialize.ps1, rallume par PostInstall.ps1') + @($cartes | ForEach-Object Name) | Set-Content (Join-Path $McieRoot 'hors-ligne.txt') -Encoding UTF8
 Write-McieLog "Hors ligne : $($cartes.Count) carte(s) reseau coupee(s), sorties bloquees jusqu'au bureau"
 
 Stop-Transcript | Out-Null
