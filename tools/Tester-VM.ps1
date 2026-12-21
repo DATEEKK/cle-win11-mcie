@@ -108,7 +108,7 @@ VBox startvm $VmName --type gui
 Write-Host @"
 
 La VM $VmName demarre dans une nouvelle fenetre.
- - Repondez aux questions (par exemple : utilisateur Test, nom du PC MCIE-TEST, Office 3 = Aucun pour aller plus vite).
+ - Repondez aux questions (par exemple : utilisateur Test, nom NetBIOS MCIE-TEST, Office 3 = Aucun pour aller plus vite).
  - Si la VM affiche un shell UEFI ou "No bootable medium", tapez : FS0:\EFI\BOOT\BOOTX64.EFI puis Entree.
  - A la fin, le rapport HTML s'ouvre sur le bureau de la VM. Envoyez-en une capture.
 Pour recommencer : relancez TESTER-VM.bat (l'ancienne VM est supprimee automatiquement).

@@ -33,6 +33,11 @@ function Set-McieProgression([int]$Pct, [int]$Cible, [string]$Texte, [string]$Mo
     $Texte = $Texte -replace '\|', '/'
     try { [IO.File]::WriteAllText($fichierProgression, "$Pct|$([Math]::Max($Pct, $Cible))|$Texte|$Mode", [Text.Encoding]::UTF8) } catch { }
 }
+# Logiciels coches au debut de l'installation. Bitdefender est traite a part, apres les mises a jour.
+$wanted = @(($a.APPS -split '\s+') | Where-Object { $_ })
+$apps = @(Get-McieApps | Where-Object { $wanted -contains $_.Num })
+$avecBitdefender = [bool]($cfg.LIEN_BITDEFENDER -and ($apps | Where-Object Type -eq 'bitdefender'))
+$apps = @($apps | Where-Object Type -ne 'bitdefender')
 # Liste des etapes affichee a droite de l'ecran : "pourcentage de debut|nom|reporte". Seulement ce qui est prevu sur ce PC.
 function Set-McieEtapes([switch]$HorsLigne) {
     $non = [int][bool]$HorsLigne
@@ -40,7 +45,7 @@ function Set-McieEtapes([switch]$HorsLigne) {
     $liste = @('0|Réglages de Windows|0', '4|Applications|0')
     if ($bureautique) { $liste += "12|$bureautique|0" }
     $liste += '40|Bureau et Internet|0', "45|Mises à jour Windows|$non"
-    if ($cfg.LIEN_BITDEFENDER) { $liste += "88|Bitdefender|$non" }
+    if ($avecBitdefender) { $liste += "88|Bitdefender|$non" }
     $liste += '93|Vérification finale|0'
     try { [IO.File]::WriteAllLines((Join-Path $McieLogs 'etapes.txt'), [string[]]$liste, [Text.Encoding]::UTF8) } catch { }
 }
@@ -105,7 +110,7 @@ try {
 $pc = $a.NOMPC.ToUpper()
 if ($env:COMPUTERNAME -ne $pc) {
     Rename-Computer -NewName $pc -Force -ErrorAction SilentlyContinue
-    Add-Action 'Nom du PC' $true "Renomme en $pc (effectif apres redemarrage)"
+    Add-Action 'Nom NetBIOS' $true "Renomme en $pc (effectif apres redemarrage)"
 }
 
 # ---------------------------------------------------------------- 1. Apparence
@@ -233,8 +238,6 @@ function Install-McieMsi([string]$Fichier, [string]$Options) {
     return $p
 }
 Set-McieProgression 4 5 'Installation des applications'
-$wanted = @(($a.APPS -split '\s+') | Where-Object { $_ })
-$apps = Get-McieApps | Where-Object { $wanted -contains $_.Num }
 $numApp = 0
 $dejaInstalles = @(Get-McieInstalles)
 foreach ($app in $apps) {
@@ -488,7 +491,7 @@ if ($enLigne) {
         }
         if (-not $precharge.HasExited) { Stop-Process -Id $precharge.Id -Force -ErrorAction SilentlyContinue }
     }
-    $bitdefenderFait = -not $cfg.LIEN_BITDEFENDER -or (Test-McieInstalle $motifBitdefender)
+    $bitdefenderFait = -not $avecBitdefender -or (Test-McieInstalle $motifBitdefender)
     $premier = $tour -eq 0
     try {
         while ($tour -lt 15) {
@@ -522,7 +525,7 @@ if ($enLigne) {
     # Ouverture de session suivante : la page Windows Update s'ouvre et lance la recherche
     Set-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce' 'MCIE-MisesAJour' 'explorer.exe ms-settings:windowsupdate-action' -ErrorAction SilentlyContinue
     Add-Action 'Mises a jour Windows et pilotes' $false 'Pas d''Internet : brancher un cable puis Parametres > Windows Update (la page s''ouvrira a la prochaine ouverture de session)'
-    if ($cfg.LIEN_BITDEFENDER) { Add-Action 'Bitdefender' $false 'Pas d''Internet : non installe' }
+    if ($avecBitdefender) { Add-Action 'Bitdefender' $false 'Pas d''Internet : non installe' }
 }
 # Lu par Verify.ps1 : sans feu vert, le rapport est marque "provisoire"
 @("VERIFIEES=$(if ($majVerifiees) { 'oui' } else { 'non' })", "RESTANTES=$($majRestantes -join ' / ')", "DATE=$(Get-Date -Format 'dd/MM/yyyy HH:mm')") |

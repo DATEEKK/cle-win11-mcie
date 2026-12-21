@@ -3,6 +3,8 @@
 #   Type = fichier  -> Valeur = installeur dans MCIE\Installeurs (.exe ou .msi), Arguments = options silencieuses.
 #                      L'installation se fait depuis la cle, sans Internet.
 #   Type = winget   -> Valeur = identifiant winget (Internet requis au moment de l'installation)
+#   Type = bitdefender -> installe sur le bureau apres les mises a jour, avec le lien GravityZone de l'entreprise
+#                      (LIEN_BITDEFENDER, depot prive). CREER-CLE retire cette ligne de la cle s'il n'a pas le lien.
 #   Detection = expression cherchee dans "Programmes installes" pour le rapport final
 #   Source = ou CREER-CLE telecharge la derniere version de l'installeur au moment de creer la cle :
 #            une adresse directe, ou "page regex" (la page est lue et le premier lien qui correspond est pris).
@@ -14,3 +16,4 @@
 2;VLC;fichier;Installeurs\VLC.msi;/qn /norestart;VLC media player;https://download.videolan.org/pub/videolan/vlc/last/win64/ vlc-[0-9.]+-win64\.msi;VideoLAN.VLC
 3;WinRAR;fichier;Installeurs\WinRAR.exe;/S;WinRAR;https://www.rarlab.com/download.htm winrar-x64-[0-9]+fr\.exe;RARLab.WinRAR
 4;Adobe Reader;fichier;Installeurs\AdobeReader.exe;-sfx_nu /sAll /rs /msi EULA_ACCEPT=YES;Adobe (Acrobat|Reader);adobe-reader;Adobe.Acrobat.Reader.64-bit
+5;Bitdefender;bitdefender;LIEN_BITDEFENDER;;Bitdefender Endpoint Security;;

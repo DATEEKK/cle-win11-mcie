@@ -90,7 +90,7 @@ static int verifier(void)
     else { int r = reserves[0] && !_wcsicmp(u->t, reserves); for (int i = 0; i < 8; i++) r |= !_wcsicmp(u->t, pris[i]); if (r) lstrcpyW(erreurs[1], L"Ce nom est déjà pris par Windows ou MCIE."); }
     if (m->n && (m->t[0] == L' ' || m->t[m->n - 1] == L' ')) lstrcpyW(erreurs[2], L"Pas d'espace au début ni à la fin.");
     int ch = 1; for (int i = 0; i < p->n; i++) if (p->t[i] < L'0' || p->t[i] > L'9') ch = 0;
-    if (!p->n) lstrcpyW(erreurs[3], L"Indiquez un nom de PC.");
+    if (!p->n) lstrcpyW(erreurs[3], L"Indiquez un nom NetBIOS.");
     else if (ch) lstrcpyW(erreurs[3], L"Ajoutez au moins une lettre.");
     else if (!_wcsicmp(p->t, u->t)) lstrcpyW(erreurs[3], L"Il doit être différent du nom d'utilisateur.");
     if (aide && !client) lstrcpyW(erreurs[4], L"Choisissez Pro ou Contrat.");
@@ -170,7 +170,7 @@ static void page(void)
     titre(L"Nom d'utilisateur", x, 122, erreurs[1], w); champ(F_USER, r4(x, 146, w, 46));
     titre(L"Mot de passe", x, 212, erreurs[2], w); champ(F_PASS, r4(x, 236, w, 46));
     bouton(B_VOIR, r4(x + w - 88, 244, 80, 30), voir ? L"Cacher" : L"Afficher", 'v', 1, 12.5f);
-    titre(L"Nom du PC", x, 302, erreurs[3], w); champ(F_PC, r4(x, 326, w, 46));
+    titre(L"Nom NetBIOS", x, 302, erreurs[3], w); champ(F_PC, r4(x, 326, w, 46));
     if (aide)
     {
         titre(L"Client", x, 392, erreurs[4], w); float m = (w - 10) / 2;
@@ -185,7 +185,7 @@ static void page(void)
     int n = 0; for (int i = 0; i < nbApps; i++) n += apps[i].oui;
     titre(L"Logiciels", X, 304, 0, W); _snwprintf(b, 159, L"%d sur %d", n, nbApps); texte(b, r4(X, 304, W - 4, 20), 'n', 12.5f, TIERS, 1, 0);
     for (int i = 0; i < nbApps; i++) { float h, y = yApp(i, &h); tuile(B_APP + i, r4(X + (i % 2) * (m + 10), y, m, h), apps[i].nom, apps[i].oui, 0); }
-    texte(famille ? L"AnyDesk et les mises à jour sont ajoutés d'office." : L"AnyDesk, Bitdefender et les mises à jour sont ajoutés d'office.", r4(X + 2, 500, W, 20), 'n', 12.5f, TIERS, -1, 0);
+    texte(L"AnyDesk et les mises à jour sont ajoutés d'office.", r4(X + 2, 500, W, 20), 'n', 12.5f, TIERS, -1, 0);
     bouton(B_INSTALLER, r4(d.x, 552, d.w, 56), L"Continuer", 'a', 1, 17);
     bouton(B_ETEINDRE, r4(g.x, 559, 150, 42), L"Éteindre le PC", 'v', 1, 14);
     // discret : questions en mode texte, si cet ecran pose probleme
@@ -207,13 +207,13 @@ static void feuilleDisque(void)
     }
     y += 12; trait(x, y, x + w, y, COUL(110, 120, 150), 1); y += 14;
     b[0] = 0; for (int i = 0; i < nbApps; i++) if (apps[i].oui) { if (b[0]) lstrcatW(b, L", "); wcsncat(b, apps[i].nom, 199 - lstrlenW(b) - 3); }
-    const WCHAR *noms[3] = { L"PC", L"Compte", L"Logiciels" };
+    const WCHAR *noms[3] = { L"Nom NetBIOS", L"Compte", L"Logiciels" };
     for (int i = 0; i < 3; i++)
     {
         if (i == 0) _snwprintf(l, 199, L"%ls%ls", champs[F_PC].t, client == 1 ? L"   ·   Pro" : client == 2 ? L"   ·   Contrat" : L"");
         else if (i == 1) _snwprintf(l, 199, L"%ls   ·   %ls", champs[F_USER].t, champs[F_PASS].n ? L"avec mot de passe" : L"sans mot de passe");
         else _snwprintf(l, 199, L"%ls%ls%ls", office < 3 ? offices[office] : b[0] ? L"" : L"aucun", office < 3 && b[0] ? L", " : L"", b);
-        l[199] = 0; texte(noms[i], r4(x, y + 26 * i, 90, 24), 'n', 13.5f, TIERS, -1, 0); texte(l, r4(x + 92, y + 26 * i, w - 92, 24), 'g', 13.5f, TEXTE, -1, 0);
+        l[199] = 0; texte(noms[i], r4(x, y + 26 * i, 108, 24), 'n', 13.5f, TIERS, -1, 0); texte(l, r4(x + 112, y + 26 * i + (i == 2 ? 2 : 0), w - 112, i == 2 ? 44 : 24), 'g', 13.5f, TEXTE, -1, i == 2);
     }
     bouton(B_ANNULER, r4(x, r.y + r.h - 72, 160, 46), L"Retour", 'v', 1, 15);
     bouton(B_EFFACER, r4(x + 172, r.y + r.h - 72, w - 172, 46), L"Effacer et installer Windows", 'r', disque >= 0, 15);

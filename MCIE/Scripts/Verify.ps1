@@ -25,9 +25,9 @@ $licTxt = @{ 0 = 'Sans licence'; 1 = 'Active'; 2 = 'Periode de grace'; 3 = 'Grac
 Check 'Systeme' 'Activation Windows' ($(if ($lic.LicenseStatus -eq 1) { 'OK' } else { 'ATTENTION' })) 'Active' $licTxt
 $expectedPc = "$($a.NOMPC)".ToUpper()
 $pendingPc = Get-McieReg 'HKLM:\SYSTEM\CurrentControlSet\Control\ComputerName\ComputerName' 'ComputerName'
-if ($env:COMPUTERNAME -eq $expectedPc) { Check 'Systeme' 'Nom du PC (NetBIOS)' 'OK' $expectedPc $env:COMPUTERNAME }
-elseif ($pendingPc -eq $expectedPc) { Check 'Systeme' 'Nom du PC (NetBIOS)' 'ATTENTION' $expectedPc "$env:COMPUTERNAME (devient $pendingPc apres redemarrage)" }
-else { Check 'Systeme' 'Nom du PC (NetBIOS)' 'ERREUR' $expectedPc $env:COMPUTERNAME }
+if ($env:COMPUTERNAME -eq $expectedPc) { Check 'Systeme' 'Nom NetBIOS' 'OK' $expectedPc $env:COMPUTERNAME }
+elseif ($pendingPc -eq $expectedPc) { Check 'Systeme' 'Nom NetBIOS' 'ATTENTION' $expectedPc "$env:COMPUTERNAME (devient $pendingPc apres redemarrage)" }
+else { Check 'Systeme' 'Nom NetBIOS' 'ERREUR' $expectedPc $env:COMPUTERNAME }
 
 $u = Get-LocalUser -Name $a.UTILISATEUR -ErrorAction SilentlyContinue
 Check 'Systeme' 'Compte utilisateur' ($(if ($u -and $u.Enabled) { 'OK' } else { 'ERREUR' })) $a.UTILISATEUR ($(if ($u) { "$($u.Name) (actif : $($u.Enabled))" } else { 'introuvable' }))
@@ -121,7 +121,6 @@ foreach ($app in Get-McieApps | Where-Object { $wanted -contains $_.Num }) { Che
 if ($a.OFFICE -eq '365')  { Check-App 'Microsoft 365' 'Microsoft 365|Microsoft Office.*365' }
 if ($a.OFFICE -eq '2021') { Check-App 'Office 2021' 'Office.*2021' }
 if ($a.OFFICE -eq 'LIBRE') { Check-App 'LibreOffice' 'LibreOffice \d' }
-if ($cfg.LIEN_BITDEFENDER) { Check-App 'Bitdefender' 'Bitdefender Endpoint Security' }
 Check-App 'AnyDesk' '^AnyDesk'
 $codeAnyDesk = Get-McieAnyDesk
 $ligneAnyDesk = "$env:COMPUTERNAME : $(if ($codeAnyDesk) { $codeAnyDesk } else { 'code AnyDesk non attribue' })"

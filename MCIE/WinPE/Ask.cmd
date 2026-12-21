@@ -167,14 +167,14 @@ set /p "PASS_MCIE=  Mot de passe du compte (Entree = aucun mot de passe) : "
 rem ---------------- Nom du PC (NetBIOS) ----------------
 :PCNAME
 set "PC_MCIE="
-set /p "PC_MCIE=  Nom du PC (lettres, chiffres, tiret ; 15 max) : "
+set /p "PC_MCIE=  Nom NetBIOS (lettres, chiffres, tiret ; 15 max) : "
 if not defined PC_MCIE goto PCNAME
 if not "!PC_MCIE:~15,1!"=="" ( echo   15 caracteres maximum. & goto PCNAME )
 call :VALIDE PC_MCIE "abcdefghijklmnopqrstuvwxyz0123456789-"
 if errorlevel 1 ( echo   Lettres, chiffres et tiret uniquement. & goto PCNAME )
 call :VALIDE PC_MCIE "0123456789"
 if not errorlevel 1 ( echo   Le nom ne peut pas etre uniquement des chiffres. & goto PCNAME )
-if /i "!PC_MCIE!"=="!USERNAME_MCIE!" ( echo   Le nom du PC doit etre different du nom d'utilisateur. & goto PCNAME )
+if /i "!PC_MCIE!"=="!USERNAME_MCIE!" ( echo   Le nom NetBIOS doit etre different du nom d'utilisateur. & goto PCNAME )
 
 rem ---------------- Type de client (adresse qui recoit les demandes d'aide de ce PC) ----------------
 rem Seulement sur les cles Pro : l'outil d'aide n'est pas sur les cles Famille
@@ -235,7 +235,7 @@ rem ---------------- Recapitulatif ----------------
 echo.
 echo   Utilisateur : !USERNAME_MCIE!
 if defined PASS_MCIE ( echo   Mot de passe : oui ) else ( echo   Mot de passe : aucun )
-echo   Nom du PC   : !PC_MCIE!
+echo   Nom NetBIOS : !PC_MCIE!
 if "%CLIENT%"=="CONTRAT" echo   Client      : contrat
 if "%CLIENT%"=="PRO" echo   Client      : pro
 echo   Bureautique : %OFFICE%

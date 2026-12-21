@@ -30,7 +30,7 @@ namespace Mcie
                     "Bonjour,", "", "Voici une demande d'aide.", "",
                     "Entreprise : " + Entreprise, "Nom : " + Nom, "Contact : " + Contact, "Catégorie : " + Categorie, "",
                     "Description du problème :", Description == "" ? "(non précisée)" : Description.Replace("\r\n", "\n").Replace("\n", "\r\n"), "",
-                    trait, "Informations techniques", "Nom du PC : " + NomPc, "Code AnyDesk : " + AnyDesk, "Session Windows : " + Session, trait
+                    trait, "Informations techniques", "Nom NetBIOS : " + NomPc, "Code AnyDesk : " + AnyDesk, "Session Windows : " + Session, trait
                 });
             }
         }

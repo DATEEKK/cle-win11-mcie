@@ -479,7 +479,12 @@ if ($Edition -eq 'Pro') {
     if ($secrets.MDP_ADMIN2) { Write-Host "Compte de secours : $($secrets.COMPTE_ADMIN2) sera cree sur les PC." -ForegroundColor Green }
     else { Write-Warning "Compte de secours MCIE07 : pas de mot de passe (MDP_ADMIN2) lu sur GitHub, il ne sera PAS cree sur les PC." }
 }
-if (-not $secrets.LIEN_BITDEFENDER) { Write-Warning "Bitdefender : pas de lien (LIEN_BITDEFENDER) lu sur GitHub, il ne sera pas installe." }
+if (-not ($contenu -match '^LIEN_BITDEFENDER=.')) {
+    # Sans le lien, Bitdefender n'est pas propose dans la liste des logiciels de la cle
+    Write-Warning "Bitdefender : pas de lien (LIEN_BITDEFENDER) lu sur GitHub, il ne sera pas propose."
+    $f = Join-Path $config 'MCIE\apps.txt'
+    Set-Content $f @(Get-Content $f | Where-Object { $_ -notmatch '^\d+;[^;]*;bitdefender;' }) -Encoding ASCII
+}
 if ($Edition -ne 'Pro') {
     # Cle generique et textes de l'edition choisie dans le fichier de reponses et l'ecran de questions
     $f = Join-Path $config 'autounattend.xml'

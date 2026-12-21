@@ -125,11 +125,11 @@ namespace Mcie
         {
             verre.Plaque(g, r, 26, Color.Transparent, 104, true);
             TitreCarte(g, r, "pc", "Ajouté automatiquement");
-            var l = new[] { "Nom du PC", InfosPc.NomPc, "AnyDesk", anydesk ?? "recherche…", "Session", InfosPc.Session };
+            var l = new[] { "Nom NetBIOS", InfosPc.NomPc, "AnyDesk", anydesk ?? "recherche…", "Session", InfosPc.Session };
             for (int i = 0; i < 3; i++)
             {
-                verre.Texte(g, l[2 * i], verre.Police("normal", 13), Teintes.Tiers, new RectangleF(r.X + 22, r.Y + 46 + 23 * i, 86, 22), -1, 0);
-                verre.Texte(g, l[2 * i + 1], verre.Police("gras", 13), Teintes.Texte, new RectangleF(r.X + 108, r.Y + 46 + 23 * i, r.Width - 130, 22), -1, 0);
+                verre.Texte(g, l[2 * i], verre.Police("normal", 13), Teintes.Tiers, new RectangleF(r.X + 22, r.Y + 46 + 23 * i, 96, 22), -1, 0);
+                verre.Texte(g, l[2 * i + 1], verre.Police("gras", 13), Teintes.Texte, new RectangleF(r.X + 120, r.Y + 46 + 23 * i, r.Width - 142, 22), -1, 0);
             }
         }
 
