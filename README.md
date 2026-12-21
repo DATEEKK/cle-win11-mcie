@@ -5,9 +5,10 @@ Installation de Windows 11 Pro entièrement automatique pour Micro Concept Infor
 ## Ce que fait la clé
 
 1. **Au démarrage** : on choisit la clé dans le menu de démarrage, on appuie sur une touche, puis une page plein écran demande :
-   - le nom d'utilisateur et son mot de passe (facultatif),
+   - le nom d'utilisateur (la session est créée sans mot de passe),
    - le nom NetBIOS du PC (15 caractères maximum),
    - le type de client (Pro ou Contrat), sur les clés Pro seulement,
+   - la création de la session admin de secours MCIE07 (cochée au départ), si la clé a son mot de passe,
    - la bureautique (Microsoft 365, Office 2021, LibreOffice ou aucune),
    - les applications à installer (toutes cochées au départ),
    - le disque à effacer, seulement si le PC a plusieurs disques internes.
@@ -99,7 +100,7 @@ Il suffit ensuite de répondre aux questions dans la fenêtre de la VM. Le rappo
 - CREER-CLE a besoin d'Internet : il télécharge Windows, les applications, Office (plusieurs Go, gardés en cache) et les pilotes du fichier `MCIE\pilotes.txt`. Office (environ 3,3 Go) n'est retéléchargé que si la version en cache a plus de 60 jours, car les PC le mettent à jour eux-mêmes une fois au bureau. Pour forcer : `CREER-CLE.bat -OfficeNeuf`.
 - **Windows 11 Famille** : `CREER-CLE.bat -Edition Famille`, ou le choix « Famille » dans le logiciel MCIE-CLE. Même installation, mais sans le compte de secours MCIE07, sans l'outil Aide MCIE et sans la clé Pro de l'entreprise ; l'activation se fait avec la licence du BIOS.
 - Le PC n'a pas besoin d'Internet pendant l'installation. L'activation, les mises à jour, Bitdefender et le code AnyDesk se font ensuite, une fois sur le bureau, avec un câble Ethernet.
-- Le mot de passe est saisi en clair dans la fenêtre du début. Il est effacé du disque à la fin de l'installation.
+- La session de l'utilisateur n'a pas de mot de passe : il peut en mettre un ensuite dans Paramètres > Comptes. Le mot de passe de la session MCIE07 est en clair sur la clé ; il est effacé du PC à la fin de l'installation.
 - WinRAR est un logiciel payant pour une utilisation en entreprise.
 
 ## Bitdefender

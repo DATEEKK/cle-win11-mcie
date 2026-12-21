@@ -73,8 +73,8 @@
     <component name="Microsoft-Windows-Shell-Setup" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
       <TimeZone>Romance Standard Time</TimeZone>
       <!-- Ask.cmd remplace le nom ci-dessous par le nom d'utilisateur donne au debut.
-           Le compte est cree sans mot de passe ; PostInstall.ps1 met le mot de passe choisi
-           a la premiere ouverture de session, puis retire l'ouverture de session automatique. -->
+           Le compte est cree sans mot de passe ; PostInstall.ps1 retire l'ouverture de session
+           automatique a la fin de l'installation. -->
       <AutoLogon>
         <Username>MCIE_UTILISATEUR</Username>
         <Enabled>true</Enabled>

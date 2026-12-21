@@ -2,7 +2,7 @@
 # Le nom du PC, le compte administrateur local et l'ouverture de session automatique sont dans unattend.xml
 # (passe oobeSystem, nom ecrit par Ask.cmd) : un compte cree ici par script n'est pas reconnu
 # par l'accueil Windows, qui ouvre alors la session avec son compte temporaire defaultuser0 et
-# reste bloque sur "Veuillez patienter". Le mot de passe est mis par PostInstall.ps1.
+# reste bloque sur "Veuillez patienter".
 . "$PSScriptRoot\Common.ps1"
 Start-Transcript -Path (Join-Path $McieLogs 'specialize.log') -Append | Out-Null
 
@@ -11,8 +11,8 @@ $a = Get-McieAnswers
 Remove-Item (Join-Path $McieLogs 'relance-disque.txt') -Force -ErrorAction SilentlyContinue
 $pc = $a.NOMPC.ToUpper()
 
-# Copie sans mot de passe pour le rapport final
-$a.GetEnumerator() | Where-Object { $_.Key -ne 'MOTDEPASSE' } |
+# Copie pour le rapport final
+$a.GetEnumerator() |
     ForEach-Object { '{0}={1}' -f $_.Key, $_.Value } |
     Set-Content -LiteralPath (Join-Path $McieLogs 'attendu.ini') -Encoding UTF8
 

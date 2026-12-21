@@ -22,14 +22,15 @@ static HWND fen; static const BYTE *img; static volatile LONG affiche;
 static double secondes(void) { static LARGE_INTEGER f, d; LARGE_INTEGER n; if (!f.QuadPart) { QueryPerformanceFrequency(&f); QueryPerformanceCounter(&d); } QueryPerformanceCounter(&n); return (double)(n.QuadPart - d.QuadPart) / f.QuadPart; }
 
 // ------------------------------------------------------------------ Donnees
-enum { F_USER = 1, F_PASS, F_PC, B_VOIR, B_PRO, B_CONTRAT, B_OFFICE = 10, B_APP = 20, B_DISQUE = 40, B_INSTALLER = 60, B_ANNULER, B_EFFACER, B_ETEINDRE, B_TEXTE, B_OUI };
+enum { F_USER = 1, F_PC, B_SECOURS, B_PRO, B_CONTRAT, B_OFFICE = 10, B_APP = 20, B_DISQUE = 40, B_INSTALLER = 60, B_ANNULER, B_EFFACER, B_ETEINDRE, B_TEXTE, B_OUI };
 typedef struct { WCHAR t[72]; int n, curseur, max; } Champ;
-static Champ champs[4] = { { {0}, 0, 0, 0 }, { {0}, 0, 0, 20 }, { {0}, 0, 0, 64 }, { {0}, 0, 0, 15 } };
-static int client, office = 0, voir, famille, aide, bios, feuille;      // feuille : 0 page, 1 disque a effacer, 2 eteindre
+static Champ champs[3] = { { {0}, 0, 0, 0 }, { {0}, 0, 0, 20 }, { {0}, 0, 0, 15 } };
+static int client, office = 0, famille, aide, bios, feuille;      // feuille : 0 page, 1 disque a effacer, 2 eteindre
+static int secoursPossible, secours = 1;     // compte administrateur de secours : propose si la cle a son nom et son mot de passe, coche au depart
 static struct { int num; WCHAR nom[48]; int oui; } apps[12]; static int nbApps;
 static struct { int num; WCHAR nom[90], taille[24]; } disques[8]; static int nbDisques, disque = -1;
 static WCHAR reserves[24]; static WCHAR dossier[MAX_PATH], sortie[MAX_PATH];
-static WCHAR erreurs[5][90];       // 1 a 3 : champs, 4 : client
+static WCHAR erreurs[4][90];       // 1 et 2 : champs, 3 : client
 static const WCHAR *offices[4] = { L"Microsoft 365", L"Office 2021", L"LibreOffice", L"Aucune" };
 static const char *codesOffice[4] = { "365", "2021", "LIBRE", "AUCUN" };
 
@@ -43,7 +44,8 @@ static void lireDonnees(WCHAR *listeDisques)
 {
     WCHAR c[MAX_PATH], l[1024]; FILE *f;
     _snwprintf(c, MAX_PATH, L"%ls\\config.ini", dossier);
-    if ((f = _wfopen(c, L"rb"))) { while (lireLigne(f, l, 1024)) { if (!_wcsnicmp(l, L"EDITION=Famille", 15)) famille = 1; if (!_wcsnicmp(l, L"COMPTE_ADMIN2=", 14)) wcsncpy(reserves, l + 14, 23); } fclose(f); }
+    if ((f = _wfopen(c, L"rb"))) { while (lireLigne(f, l, 1024)) { if (!_wcsnicmp(l, L"EDITION=Famille", 15)) famille = 1; if (!_wcsnicmp(l, L"COMPTE_ADMIN2=", 14)) wcsncpy(reserves, l + 14, 23); if (!_wcsnicmp(l, L"MDP_ADMIN2=", 11) && l[11] > 32) secoursPossible = 1; } fclose(f); }
+    if (!reserves[0]) secoursPossible = 0;
     _snwprintf(c, MAX_PATH, L"%ls\\Aide\\MCIE-Aide.exe", dossier); aide = GetFileAttributesW(c) != INVALID_FILE_ATTRIBUTES;
     _snwprintf(c, MAX_PATH, L"%ls\\apps.txt", dossier);
     if ((f = _wfopen(c, L"rb")))
@@ -79,32 +81,30 @@ static void lireDonnees(WCHAR *listeDisques)
 }
 
 // Memes regles que Ask.cmd
-static int permis(int c, WCHAR x) { int an = (x >= L'0' && x <= L'9') || (x >= L'a' && x <= L'z') || (x >= L'A' && x <= L'Z'); return c == F_PASS ? x >= 32 : c == F_PC ? an || x == L'-' : an || x == L' ' || x == L'.' || x == L'-' || x == L'_'; }
+static int permis(int c, WCHAR x) { int an = (x >= L'0' && x <= L'9') || (x >= L'a' && x <= L'z') || (x >= L'A' && x <= L'Z'); return c == F_PC ? an || x == L'-' : an || x == L' ' || x == L'.' || x == L'-' || x == L'_'; }
 static void rogner(Champ *c) { while (c->n && c->t[c->n - 1] == L' ') c->t[--c->n] = 0; int d = 0; while (c->t[d] == L' ') d++; if (d) { memmove(c->t, c->t + d, (c->n - d + 1) * sizeof(WCHAR)); c->n -= d; } if (c->curseur > c->n) c->curseur = c->n; }
 static int verifier(void)
 {
     static const WCHAR *pris[] = { L"administrateur", L"administrator", L"invite", L"guest", L"defaultaccount", L"defaultuser0", L"wdagutilityaccount", L"system" };
-    Champ *u = &champs[F_USER], *p = &champs[F_PC], *m = &champs[F_PASS]; memset(erreurs, 0, sizeof erreurs); rogner(u);
+    Champ *u = &champs[F_USER], *p = &champs[F_PC]; memset(erreurs, 0, sizeof erreurs); rogner(u);
     if (!u->n) lstrcpyW(erreurs[1], L"Indiquez un nom d'utilisateur.");
     else if (u->t[u->n - 1] == L'.') lstrcpyW(erreurs[1], L"Le nom ne peut pas finir par un point.");
     else { int r = reserves[0] && !_wcsicmp(u->t, reserves); for (int i = 0; i < 8; i++) r |= !_wcsicmp(u->t, pris[i]); if (r) lstrcpyW(erreurs[1], L"Ce nom est déjà pris par Windows ou MCIE."); }
-    if (m->n && (m->t[0] == L' ' || m->t[m->n - 1] == L' ')) lstrcpyW(erreurs[2], L"Pas d'espace au début ni à la fin.");
     int ch = 1; for (int i = 0; i < p->n; i++) if (p->t[i] < L'0' || p->t[i] > L'9') ch = 0;
-    if (!p->n) lstrcpyW(erreurs[3], L"Indiquez un nom NetBIOS.");
-    else if (ch) lstrcpyW(erreurs[3], L"Ajoutez au moins une lettre.");
-    else if (!_wcsicmp(p->t, u->t)) lstrcpyW(erreurs[3], L"Il doit être différent du nom d'utilisateur.");
-    if (aide && !client) lstrcpyW(erreurs[4], L"Choisissez Pro ou Contrat.");
-    for (int i = 1; i <= 4; i++) if (erreurs[i][0]) return i;
+    if (!p->n) lstrcpyW(erreurs[2], L"Indiquez un nom NetBIOS.");
+    else if (ch) lstrcpyW(erreurs[2], L"Ajoutez au moins une lettre.");
+    else if (!_wcsicmp(p->t, u->t)) lstrcpyW(erreurs[2], L"Il doit être différent du nom d'utilisateur.");
+    if (aide && !client) lstrcpyW(erreurs[3], L"Choisissez Pro ou Contrat.");
+    for (int i = 1; i <= 3; i++) if (erreurs[i][0]) return i;
     return 0;
 }
 static int ecrire(void)
 {
-    WCHAR c[MAX_PATH]; char b[400]; FILE *f; Champ *u = &champs[F_USER], *p = &champs[F_PC], *m = &champs[F_PASS]; char liste[80] = "";
+    WCHAR c[MAX_PATH]; FILE *f; Champ *u = &champs[F_USER], *p = &champs[F_PC]; char liste[80] = "";
     for (int i = 0; i < nbApps; i++) if (apps[i].oui) sprintf(liste + strlen(liste), "%s%d", liste[0] ? " " : "", apps[i].num);
     const char *cl = client == 1 ? "PRO" : client == 2 ? "CONTRAT" : "";
     _snwprintf(c, MAX_PATH, L"%ls\\mcie-reponses.ini", sortie); if (!(f = _wfopen(c, L"wb"))) return 0;
-    WideCharToMultiByte(CP_UTF8, 0, m->t, -1, b, sizeof b, 0, 0);
-    fprintf(f, "\xEF\xBB\xBFUTILISATEUR=%ls\r\nMOTDEPASSE=%s\r\nNOMPC=%ls\r\n", u->t, b, p->t); if (cl[0]) fprintf(f, "CLIENT=%s\r\n", cl);
+    fprintf(f, "\xEF\xBB\xBFUTILISATEUR=%ls\r\nNOMPC=%ls\r\n", u->t, p->t); if (cl[0]) fprintf(f, "CLIENT=%s\r\n", cl); if (secoursPossible) fprintf(f, "ADMIN_SECOURS=%s\r\n", secours ? "OUI" : "NON");
     fprintf(f, "OFFICE=%s\r\nAPPS=%s\r\n", codesOffice[office], liste); int ok = !ferror(f); fclose(f);
     _snwprintf(c, MAX_PATH, L"%ls\\mcie-choix.txt", sortie); if (!(f = _wfopen(c, L"wb"))) return 0;
     fprintf(f, "USERNAME_MCIE=%ls\r\nPC_MCIE=%ls\r\nCLIENT=%s\r\nOFFICE=%s\r\nAPPS_MCIE=%s\r\nCIBLE=%d\r\n", u->t, p->t, cl, codesOffice[office], liste, disques[disque].num);
@@ -136,11 +136,10 @@ static void titre(const WCHAR *t, float x, float y, const WCHAR *err, float l)
 static void champ(int id, R4 r)
 {
     Champ *c = &champs[id]; WCHAR t[72]; lstrcpyW(t, c->t); zone(id, r);
-    if (id == F_PASS && !voir) for (int i = 0; i < c->n; i++) t[i] = 0x2022;
     remplir(r, 15, CHAMP, CHAMP, 1, 1); bord(r, 15, .5f);
     if (erreurs[id][0]) contour(r, 15, ROUGE, 1, 1.8f); else if (focus == id) contour(r, 15, COUL(90, 170, 255), .9f, 1.8f);
-    if (!c->n && focus != id) texte(id == F_USER ? L"Ex. : Jean Dupont" : id == F_PC ? L"Ex. : PC-ACCUEIL" : L"Facultatif", r4(r.x + 16, r.y - 1, r.w - 32, r.h), 'n', 15.5f, COUL(104, 116, 146), -1, 0);
-    texte(t, r4(r.x + 16, r.y - 1, r.w - (id == F_PASS ? 110 : 32), r.h), 'n', 15.5f, BLANC, -1, 0);
+    if (!c->n && focus != id) texte(id == F_USER ? L"Ex. : Jean Dupont" : L"Ex. : PC-ACCUEIL", r4(r.x + 16, r.y - 1, r.w - 32, r.h), 'n', 15.5f, COUL(104, 116, 146), -1, 0);
+    texte(t, r4(r.x + 16, r.y - 1, r.w - 32, r.h), 'n', 15.5f, BLANC, -1, 0);
     if (focus == id && !feuille && fmod(secondes(), 1.06) < .6) { float x = r.x + 16 + mesure(t, c->curseur, 'n', 15.5f); if (x < r.x + r.w - 12) trait(x + .5f, r.y + 13, x + .5f, r.y + r.h - 13, BLANC, 1.4f); }
 }
 // Carte a cocher ou a choisir
@@ -168,17 +167,20 @@ static void page(void)
     _snwprintf(b, 159, L"Répondez ici, puis Windows 11 %ls s'installe tout seul.", famille ? L"Famille" : L"Pro"); texte(b, r4(225, 52, 720, 24), 'n', 14.5f, SECOND, -1, 0);
     R4 g = r4(28, 100, 456, 430), d = r4(500, 100, 452, 430); float x = g.x + 26, w = g.w - 52;
     titre(L"Nom d'utilisateur", x, 122, erreurs[1], w); champ(F_USER, r4(x, 146, w, 46));
-    titre(L"Mot de passe", x, 212, erreurs[2], w); champ(F_PASS, r4(x, 236, w, 46));
-    bouton(B_VOIR, r4(x + w - 88, 244, 80, 30), voir ? L"Cacher" : L"Afficher", 'v', 1, 12.5f);
-    titre(L"Nom NetBIOS", x, 302, erreurs[3], w); champ(F_PC, r4(x, 326, w, 46));
+    titre(L"Nom NetBIOS", x, 212, erreurs[2], w); champ(F_PC, r4(x, 236, w, 46));
     if (aide)
     {
-        titre(L"Client", x, 392, erreurs[4], w); float m = (w - 10) / 2;
-        tuile(B_PRO, r4(x, 416, m, 50), L"Pro", client == 1, 1); tuile(B_CONTRAT, r4(x + m + 10, 416, m, 50), L"Contrat", client == 2, 1);
-        if (erreurs[4][0]) { contour(r4(x, 416, m, 50), 15, ROUGE, 1, 1.8f); contour(r4(x + m + 10, 416, m, 50), 15, ROUGE, 1, 1.8f); }
-        texte(L"Choisit l'adresse qui reçoit les demandes d'aide de ce PC.", r4(x + 2, 476, w, 20), 'n', 12.5f, TIERS, -1, 0);
+        titre(L"Client", x, 302, erreurs[3], w); float m = (w - 10) / 2;
+        tuile(B_PRO, r4(x, 326, m, 50), L"Pro", client == 1, 1); tuile(B_CONTRAT, r4(x + m + 10, 326, m, 50), L"Contrat", client == 2, 1);
+        if (erreurs[3][0]) { contour(r4(x, 326, m, 50), 15, ROUGE, 1, 1.8f); contour(r4(x + m + 10, 326, m, 50), 15, ROUGE, 1, 1.8f); }
     }
-    if (focus == F_PASS && (GetKeyState(VK_CAPITAL) & 1)) texte(L"Majuscules verrouillées", r4(x + 2, 212, w - 4, 20), 'g', 12.5f, ORANGE, 1, 0);
+    if (secoursPossible)
+    {
+        float y = aide ? 396 : 302;
+        titre(L"Session admin de secours", x, y, 0, w); _snwprintf(b, 159, L"Créer la session %ls", reserves);
+        tuile(B_SECOURS, r4(x, y + 24, w, 50), b, secours, 0);
+        texte(L"Compte administrateur de MCIE, protégé par son mot de passe.", r4(x + 2, y + 82, w, 20), 'n', 12.5f, TIERS, -1, 0);
+    }
     float X = d.x + 26, W = d.w - 52, m = (W - 10) / 2;
     titre(L"Bureautique", X, 122, 0, W);
     for (int i = 0; i < 4; i++) tuile(B_OFFICE + i, r4(X + (i % 2) * (m + 10), 146 + (i / 2) * 56.f, m, 48), offices[i], office == i, 1);
@@ -211,7 +213,7 @@ static void feuilleDisque(void)
     for (int i = 0; i < 3; i++)
     {
         if (i == 0) _snwprintf(l, 199, L"%ls%ls", champs[F_PC].t, client == 1 ? L"   ·   Pro" : client == 2 ? L"   ·   Contrat" : L"");
-        else if (i == 1) _snwprintf(l, 199, L"%ls   ·   %ls", champs[F_USER].t, champs[F_PASS].n ? L"avec mot de passe" : L"sans mot de passe");
+        else if (i == 1) _snwprintf(l, 199, L"%ls%ls%ls", champs[F_USER].t, !secoursPossible ? L"" : secours ? L"   ·   avec la session " : L"   ·   sans la session ", secoursPossible ? reserves : L"");
         else _snwprintf(l, 199, L"%ls%ls%ls", office < 3 ? offices[office] : b[0] ? L"" : L"aucun", office < 3 && b[0] ? L", " : L"", b);
         l[199] = 0; texte(noms[i], r4(x, y + 26 * i, 108, 24), 'n', 13.5f, TIERS, -1, 0); texte(l, r4(x + 112, y + 26 * i + (i == 2 ? 2 : 0), w - 112, i == 2 ? 44 : 24), 'g', 13.5f, TEXTE, -1, i == 2);
     }
@@ -272,8 +274,8 @@ static void avancer(int pas)
 {
     int i = 0; while (i < nbZones && zones[i].id != focus) i++;
     if (i == nbZones) i = pas > 0 ? -1 : 0;
-    // l'ordre de lecture : le bouton « Afficher » et le mode texte se sautent pour aller plus vite
-    do { i = (i + pas + nbZones) % nbZones; } while (zones[i].id == B_VOIR || zones[i].id == B_TEXTE);
+    // l'ordre de lecture : le mode texte se saute pour aller plus vite
+    do { i = (i + pas + nbZones) % nbZones; } while (zones[i].id == B_TEXTE);
     focus = zones[i].id;
     if (focus <= F_PC) champs[focus].curseur = champs[focus].n;
     dessiner(0);
@@ -281,12 +283,12 @@ static void avancer(int pas)
 static void agir(int id)
 {
     if (id >= 1 && id <= F_PC) { focus = id; champs[id].curseur = champs[id].n; dessiner(0); return; }
-    if (id == B_VOIR) { voir = !voir; focus = F_PASS; }
-    else if (id == B_PRO || id == B_CONTRAT) { client = id == B_PRO ? 1 : 2; erreurs[4][0] = 0; }
+    if (id == B_SECOURS) secours ^= 1;
+    else if (id == B_PRO || id == B_CONTRAT) { client = id == B_PRO ? 1 : 2; erreurs[3][0] = 0; }
     else if (id >= B_OFFICE && id < B_OFFICE + 4) office = id - B_OFFICE;
     else if (id >= B_APP && id < B_APP + nbApps) apps[id - B_APP].oui ^= 1;
     else if (id >= B_DISQUE && id < B_DISQUE + nbDisques) disque = id - B_DISQUE;
-    else if (id == B_INSTALLER) { int f = verifier(); if (!f) { ouvrir(1); return; } focus = f == 4 ? B_PRO : f; }
+    else if (id == B_INSTALLER) { int f = verifier(); if (!f) { ouvrir(1); return; } focus = f == 3 ? B_PRO : f; }
     else if (id == B_ETEINDRE) { ouvrir(2); return; }
     else if (id == B_ANNULER) { focus = feuille == 1 ? B_INSTALLER : F_USER; feuille = 0; survol = -1; dessiner(220); return; }
     else if (id == B_EFFACER) { if (disque >= 0) quitter(ecrire() ? 0 : 3); }
@@ -319,7 +321,7 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l)
             if (w == VK_LEFT && c->curseur > 0) c->curseur--; else if (w == VK_RIGHT && c->curseur < c->n) c->curseur++;
             else if (w == VK_HOME) c->curseur = 0; else if (w == VK_END) c->curseur = c->n;
             else if (w == VK_DELETE && c->curseur < c->n) { memmove(c->t + c->curseur, c->t + c->curseur + 1, (c->n - c->curseur) * sizeof(WCHAR)); c->n--; }
-            else if (w != VK_CAPITAL) return 0;
+            else return 0;
             dessiner(0); return 0;
         }
         case WM_CHAR:

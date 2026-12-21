@@ -10,8 +10,7 @@ function Read-McieIni([string]$Path) {
         foreach ($line in Get-Content -LiteralPath $Path) {
             if ($line -match '^\s*#' -or $line -notmatch '=') { continue }
             $i = $line.IndexOf('=')
-            $cle = $line.Substring(0, $i).Trim(); $valeur = $line.Substring($i + 1)
-            $h[$cle] = if ($cle -eq 'MOTDEPASSE') { $valeur } else { $valeur.Trim() }   # espaces du mot de passe gardes
+            $h[$line.Substring(0, $i).Trim()] = $line.Substring($i + 1).Trim()
         }
     }
     return $h
@@ -26,8 +25,8 @@ function Get-McieApps {
         }
 }
 
-# Reponses donnees au debut de l'installation. answers.ini contient le mot de passe et est
-# supprime a la fin ; attendu.ini garde les memes valeurs sans le mot de passe pour le rapport.
+# Reponses donnees au debut de l'installation. answers.ini est supprime a la fin
+# (sa presence veut dire "installation en cours" pour Ask.cmd) ; attendu.ini garde les memes valeurs pour le rapport.
 function Get-McieAnswers {
     $a = Read-McieIni (Join-Path $McieRoot 'answers.ini')
     if ($a.Count -eq 0) { $a = Read-McieIni (Join-Path $McieLogs 'attendu.ini') }

@@ -84,7 +84,9 @@ function Set-McieCompteSecours([string]$Nom, [string]$MotDePasse) {
     try { Add-LocalGroupMember -SID 'S-1-5-32-544' -Member $Nom -ErrorAction Stop }
     catch { if ($_.FullyQualifiedErrorId -notmatch 'MemberExists') { throw } }
 }
-if ($cfg.COMPTE_ADMIN2 -and $cfg.MDP_ADMIN2 -and (-not $Reprise -or -not (Get-LocalUser -Name $cfg.COMPTE_ADMIN2 -ErrorAction SilentlyContinue))) {
+if ($a.ADMIN_SECOURS -eq 'NON') {   # decoche au debut de l'installation
+    if (-not $Reprise) { Add-Action "Compte administrateur $($cfg.COMPTE_ADMIN2)" $true 'Non cree : decoche au debut de l''installation' }
+} elseif ($cfg.COMPTE_ADMIN2 -and $cfg.MDP_ADMIN2 -and (-not $Reprise -or -not (Get-LocalUser -Name $cfg.COMPTE_ADMIN2 -ErrorAction SilentlyContinue))) {
     try { Set-McieCompteSecours $cfg.COMPTE_ADMIN2 $cfg.MDP_ADMIN2; Add-Action "Compte administrateur $($cfg.COMPTE_ADMIN2)" $true 'Cree, membre des Administrateurs' }
     catch { Add-Action "Compte administrateur $($cfg.COMPTE_ADMIN2)" $false "$_" }
 } elseif ($cfg.EDITION -ne 'Famille' -and -not $Reprise -and -not $cfg.MDP_ADMIN2) {
@@ -99,12 +101,8 @@ $precharge = Start-Process powershell.exe -WindowStyle Hidden -PassThru -Argumen
 # ---------------------------------------------------------------- 0 bis. Compte de l'utilisateur (cree sans mot de passe par unattend.xml)
 try {
     $user = $a.UTILISATEUR
-    if ($a.MOTDEPASSE) {
-        Set-LocalUser -Name $user -Password (ConvertTo-SecureString $a.MOTDEPASSE -AsPlainText -Force) -ErrorAction Stop
-        Add-Action 'Mot de passe du compte' $true "Mot de passe defini pour $user"
-    }
     Set-LocalUser -Name $user -PasswordNeverExpires $true -ErrorAction Stop
-} catch { Add-Action 'Mot de passe du compte' $false "$_" }
+} catch { Add-Action 'Compte de l''utilisateur' $false "$_" }
 
 # ---------------------------------------------------------------- 0. Nom du PC
 $pc = $a.NOMPC.ToUpper()
@@ -435,7 +433,7 @@ function Restart-McieInstallation([switch]$Attente) {
     Set-McieReg $wl 'AutoAdminLogon' '1' String
     Set-McieReg $wl 'DefaultUserName' $a.UTILISATEUR String
     Set-McieReg $wl 'DefaultDomainName' $pc String
-    Set-McieReg $wl 'DefaultPassword' "$($a.MOTDEPASSE)" String
+    Set-McieReg $wl 'DefaultPassword' '' String   # le compte n'a pas de mot de passe
     Remove-ItemProperty -Path $wl -Name 'AutoLogonCount' -ErrorAction SilentlyContinue
     $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PSCommandPath`" -Reprise"
     $declencheur = New-ScheduledTaskTrigger -AtLogOn -User $a.UTILISATEUR
@@ -546,7 +544,7 @@ Remove-Item $fichierEtat -Force -ErrorAction SilentlyContinue
 $wl = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
 Set-McieReg $wl 'AutoAdminLogon' '0' String
 Remove-ItemProperty -Path $wl -Name 'DefaultPassword', 'AutoLogonCount' -ErrorAction SilentlyContinue
-Remove-Item (Join-Path $McieRoot 'answers.ini') -Force -ErrorAction SilentlyContinue   # contenait le mot de passe
+Remove-Item (Join-Path $McieRoot 'answers.ini') -Force -ErrorAction SilentlyContinue
 # Le mot de passe du compte de secours ne reste pas en clair sur le PC
 $cfgPc = Join-Path $McieRoot 'config.ini'
 if (Test-Path $cfgPc) { (Get-Content $cfgPc) -replace '^MDP_ADMIN2=.*', 'MDP_ADMIN2=' -replace '^LIEN_BITDEFENDER=.+', 'LIEN_BITDEFENDER=retire' | Set-Content $cfgPc -Encoding UTF8 }

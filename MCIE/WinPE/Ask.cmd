@@ -105,7 +105,7 @@ if not defined IMG (
 
 rem ---------------- Ecran des questions ----------------
 rem MCIE-Demarrage.exe (sources dans tools\winpe) pose toutes les questions sur une page. Il ecrit les choix dans
-rem X:\mcie-choix.txt et le futur answers.ini, mot de passe compris, dans X:\mcie-reponses.ini. Codes de sortie :
+rem X:\mcie-choix.txt et le futur answers.ini dans X:\mcie-reponses.ini. Codes de sortie :
 rem 0 = installer, 4 = eteindre le PC, autre = questions en mode texte ci-dessous (F8, ou affichage impossible).
 set "GUI="
 if not exist "%MCIE%\WinPE\MCIE-Demarrage.exe" goto ENTETE
@@ -158,11 +158,9 @@ if "!USERNAME_MCIE: =!"=="" goto USER
 rem Noms deja pris par Windows ou par le compte de secours : le compte ne serait pas cree
 set "ADMIN2="
 for /f "usebackq tokens=1,* delims==" %%a in ("%MCIE%\config.ini") do if /i "%%a"=="COMPTE_ADMIN2" set "ADMIN2=%%b"
+set "SECOURS="
+if defined ADMIN2 for /f "usebackq tokens=1,* delims==" %%a in ("%MCIE%\config.ini") do if /i "%%a"=="MDP_ADMIN2" if not "%%b"=="" set "SECOURS=OUI"
 for %%r in (administrateur administrator invite guest defaultaccount defaultuser0 wdagutilityaccount system !ADMIN2!) do if /i "!USERNAME_MCIE!"=="%%r" ( echo   Ce nom est reserve, choisissez-en un autre. & goto USER )
-
-rem ---------------- Mot de passe ----------------
-set "PASS_MCIE="
-set /p "PASS_MCIE=  Mot de passe du compte (Entree = aucun mot de passe) : "
 
 rem ---------------- Nom du PC (NetBIOS) ----------------
 :PCNAME
@@ -187,6 +185,14 @@ set "CLI_MCIE="
 set /p "CLI_MCIE=  Votre choix : "
 if "!CLI_MCIE!"=="1" ( set "CLIENT=PRO" ) else if "!CLI_MCIE!"=="2" ( set "CLIENT=CONTRAT" ) else goto CLIENT
 :FINCLIENT
+
+rem ---------------- Compte administrateur de secours (seulement si la cle a son nom et son mot de passe) ----------------
+if not defined SECOURS goto FINSECOURS
+echo.
+set "SEC_MCIE="
+set /p "SEC_MCIE=  Creer la session admin de secours !ADMIN2! (Entree = oui, N = non) : "
+if /i "!SEC_MCIE!"=="N" set "SECOURS=NON"
+:FINSECOURS
 
 rem ---------------- Office ----------------
 echo.
@@ -234,10 +240,10 @@ if %NBDISK% GTR 1 (
 rem ---------------- Recapitulatif ----------------
 echo.
 echo   Utilisateur : !USERNAME_MCIE!
-if defined PASS_MCIE ( echo   Mot de passe : oui ) else ( echo   Mot de passe : aucun )
 echo   Nom NetBIOS : !PC_MCIE!
 if "%CLIENT%"=="CONTRAT" echo   Client      : contrat
 if "%CLIENT%"=="PRO" echo   Client      : pro
+if defined SECOURS echo   Session !ADMIN2! : %SECOURS%
 echo   Bureautique : %OFFICE%
 echo   Applis      : !APPS_MCIE!
 echo   Disque      : !CIBLE! ^(demarrage %FW%^)
@@ -363,9 +369,9 @@ if defined GUI (
   goto FINREPONSES
 )
 > "%ANS%" echo(UTILISATEUR=!USERNAME_MCIE!
->>"%ANS%" echo(MOTDEPASSE=!PASS_MCIE!
 >>"%ANS%" echo(NOMPC=!PC_MCIE!
 if defined CLIENT >>"%ANS%" echo(CLIENT=%CLIENT%
+if defined SECOURS >>"%ANS%" echo(ADMIN_SECOURS=%SECOURS%
 >>"%ANS%" echo(OFFICE=%OFFICE%
 >>"%ANS%" echo(APPS=!APPS_MCIE!
 :FINREPONSES
