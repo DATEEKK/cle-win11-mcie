@@ -40,16 +40,16 @@ Installation de Windows 11 Pro entièrement automatique pour Micro Concept Infor
 | `MCIE\config.ini` | Clés de licence, taille des points de restauration |
 | `MCIE\Office\*.xml` | Configuration d'Office 365 / 2021 |
 | `MCIE\Assets\logo-mcie-07.jpg` | Fond d'écran et écran de verrouillage |
-| `appli\MCIE-CLE-Setup.exe` | Installateur de l'outil MCIE-CLE (raccourcis Bureau et menu Démarrer, sans droits admin). L'outil crée la clé, vérifie si elle est à jour, affiche les grosses mises à jour de Windows 11 et se met à jour depuis GitHub. Au premier lancement, il retrouve la copie GitHub déjà présente ou la télécharge dans `%USERPROFILE%\MCIE-CLE` (Git nécessaire) |
+| `appli\MCIE-CLE-Setup.exe` | Installateur de l'outil MCIE-CLE (raccourcis Bureau et menu Démarrer, sans droits admin). L'outil crée la clé (CREER-CLE tourne caché, son avancement s'affiche dans le logiciel), rafraîchit les fichiers gardés sur le PC (page « Fichiers du PC »), vérifie si la clé est à jour, affiche les grosses mises à jour de Windows 11 et se met à jour depuis GitHub. Au premier lancement, il retrouve la copie GitHub déjà présente ou la télécharge dans `%USERPROFILE%\MCIE-CLE` (Git nécessaire) |
 | `tools\app\`, `installer\` | Source de l'outil et de l'installateur (`CONSTRUIRE-APPLI.bat` sous Windows, `construire.sh` sous Linux) |
-| `CREER-CLE.bat` | Double-clic : met à jour la config (git pull) et crée la clé |
+| `CREER-CLE.bat` | Secours, sans le logiciel : met à jour la config (git pull) et crée la clé dans une fenêtre visible |
 | `TESTER-VM.bat` / `tools\Tester-VM.ps1` | Teste la clé dans une machine virtuelle VirtualBox, sans toucher aux disques réels |
 | `tools\Creer-Cle.ps1` | Télécharge Windows 11 chez Microsoft, garde l'édition Pro, ajoute la config MCIE, écrit la clé |
 
 ## Créer ou mettre à jour la clé (chaque mois)
 
 1. Brancher une clé USB de 32 Go (sur une clé plus petite, des pilotes graphiques sont laissés de côté).
-2. Double-cliquer sur **`CREER-CLE.bat`**, puis accepter la demande d'administrateur.
+2. Dans le logiciel **MCIE-CLE**, cliquer sur « Créer la clé » (Pro ou Famille), choisir la clé USB, puis accepter la demande d'administrateur de Windows.
 3. Le script fait tout seul, comme l'outil de création de média de Microsoft :
    - il récupère la dernière configuration avec `git pull`,
    - il télécharge la dernière version de Windows 11 en français depuis les serveurs de Microsoft et vérifie son empreinte (le fichier est gardé dans `cache\` tant qu'il n'y a pas de nouvelle version),
@@ -64,6 +64,7 @@ Options, en PowerShell administrateur :
 - `.\tools\Creer-Cle.ps1 -SourceIso D:\Win11.iso` utilise une ISO déjà téléchargée.
 - `.\tools\Creer-Cle.ps1 -Iso` crée aussi `out\Win11-Pro-MCIE-AAAA-MM.iso`. Cette option nécessite `oscdimg.exe`, fourni avec le *Windows ADK*.
 - `.\tools\Creer-Cle.ps1 -PasDeCle` crée seulement l'ISO, sans écrire de clé.
+- `.\tools\Creer-Cle.ps1 -Preparer -Rafraichir windows,image,logiciels,pilotes,office` retélécharge ou reconstruit les fichiers du PC choisis, sans toucher à une clé (page « Fichiers du PC » du logiciel).
 - `.\tools\Creer-Cle.ps1 -Reconstruire` refait les fichiers Windows même s'ils sont déjà dans `cache\`.
 - `.\tools\Creer-Cle.ps1 -Dossier .\CLE` prépare le dossier `CLE` avec Windows et la config MCIE déjà dedans. Il suffit ensuite de copier tout son contenu à la racine d'une clé formatée en FAT32.
 
@@ -80,7 +81,7 @@ Il suffit ensuite de répondre aux questions dans la fenêtre de la VM. Le rappo
 
 ## Avant la première utilisation
 
-- Les réglages secrets sont dans le dépôt GitHub **privé** `DATEEKK/cle-win11-mcie-prive` : `config-prive.ini` (`COMPTE_ADMIN2`, `MDP_ADMIN2`, `LIEN_BITDEFENDER`, et si besoin `CLE_WINDOWS`, `CLE_OFFICE2021`) et `AnyDesk.exe`. CREER-CLE les lit avec un token GitHub, collé une seule fois par PC avec le bouton « Ajouter le token GitHub » du logiciel MCIE-CLE (ou demandé par CREER-CLE s'il manque). Token : GitHub > Settings > Developer settings > Fine-grained tokens, limité à ce dépôt, permission *Contents : Read-only*. Un token par personne : le supprimer sur GitHub coupe son accès.
+- Les réglages secrets sont dans le dépôt GitHub **privé** `DATEEKK/cle-win11-mcie-prive` : `config-prive.ini` (`COMPTE_ADMIN2`, `MDP_ADMIN2`, `LIEN_BITDEFENDER`, et si besoin `CLE_WINDOWS`, `CLE_OFFICE2021`) et `AnyDesk.exe`. CREER-CLE les lit avec un token GitHub, collé une seule fois par PC avec le bouton « Ajouter le token » du logiciel MCIE-CLE (ou demandé par CREER-CLE s'il manque). Token : GitHub > Settings > Developer settings > Fine-grained tokens, limité à ce dépôt, permission *Contents : Read-only*. Un token par personne : le supprimer sur GitHub coupe son accès.
 - AnyDesk : sans `AnyDesk.exe` dans le dépôt privé, CREER-CLE prend un fichier `AnyDesk*.exe` trouvé dans Téléchargements, sur le Bureau ou dans Documents, sinon la version officielle du site.
 - Pour ajouter un logiciel, l'ajouter à `apps.txt` (type `fichier`) avec son option d'installation silencieuse, et soit son adresse de téléchargement (colonne Source), soit son installeur déposé dans `MCIE\Installeurs`. Si l'installeur manque sur la clé, l'identifiant winget de la dernière colonne sert de secours.
 - Renseigner, si besoin, `CLE_WINDOWS` et `CLE_OFFICE2021` dans `MCIE\config.ini`. Les PC professionnels ont en général leur licence Windows Pro dans le BIOS : l'activation se fait alors toute seule.

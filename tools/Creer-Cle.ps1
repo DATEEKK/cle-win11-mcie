@@ -20,6 +20,7 @@
   .\tools\Creer-Cle.ps1 -SourceIso D:\Win11.iso  # utilise une ISO deja telechargee
   .\tools\Creer-Cle.ps1 -Iso                     # cree aussi out\Win11-Pro-MCIE-AAAA-MM.iso
   .\tools\Creer-Cle.ps1 -Reconstruire            # refait les fichiers Windows meme s'ils sont en cache
+  .\tools\Creer-Cle.ps1 -Preparer -Rafraichir office,pilotes   # retelecharge ces fichiers sur le PC, sans faire de cle
 #>
 param(
     [string]$Langue = 'fr-fr',
@@ -31,10 +32,22 @@ param(
     [switch]$Reconstruire,                                         # ignore les fichiers Windows deja construits
     [ValidateSet('Pro', 'Famille')][string]$Edition = 'Pro',      # edition de Windows 11 mise sur la cle
     [switch]$OfficeNeuf,                                           # retelecharge Office meme si la version en cache est recente
+    [string[]]$Rafraichir = @(),                                   # fichiers a refaire : windows, image, logiciels, pilotes, office
+    [switch]$Preparer,                                             # seulement -Rafraichir : met a jour les fichiers du PC, sans cle ni ISO
+    [string]$Suivi,                                                # logiciel MCIE-CLE : dossier ou ecrire l'avancement ; aucune question n'est posee
+    [double]$TailleDisque = 0,                                     # logiciel MCIE-CLE : taille de la cle choisie, pour ne jamais se tromper de disque
     [string]$CatalogUrl = 'https://go.microsoft.com/fwlink/?LinkId=2156292'   # catalogue Windows 11 de l'outil Microsoft
 )
 $ErrorActionPreference = 'Stop'
-if ($Dossier) { $PasDeCle = $true }
+if ($Dossier -or $Preparer) { $PasDeCle = $true }
+if ($Suivi -and -not $PasDeCle -and $DiskNumber -lt 0) { throw 'Aucune cle USB choisie.' }
+# Ce qui doit etre refait meme si une version recente est en cache ("a,b" arrive en un seul morceau depuis un raccourci)
+$refaire = @{}
+foreach ($x in "$($Rafraichir -join ',')".ToLower() -split '[,\s]+') { if ($x) { $refaire[$x] = $true } }
+if ($Reconstruire) { $refaire.image = $refaire.logiciels = $refaire.pilotes = $true }
+if ($OfficeNeuf) { $refaire.office = $true }
+if ($refaire.windows) { $refaire.image = $true }
+function Test-Etape([string]$Nom) { -not $Preparer -or [bool]$refaire[$Nom] }
 # Pro : edition "Professional", compte de secours MCIE07. Famille : edition "Core", sans compte de secours.
 $editionId  = @{ Pro = 'Professional'; Famille = 'Core' }[$Edition]
 $nomEdition = "Windows 11 $Edition"
@@ -57,6 +70,7 @@ $journal = Join-Path $cache ('journaux\creer-cle-{0:yyyy-MM-dd_HH-mm}.txt' -f (G
 New-Item -ItemType Directory -Force -Path (Split-Path $journal) | Out-Null
 try { Start-Transcript -Path $journal -Force | Out-Null } catch { }
 trap {
+    if ($Suivi) { Set-Suivi -Etat $(if ("$_" -eq 'ANNULE') { 'annule' } else { 'erreur' }) -Message "$_" }
     Write-Host ''
     Write-Host "ECHEC de la creation de la cle : $_" -ForegroundColor Red
     Write-Host "Ligne $($_.InvocationInfo.ScriptLineNumber) : $($_.InvocationInfo.Line.Trim())" -ForegroundColor Red
@@ -65,6 +79,64 @@ trap {
     try { Stop-Transcript | Out-Null } catch { }
     break
 }
+
+# ------------------------------------------------------------------ Affichage de l'avancement
+# Chaque phase pese a peu pres sa duree ; celles qui sont deja en cache sont ramenees a presque rien.
+$titre = 'Création de la clé Windows 11 MCIE'
+$poids = [ordered]@{ recherche = 2; windows = 25; image = 30; logiciels = 5; pilotes = 12; office = 15; cle = 35 }
+if ($PasDeCle -and -not $Dossier) { $poids.cle = 0 }
+# Deja recent en cache et pas a refaire : presque rien a faire
+function Test-Recent([string]$Motif, [int]$Jours) { [bool](Get-Item (Join-Path $cache $Motif) -ErrorAction SilentlyContinue | Where-Object { ((Get-Date) - $_.LastWriteTime).TotalDays -lt $Jours }) }
+if (-not $refaire.logiciels -and (Test-Recent 'installeurs\*.msi' 14)) { $poids.logiciels = 1 }
+if (-not $refaire.pilotes -and (Test-Recent 'pilotes\*\*\guid.txt' 30)) { $poids.pilotes = 2 }
+if (-not $refaire.office -and (Test-Recent 'office\Office\Data\[0-9]*' 60)) { $poids.office = 2 }
+foreach ($x in 'image', 'logiciels', 'pilotes', 'office') { if (-not (Test-Etape $x)) { $poids[$x] = 0; if ($x -eq 'image') { $poids.windows = 0 } } }
+$script:pct = 0.0
+$etatSuivi = @{ ETAT = 'encours'; PHASE = 'recherche'; ETAPE = 'Préparation'; DETAIL = ''; PCT = 0.0; CIBLE = 1.0; FICHIER = ''; OCTETS = 0; MESSAGE = '' }
+function Get-Pct([string]$Phase, [double]$Frac = 0) {
+    $avant = 0.0; $total = 0.0; $trouve = $false
+    foreach ($k in $poids.Keys) { if ($k -eq $Phase) { $trouve = $true }; if (-not $trouve) { $avant += $poids[$k] }; $total += $poids[$k] }
+    return [math]::Min(100.0, 100.0 * ($avant + $poids[$Phase] * [math]::Min(1.0, [math]::Max(0.0, $Frac))) / [math]::Max(1.0, $total))
+}
+# Avancement lu par le logiciel MCIE-CLE : suivi.txt (reecrit a chaque fois, complet quand la derniere ligne est FIN=1)
+function Set-Suivi([string]$Etat = 'encours', [string]$Message = '') {
+    if (-not $Suivi) { return }
+    $etatSuivi.ETAT = $Etat; $etatSuivi.MESSAGE = $Message
+    $etatSuivi.PLAN = @($poids.Keys | Where-Object { $_ -ne 'recherche' -and $poids[$_] -gt 0 }) -join ','
+    $etatSuivi.PID = $PID; $etatSuivi.JOURNAL = $journal; $etatSuivi.CLEVIDE = [int][bool]$cleEffacee
+    $lignes = @(foreach ($k in $etatSuivi.Keys) { $v = $etatSuivi[$k]; if ($v -is [double]) { $v = $v.ToString('0.00', [Globalization.CultureInfo]::InvariantCulture) }; "$k=$("$v" -replace '\s+', ' ')" }) + 'FIN=1'
+    try { [IO.File]::WriteAllLines((Join-Path $Suivi 'suivi.txt'), [string[]]$lignes, [Text.Encoding]::UTF8) } catch { }   # le logiciel est en train de le lire : la prochaine fois
+}
+function Test-Annulation { if ($Suivi -and (Test-Path (Join-Path $Suivi 'annuler.txt'))) { throw 'ANNULE' } }
+# Avancement a l'interieur d'une etape
+function Set-Detail([string]$Detail, [double]$Pct) {
+    Test-Annulation
+    $script:pct = $Pct; $etatSuivi.PCT = $Pct; $etatSuivi.CIBLE = $Pct; $etatSuivi.DETAIL = $Detail; $etatSuivi.FICHIER = ''; $etatSuivi.OCTETS = 0
+    Set-Suivi
+}
+# Nouvelle etape : de $Frac a $Jusqua de la phase. $Fichier / $Octets : fichier dont la taille montre l'avancement
+function Step([string]$t, [string]$Phase, [double]$Frac = 0, [double]$Jusqua = -1, [string]$Fichier = '', [double]$Octets = 0) {
+    Test-Annulation
+    $script:pct = Get-Pct $Phase $Frac
+    if ($Jusqua -lt 0) { $Jusqua = $Frac }
+    Write-Host "`n=== $t ===" -ForegroundColor Cyan
+    Write-Progress -Id 0 -Activity $titre -Status ('{0:N0} % - {1}' -f $script:pct, $t) -PercentComplete $script:pct
+    $Host.UI.RawUI.WindowTitle = 'MCIE {0:N0} % - {1}' -f $script:pct, $t
+    $etatSuivi.PHASE = $Phase; $etatSuivi.ETAPE = $t; $etatSuivi.DETAIL = ''; $etatSuivi.PCT = $script:pct; $etatSuivi.CIBLE = Get-Pct $Phase $Jusqua
+    $etatSuivi.FICHIER = $Fichier; $etatSuivi.OCTETS = $Octets
+    Set-Suivi
+}
+# Les avertissements sont aussi montres par le logiciel a la fin
+function Write-Warning([string]$Message) {
+    Microsoft.PowerShell.Utility\Write-Warning $Message
+    if ($Suivi) { try { [IO.File]::AppendAllText((Join-Path $Suivi 'avertissements.txt'), ($Message -replace '\s+', ' ') + "`r`n", [Text.Encoding]::UTF8) } catch { } }
+}
+$cleEffacee = $false
+Set-Suivi
+# Une seule creation a la fois
+$verrou = New-Object Threading.Mutex($false, 'Global\MCIE-Creer-Cle')
+$libre = try { $verrou.WaitOne(0) } catch [Threading.AbandonedMutexException] { $true }
+if (-not $libre) { throw 'Une création de clé est déjà en cours sur ce PC.' }
 
 # Reglages secrets (mot de passe du compte de secours, lien Bitdefender, cles de licence) et AnyDesk de l'entreprise :
 # ils sont dans un depot GitHub PRIVE, lu avec le token de l'utilisateur (demande une seule fois par PC, garde chiffre
@@ -101,7 +173,8 @@ function Get-FichierPrive([string]$Nom, [string]$Cible, [string]$Token) {
 $secrets = Read-Prive
 $token = Read-Token; $refuse = ''
 $iniPrive = Join-Path $travail 'config-prive.tmp'
-while ($true) {
+while (-not $Preparer) {
+    if (-not $token -and $Suivi) { Write-Warning "Pas de token GitHub valable : mot de passe MCIE07, Bitdefender et AnyDesk de l'entreprise non récupérés."; break }
     if (-not $token) {
         Write-Host ''
         Write-Host 'Token GitHub MCIE (il commence par github_pat_). Demande une seule fois sur ce PC.' -ForegroundColor Yellow
@@ -129,15 +202,6 @@ while ($true) {
 Remove-Item $iniPrive -Force -ErrorAction SilentlyContinue
 if ($secrets.MDP_ADMIN2 -and -not $secrets.COMPTE_ADMIN2) { $secrets.COMPTE_ADMIN2 = 'MCIE07' }
 
-# ------------------------------------------------------------------ Affichage de l'avancement
-$titre = 'Creation de la cle Windows 11 MCIE'
-$script:pct = 0
-function Step([string]$t, [int]$Pct = $script:pct) {
-    $script:pct = $Pct
-    Write-Host "`n=== $t ===" -ForegroundColor Cyan
-    Write-Progress -Id 0 -Activity $titre -Status "$Pct % - $t" -PercentComplete $Pct
-    $Host.UI.RawUI.WindowTitle = "MCIE $Pct % - $t"
-}
 # Suppression d'un dossier, y compris dans un dossier synchronise (OneDrive...) ou Remove-Item
 # echoue parfois sur "fichier introuvable" : rd en secours.
 function Remove-Dossier([string]$Chemin) {
@@ -154,7 +218,7 @@ function Format-Duree([double]$s) {
 # Copie un dossier fichier par fichier avec une barre d'avancement (Go copies, vitesse, temps restant).
 # $De / $A : pourcentage global de debut et de fin de l'etape. -Direct : ecriture sans cache Windows
 # (cle USB) : la barre suit la vraie vitesse de la cle et rien ne reste en attente a la fin.
-function Copy-Dossier([string]$Source, [string]$Cible, [string]$Libelle, [int]$De, [int]$A, [switch]$Direct) {
+function Copy-Dossier([string]$Source, [string]$Cible, [string]$Libelle, [double]$De, [double]$A, [switch]$Direct) {
     $fichiers = @(Get-ChildItem $Source -Recurse -File -Force)
     $total = [double](($fichiers | Measure-Object Length -Sum).Sum)
     if ($total -le 0) { $total = 1 }
@@ -178,10 +242,11 @@ function Copy-Dossier([string]$Source, [string]$Cible, [string]$Libelle, [int]$D
                         $dernier = $chrono.ElapsedMilliseconds
                         $vitesse = $fait / [math]::Max($chrono.Elapsed.TotalSeconds, 0.1)
                         $frac = $fait / $total
-                        $glob = [int]($De + ($A - $De) * $frac)
+                        $glob = [math]::Round($De + ($A - $De) * $frac, 1)
+                        $detail = '{0:N2} Go sur {1:N2} Go - {2:N0} Mo/s - reste {3}' -f ($fait / 1GB), ($total / 1GB), ($vitesse / 1MB), (Format-Duree (($total - $fait) / [math]::Max($vitesse, 1.0)))
                         Write-Progress -Id 0 -Activity $titre -Status "$glob % - $Libelle" -PercentComplete $glob
-                        Write-Progress -Id 1 -ParentId 0 -Activity $Libelle -PercentComplete ([int](100 * $frac)) `
-                            -Status ('{0:N2} Go sur {1:N2} Go - {2:N0} Mo/s - reste {3}' -f ($fait / 1GB), ($total / 1GB), ($vitesse / 1MB), (Format-Duree (($total - $fait) / [math]::Max($vitesse, 1))))
+                        Write-Progress -Id 1 -ParentId 0 -Activity $Libelle -PercentComplete ([int](100 * $frac)) -Status $detail
+                        Set-Detail $detail ($De + ($A - $De) * $frac)
                         $Host.UI.RawUI.WindowTitle = "MCIE $glob % - $Libelle"
                     }
                 }
@@ -193,14 +258,39 @@ function Copy-Dossier([string]$Source, [string]$Cible, [string]$Libelle, [int]$D
     Write-Host ('{0:N2} Go copies en {1}' -f ($total / 1GB), (Format-Duree $chrono.Elapsed.TotalSeconds))
 }
 
+# Gros telechargement (BITS : reprend tout seul apres une coupure), avec l'avancement
+function Get-GrosFichier([string]$Url, [string]$Cible, [double]$Octets, [string]$Libelle, [double]$De, [double]$A) {
+    Remove-Item $Cible -Force -ErrorAction SilentlyContinue
+    $job = Start-BitsTransfer -Source $Url -Destination $Cible -DisplayName $Libelle -Priority Foreground -Asynchronous
+    $fini = $false; $arret = 0; $chrono = [Diagnostics.Stopwatch]::StartNew()
+    try {
+        while ($true) {
+            $job = Get-BitsTransfer -JobId $job.JobId
+            $etat = "$($job.JobState)"
+            if ($etat -eq 'Transferred') { break }
+            if ($etat -in 'Error', 'Cancelled') { throw "téléchargement interrompu : $($job.ErrorDescription)" }
+            if ($etat -eq 'TransientError') { $arret++; if ($arret -gt 600) { throw "téléchargement impossible : $($job.ErrorDescription)" } } else { $arret = 0 }
+            $fait = [double]$job.BytesTransferred
+            $vitesse = $fait / [math]::Max($chrono.Elapsed.TotalSeconds, 1.0)
+            $detail = if ($arret -gt 5) { 'Connexion perdue, nouvel essai...' } else { '{0:N2} Go sur {1:N2} Go - {2:N0} Mo/s - reste {3}' -f ($fait / 1GB), ($Octets / 1GB), ($vitesse / 1MB), (Format-Duree (($Octets - $fait) / [math]::Max($vitesse, 1.0))) }
+            $frac = [math]::Min(1.0, $fait / [math]::Max($Octets, 1.0))
+            Write-Progress -Id 1 -ParentId 0 -Activity $Libelle -Status $detail -PercentComplete ([int](100 * $frac))
+            Set-Detail $detail ($De + ($A - $De) * $frac)
+            Start-Sleep 1
+        }
+        Complete-BitsTransfer $job; $fini = $true
+    } finally { if (-not $fini) { Remove-BitsTransfer $job -ErrorAction SilentlyContinue } }
+    Write-Progress -Id 1 -ParentId 0 -Activity $Libelle -Completed
+}
+
 # Fichiers de demarrage MCIE ajoutes a boot.wim : s'ils changent, les fichiers Windows sont reconstruits
 $lanceurs = (Join-Path $repo 'MCIE\WinPE\winpeshl.ini'), (Join-Path $repo 'MCIE\WinPE\mcie-boot.cmd')
 $empreinteLanceurs = (($lanceurs | ForEach-Object { (Get-FileHash $_ -Algorithm SHA1).Hash }) -join '').Substring(0, 8)
 
 # ------------------------------------------------------------------ 1. Choix de la cle USB
-$usb = $null; $cleEffacee = $false
+$usb = $null
 if (-not $PasDeCle) {
-    Step 'Choix de la cle USB' 0
+    Step 'Vérification de la clé USB' recherche 0
     $disks = @(Get-Disk | Where-Object BusType -eq 'USB')
     if (-not $disks) { throw 'Aucune cle USB detectee. Branchez une cle de 8 Go minimum.' }
     $disks | Format-Table Number, FriendlyName, @{ n = 'Taille (Go)'; e = { [math]::Round($_.Size / 1GB, 1) } } -AutoSize | Out-Host
@@ -209,9 +299,10 @@ if (-not $PasDeCle) {
     }
     $usb = $disks | Where-Object Number -eq $DiskNumber
     if (-not $usb) { throw "Le disque $DiskNumber n'est pas une cle USB." }
+    if ($TailleDisque -gt 0 -and [math]::Abs($usb.Size - $TailleDisque) -gt 100MB) { throw 'La clé choisie a changé : rebranchez-la et recommencez.' }
     if ($usb.Size -lt 7GB) { throw 'La cle doit faire au moins 8 Go.' }
     Write-Host "La cle '$($usb.FriendlyName)' ($([math]::Round($usb.Size / 1GB, 1)) Go) va etre ENTIEREMENT effacee." -ForegroundColor Yellow
-    if (((Read-Host 'Taper OUI pour continuer') -replace '[^a-zA-Z]', '') -notin 'OUI', 'O') { throw 'Annule.' }
+    if (-not $Suivi -and ((Read-Host 'Taper OUI pour continuer') -replace '[^a-zA-Z]', '') -notin 'OUI', 'O') { throw 'Annule.' }
 }
 
 # ------------------------------------------------------------------ 2. Fichiers Windows (cache\windows-*)
@@ -223,12 +314,13 @@ function Get-ProIndex([string]$Image) {
     throw "Edition $Edition introuvable dans $Image"
 }
 
+if (Test-Etape image) {   # ===== Windows (saute si seuls d'autres fichiers sont a rafraichir)
 if ($SourceIso) {
     $isoItem = Get-Item (Resolve-Path $SourceIso).Path
     $sourceTxt = $isoItem.Name
     $cle = 'iso-{0}-{1}' -f $isoItem.Length, $isoItem.LastWriteTimeUtc.Ticks
 } else {
-    Step 'Recherche de la derniere version de Windows 11 chez Microsoft' 2
+    Step 'Recherche de la dernière version de Windows 11' recherche 0.3 1
     $cab = Join-Path $cache 'products.cab'
     $ProgressPreference = 'SilentlyContinue'   # Invoke-WebRequest est tres lent avec sa barre de progression
     Invoke-WebRequest $CatalogUrl -OutFile $cab -UseBasicParsing
@@ -246,10 +338,9 @@ if ($SourceIso) {
 $cle = ($cle -replace '[^A-Za-z0-9._-]', '_') + "-$empreinteLanceurs"
 if ($Edition -ne 'Pro') { $cle = "$($Edition.ToLower())-$cle" }   # Pro garde le nom de cache d'avant
 $base = Join-Path $cache "windows-$cle"
-if ($Reconstruire -and (Test-Path $base)) { Remove-Item $base -Recurse -Force }
-
-if (Test-Path (Join-Path $base 'pret.txt')) {
-    Step 'Fichiers Windows deja construits (cache) : etape sautee' 70
+if ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.image) {
+    $poids.windows = 0; $poids.image = 0
+    Step 'Windows 11 est déjà prêt sur ce PC' image 0
 } else {
     $media = Join-Path $travail 'media'
     if (Test-Path $media) { Remove-Item $media -Recurse -Force }
@@ -257,7 +348,7 @@ if (Test-Path (Join-Path $base 'pret.txt')) {
     $ProgressPreference = 'Continue'   # barres de progression de BITS et de DISM
 
     if ($SourceIso) {
-        Step "Copie de l'ISO $sourceTxt" 5
+        Step "Copie de l'ISO $sourceTxt" windows 0 1
         $img = Mount-DiskImage -ImagePath $isoItem.FullName -PassThru
         try {
             $drive = ($img | Get-Volume).DriveLetter + ':\'
@@ -265,7 +356,7 @@ if (Test-Path (Join-Path $base 'pret.txt')) {
             $src = @("${drive}sources\install.wim", "${drive}sources\install.esd") | Where-Object { Test-Path $_ } | Select-Object -First 1
             $pro = Get-ProIndex $src
             Write-Host "Edition : $($pro.ImageName) - version $($pro.Version)"
-            Step "Extraction de l'edition $Edition" 20
+            Step "Extraction de l'édition $Edition" image 0.1 0.8 "$media\sources\install.wim" 4.5GB
             Export-WindowsImage -SourceImagePath $src -SourceIndex $pro.ImageIndex -DestinationImagePath "$media\sources\install.wim" -CompressionType max | Out-Null
         } finally { Dismount-DiskImage -ImagePath $isoItem.FullName | Out-Null }
     } else {
@@ -275,38 +366,42 @@ if (Test-Path (Join-Path $base 'pret.txt')) {
         $marque = "$esd.verifie"
         $signature = '{0}|{1}|{2}' -f $expected, (Get-Item $esd -ErrorAction SilentlyContinue).Length, (Get-Item $esd -ErrorAction SilentlyContinue).LastWriteTimeUtc.Ticks
         $valid = (Test-Path $esd) -and (Test-Path $marque) -and ((Get-Content $marque -Raw).Trim() -eq $signature)
-        if (-not $valid -and (Test-Path $esd)) {
-            Step "Verification de l'empreinte du fichier deja telecharge" 5
+        if ($refaire.windows) { $valid = $false }
+        elseif (-not $valid -and (Test-Path $esd)) {
+            Step 'Vérification du fichier Windows déjà téléchargé' windows 0 0.1
             $valid = (Get-FileHash $esd -Algorithm SHA1).Hash -eq $expected
         }
-        if ($valid) { Write-Host 'Deja telechargee (cache), empreinte verifiee.' -ForegroundColor Green }
+        if ($valid) { $poids.windows = 0; Write-Host 'Deja telechargee (cache), empreinte verifiee.' -ForegroundColor Green }
         else {
+            # L'ancien fichier n'est remplace qu'une fois le nouveau telecharge et verifie
+            $neufEsd = "$esd.neuf"
+            Step 'Téléchargement de Windows 11' windows 0 0.92
+            Get-GrosFichier $file.FilePath $neufEsd ([double]$file.Size) 'Téléchargement de Windows 11' (Get-Pct windows 0) (Get-Pct windows 0.92)
+            Step 'Vérification du fichier téléchargé' windows 0.92 1
+            if ((Get-FileHash $neufEsd -Algorithm SHA1).Hash -ne $expected) { Remove-Item $neufEsd -Force; throw 'Fichier Windows corrompu (empreinte incorrecte), recommencez.' }
+            Write-Host 'Empreinte correcte.' -ForegroundColor Green
             Get-ChildItem $cache -Filter *.esd | Remove-Item -Force   # anciennes versions
             Get-ChildItem $cache -Filter *.esd.verifie | Remove-Item -Force
-            Step 'Telechargement de Windows 11 (plusieurs Go, patience)' 5
-            Start-BitsTransfer -Source $file.FilePath -Destination $esd -DisplayName 'Telechargement de Windows 11' -Priority Foreground
-            Step "Verification de l'empreinte du fichier" 30
-            if ((Get-FileHash $esd -Algorithm SHA1).Hash -ne $expected) { Remove-Item $esd -Force; throw 'Fichier corrompu (empreinte SHA1 incorrecte), relancer le script.' }
-            Write-Host 'Empreinte correcte.' -ForegroundColor Green
+            Move-Item $neufEsd $esd -Force
         }
         $i = Get-Item $esd
         '{0}|{1}|{2}' -f $expected, $i.Length, $i.LastWriteTimeUtc.Ticks | Set-Content $marque -Encoding ASCII
 
         # Le fichier ESD contient : 1 = fichiers du support, 2 = WinPE, 3 = Setup, puis les editions
-        Step "Construction des fichiers d'installation (1/3 : support)" 35
+        Step "Préparation des fichiers d'installation (1/3)" image 0 0.08
         Expand-WindowsImage -ImagePath $esd -Index 1 -ApplyPath $media | Out-Null
-        Step "Construction des fichiers d'installation (2/3 : demarrage)" 38
+        Step "Préparation des fichiers d'installation (2/3)" image 0.08 0.2
         Export-WindowsImage -SourceImagePath $esd -SourceIndex 2 -DestinationImagePath "$media\sources\boot.wim" -CompressionType max | Out-Null
         Export-WindowsImage -SourceImagePath $esd -SourceIndex 3 -DestinationImagePath "$media\sources\boot.wim" -CompressionType max -Setbootable | Out-Null
         $pro = Get-ProIndex $esd
         Write-Host "Edition : $($pro.ImageName) - version $($pro.Version)"
-        Step "Construction des fichiers d'installation (3/3 : $nomEdition, l'etape la plus longue)" 45
+        Step "Préparation de $nomEdition (3/3), l'étape la plus longue" image 0.2 0.82 "$media\sources\install.wim" 4.5GB
         Export-WindowsImage -SourceImagePath $esd -SourceIndex $pro.ImageIndex -DestinationImagePath "$media\sources\install.wim" -CompressionType max | Out-Null
     }
 
     # L'installeur 24H2 lance les commandes de autounattend.xml sans fenetre : on remplace son demarrage
     # (index 2 de boot.wim) par mcie-boot.cmd, qui lance MCIE\WinPE\Ask.cmd depuis la cle.
-    Step 'Demarrage MCIE dans boot.wim' 62
+    Step 'Ajout du démarrage MCIE' image 0.82 0.92
     # Un montage reste parfois enregistre apres un script interrompu : on le libere, puis on monte
     # dans un dossier neuf pour ne jamais dependre d'un ancien montage.
     Get-WindowsImage -Mounted -ErrorAction SilentlyContinue | Where-Object { $_.Path -match '\\mcie-mount|\\travail\\montage' } |
@@ -332,7 +427,7 @@ if (Test-Path (Join-Path $base 'pret.txt')) {
     # Ask.cmd et l'installeur savent installer depuis install.swm, y compris dans une ISO.
     $wim = "$media\sources\install.wim"
     if ((Get-Item $wim).Length -ge 4GB - 1MB) {
-        Step 'Decoupage de install.wim (limite FAT32 de 4 Go)' 66
+        Step 'Découpage pour la clé USB' image 0.92 1
         Split-WindowsImage -ImagePath $wim -SplitImagePath "$media\sources\install.swm" -FileSize 3800 | Out-Null
         Remove-Item $wim -Force
     }
@@ -346,11 +441,14 @@ if (Test-Path (Join-Path $base 'pret.txt')) {
 }
 Write-Progress -Id 1 -ParentId 0 -Activity 'DISM' -Completed
 
+}   # ===== fin de Windows
+
 # ------------------------------------------------------------------ 3. Configuration MCIE (refaite a chaque fois)
-Step 'Ajout de la configuration MCIE' 72
+Step 'Ajout de la configuration MCIE' logiciels 0
 $config = Join-Path $travail 'config'
 Remove-Dossier $config
 New-Item -ItemType Directory -Path $config | Out-Null
+if (-not $Preparer) {   # ===== configuration de la cle (inutile pour rafraichir les fichiers du PC)
 Copy-Item (Join-Path $repo 'autounattend.xml') $config -Force
 robocopy (Join-Path $repo 'MCIE') (Join-Path $config 'MCIE') /E /XD Logs /XF answers.ini setup.exe /NFL /NDL /NJH /NJS | Out-Null
 # choice.exe (absent de WinPE) : compte a rebours de l'ecran "Windows deja installe" de Ask.cmd, sans reconstruire boot.wim
@@ -387,9 +485,9 @@ if ($Edition -ne 'Pro') {
     $f = Join-Path $config 'MCIE\WinPE\Ask.cmd'
     (Get-Content $f -Raw) -replace 'Windows 11 Pro', $nomEdition | Set-Content $f -Encoding ASCII -NoNewline
 }
+}   # ===== fin de la configuration
 # Installeurs des applications : derniere version telechargee chez l'editeur au moment de creer la cle,
 # pour que l'installation se fasse depuis la cle, sans winget. Garde en cache si le site ne repond pas.
-Step 'Telechargement des applications' 73
 # Meme lecture de apps.txt que MCIE\Scripts\Common.ps1 (Get-McieApps)
 $applis = Get-Content (Join-Path $repo 'MCIE\apps.txt') | Where-Object { $_ -and $_ -notmatch '^\s*#' } | ForEach-Object {
     $f = $_.Split(';')
@@ -397,6 +495,7 @@ $applis = Get-Content (Join-Path $repo 'MCIE\apps.txt') | Where-Object { $_ -and
 }
 # LibreOffice : propose avec Office au debut de l'installation, meme principe (sur la cle, garde 60 jours en cache)
 $applis = @($applis) + [pscustomobject]@{ Nom = 'LibreOffice'; Type = 'fichier'; Valeur = 'LibreOffice\LibreOffice.msi'; Source = 'libreoffice'; Winget = 'TheDocumentFoundation.LibreOffice'; Jours = 60 }
+if (-not (Test-Etape logiciels)) { $applis = @() }
 $cacheApps = Join-Path $cache 'installeurs'
 New-Item -ItemType Directory -Force -Path $cacheApps, (Join-Path $config 'MCIE\Installeurs'), (Join-Path $config 'MCIE\LibreOffice') | Out-Null
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
@@ -433,11 +532,13 @@ function Test-Signature([string]$Fichier, [string]$Editeur = '.') {
     if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch $Editeur) { throw "signature de l'editeur invalide ($($sig.Status))" }
     return $sig.SignerCertificate.GetNameInfo('SimpleName', $false)
 }
-foreach ($app in $applis | Where-Object { $_.Type -eq 'fichier' -and $_.Source }) {
+$aPrendre = @($applis | Where-Object { $_.Type -eq 'fichier' -and $_.Source }); $numero = 0
+foreach ($app in $aPrendre) {
     $enCache = Join-Path $cacheApps (Split-Path $app.Valeur -Leaf)
     $tmp = Join-Path $cacheApps ('neuf-' + (Split-Path $app.Valeur -Leaf))
     $age = if (Test-Path $enCache) { ((Get-Date) - (Get-Item $enCache).LastWriteTime).TotalDays } else { 9999 }
-    if ($age -lt $app.Jours -and -not $Reconstruire) {
+    Step "$($app.Nom)" logiciels ($numero / ($aPrendre.Count + 1)) (($numero + 1) / ($aPrendre.Count + 1)) $tmp; $numero++
+    if ($age -lt $app.Jours -and -not $refaire.logiciels) {
         Write-Host ("{0} : en cache ({1:N0} jours), pas de telechargement" -f $app.Nom, $age)
     } else {
         try {
@@ -468,14 +569,15 @@ foreach ($app in $applis | Where-Object { $_.Type -eq 'fichier' -and $_.Source }
             else { Write-Warning "$($app.Nom) : telechargement impossible ($_). Il manquera sur la cle." }
         }
     }
-    if (Test-Path $enCache) { Copy-Item $enCache (Join-Path $config "MCIE\$($app.Valeur)") -Force }
+    if (-not $Preparer -and (Test-Path $enCache)) { Copy-Item $enCache (Join-Path $config "MCIE\$($app.Valeur)") -Force }
 }
 
 # AnyDesk : le fichier fourni par MCIE (il peut etre personnalise, il n'est donc pas dans le depot public). Il est pris
 # dans le depot GitHub prive ; sinon prive\AnyDesk.exe, puis dans Telechargements / Bureau / Documents ; sinon version officielle du site AnyDesk.
 $anydesk = Join-Path $repo 'prive\AnyDesk.exe'
 $empreinteFournie = '12EAA51C45EDD1EA95CA6808D96FE1E7E33485A90F601B5CC138226A3B222041'
-try {
+if (-not $Preparer) { try {
+    Step 'AnyDesk' logiciels ($numero / ($aPrendre.Count + 1)) 1
     New-Item -ItemType Directory -Force -Path (Split-Path $anydesk) | Out-Null
     $neufAny = "$anydesk.tmp"
     if ($token -and (Get-FichierPrive 'AnyDesk.exe' $neufAny $token) -eq 200) {
@@ -499,12 +601,11 @@ try {
     [void](Test-Signature $src 'AnyDesk|philandro')
     Copy-Item $src (Join-Path $config 'MCIE\Installeurs\AnyDesk.exe') -Force
     Write-Host 'AnyDesk : sur la cle'
-} catch { Write-Warning "AnyDesk absent de la cle : $_" }
+} catch { if ("$_" -eq 'ANNULE') { throw }; Write-Warning "AnyDesk absent de la cle : $_" } }
 
 # Pilotes de MCIE\pilotes.txt (stockage Intel RST/VMD et AMD RAID, Wi-Fi, Ethernet, pave tactile) : dernier pilote du catalogue Microsoft Update pour chaque
 # puce de MCIE\pilotes.txt, verifie (signature Microsoft) et garde en cache si le catalogue ne repond pas.
 # Ils vont dans \Pilotes a la racine de la cle (pas dans MCIE, pour ne pas les recopier sur le PC).
-Step 'Telechargement des pilotes (stockage, Wi-Fi, reseau, pave tactile, graphique)' 73
 $cachePil = Join-Path $cache 'pilotes'
 New-Item -ItemType Directory -Force -Path $cachePil | Out-Null
 $catalogue = 'https://www.catalog.update.microsoft.com'
@@ -520,12 +621,16 @@ function Get-IdsPilote([string]$Chemin) {
 }
 $videoCouvert = @{}                                             # puces graphiques deja prises par un pilote de la cle
 $indexPilotes = [Collections.Generic.List[string]]::new()       # lu par Ask.cmd : seuls les pilotes du PC sont ajoutes a Windows
-foreach ($ligne in Get-Content (Join-Path $repo 'MCIE\pilotes.txt') | Where-Object { $_ -and $_ -notmatch '^\s*#' }) {
+$lignesPilotes = @(if (Test-Etape pilotes) { Get-Content (Join-Path $repo 'MCIE\pilotes.txt') | Where-Object { $_ -and $_ -notmatch '^\s*#' } })
+$numero = 0
+foreach ($ligne in $lignesPilotes) {
     $cat, $nom, $hwid, $motTitre = $ligne.Split(';')
+    Step 'Pilotes' pilotes ($numero / $lignesPilotes.Count) (($numero + 1) / $lignesPilotes.Count); $numero++
+    Set-Detail "$nom ($numero sur $($lignesPilotes.Count))" $script:pct
     $dossierPilote = Join-Path $cachePil ($cat + '\' + ($nom -replace '[^\w\-]', '_'))
     if ($cat -eq 'Video' -and $videoCouvert[$hwid.Substring(4)]) { Write-Host "$nom : deja pris en charge par un autre pilote de la cle"; continue }
     $marquePilote = Join-Path $dossierPilote 'guid.txt'
-    $recent = (Test-Path $marquePilote) -and ((Get-Date) - (Get-Item $marquePilote).LastWriteTime).TotalDays -lt 30 -and -not $Reconstruire
+    $recent = (Test-Path $marquePilote) -and ((Get-Date) - (Get-Item $marquePilote).LastWriteTime).TotalDays -lt 30 -and -not $refaire.pilotes
     if ($recent) { Write-Host "$nom : en cache" }
     else { try {
         $page = (Invoke-WebRequest "$catalogue/Search.aspx?q=$([Uri]::EscapeDataString($hwid))" -UseBasicParsing -TimeoutSec 60).Content
@@ -546,7 +651,7 @@ foreach ($ligne in Get-Content (Join-Path $repo 'MCIE\pilotes.txt') | Where-Obje
         } | Sort-Object Date, Version -Descending | Select-Object -First 1
         if (-not $choix) { throw 'aucun pilote Windows 10/11 trouve dans le catalogue' }
         $deja = Join-Path $dossierPilote 'guid.txt'
-        if ((Test-Path $deja) -and (Get-Content $deja -Raw).Trim() -eq $choix.Guid) {
+        if (-not $refaire.pilotes -and (Test-Path $deja) -and (Get-Content $deja -Raw).Trim() -eq $choix.Guid) {
             (Get-Item $deja).LastWriteTime = Get-Date
             Write-Host "$nom : $($choix.Titre) (cache)"
         } else {
@@ -578,18 +683,19 @@ foreach ($ligne in Get-Content (Join-Path $repo 'MCIE\pilotes.txt') | Where-Obje
     if ($dejaPris[$g]) { continue }
     $dejaPris[$g] = $true
     $relatif = $cat + '\' + (Split-Path $dossierPilote -Leaf)
-    robocopy $dossierPilote (Join-Path $config "Pilotes\$relatif") /E /XF guid.txt /MT:8 /NFL /NDL /NJH /NJS | Out-Null
+    if (-not $Preparer) { robocopy $dossierPilote (Join-Path $config "Pilotes\$relatif") /E /XF guid.txt /MT:8 /NFL /NDL /NJH /NJS | Out-Null }
     $ids = @(Get-IdsPilote $dossierPilote)
     # Stockage (demarrage du PC) et adaptateurs USB (branches plus tard) : toujours ajoutes
     if ($cat -eq 'Stockage' -or -not $ids) { $indexPilotes.Add("TOUS;$relatif") }
     else { foreach ($id in $ids) { $indexPilotes.Add("$id;$relatif") } }
     if ($cat -eq 'Video') { foreach ($id in $ids) { $videoCouvert[$id] = $true } }
 }
-if ($indexPilotes.Count) { Set-Content (Join-Path $config 'Pilotes\index.txt') $indexPilotes -Encoding ASCII }
+if ($indexPilotes.Count -and -not $Preparer) { Set-Content (Join-Path $config 'Pilotes\index.txt') $indexPilotes -Encoding ASCII }
 # Office 365 / 2021 : fichiers d'installation telecharges ici (Office Deployment Tool de Microsoft), pour que
 # l'installation du PC se fasse depuis la cle, sans Internet. Garde en cache : seule une nouvelle version
 # d'Office est retelechargee. 365 et 2021 (canal Current) utilisent les memes fichiers.
-Step 'Telechargement d''Office (premiere fois : plusieurs Go)' 73
+if (Test-Etape office) {   # ===== Office
+Step 'Office' office 0
 $cacheOffice = Join-Path $cache 'office'
 New-Item -ItemType Directory -Force -Path $cacheOffice | Out-Null
 $odt = Join-Path $cacheOffice 'setup.exe'
@@ -607,29 +713,40 @@ try {
 # 3 Go a chaque cle. La version en cache est reutilisee tant qu'elle a moins de 60 jours.
 $dejaLa = @(Get-ChildItem "$cacheOffice\Office\Data" -Directory -ErrorAction SilentlyContinue | Where-Object Name -match '^\d+\.\d+')
 $ageOffice = if ($dejaLa) { ((Get-Date) - ($dejaLa | Sort-Object LastWriteTime -Descending)[0].LastWriteTime).TotalDays } else { 9999 }
-if ($ageOffice -lt 60 -and -not $OfficeNeuf) {
+if ($ageOffice -lt 60 -and -not $refaire.office) {
     Write-Host ("Office en cache ({0}, {1:N0} jours) reutilise : pas de telechargement. Les PC le mettent a jour une fois au bureau." -f $dejaLa[0].Name, $ageOffice)
 } elseif (Test-Path $odt) {
+    # Telecharge a part : la version en cache n'est remplacee qu'une fois la nouvelle complete
+    $neufOffice = Join-Path $cache 'office-neuf'
+    Remove-Dossier $neufOffice
+    New-Item -ItemType Directory -Force -Path $neufOffice | Out-Null
     [xml]$doc = Get-Content (Join-Path $repo 'MCIE\Office\office-365.xml')
-    $doc.Configuration.Add.SetAttribute('SourcePath', $cacheOffice)
+    $doc.Configuration.Add.SetAttribute('SourcePath', $neufOffice)
     $doc.Configuration.Add.RemoveAttribute('AllowCdnFallback')
     $xmlDl = Join-Path $cacheOffice 'telechargement.xml'
     $doc.Save($xmlDl)
     # L'outil Office n'affiche rien : la barre suit la taille du dossier telecharge (environ 3,3 Go)
-    $avant = [double]((Get-ChildItem "$cacheOffice\Office" -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum)
+    Step 'Téléchargement d''Office' office 0 0.95
     $p = Start-Process $odt -ArgumentList "/download `"$xmlDl`"" -PassThru -NoNewWindow
     $null = $p.Handle   # sans cela, PowerShell 5.1 ne donne pas le code de fin
     $chrono = [Diagnostics.Stopwatch]::StartNew()
-    while (-not $p.WaitForExit(2000)) {
-        $fait = [math]::Max(0, [double]((Get-ChildItem "$cacheOffice\Office" -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum) - $avant)
-        $vitesse = $fait / [math]::Max($chrono.Elapsed.TotalSeconds, 1)
-        $frac = [math]::Min($fait / 3.3GB, 0.99)
-        Write-Progress -Id 1 -ParentId 0 -Activity 'Telechargement d''Office' -PercentComplete ([int](100 * $frac)) `
-            -Status ('{0:N2} Go sur environ 3,3 Go - {1:N1} Mo/s - reste environ {2}' -f ($fait / 1GB), ($vitesse / 1MB), (Format-Duree ((3.3GB - $fait) / [math]::Max($vitesse, 1))))
-        $Host.UI.RawUI.WindowTitle = "MCIE $script:pct % - Office {0:N1} Go" -f ($fait / 1GB)
-    }
-    Write-Progress -Id 1 -ParentId 0 -Activity 'Telechargement d''Office' -Completed
-    if ($p.ExitCode -ne 0) { Write-Warning "Telechargement d'Office : code $($p.ExitCode)$(if (Test-Path "$cacheOffice\Office\Data") { ', version en cache utilisee' })" }
+    try {
+        while (-not $p.WaitForExit(2000)) {
+            $fait = [double]((Get-ChildItem $neufOffice -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum)
+            $vitesse = $fait / [math]::Max($chrono.Elapsed.TotalSeconds, 1.0)
+            $frac = [math]::Min($fait / 3.3GB, 0.99)
+            $detail = '{0:N2} Go sur environ 3,3 Go - {1:N1} Mo/s - reste environ {2}' -f ($fait / 1GB), ($vitesse / 1MB), (Format-Duree ([math]::Max(0.0, 3.3GB - $fait) / [math]::Max($vitesse, 1.0)))
+            Write-Progress -Id 1 -ParentId 0 -Activity 'Téléchargement d''Office' -PercentComplete ([int](100 * $frac)) -Status $detail
+            Set-Detail $detail (Get-Pct office (0.95 * $frac))
+        }
+    } catch { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; throw }
+    Write-Progress -Id 1 -ParentId 0 -Activity 'Téléchargement d''Office' -Completed
+    if ($p.ExitCode -eq 0 -and (Test-Path "$neufOffice\Office\Data")) {
+        Remove-Dossier "$cacheOffice\Office"
+        Move-Item "$neufOffice\Office" "$cacheOffice\Office"
+        Get-ChildItem "$cacheOffice\Office\Data" -Directory | ForEach-Object { $_.LastWriteTime = Get-Date }
+    } else { Write-Warning "Telechargement d'Office : code $($p.ExitCode)$(if (Test-Path "$cacheOffice\Office\Data") { ', version en cache utilisee' })" }
+    Remove-Dossier $neufOffice
 }
 if (Test-Path $odt) {
     # Une seule version gardee : la plus recente
@@ -638,14 +755,19 @@ if (Test-Path $odt) {
     if ($versions) {
         $trop = Get-ChildItem "$cacheOffice\Office" -Recurse -File | Where-Object Length -ge 4GB
         if ($trop) { Write-Warning "Office : $($trop.Name) depasse 4 Go, impossible sur une cle FAT32." }
-        Copy-Item $odt (Join-Path $config 'MCIE\Office\setup.exe') -Force
-        robocopy "$cacheOffice\Office" (Join-Path $config 'MCIE\Office\Office') /E /NFL /NDL /NJH /NJS | Out-Null
-        Write-Host ("Office {0} : {1:N1} Go sur la cle" -f $versions[0].Name, ((Get-ChildItem "$cacheOffice\Office" -Recurse -File | Measure-Object Length -Sum).Sum / 1GB))
+        if (-not $Preparer) {
+            Step 'Ajout d''Office' office 0.95 1
+            Copy-Item $odt (Join-Path $config 'MCIE\Office\setup.exe') -Force
+            robocopy "$cacheOffice\Office" (Join-Path $config 'MCIE\Office\Office') /E /NFL /NDL /NJH /NJS | Out-Null
+        }
+        Write-Host ("Office {0} : {1:N1} Go" -f $versions[0].Name, ((Get-ChildItem "$cacheOffice\Office" -Recurse -File | Measure-Object Length -Sum).Sum / 1GB))
     }
 }
-if (-not (Test-Path (Join-Path $config 'MCIE\Office\Office\Data'))) { Write-Warning 'Office absent de la cle : il ne pourra pas etre installe sans Internet.' }
+}   # ===== fin d'Office
+if (-not $Preparer -and -not (Test-Path (Join-Path $config 'MCIE\Office\Office\Data'))) { Write-Warning 'Office absent de la cle : il ne pourra pas etre installe sans Internet.' }
 
 $ProgressPreference = 'Continue'
+if (-not $Preparer) {   # ===== ISO, dossier ou cle
 $commit = try { $ErrorActionPreference = 'Continue'; (git -C $repo rev-parse --short HEAD 2>&1) -join '' } catch { 'inconnu' } finally { $ErrorActionPreference = 'Stop' }
 "Cle creee le $(Get-Date -Format 'dd/MM/yyyy HH:mm') - Edition : $Edition - Windows : $sourceTxt - config : commit $commit" |
     Set-Content (Join-Path $config 'MCIE\version.txt') -Encoding UTF8
@@ -656,7 +778,7 @@ function Copy-Config([string]$Cible) {
 
 # ------------------------------------------------------------------ 4. ISO (optionnel)
 if ($Iso -or ($PasDeCle -and -not $Dossier)) {
-    Step "Fabrication de l'ISO" 74
+    Step "Fabrication de l'ISO" cle 0
     $oscdimg = @((Join-Path $PSScriptRoot 'oscdimg.exe'),
         "${env:ProgramFiles(x86)}\Windows Kits\10\Assessment and Deployment Kit\Deployment Tools\amd64\Oscdimg\oscdimg.exe") |
         Where-Object { Test-Path $_ } | Select-Object -First 1
@@ -664,7 +786,7 @@ if ($Iso -or ($PasDeCle -and -not $Dossier)) {
     else {
         $staging = Join-Path $travail 'iso'
         if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
-        Copy-Dossier $base $staging 'Preparation de l''ISO' 74 77
+        Copy-Dossier $base $staging 'Préparation de l''ISO' (Get-Pct cle 0) (Get-Pct cle 0.05)
         Remove-Item (Join-Path $staging 'pret.txt') -Force
         Copy-Config $staging
         $out = Join-Path $repo ('out\Win11-{0}-MCIE-{1:yyyy-MM}.iso' -f $Edition, (Get-Date))
@@ -677,9 +799,9 @@ if ($Iso -or ($PasDeCle -and -not $Dossier)) {
 
 # ------------------------------------------------------------------ 5. Ecriture sur la cle ou dans un dossier
 if ($Dossier) {
-    Step "Copie dans le dossier $Dossier" 78
+    Step "Copie dans le dossier $Dossier" cle 0
     Remove-Dossier $Dossier
-    Copy-Dossier $base $Dossier "Copie dans le dossier $Dossier" 78 99
+    Copy-Dossier $base $Dossier "Copie dans le dossier $Dossier" (Get-Pct cle 0) (Get-Pct cle 0.98)
     Remove-Item (Join-Path $Dossier 'pret.txt') -Force
     Copy-Config $Dossier
     Write-Host "`nDossier pret : copier TOUT son contenu a la racine d'une cle USB formatee en FAT32." -ForegroundColor Green
@@ -701,8 +823,8 @@ elseif ($usb) {
         $besoin = & $poids
     }
     if ($besoin -gt $place) { throw ("cle trop petite : {0:N1} Go necessaires, {1:N1} Go disponibles. Elle n'a pas ete effacee." -f ($besoin / 1GB), ($place / 1GB)) }
-    Step 'Formatage de la cle' 78
-    $cleEffacee = $true
+    Step 'Formatage de la clé' cle 0 0.03
+    $cleEffacee = $true; Set-Suivi
     if ($usb.PartitionStyle -ne 'RAW') { Clear-Disk -Number $usb.Number -RemoveData -RemoveOEM -Confirm:$false }
     # Clear-Disk laisse parfois la cle deja initialisee (MBR ou GPT) : Initialize-Disk echoue alors
     Start-Sleep 2
@@ -719,14 +841,32 @@ elseif ($usb) {
     if (Test-Path $bootsect) { & $bootsect /nt60 "$letter`:" /force /mbr | Out-Null }
     else { Write-Warning 'bootsect.exe introuvable : la cle ne demarrera qu''en UEFI.' }
 
-    Step "Copie des fichiers sur la cle $letter`:" 80
-    Copy-Dossier $base "$letter`:\" "Copie de Windows sur la cle $letter`:" 80 88 -Direct
+    # Les deux copies sont comptees au poids : la barre avance au rythme reel de la cle
+    $part = [double]((Get-ChildItem $base -Recurse -File -Force | Measure-Object Length -Sum).Sum) / [math]::Max($besoin, 1.0)
+    $milieu = 0.03 + 0.95 * $part
+    Step "Copie de Windows sur la clé ($letter`:)" cle 0.03 $milieu
+    Copy-Dossier $base "$letter`:\" "Copie de Windows sur la clé ($letter`:)" (Get-Pct cle 0.03) (Get-Pct cle $milieu) -Direct
     Remove-Item "$letter`:\pret.txt" -Force
-    Copy-Dossier $config "$letter`:\" "Copie des logiciels et pilotes sur la cle $letter`:" 88 99 -Direct
+    Step "Copie des logiciels et pilotes sur la clé ($letter`:)" cle $milieu 0.98
+    Copy-Dossier $config "$letter`:\" "Copie des logiciels et pilotes sur la clé ($letter`:)" (Get-Pct cle $milieu) (Get-Pct cle 0.98) -Direct
+    # Tout est bien ecrit : nombre de fichiers et taille compares avec l'original
+    Step 'Vérification de la clé' cle 0.98 1
+    foreach ($d in $base, $config) {
+        $racine = (Resolve-Path $d).Path.TrimEnd('\')
+        foreach ($f in Get-ChildItem $racine -Recurse -File -Force) {
+            $rel = $f.FullName.Substring($racine.Length)
+            if ($rel -eq '\pret.txt') { continue }
+            $sur = New-Object IO.FileInfo "$letter`:$rel"
+            if (-not $sur.Exists -or $sur.Length -ne $f.Length) { throw "Fichier mal copié sur la clé : $rel. La clé est peut-être défectueuse." }
+        }
+    }
     Write-Host "`nCle $nomEdition prete ($letter`:). Version : $sourceTxt" -ForegroundColor Green
 }
+}   # ===== fin de l'ecriture
 try { Remove-Dossier $config } catch { Write-Warning "$_" }
 Write-Progress -Id 0 -Activity $titre -Completed
 $Host.UI.RawUI.WindowTitle = 'MCIE - termine'
 Write-Host ("Termine en {0}." -f (Format-Duree ((Get-Date) - $debut).TotalSeconds)) -ForegroundColor Green
+$etatSuivi.PCT = 100.0; $etatSuivi.CIBLE = 100.0; $etatSuivi.ETAPE = 'Terminé'; $etatSuivi.DETAIL = 'En ' + (Format-Duree ((Get-Date) - $debut).TotalSeconds)
+Set-Suivi -Etat fini
 try { Stop-Transcript | Out-Null } catch { }
