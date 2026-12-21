@@ -55,7 +55,7 @@ Installation de Windows 11 Pro entièrement automatique pour Micro Concept Infor
    - il télécharge la dernière version de Windows 11 en français depuis les serveurs de Microsoft et vérifie son empreinte (le fichier est gardé dans `cache\` tant qu'il n'y a pas de nouvelle version),
    - il ne garde que l'édition Pro et ajoute `autounattend.xml` et le dossier `MCIE`,
    - il télécharge la dernière version de Chrome, VLC, WinRAR, Adobe Reader et LibreOffice chez leurs éditeurs (signature vérifiée) et les met sur la clé,
-   - il efface la clé (il faut taper OUI pour confirmer), la formate en FAT32 et copie tout dessus.
+   - il efface la clé choisie (après confirmation), la formate en FAT32 et copie tout dessus.
 
 Une barre d'avancement affiche l'étape en cours, le pourcentage global, la vitesse de copie et le temps restant.
 Les fichiers Windows construits (édition Pro, démarrage MCIE) sont gardés dans `cache\`. Tant que Microsoft ne publie pas de nouvelle version, les clés suivantes sautent cette étape, la plus longue, et il ne reste que le formatage et la copie. La configuration MCIE (`autounattend.xml`, dossier `MCIE`) est toujours reprise du dépôt.
