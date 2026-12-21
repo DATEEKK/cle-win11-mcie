@@ -24,10 +24,12 @@ if ($Reprise -and (Test-Path $actionsCsv)) {
     Import-Csv $actionsCsv | ForEach-Object { $results.Add([pscustomobject]@{ Etape = $_.Etape; Ok = ($_.Ok -eq 'True'); Detail = $_.Detail }) }
 }
 # Ecran de progression plein ecran (Progression.ps1) : tout se termine avant que l'utilisateur ait la main.
-# Bareme : compte/apparence 0-2, protection 2-4, applications 4-10, Office 10-40, bureau 40-42,
-# reseau 42-45, mises a jour Windows et pilotes 45-93, point de restauration 93-96, verification 96-100.
+# Bareme : compte/apparence 0-2, protection 2-4, applications 4-12, Office ou LibreOffice 12-40, bureau 40-42,
+# reseau 42-45, mises a jour Windows et pilotes 45-88, Bitdefender 88-93, point de restauration 93-96, verification 96-100.
 $fichierProgression = Join-Path $McieLogs 'progression.txt'
+$script:pctMax = 0   # la barre ne recule jamais
 function Set-McieProgression([int]$Pct, [int]$Cible, [string]$Texte, [string]$Mode = '') {
+    $Pct = [Math]::Max($Pct, $script:pctMax); $script:pctMax = $Pct
     $Texte = $Texte -replace '\|', '/'
     try { [IO.File]::WriteAllText($fichierProgression, "$Pct|$([Math]::Max($Pct, $Cible))|$Texte|$Mode", [Text.Encoding]::UTF8) } catch { }
 }
@@ -54,9 +56,30 @@ function Add-Action($Etape, $Ok, $Detail) {
     Write-McieLog "$Etape : $Detail" ($(if ($Ok) { 'OK' } else { 'ERREUR' }))
 }
 
+# ---------------------------------------------------------------- 0. Compte administrateur de secours (Pro)
+# Verifie aussi apres chaque redemarrage. Groupe par SID, independant de la langue.
+function Set-McieCompteSecours([string]$Nom, [string]$MotDePasse) {
+    $mdp = ConvertTo-SecureString $MotDePasse -AsPlainText -Force
+    if (Get-LocalUser -Name $Nom -ErrorAction SilentlyContinue) { Set-LocalUser -Name $Nom -Password $mdp -ErrorAction Stop }
+    else { New-LocalUser -Name $Nom -Password $mdp -FullName $Nom -Description 'Compte de secours MCIE' -ErrorAction Stop | Out-Null }
+    Set-LocalUser -Name $Nom -PasswordNeverExpires $true -ErrorAction Stop
+    Enable-LocalUser -Name $Nom -ErrorAction Stop
+    try { Add-LocalGroupMember -SID 'S-1-5-32-544' -Member $Nom -ErrorAction Stop }
+    catch { if ($_.FullyQualifiedErrorId -notmatch 'MemberExists') { throw } }
+}
+if ($cfg.COMPTE_ADMIN2 -and $cfg.MDP_ADMIN2 -and (-not $Reprise -or -not (Get-LocalUser -Name $cfg.COMPTE_ADMIN2 -ErrorAction SilentlyContinue))) {
+    try { Set-McieCompteSecours $cfg.COMPTE_ADMIN2 $cfg.MDP_ADMIN2; Add-Action "Compte administrateur $($cfg.COMPTE_ADMIN2)" $true 'Cree, membre des Administrateurs' }
+    catch { Add-Action "Compte administrateur $($cfg.COMPTE_ADMIN2)" $false "$_" }
+} elseif ($cfg.EDITION -ne 'Famille' -and -not $Reprise -and -not $cfg.MDP_ADMIN2) {
+    Add-Action 'Compte administrateur MCIE07' $false 'Mot de passe absent de la cle : refaire la cle et le saisir quand CREER-CLE le demande'
+}
+
 if (-not $Reprise) {   # ===== Premiere ouverture de session (pas apres un redemarrage des mises a jour)
 
-# ---------------------------------------------------------------- 0. Compte (cree sans mot de passe par unattend.xml)
+# Telechargement des mises a jour en arriere-plan pendant les installations depuis la cle
+$precharge = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSScriptRoot\Precharger-Maj.ps1`""
+
+# ---------------------------------------------------------------- 0 bis. Compte de l'utilisateur (cree sans mot de passe par unattend.xml)
 try {
     $user = $a.UTILISATEUR
     if ($a.MOTDEPASSE) {
@@ -65,25 +88,6 @@ try {
     }
     Set-LocalUser -Name $user -PasswordNeverExpires $true -ErrorAction Stop
 } catch { Add-Action 'Mot de passe du compte' $false "$_" }
-
-# ---------------------------------------------------------------- 0 bis. Deuxieme compte administrateur (secours)
-if ($cfg.COMPTE_ADMIN2 -and $cfg.MDP_ADMIN2) {
-    try {
-        $nom2 = $cfg.COMPTE_ADMIN2
-        $mdp2 = ConvertTo-SecureString $cfg.MDP_ADMIN2 -AsPlainText -Force
-        if (Get-LocalUser -Name $nom2 -ErrorAction SilentlyContinue) {
-            Set-LocalUser -Name $nom2 -Password $mdp2 -ErrorAction Stop
-        } else {
-            New-LocalUser -Name $nom2 -Password $mdp2 -FullName $nom2 -Description 'Compte administrateur de secours MCIE' -ErrorAction Stop | Out-Null
-        }
-        Set-LocalUser -Name $nom2 -PasswordNeverExpires $true -ErrorAction SilentlyContinue
-        # Membre des Administrateurs (groupe par SID, independant de la langue)
-        if (-not (Get-LocalGroupMember -SID 'S-1-5-32-544' -ErrorAction SilentlyContinue | Where-Object { $_.Name -match "\\$([regex]::Escape($nom2))$" })) {
-            Add-LocalGroupMember -SID 'S-1-5-32-544' -Member $nom2 -ErrorAction Stop
-        }
-        Add-Action "Compte administrateur $nom2" $true 'Cree, membre des Administrateurs'
-    } catch { Add-Action "Compte administrateur $($cfg.COMPTE_ADMIN2)" $false "$_" }
-}
 
 # ---------------------------------------------------------------- 0. Nom du PC
 $pc = $a.NOMPC.ToUpper()
@@ -208,28 +212,62 @@ if ($cfg.CLE_WINDOWS) {
 
 # ---------------------------------------------------------------- 4. Applications (depuis la cle, sans Internet)
 Write-McieLog 'Applications' ETAPE
+function Install-McieMsi([string]$Fichier, [string]$Options) {
+    for ($i = 0; $i -lt 10; $i++) {
+        $p = Start-Process msiexec.exe -ArgumentList "/i `"$Fichier`" $Options" -Wait -PassThru -WindowStyle Hidden
+        if ($p.ExitCode -ne 1618) { break }   # 1618 : une autre installation est en cours
+        Start-Sleep 20
+    }
+    return $p
+}
 Set-McieProgression 4 5 'Installation des applications'
 $wanted = @(($a.APPS -split '\s+') | Where-Object { $_ })
 $apps = Get-McieApps | Where-Object { $wanted -contains $_.Num }
 $numApp = 0
+$dejaInstalles = @(Get-McieInstalles)
 foreach ($app in $apps) {
+    if ($dejaInstalles | Where-Object { $_ -match $app.Detection }) { Add-Action $app.Nom $true 'deja installe'; $numApp++; continue }   # Chrome : fait par Specialize.ps1
     Write-McieLog "Installation de $($app.Nom)"
-    $deApp = 4 + [int](6 * $numApp / [Math]::Max(1, @($apps).Count)); $numApp++
-    Set-McieProgression $deApp (4 + [int](6 * $numApp / [Math]::Max(1, @($apps).Count))) "Installation de $($app.Nom) ($numApp/$(@($apps).Count))"
+    $deApp = 4 + [int](7 * $numApp / [Math]::Max(1, @($apps).Count)); $numApp++
+    Set-McieProgression $deApp (4 + [int](7 * $numApp / [Math]::Max(1, @($apps).Count))) "Installation de $($app.Nom) ($numApp/$(@($apps).Count))"
     $exe = if ($app.Type -eq 'fichier') { Join-Path $McieRoot $app.Valeur } else { $null }
     if (-not $exe -or -not (Test-Path $exe)) { Add-Action $app.Nom $false "Installeur absent de la cle : MCIE\$($app.Valeur) (relancer CREER-CLE avec Internet)"; continue }
     if ([IO.Path]::GetExtension($exe) -eq '.msi') {
-        $p = Start-Process msiexec.exe -ArgumentList "/i `"$exe`" $($app.Args)" -Wait -PassThru -WindowStyle Hidden
+        $p = Install-McieMsi $exe $app.Args
     } elseif ($app.Args) {
         $p = Start-Process $exe -ArgumentList $app.Args -Wait -PassThru -WindowStyle Hidden
     } else { $p = Start-Process $exe -Wait -PassThru }
     Add-Action $app.Nom ($p.ExitCode -in 0, 3010) "installeur de la cle ($(Split-Path $exe -Leaf)) code $($p.ExitCode)"
 }
 
-# ---------------------------------------------------------------- 5. Office (depuis la cle, sans Internet)
+# AnyDesk : sur tous les PC. L'identifiant est lu a la fin (il est attribue par Internet) et ecrit dans le rapport.
+$exeAny = Join-Path $McieRoot 'Installeurs\AnyDesk.exe'
+if (Test-Path $exeAny) {
+    Set-McieProgression 11 12 "Installation d'AnyDesk"
+    try {
+        $p = Start-Process $exeAny -ArgumentList "--install `"${env:ProgramFiles(x86)}\AnyDesk`" --start-with-win --create-shortcuts --create-desktop-icon --silent" -PassThru -WindowStyle Hidden
+        [void]$p.WaitForExit(180000)
+        $limite = (Get-Date).AddSeconds(60)
+        while (-not (Get-Service 'AnyDesk*' -ErrorAction SilentlyContinue) -and (Get-Date) -lt $limite) { Start-Sleep 2 }
+        $pret = [bool](Get-Service 'AnyDesk*' -ErrorAction SilentlyContinue)
+        Add-Action 'AnyDesk' $pret $(if ($pret) { 'installe, demarre avec Windows' } else { 'service AnyDesk introuvable apres l''installation' })
+    } catch { Add-Action 'AnyDesk' $false "$_" }
+} else { Add-Action 'AnyDesk' $false 'Installeur absent de la cle (voir les avertissements de CREER-CLE)' }
+
+# ---------------------------------------------------------------- 5. Office ou LibreOffice (depuis la cle, sans Internet)
+if ($a.OFFICE -eq 'LIBRE') {
+    Write-McieLog 'LibreOffice' ETAPE
+    Set-McieProgression 12 38 'Installation de LibreOffice'
+    $msi = Join-Path $McieRoot 'LibreOffice\LibreOffice.msi'
+    if (Test-Path $msi) {
+        # En francais, ouvre aussi les fichiers Word / Excel / PowerPoint, sans recherche de mise a jour au demarrage
+        $p = Install-McieMsi $msi '/qn /norestart ALLUSERS=1 CREATEDESKTOPLINK=1 REGISTER_ALL_MSO_TYPES=1 ISCHECKFORPRODUCTUPDATES=0 UI_LANGS=fr RebootYesNo=No'
+        Add-Action 'LibreOffice' ($p.ExitCode -in 0, 3010) "installe depuis la cle, code $($p.ExitCode)"
+    } else { Add-Action 'LibreOffice' $false 'Installeur absent de la cle (relancer CREER-CLE avec Internet)' }
+}
 if ($a.OFFICE -in '365', '2021') {
     Write-McieLog "Office $($a.OFFICE)" ETAPE
-    Set-McieProgression 10 12 "Installation d'Office $($a.OFFICE)"
+    Set-McieProgression 12 14 "Installation d'Office $($a.OFFICE)"
     $odt = Join-Path $McieRoot 'Office\setup.exe'
     $source = Join-Path $McieRoot 'Office'
     try {
@@ -242,6 +280,7 @@ if ($a.OFFICE -in '365', '2021') {
         $doc.Save($xml)
         $debutOffice = Get-Date
         $p = Start-Process $odt -ArgumentList "/configure `"$xml`"" -PassThru -WindowStyle Hidden
+        $null = $p.Handle   # sans cela, PowerShell 5.1 ne donne pas le code de fin
         # Avancement reel : taille deja installee comparee a la taille attendue (environ 1,6 fois les fichiers sources)
         $attendu = 1.6 * [double]((Get-ChildItem (Join-Path $source 'Office') -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum)
         $dossierOffice = Join-Path $env:ProgramFiles 'Microsoft Office'
@@ -249,15 +288,20 @@ if ($a.OFFICE -in '365', '2021') {
             Start-Sleep 10
             $fait = [double]((Get-ChildItem $dossierOffice -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum)
             $f = if ($attendu -gt 0) { [Math]::Min(0.97, $fait / $attendu) } else { 0 }
-            Set-McieProgression (10 + [int](30 * $f)) (10 + [int](30 * $f) + 2) ("Installation d'Office $($a.OFFICE) ({0:N1} Go)" -f ($fait / 1GB))
+            Set-McieProgression (12 + [int](28 * $f)) (12 + [int](28 * $f) + 2) ("Installation d'Office $($a.OFFICE) ({0:N1} Go)" -f ($fait / 1GB))
         }
         $p.WaitForExit()
         Add-Action "Office $($a.OFFICE)" ($p.ExitCode -eq 0) ("installe depuis la cle en {0:N0} min, code {1}" -f ((Get-Date) - $debutOffice).TotalMinutes, $p.ExitCode)
         Remove-Item $xml -Force -ErrorAction SilentlyContinue
     } catch { Add-Action "Office $($a.OFFICE)" $false "$_" }
 }
-# Fichiers d'installation d'Office supprimes du disque (plusieurs Go)
-Remove-Item (Join-Path $McieRoot 'Office\Office') -Recurse -Force -ErrorAction SilentlyContinue
+# Raccourcis des applications bureautiques sur le bureau (Office n'en cree pas)
+$menu = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs'
+$voulus = if ($a.OFFICE -eq 'LIBRE') { 'LibreOffice Writer', 'LibreOffice Calc', 'LibreOffice Impress' } else { 'Word', 'Excel', 'PowerPoint', 'Outlook', 'Outlook (classic)' }
+Get-ChildItem $menu -Recurse -Filter *.lnk -ErrorAction SilentlyContinue | Where-Object { $voulus -contains $_.BaseName } |
+    ForEach-Object { Copy-Item -LiteralPath $_.FullName 'C:\Users\Public\Desktop' -Force -ErrorAction SilentlyContinue }
+# Fichiers d'installation supprimes du disque (plusieurs Go)
+Remove-Item (Join-Path $McieRoot 'Office\Office'), (Join-Path $McieRoot 'LibreOffice') -Recurse -Force -ErrorAction SilentlyContinue
 
 # ---------------------------------------------------------------- 6. Bureau
 Set-McieProgression 40 42 'Préparation du bureau'
@@ -313,111 +357,160 @@ if (Get-EthernetBranche) {
 if ($enLigne -and $cfg.CLE_WINDOWS -and -not $Reprise) { cscript //nologo C:\Windows\System32\slmgr.vbs /ato | Out-Null }
 
 # ---------------------------------------------------------------- 8. Mises a jour Windows et pilotes
-# Toutes les mises a jour (securite, cumulatives, Defender, .NET) et les pilotes proposes par Windows Update,
-# y compris les pilotes "facultatifs". Pas de nouvelle version de Windows (Upgrades) ni de preversions.
-# Avancement : recherche 0-5 %, telechargement 5-50 % (au poids), installation 50-100 % (au poids).
-function Install-McieMisesAJour([int]$De, [int]$A) {
-    $plage = $A - $De
-    $p = { param($f) $De + [int]($plage * $f) }
-    Set-McieProgression $De (& $p 0.04) 'Recherche des mises à jour Windows et des pilotes'
-    $session = New-Object -ComObject Microsoft.Update.Session
-    $session.ClientApplicationID = 'MCIE'
-    $recherche = $session.CreateUpdateSearcher()
-    $resultat = $recherche.Search("IsInstalled=0 and IsHidden=0")
-    $upgrades = '3689bdc8-b205-4af4-8d4a-a63924c5e9d5'
-    $liste = @(foreach ($u in $resultat.Updates) {
-        if ($u.InstallationBehavior.CanRequestUserInput) { continue }
-        if (@($u.Categories | Where-Object { $_.CategoryID -eq $upgrades })) { continue }
-        if ($u.Type -eq 2 -or -not $u.BrowseOnly) { $u }   # 2 = pilote
-    })
-    if ($liste.Count -eq 0) { return @{ Nombre = 0; Redemarrage = $false } }
-    $poids = @($liste | ForEach-Object { [Math]::Max(1.0, [double]$_.MaxDownloadSize) })
-    $total = ($poids | Measure-Object -Sum).Sum
-    $titre = { param($u) $t = "$($u.Title)"; if ($t.Length -gt 90) { $t.Substring(0, 87) + '...' } else { $t } }
-    # Telechargement, une mise a jour a la fois pour un avancement precis
-    $cumul = 0.0
-    for ($i = 0; $i -lt $liste.Count; $i++) {
-        $u = $liste[$i]
-        Set-McieProgression (& $p (0.05 + 0.45 * $cumul / $total)) (& $p (0.05 + 0.45 * ($cumul + $poids[$i]) / $total)) ("Téléchargement des mises à jour ({0}/{1}) : {2}" -f ($i + 1), $liste.Count, (& $titre $u))
-        try {
-            if (-not $u.EulaAccepted) { $u.AcceptEula() }
-            $coll = New-Object -ComObject Microsoft.Update.UpdateColl; [void]$coll.Add($u)
-            $dl = $session.CreateUpdateDownloader(); $dl.Updates = $coll; [void]$dl.Download()
-        } catch { Write-McieLog "Telechargement $($u.Title) : $_" ERREUR }
-        $cumul += $poids[$i]
+# Le rapport n'est fait qu'apres une recherche qui ne trouve plus rien d'important (voir Get-McieMisesAJour dans Common.ps1).
+$session = New-Object -ComObject Microsoft.Update.Session
+$session.ClientApplicationID = 'MCIE'
+function Find-McieMaj {
+    for ($i = 1; ; $i++) {
+        try { return @(Get-McieMisesAJour $session) }
+        catch { Write-McieLog "Recherche de mises a jour (essai $i) : $_" ERREUR; if ($i -ge 4) { throw }; Start-Sleep 45 }
     }
-    # Installation
-    $cumul = 0.0; $ok = 0; $echecs = @(); $redemarrage = $false
-    for ($i = 0; $i -lt $liste.Count; $i++) {
-        $u = $liste[$i]
-        Set-McieProgression (& $p (0.5 + 0.5 * $cumul / $total)) (& $p (0.5 + 0.5 * ($cumul + $poids[$i]) / $total)) ("Installation des mises à jour ({0}/{1}) : {2}" -f ($i + 1), $liste.Count, (& $titre $u))
-        $cumul += $poids[$i]
-        if (-not $u.IsDownloaded) { $echecs += $u.Title; continue }
-        $code = $null
-        for ($essai = 1; $essai -le 3 -and $null -eq $code; $essai++) {
-            try {
-                $coll = New-Object -ComObject Microsoft.Update.UpdateColl; [void]$coll.Add($u)
-                $inst = $session.CreateUpdateInstaller(); $inst.Updates = $coll
-                try { $inst.ForceQuiet = $true } catch { }
-                $r = $inst.Install()
-                $code = $r.ResultCode
-                if ($r.RebootRequired) { $redemarrage = $true }
-            } catch { Write-McieLog "Installation $($u.Title) (essai $essai) : $_" ERREUR; Start-Sleep 30 }   # Windows Update occupe
+}
+# Telecharge puis installe la liste. Avancement au poids : telechargement (s'il en reste) sur la premiere moitie de la plage.
+function Install-McieListe([object[]]$Liste, [int]$De, [int]$Jusqua) {
+    $total = ($Liste | Measure-Object Taille -Sum).Sum
+    $partDl = if (@($Liste | Where-Object { -not $_.Maj.IsDownloaded })) { 0.5 } else { 0.0 }
+    $pos = { param($f) $De + [int](($Jusqua - $De) * $f) }
+    $court = { param($t) if ($t.Length -gt 90) { $t.Substring(0, 87) + '...' } else { $t } }
+    if ($partDl) {
+        $cumul = 0.0; $n = 0
+        foreach ($m in $Liste) {
+            $n++
+            Set-McieProgression (& $pos ($partDl * $cumul / $total)) (& $pos ($partDl * ($cumul + $m.Taille) / $total)) "Téléchargement des mises à jour ($n/$($Liste.Count)) : $(& $court $m.Titre)"
+            try { [void](Save-McieMaj $m) } catch { Write-McieLog "Telechargement $($m.Titre) : $_" ERREUR }
+            $cumul += $m.Taille
         }
-        if ($code -in 2, 3) { $ok++ } else { $echecs += $u.Title }
     }
-    return @{ Nombre = $liste.Count; Installees = $ok; Echecs = $echecs; Redemarrage = $redemarrage }
+    $cumul = 0.0; $n = 0; $ok = 0; $echecs = @(); $redemarrage = $false
+    $essais = Read-McieIni $McieEssaisMaj
+    foreach ($m in $Liste) {
+        $n++
+        Set-McieProgression (& $pos ($partDl + (1 - $partDl) * $cumul / $total)) (& $pos ($partDl + (1 - $partDl) * ($cumul + $m.Taille) / $total)) "Installation des mises à jour ($n/$($Liste.Count)) : $(& $court $m.Titre)"
+        $cumul += $m.Taille
+        # Essai note avant l'installation : une mise a jour qui revient sans cesse est ecartee au bout de 3 fois
+        $essais[$m.Id] = [int]$essais[$m.Id] + 1
+        @($essais.Keys | ForEach-Object { "$_=$($essais[$_])" }) | Set-Content $McieEssaisMaj -Encoding ASCII
+        $code = $null
+        if ($m.Maj.IsDownloaded) {
+            for ($i = 1; $i -le 3 -and $null -eq $code; $i++) {
+                try {
+                    $lot = New-Object -ComObject Microsoft.Update.UpdateColl; [void]$lot.Add($m.Maj)
+                    $inst = $session.CreateUpdateInstaller(); $inst.Updates = $lot
+                    try { $inst.ForceQuiet = $true } catch { }
+                    $r = $inst.Install()
+                    $code = $r.ResultCode
+                    if ($r.RebootRequired) { $redemarrage = $true }
+                } catch { Write-McieLog "Installation $($m.Titre) (essai $i) : $_" ERREUR; Start-Sleep 30 }   # Windows Update occupe
+            }
+        }
+        if ($code -in 2, 3) { $ok++ } else { $echecs += $m.Titre }
+    }
+    return @{ Installees = $ok; Echecs = $echecs; Redemarrage = $redemarrage }
+}
+# Redemarre et reprend ce script tout seul : session ouverte automatiquement (jusqu'au nettoyage final) + tache planifiee
+# -Attente : rien a installer mais Windows attend un redemarrage (fait une seule fois de suite, il reste parfois demande a tort)
+function Restart-McieInstallation([switch]$Attente) {
+    Set-McieProgression $script:pctMax $script:pctMax 'Redémarrage du PC pour terminer les mises à jour' 'redemarrage'
+    @("TOUR=$tour", "PCT=$script:pctMax", "ATTENTE=$([int][bool]$Attente)") | Set-Content $fichierEtat -Encoding ASCII
+    $results | Export-Csv $actionsCsv -NoTypeInformation -Encoding UTF8
+    $wl = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
+    Set-McieReg $wl 'AutoAdminLogon' '1' String
+    Set-McieReg $wl 'DefaultUserName' $a.UTILISATEUR String
+    Set-McieReg $wl 'DefaultDomainName' $pc String
+    Set-McieReg $wl 'DefaultPassword' "$($a.MOTDEPASSE)" String
+    Remove-ItemProperty -Path $wl -Name 'AutoLogonCount' -ErrorAction SilentlyContinue
+    $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PSCommandPath`" -Reprise"
+    $declencheur = New-ScheduledTaskTrigger -AtLogOn -User $a.UTILISATEUR
+    $principal = New-ScheduledTaskPrincipal -UserId $a.UTILISATEUR -LogonType Interactive -RunLevel Highest
+    $reglages = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 8)
+    Register-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Action $action -Trigger $declencheur -Principal $principal -Settings $reglages -Force | Out-Null
+    Write-McieLog "Redemarrage pour les mises a jour (tour $tour)"
+    Start-Sleep 3
+    try { Stop-Transcript | Out-Null } catch { }
+    Restart-Computer -Force
+    exit
+}
+# Bitdefender (console GravityZone de l'entreprise) : installe apres les mises a jour, qu'il ralentirait
+$motifBitdefender = 'Bitdefender Endpoint Security'
+function Install-McieBitdefender {
+    Set-McieProgression 88 92 'Installation de Bitdefender'
+    $lien = $cfg.LIEN_BITDEFENDER
+    $dossier = Join-Path $McieRoot 'Bitdefender'
+    try {
+        New-Item -ItemType Directory -Force -Path $dossier | Out-Null
+        # Le nom du fichier contient la configuration de l'entreprise : il doit etre garde tel quel, crochets compris
+        $exe = Join-Path $dossier $lien.Substring($lien.LastIndexOf('/') + 1)
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        (New-Object Net.WebClient).DownloadFile($lien, $exe)
+        $sig = Get-AuthenticodeSignature -LiteralPath $exe
+        if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'Bitdefender') { throw "signature Bitdefender invalide ($($sig.Status))" }
+        $info = New-Object Diagnostics.ProcessStartInfo $exe, '/bdparams /silent'
+        $info.UseShellExecute = $false
+        $p = [Diagnostics.Process]::Start($info)
+        $limite = (Get-Date).AddMinutes(30)
+        while ((Get-Date) -lt $limite) {
+            if ($p.HasExited -and ((Test-McieInstalle $motifBitdefender) -or $p.ExitCode -ne 0)) { break }
+            Start-Sleep 10
+        }
+        if (Test-McieInstalle $motifBitdefender) { Add-Action 'Bitdefender' $true 'installe (console GravityZone)' }
+        else { Add-Action 'Bitdefender' $false "non installe au bout de l'attente ($(if ($p.HasExited) { "code $($p.ExitCode)" } else { 'installeur encore en cours' }))" }
+    } catch { Add-Action 'Bitdefender' $false "$_" }
+    Remove-Item -LiteralPath $dossier -Recurse -Force -ErrorAction SilentlyContinue
 }
 
-$finMaj = 93
+$finMaj = 88
+$majVerifiees = $false; $majRestantes = @()
 if ($enLigne) {
     Start-Service wuauserv -ErrorAction SilentlyContinue
-    $deMaj = if ($Reprise) { [Math]::Max(45, [int]$etat.PCT) } else { 45 }
-    try {
-        do {
-            # Chaque tour prend 70 % de ce qui reste jusqu'a 93 % (on ne sait pas d'avance combien de tours il faudra)
-            $aMaj = $deMaj + [int](($finMaj - $deMaj) * 0.7)
-            $tour++
-            $r = Install-McieMisesAJour $deMaj $aMaj
-            if ($r.Nombre -eq 0) {
-                Add-Action 'Mises a jour Windows' $true "A jour (tour $tour : aucune mise a jour restante)"
-            } else {
-                Add-Action "Mises a jour Windows (tour $tour)" ($r.Echecs.Count -eq 0) ("{0} installee(s) sur {1}{2}" -f $r.Installees, $r.Nombre, $(if ($r.Echecs) { ' ; echec : ' + ($r.Echecs -join ' / ') } else { '' }))
-            }
-            $deMaj = $aMaj
-            # Des mises a jour ont ete installees sans redemarrage : nouvelle recherche tout de suite (d'autres arrivent souvent)
-        } while ($r.Nombre -gt 0 -and $r.Installees -gt 0 -and -not $r.Redemarrage -and $tour -lt 6)
-
-        # Redemarrage necessaire : on redemarre et ce script reprend ici tout seul (6 tours au plus)
-        if ($r.Redemarrage -and $tour -lt 6) {
-            Set-McieProgression $aMaj $aMaj 'Redémarrage du PC pour terminer les mises à jour' 'redemarrage'
-            @("TOUR=$tour", "PCT=$aMaj") | Set-Content $fichierEtat -Encoding ASCII
-            $results | Export-Csv $actionsCsv -NoTypeInformation -Encoding UTF8
-            # Reprise automatique : ouverture de session automatique (jusqu'au nettoyage final) + tache planifiee
-            $wl = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
-            Set-McieReg $wl 'AutoAdminLogon' '1' String
-            Set-McieReg $wl 'DefaultUserName' $a.UTILISATEUR String
-            Set-McieReg $wl 'DefaultDomainName' $pc String
-            Set-McieReg $wl 'DefaultPassword' "$($a.MOTDEPASSE)" String
-            Remove-ItemProperty -Path $wl -Name 'AutoLogonCount' -ErrorAction SilentlyContinue
-            $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PSCommandPath`" -Reprise"
-            $declencheur = New-ScheduledTaskTrigger -AtLogOn -User $a.UTILISATEUR
-            $principal = New-ScheduledTaskPrincipal -UserId $a.UTILISATEUR -LogonType Interactive -RunLevel Highest
-            $reglages = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 8)
-            Register-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Action $action -Trigger $declencheur -Principal $principal -Settings $reglages -Force | Out-Null
-            Write-McieLog "Redemarrage pour les mises a jour (tour $tour)"
+    # Fin du telechargement commence en arriere-plan
+    if (-not $Reprise -and $precharge) {
+        $limite = (Get-Date).AddMinutes(60)
+        while (-not $precharge.HasExited -and (Get-Date) -lt $limite) {
+            $n, $sur, $quoi = "$(Get-Content (Join-Path $McieLogs 'precharge.txt') -Encoding UTF8 -ErrorAction SilentlyContinue)" -split ';', 3
+            if ([int]$sur -gt 0) { $x = 45 + [int](12 * ([int]$n - 1) / [int]$sur); Set-McieProgression $x ($x + 1) "Téléchargement des mises à jour ($n/$sur) : $quoi" }
+            else { Set-McieProgression 45 46 'Recherche des mises à jour Windows et des pilotes' }
             Start-Sleep 3
-            Stop-Transcript | Out-Null
-            Restart-Computer -Force
-            exit
         }
-        if ($r.Redemarrage) { Add-Action 'Mises a jour Windows' $false 'Un redemarrage reste necessaire pour finir les mises a jour' }
-    } catch { Add-Action 'Mises a jour Windows' $false "Erreur : $_ (Parametres > Windows Update pour terminer)" }
+        if (-not $precharge.HasExited) { Stop-Process -Id $precharge.Id -Force -ErrorAction SilentlyContinue }
+    }
+    $bitdefenderFait = -not $cfg.LIEN_BITDEFENDER -or (Test-McieInstalle $motifBitdefender)
+    $premier = $tour -eq 0
+    try {
+        while ($tour -lt 15) {
+            $de = [Math]::Max(45, $script:pctMax)
+            $jusqua = $de + [int](($finMaj - $de) * 0.7)   # on ne sait pas d'avance combien de tours il faudra
+            Set-McieProgression $de ($de + 1) 'Recherche des mises à jour Windows et des pilotes'
+            $toutes = @(Find-McieMaj)
+            $tour++
+            $aFaire = @($toutes | Where-Object { -not $_.Bloquee -and ($_.Importante -or $premier) })
+            $premier = $false
+            if ($aFaire.Count -eq 0) {
+                # Plus rien a installer. Un redemarrage en attente peut cacher la suite : on redemarre et on recherche encore.
+                if ((New-Object -ComObject Microsoft.Update.SystemInfo).RebootRequired -and $etat.ATTENTE -ne '1') { Restart-McieInstallation -Attente }
+                if (-not $bitdefenderFait) { Install-McieBitdefender; $bitdefenderFait = $true; continue }   # puis derniere recherche
+                $majRestantes = @($toutes | Where-Object Importante | ForEach-Object Titre)
+                $majVerifiees = $true
+                break
+            }
+            $r = Install-McieListe $aFaire $de ([Math]::Max($jusqua, $de))
+            Add-Action "Mises a jour Windows et pilotes (tour $tour)" ($r.Echecs.Count -eq 0) ("{0} installee(s) sur {1}{2}" -f $r.Installees, $aFaire.Count, $(if ($r.Echecs) { ' ; a reessayer : ' + ($r.Echecs -join ' / ') } else { '' }))
+            if ($r.Redemarrage) { Restart-McieInstallation }
+            if ($r.Installees -eq 0) { Start-Sleep 60 }
+        }
+        if (-not $majVerifiees) { Add-Action 'Mises a jour Windows et pilotes' $false 'Encore des mises a jour apres 15 tours : terminer dans Parametres > Windows Update' }
+        elseif ($majRestantes) { Add-Action 'Mises a jour Windows et pilotes' $false ('Refusees par Windows apres 3 essais : ' + ($majRestantes -join ' / ')) }
+        else { Add-Action 'Mises a jour Windows et pilotes' $true "Derniere recherche a $(Get-Date -Format 'HH:mm') : plus rien a installer" }
+    } catch { Add-Action 'Mises a jour Windows et pilotes' $false "Erreur : $_ (Parametres > Windows Update pour terminer)" }
+    if (-not $bitdefenderFait) { Install-McieBitdefender }
 } else {
     # Ouverture de session suivante : la page Windows Update s'ouvre et lance la recherche
     Set-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce' 'MCIE-MisesAJour' 'explorer.exe ms-settings:windowsupdate-action' -ErrorAction SilentlyContinue
-    Add-Action 'Mises a jour Windows' $false 'Pas d''Internet : brancher un cable puis Parametres > Windows Update (la page s''ouvrira a la prochaine ouverture de session)'
+    Add-Action 'Mises a jour Windows et pilotes' $false 'Pas d''Internet : brancher un cable puis Parametres > Windows Update (la page s''ouvrira a la prochaine ouverture de session)'
+    if ($cfg.LIEN_BITDEFENDER) { Add-Action 'Bitdefender' $false 'Pas d''Internet : non installe' }
 }
+# Lu par Verify.ps1 : sans feu vert, le rapport est marque "provisoire"
+@("VERIFIEES=$(if ($majVerifiees) { 'oui' } else { 'non' })", "RESTANTES=$($majRestantes -join ' / ')", "DATE=$(Get-Date -Format 'dd/MM/yyyy HH:mm')") |
+    Set-Content (Join-Path $McieLogs 'maj-etat.txt') -Encoding UTF8
 
 # ---------------------------------------------------------------- 9. Point de restauration (apres les mises a jour)
 Write-McieLog 'Point de restauration' ETAPE
@@ -437,19 +530,28 @@ Remove-ItemProperty -Path $wl -Name 'DefaultPassword', 'AutoLogonCount' -ErrorAc
 Remove-Item (Join-Path $McieRoot 'answers.ini') -Force -ErrorAction SilentlyContinue   # contenait le mot de passe
 # Le mot de passe du compte de secours ne reste pas en clair sur le PC
 $cfgPc = Join-Path $McieRoot 'config.ini'
-if (Test-Path $cfgPc) { (Get-Content $cfgPc) -replace '^MDP_ADMIN2=.*', 'MDP_ADMIN2=' | Set-Content $cfgPc -Encoding ASCII }
+if (Test-Path $cfgPc) { (Get-Content $cfgPc) -replace '^MDP_ADMIN2=.*', 'MDP_ADMIN2=' -replace '^LIEN_BITDEFENDER=.+', 'LIEN_BITDEFENDER=retire' | Set-Content $cfgPc -Encoding UTF8 }
 # Lanceur de la cle inutile sur le PC (et il pourrait etre pris pour la cle lors d'une reinstallation)
 Remove-Item (Join-Path $McieRoot 'WinPE') -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item (Join-Path $McieRoot 'Installeurs'), $McieEssaisMaj, (Join-Path $McieLogs 'precharge.txt') -Recurse -Force -ErrorAction SilentlyContinue
 # Raccourci Edge recree par une mise a jour d'Edge pendant les mises a jour
 Remove-Item 'C:\Users\Public\Desktop\Microsoft Edge.lnk', (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Microsoft Edge.lnk') -Force -ErrorAction SilentlyContinue
 $results | Export-Csv $actionsCsv -NoTypeInformation -Encoding UTF8
 
 # ---------------------------------------------------------------- 11. Verification + rapport (a la toute fin)
 Write-McieLog 'Verification finale' ETAPE
-Set-McieProgression 97 99 'Vérification finale'
+if ($enLigne) { Set-McieProgression 97 98 'Lecture de l''identifiant AnyDesk'; [void](Get-McieAnyDesk 90) }
+Set-McieProgression 98 99 'Vérification finale'
 & "$PSScriptRoot\Verify.ps1"
+# Icones rangees en dernier : le rapport est aussi sur le bureau et la resolution de l'ecran est definitive
+$p = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList "-NoProfile -ExecutionPolicy Bypass -STA -File `"$PSScriptRoot\Icones.ps1`""
+[void]$p.WaitForExit(60000)
 Set-McieProgression 100 100 'Terminé'
 Start-Sleep 4   # l'ecran de progression se ferme, puis le rapport s'ouvre
 $rapport = Get-ChildItem $McieLogs -Filter 'Rapport-MCIE-*.html' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
 if ($rapport) { Start-Process $rapport.FullName }
+# Windows n'a pas pris Chrome par defaut : page des parametres ouverte, il reste un clic a faire
+if ((Test-McieInstalle 'Google Chrome') -and (Get-McieReg 'HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice' 'ProgId') -ne 'ChromeHTML') {
+    Start-Process 'ms-settings:defaultapps?registeredAppMachine=Google%20Chrome' -ErrorAction SilentlyContinue
+}
 Stop-Transcript | Out-Null

@@ -73,7 +73,7 @@ Step 'Creation du disque virtuel qui remplace la cle USB'
 $letter = (68..90 | ForEach-Object { [char]$_ } | Where-Object { -not (Test-Path "$($_):\") } | Select-Object -Last 1)
 $dp = Join-Path $env:TEMP 'mcie-vhd.txt'
 @"
-create vdisk file="$vhd" maximum=8192 type=expandable
+create vdisk file="$vhd" maximum=31744 type=expandable
 select vdisk file="$vhd"
 attach vdisk
 convert mbr

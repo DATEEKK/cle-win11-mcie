@@ -248,9 +248,11 @@ public class McieProgression : Form
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr apres, int x, int y, int cx, int cy, uint flags);
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern uint SetThreadExecutionState(uint etat);
     public static void Lancer(string fichier, string iconePng, int pid)
     {
         try { SetProcessDPIAware(); } catch { }
+        try { SetThreadExecutionState(0x80000003); } catch { }   // ni mise en veille ni ecran eteint tant que la page est affichee
         Application.EnableVisualStyles();
         Application.Run(new McieProgression(fichier, iconePng, pid));
     }

@@ -134,3 +134,65 @@ function Get-McieUsbRoot {
     }
     return $null
 }
+
+# Programmes installes ("Nom version"), pour ne pas reinstaller et pour le rapport.
+function Get-McieInstalles {
+    foreach ($k in 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
+                   'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*',
+                   'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*') {
+        Get-ItemProperty $k -ErrorAction SilentlyContinue | Where-Object DisplayName | ForEach-Object { "$($_.DisplayName) $($_.DisplayVersion)" }
+    }
+}
+function Test-McieInstalle([string]$Motif) { [bool](Get-McieInstalles | Where-Object { $_ -match $Motif } | Select-Object -First 1) }
+
+# Identifiant AnyDesk du PC ('' s'il n'est pas encore attribue : il faut Internet la premiere fois).
+function Get-McieAnyDesk([int]$Secondes = 0) {
+    $limite = (Get-Date).AddSeconds($Secondes)
+    while ($true) {
+        $exe = Get-ChildItem "${env:ProgramFiles(x86)}\AnyDesk*\AnyDesk*.exe", "$env:ProgramFiles\AnyDesk*\AnyDesk*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($exe) {
+            $id = ("$(& $exe.FullName --get-id 2>$null | Out-String)" -replace '\s', '')
+            if ($id -match '^\d{8,12}$') { return $id }
+        }
+        foreach ($f in Get-ChildItem "$env:ProgramData\AnyDesk*\system.conf", "$env:ProgramData\AnyDesk*\*\system.conf" -ErrorAction SilentlyContinue) {
+            $m = [regex]::Match((Get-Content -LiteralPath $f.FullName -Raw), '(?m)^ad\.anynet\.id=(\d{8,12})')
+            if ($m.Success) { return $m.Groups[1].Value }
+        }
+        if ((Get-Date) -ge $limite) { return '' }
+        Start-Sleep 5
+    }
+}
+
+# Mises a jour a faire : logiciels Windows (cumulatives, securite, .NET, nouvelle version de Windows) et tous les pilotes,
+# meme "facultatifs". Pas les preversions (BrowseOnly). Les pilotes graphiques passent en premier (resolution de l'ecran).
+# Importante = compte pour le feu vert du rapport ; les definitions antivirus et l'outil de suppression de logiciels
+# malveillants reviennent chaque jour, ils sont installes mais ne bloquent pas le rapport.
+# Bloquee = deja essayee 3 fois sans disparaitre de la liste : signalee dans le rapport au lieu de tourner en boucle.
+$Global:McieEssaisMaj = Join-Path $McieLogs 'maj-essais.txt'
+function Get-McieMisesAJour($Session) {
+    $essais = Read-McieIni $McieEssaisMaj
+    $resultat = $Session.CreateUpdateSearcher().Search('IsInstalled=0 and IsHidden=0')
+    if ($resultat.ResultCode -notin 2, 3) { throw "recherche Windows Update incomplete (code $($resultat.ResultCode))" }
+    $liste = @(foreach ($u in $resultat.Updates) {
+        $pilote = $u.Type -eq 2
+        if (-not $pilote -and $u.BrowseOnly) { continue }
+        $cats = @($u.Categories | ForEach-Object { "$($_.CategoryID)".ToLower() })
+        $quotidienne = $cats -contains 'e0789628-ce08-4437-be74-2495b842f43b' -or "$($u.Title)" -match 'KB890830'
+        $classe = if ($pilote) { "$($u.DriverClass)" } else { '' }
+        [pscustomobject]@{
+            Maj = $u; Id = "$($u.Identity.UpdateID)"; Titre = "$($u.Title)"; Pilote = $pilote; Importante = -not $quotidienne
+            Bloquee = ([int]$essais["$($u.Identity.UpdateID)"] -ge 3) -or $u.InstallationBehavior.CanRequestUserInput
+            Taille = [Math]::Max(1.0, [double]$u.MaxDownloadSize)
+            Ordre = $(if ($classe -match 'Display') { 0 } elseif ($pilote) { 1 } else { 2 })
+        }
+    })
+    return @($liste | Sort-Object Ordre)
+}
+function Save-McieMaj([object]$Maj) {
+    # Accepte la licence si besoin, telecharge, et rend $true si la mise a jour est prete a installer
+    if ($Maj.Maj.IsDownloaded) { return $true }
+    if (-not $Maj.Maj.EulaAccepted) { $Maj.Maj.AcceptEula() }
+    $lot = New-Object -ComObject Microsoft.Update.UpdateColl; [void]$lot.Add($Maj.Maj)
+    $dl = (New-Object -ComObject Microsoft.Update.Session).CreateUpdateDownloader(); $dl.Updates = $lot; [void]$dl.Download()
+    return [bool]$Maj.Maj.IsDownloaded
+}

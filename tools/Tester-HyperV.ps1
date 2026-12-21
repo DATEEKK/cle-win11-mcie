@@ -60,7 +60,7 @@ New-Item -ItemType Directory -Path $vmDir | Out-Null
 
 # ------------------------------------------------------------------ 3. Fausse cle USB (VHDX FAT32)
 Step 'Creation du disque virtuel qui remplace la cle USB'
-New-VHD -Path $vhd -SizeBytes 8GB -Dynamic | Out-Null
+New-VHD -Path $vhd -SizeBytes 31GB -Dynamic | Out-Null
 $d = Mount-VHD -Path $vhd -Passthru | Get-Disk
 try {
     Initialize-Disk -Number $d.Number -PartitionStyle MBR

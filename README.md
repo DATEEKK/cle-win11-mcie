@@ -7,20 +7,21 @@ Installation de Windows 11 Pro entièrement automatique pour Micro Concept Infor
 1. **Au démarrage** : on choisit la clé dans le menu de démarrage, on appuie sur une touche, puis une fenêtre demande :
    - le nom d'utilisateur et son mot de passe (Entrée = aucun mot de passe),
    - le nom du PC (nom NetBIOS, 15 caractères maximum),
-   - la version d'Office (Microsoft 365, Office 2021 ou aucune),
+   - la bureautique (Microsoft 365, Office 2021, LibreOffice ou aucune),
    - les applications à installer (Entrée = toutes),
    - le disque à effacer, seulement si le PC a plusieurs disques internes.
-2. **Installation de Windows** sans aucun clic et **sans Internet** : le disque interne est effacé (la clé et les disques USB ne sont jamais proposés), en UEFI ou en BIOS selon le PC, les pilotes de la clé sont ajoutés (stockage Intel RST/VMD et AMD RAID, Wi-Fi, Ethernet, pavé tactile), Windows est installé en français (clavier AZERTY, fuseau de Paris), sans compte Microsoft, et les écrans d'accueil sont sautés.
+2. **Installation de Windows** sans aucun clic et **sans Internet** : le disque interne est effacé (la clé et les disques USB ne sont jamais proposés), en UEFI ou en BIOS selon le PC, les pilotes de la clé sont ajoutés (stockage Intel RST/VMD et AMD RAID, carte graphique Intel / AMD / NVIDIA, Wi-Fi, Ethernet, pavé tactile ; seulement ceux qui correspondent au PC), Windows est installé en français (clavier AZERTY, fuseau de Paris), sans compte Microsoft, et les écrans d'accueil sont sautés.
 3. **Première ouverture de session** (automatique) :
    - le fond d'écran LOGO MCIE 07 est appliqué en mode centré, ainsi que sur l'écran de verrouillage,
    - le mode sombre est activé pour Windows et pour les applications,
    - les effets visuels sont réglés en mode personnalisé comme sur les captures, et l'assistance à distance est désactivée,
    - la protection du système est activée sur C: (10 % maximum),
-   - les applications (Chrome, VLC, WinRAR) sont installées depuis la clé, avec les installeurs du dossier `MCIE\Installeurs` : pas besoin de winget ni d'Internet pour elles,
-   - Office est installé depuis la clé (sans Access), avec l'Office Deployment Tool de Microsoft,
-   - un point de restauration est créé,
-   - le réseau, coupé depuis le début de l'installation, est rallumé et la recherche de mises à jour Windows est lancée.
-4. **Vérification** : un rapport HTML est créé sur le bureau, dans `C:\MCIE\Logs` et dans le dossier `Rapports` de la clé. Il liste chaque contrôle avec un état OK, ATTENTION ou ERREUR.
+   - les applications choisies (Chrome, VLC, WinRAR, Adobe Reader) et AnyDesk sont installés depuis la clé, avec les installeurs du dossier `MCIE\Installeurs` : pas besoin d'Internet pour eux. Chrome devient le navigateur par défaut, avec AdBlock épinglé en haut,
+   - Office ou LibreOffice est installé depuis la clé (sans Access), avec l'Office Deployment Tool de Microsoft,
+   - le réseau, coupé pendant l'installation de Windows, est rallumé : toutes les mises à jour Windows et tous les pilotes sont installés, avec les redémarrages nécessaires, jusqu'à ce qu'une recherche ne trouve plus rien,
+   - Bitdefender est installé avec le lien GravityZone de l'entreprise,
+   - un point de restauration est créé et les icônes du bureau sont rangées en bas à gauche.
+4. **Vérification** : un rapport HTML est créé sur le bureau, dans `C:\MCIE\Logs` et dans le dossier `Rapports` de la clé. Il liste chaque contrôle avec un état OK, ATTENTION ou ERREUR, et donne la ligne `Nom NetBIOS : Code AnyDesk`. Si les mises à jour n'ont pas pu être vérifiées (pas d'Internet par exemple), il est marqué PROVISOIRE.
 
 > ⚠️ La clé efface le disque interne de **n'importe quel PC** qui démarre dessus. Ne pas la laisser traîner.
 
@@ -32,6 +33,8 @@ Installation de Windows 11 Pro entièrement automatique pour Micro Concept Infor
 | `MCIE\WinPE\Ask.cmd` | Questions du début, partitionnement, copie des scripts |
 | `MCIE\Scripts\Specialize.ps1` | Nom du PC, compte administrateur local |
 | `MCIE\Scripts\PostInstall.ps1` | Apparence, sauvegarde, applications, Office, point de restauration |
+| `MCIE\Scripts\Precharger-Maj.ps1` | Télécharge les mises à jour pendant l'installation des logiciels |
+| `MCIE\Scripts\Icones.ps1` | Range les icônes du bureau (peut être relancé à tout moment) |
 | `MCIE\Scripts\Verify.ps1` | Vérification et rapport (peut être relancé à tout moment) |
 | `MCIE\apps.txt` | Liste des applications proposées (à modifier ici) |
 | `MCIE\config.ini` | Clés de licence, taille des points de restauration |
@@ -45,13 +48,13 @@ Installation de Windows 11 Pro entièrement automatique pour Micro Concept Infor
 
 ## Créer ou mettre à jour la clé (chaque mois)
 
-1. Brancher une clé USB de 8 Go minimum.
+1. Brancher une clé USB de 32 Go (sur une clé plus petite, des pilotes graphiques sont laissés de côté).
 2. Double-cliquer sur **`CREER-CLE.bat`**, puis accepter la demande d'administrateur.
 3. Le script fait tout seul, comme l'outil de création de média de Microsoft :
    - il récupère la dernière configuration avec `git pull`,
    - il télécharge la dernière version de Windows 11 en français depuis les serveurs de Microsoft et vérifie son empreinte (le fichier est gardé dans `cache\` tant qu'il n'y a pas de nouvelle version),
    - il ne garde que l'édition Pro et ajoute `autounattend.xml` et le dossier `MCIE`,
-   - il télécharge la dernière version de Chrome, VLC et WinRAR chez leurs éditeurs (signature vérifiée) et les met sur la clé,
+   - il télécharge la dernière version de Chrome, VLC, WinRAR, Adobe Reader et LibreOffice chez leurs éditeurs (signature vérifiée) et les met sur la clé,
    - il efface la clé (il faut taper OUI pour confirmer), la formate en FAT32 et copie tout dessus.
 
 Une barre d'avancement affiche l'étape en cours, le pourcentage global, la vitesse de copie et le temps restant.
@@ -77,14 +80,16 @@ Il suffit ensuite de répondre aux questions dans la fenêtre de la VM. Le rappo
 
 ## Avant la première utilisation
 
+- CREER-CLE demande une seule fois le mot de passe du compte de secours MCIE07 et le lien Bitdefender GravityZone. Ils sont gardés sur le PC dans `config-prive.ini`, jamais envoyé sur GitHub. Pour les changer, modifier ce fichier, ou supprimer la ligne pour que la question revienne.
+- AnyDesk : CREER-CLE prend le fichier `AnyDesk*.exe` trouvé dans Téléchargements, sur le Bureau ou dans Documents et le garde dans `prive\AnyDesk.exe` (jamais envoyé sur GitHub). Sans ce fichier, la version officielle du site est utilisée.
 - Pour ajouter un logiciel, l'ajouter à `apps.txt` (type `fichier`) avec son option d'installation silencieuse, et soit son adresse de téléchargement (colonne Source), soit son installeur déposé dans `MCIE\Installeurs`. Si l'installeur manque sur la clé, l'identifiant winget de la dernière colonne sert de secours.
 - Renseigner, si besoin, `CLE_WINDOWS` et `CLE_OFFICE2021` dans `MCIE\config.ini`. Les PC professionnels ont en général leur licence Windows Pro dans le BIOS : l'activation se fait alors toute seule.
 - **Tester d'abord dans une machine virtuelle** (Hyper-V : génération 2, TPM activé, au moins 64 Go de disque), puis sur un PC de test.
 
 ## Limites connues
 
-- CREER-CLE a besoin d'Internet : il télécharge Windows, les applications, Office (plusieurs Go, gardés en cache) et les pilotes du fichier `MCIE\pilotes.txt`. Une clé de 32 Go est conseillée. Office (environ 3,3 Go) n'est retéléchargé que si la version en cache a plus de 60 jours, car les PC le mettent à jour eux-mêmes une fois au bureau. Pour forcer : `CREER-CLE.bat -OfficeNeuf`.
+- CREER-CLE a besoin d'Internet : il télécharge Windows, les applications, Office (plusieurs Go, gardés en cache) et les pilotes du fichier `MCIE\pilotes.txt`. Office (environ 3,3 Go) n'est retéléchargé que si la version en cache a plus de 60 jours, car les PC le mettent à jour eux-mêmes une fois au bureau. Pour forcer : `CREER-CLE.bat -OfficeNeuf`.
 - **Windows 11 Famille** : `CREER-CLE.bat -Edition Famille`, ou le choix « Famille » dans le logiciel MCIE-CLE. Même installation, mais sans le compte de secours MCIE07 et sans la clé Pro de l'entreprise ; l'activation se fait avec la licence du BIOS.
-- Le PC n'a pas besoin d'Internet pendant l'installation. L'activation de Windows et d'Office et les mises à jour se font ensuite, une fois sur le bureau.
+- Le PC n'a pas besoin d'Internet pendant l'installation. L'activation, les mises à jour, Bitdefender et le code AnyDesk se font ensuite, une fois sur le bureau, avec un câble Ethernet.
 - Le mot de passe est saisi en clair dans la fenêtre du début. Il est effacé du disque à la fin de l'installation.
 - WinRAR est un logiciel payant pour une utilisation en entreprise.

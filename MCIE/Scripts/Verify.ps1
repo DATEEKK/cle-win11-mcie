@@ -38,6 +38,7 @@ if ($cfg.COMPTE_ADMIN2) {
     $u2Admin = [bool](Get-LocalGroupMember -SID 'S-1-5-32-544' -ErrorAction SilentlyContinue | Where-Object { $_.Name -match "\\$([regex]::Escape($cfg.COMPTE_ADMIN2))$" })
     Check 'Systeme' "Compte admin de secours ($($cfg.COMPTE_ADMIN2))" ($(if ($u2 -and $u2.Enabled -and $u2Admin) { 'OK' } else { 'ERREUR' })) 'Cree et administrateur' ($(if ($u2) { "actif : $($u2.Enabled), admin : $u2Admin" } else { 'introuvable' }))
 }
+elseif ($edition -eq 'Pro') { Check 'Systeme' 'Compte admin de secours (MCIE07)' 'ERREUR' 'Cree et administrateur' 'Absent de la cle : refaire la cle avec son mot de passe' }
 $kb = (Get-WinUserLanguageList).InputMethodTips -join ', '
 Check 'Systeme' 'Clavier' ($(if ($kb -match '040C:0000040C') { 'OK' } else { 'ERREUR' })) 'Francais AZERTY (040C:0000040C)' $kb
 Check-Eq 'Systeme' 'Fuseau horaire' 'Romance Standard Time' (Get-TimeZone).Id
@@ -108,11 +109,7 @@ Check 'Sauvegarde' 'Espace max points de restauration' ($(if ($storage) { 'OK' }
 Check 'Sauvegarde' 'Point de restauration final' ($(if ($rp) { 'OK' } else { 'ERREUR' })) $cfg.POINT_RESTAURATION ($(if ($rp) { "Cree le $($rp.ConvertToDateTime($rp.CreationTime))" } else { 'Absent' }))
 
 # ------------------------------------------------------------ Applications
-$installed = foreach ($k in 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
-                           'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*',
-                           'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*') {
-    Get-ItemProperty $k -ErrorAction SilentlyContinue | Where-Object DisplayName | ForEach-Object { "$($_.DisplayName) $($_.DisplayVersion)" }
-}
+$installed = @(Get-McieInstalles)
 function Check-App($Nom, $Pattern) {
     $hit = $installed | Where-Object { $_ -match $Pattern } | Select-Object -First 1
     Check 'Applications' $Nom ($(if ($hit) { 'OK' } else { 'ERREUR' })) 'Installee' ($(if ($hit) { $hit } else { 'Non trouvee' }))
@@ -121,12 +118,34 @@ $wanted = @(("$($a.APPS)" -split '\s+') | Where-Object { $_ })
 foreach ($app in Get-McieApps | Where-Object { $wanted -contains $_.Num }) { Check-App $app.Nom $app.Detection }
 if ($a.OFFICE -eq '365')  { Check-App 'Microsoft 365' 'Microsoft 365|Microsoft Office.*365' }
 if ($a.OFFICE -eq '2021') { Check-App 'Office 2021' 'Office.*2021' }
+if ($a.OFFICE -eq 'LIBRE') { Check-App 'LibreOffice' 'LibreOffice \d' }
+if ($cfg.LIEN_BITDEFENDER) { Check-App 'Bitdefender' 'Bitdefender Endpoint Security' }
+Check-App 'AnyDesk' '^AnyDesk'
+$codeAnyDesk = Get-McieAnyDesk
+$ligneAnyDesk = "$env:COMPUTERNAME : $(if ($codeAnyDesk) { $codeAnyDesk } else { 'code AnyDesk non attribue' })"
+Check 'Applications' 'Code AnyDesk' ($(if ($codeAnyDesk) { 'OK' } else { 'ERREUR' })) 'Nom NetBIOS : Code AnyDesk' $ligneAnyDesk
+if ($installed | Where-Object { $_ -match 'Google Chrome' }) {
+    $nav = Get-McieReg 'HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice' 'ProgId'
+    Check 'Applications' 'Chrome navigateur par defaut' ($(if ($nav -eq 'ChromeHTML') { 'OK' } else { 'ATTENTION' })) 'ChromeHTML' $nav
+    $adb = (Get-McieReg 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'ExtensionSettings') -match 'gighmmpiobklfepjocnamgkkbiglidom'
+    Check 'Applications' 'AdBlock dans Chrome' ($(if ($adb) { 'OK' } else { 'ERREUR' })) 'Installe au premier lancement de Chrome' ($(if ($adb) { 'Regle en place' } else { 'Regle absente' }))
+}
+
+# ------------------------------------------------------------ Mises a jour et ecran
+$majEtat = Read-McieIni (Join-Path $McieLogs 'maj-etat.txt')
+$majOk = $majEtat.VERIFIEES -eq 'oui'
+Check 'Mises a jour' 'Windows et pilotes' ($(if ($majOk -and -not $majEtat.RESTANTES) { 'OK' } else { 'ERREUR' })) 'Plus rien a installer' `
+    ($(if (-not $majOk) { 'Non verifie jusqu''au bout' } elseif ($majEtat.RESTANTES) { "Refusees par Windows : $($majEtat.RESTANTES)" } else { "Aucune restante (recherche du $($majEtat.DATE))" }))
+$cartes = @(Get-CimInstance Win32_VideoController)
+$base = @($cartes | Where-Object { $_.Name -match 'Microsoft Basic Display|Carte vid.o de base|Affichage de base' })
+$res = $cartes | Where-Object CurrentHorizontalResolution | Select-Object -First 1
+Check 'Mises a jour' 'Pilote graphique' ($(if ($base) { 'ERREUR' } else { 'OK' })) 'Pilote du constructeur' "$(@($cartes | ForEach-Object Name) -join ', ') - $($res.CurrentHorizontalResolution) x $($res.CurrentVerticalResolution)"
 
 # ------------------------------------------------------------ Rapport HTML
 $ok  = @($checks | Where-Object Etat -eq 'OK').Count
 $warn = @($checks | Where-Object Etat -eq 'ATTENTION').Count
 $err = @($checks | Where-Object Etat -eq 'ERREUR').Count
-$verdict = if ($err -eq 0) { 'Installation conforme' } else { "$err point(s) a corriger" }
+$verdict = if (-not $majOk) { 'RAPPORT PROVISOIRE : mises a jour Windows et pilotes non verifiees' } elseif ($err -eq 0) { 'Installation conforme' } else { "$err point(s) a corriger" }
 $logoB64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $McieRoot 'Assets\logo-mcie-07.jpg')))
 $enc = { param($s) [System.Net.WebUtility]::HtmlEncode("$s") }
 $rows = foreach ($c in $checks) {
@@ -146,6 +165,7 @@ header img{height:110px}
 h1{margin:0;font-size:24px} .meta{color:#aaa;font-size:14px}
 .verdict{font-size:20px;margin:20px 0;padding:12px 16px;border-radius:6px}
 .v-ok{background:#12391f;color:#7ee2a0}.v-ko{background:#4a1515;color:#ff9b9b}
+.anydesk{font-size:22px;font-weight:bold;margin:0 0 20px;padding:12px 16px;border-radius:6px;background:#1d1d1d}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{padding:6px 10px;border-bottom:1px solid #2a2a2a;text-align:left;vertical-align:top}
 th{background:#1d1d1d} .etat{font-weight:bold}
@@ -158,6 +178,7 @@ li.OK{color:#bbb} li.ERREUR{color:#ff6b6b}
 $(& $enc $os.Caption) $($os.Version) &middot; N&deg; de serie : $((Get-CimInstance Win32_BIOS).SerialNumber) &middot; $((Get-CimInstance Win32_ComputerSystem).Manufacturer) $((Get-CimInstance Win32_ComputerSystem).Model)</div>
 </div></header>
 <div class="verdict $(if ($err -eq 0) {'v-ok'} else {'v-ko'})">$verdict &mdash; $ok OK, $warn attention, $err erreur(s)</div>
+<div class="anydesk">$(& $enc $ligneAnyDesk)</div>
 <table><tr><th>Categorie</th><th>Controle</th><th>Attendu</th><th>Constate</th><th>Etat</th></tr>
 $($rows -join "`n")
 </table>
@@ -166,7 +187,7 @@ $($rows -join "`n")
 </body></html>
 "@
 
-$name = 'Rapport-MCIE-{0}-{1:yyyyMMdd-HHmm}.html' -f $env:COMPUTERNAME, $date
+$name = 'Rapport-MCIE-{0}{2}-{1:yyyyMMdd-HHmm}.html' -f $env:COMPUTERNAME, $date, $(if ($majOk) { '' } else { '-PROVISOIRE' })
 $file = Join-Path $McieLogs $name
 [IO.File]::WriteAllText($file, $html, [Text.UTF8Encoding]::new($true))
 Copy-Item $file ([Environment]::GetFolderPath('Desktop')) -Force

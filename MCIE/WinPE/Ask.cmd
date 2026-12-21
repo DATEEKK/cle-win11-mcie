@@ -28,6 +28,8 @@ set "LOG=X:\mcie-winpe.log"
 title MCIE - Installation Windows 11 Pro
 color 0F
 echo Demarrage %date% %time% > "%LOG%"
+rem Processeur a pleine vitesse pendant la copie de Windows (WinPE demarre en mode economie)
+powercfg /s 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c >nul 2>&1
 
 rem --- Pilotes de stockage (Intel RST / VMD) : sans eux le disque n'apparait pas sur certains PC ---
 rem Charges avant tout le reste : ils peuvent changer la numerotation des disques.
@@ -144,12 +146,12 @@ if /i "!PC_MCIE!"=="!USERNAME_MCIE!" ( echo   Le nom du PC doit etre different d
 
 rem ---------------- Office ----------------
 echo.
-echo   Office :  1 = Microsoft 365    2 = Office 2021    3 = Aucun
+echo   Bureautique :  1 = Microsoft 365    2 = Office 2021    3 = LibreOffice    4 = Aucune
 :OFFICE
 set "OFF_MCIE="
 set /p "OFF_MCIE=  Votre choix [1] : "
 if not defined OFF_MCIE set "OFF_MCIE=1"
-if "!OFF_MCIE!"=="1" ( set "OFFICE=365" ) else if "!OFF_MCIE!"=="2" ( set "OFFICE=2021" ) else if "!OFF_MCIE!"=="3" ( set "OFFICE=AUCUN" ) else goto OFFICE
+if "!OFF_MCIE!"=="1" ( set "OFFICE=365" ) else if "!OFF_MCIE!"=="2" ( set "OFFICE=2021" ) else if "!OFF_MCIE!"=="3" ( set "OFFICE=LIBRE" ) else if "!OFF_MCIE!"=="4" ( set "OFFICE=AUCUN" ) else goto OFFICE
 
 rem ---------------- Applications ----------------
 echo.
@@ -190,7 +192,7 @@ echo.
 echo   Utilisateur : !USERNAME_MCIE!
 if defined PASS_MCIE ( echo   Mot de passe : oui ) else ( echo   Mot de passe : aucun )
 echo   Nom du PC   : !PC_MCIE!
-echo   Office      : %OFFICE%
+echo   Bureautique : %OFFICE%
 echo   Applis      : !APPS_MCIE!
 echo   Disque      : !CIBLE! ^(demarrage %FW%^)
 echo.
@@ -248,9 +250,23 @@ dism /Apply-Image %IMG% /Index:1 /ApplyDir:W:\
 if errorlevel 1 call :ECHEC "Echec de l'installation de l'image Windows (dism)"
 echo dism OK >> "%LOG%"
 
-rem Pilotes de la cle ajoutes a Windows (non bloquant : Windows ne garde que ceux du PC)
-if exist "%SRC%\Pilotes" (
-  echo   Ajout des pilotes ^(stockage, Wi-Fi, reseau, pave tactile^)...
+rem Pilotes de la cle ajoutes a Windows (non bloquant). index.txt donne la puce de chaque pilote : seuls ceux des
+rem puces de ce PC sont ajoutes (carte graphique comprise), c'est bien plus rapide que de tous les prendre.
+if exist "%SRC%\Pilotes\index.txt" (
+  echo   Ajout des pilotes de ce PC ^(carte graphique, reseau, Wi-Fi...^)...
+  set "HW_TOUS=1"
+  for /f "tokens=6 delims=\" %%a in ('reg query HKLM\SYSTEM\CurrentControlSet\Enum\PCI 2^>nul') do (
+    set "HWID=%%a"
+    set "HW_!HWID:~0,17!=1"
+    set "HW_!HWID:~0,33!=1"
+  )
+  for /f "usebackq tokens=1,2 delims=;" %%a in ("%SRC%\Pilotes\index.txt") do if defined HW_%%a if not defined PRIS_%%b (
+    set "PRIS_%%b=1"
+    echo     %%b
+    dism /Image:W:\ /Add-Driver /Driver:"%SRC%\Pilotes\%%b" /Recurse >> "%LOG%" 2>&1
+  )
+) else if exist "%SRC%\Pilotes" (
+  echo   Ajout des pilotes...
   dism /Image:W:\ /Add-Driver /Driver:"%SRC%\Pilotes" /Recurse >> "%LOG%" 2>&1
 )
 
@@ -273,7 +289,17 @@ call :UNATTEND "%SRC%\autounattend.xml" W:\Windows\Panther\unattend.xml
 if not exist W:\Windows\Panther\unattend.xml call :ECHEC "Copie de autounattend.xml impossible"
 echo unattend.xml ecrit pour le compte !USERNAME_MCIE! et le PC !PC_MCIE! >> "%LOG%"
 
-xcopy "%MCIE%" W:\MCIE\ /e /i /h /y /q >> "%LOG%" 2>&1
+rem Seulement ce qui a ete choisi : les fichiers d'Office (3 Go), LibreOffice et les applis non voulues restent sur la cle
+echo   Copie de la configuration et des logiciels choisis...
+> X:\exclure.txt echo \MCIE\WinPE\
+if not "%OFFICE%"=="365" if not "%OFFICE%"=="2021" >> X:\exclure.txt echo \MCIE\Office\Office\
+if not "%OFFICE%"=="LIBRE" >> X:\exclure.txt echo \MCIE\LibreOffice\
+for /f "usebackq eol=# tokens=1,4 delims=;" %%a in ("%MCIE%\apps.txt") do (
+  set "VOULU="
+  for %%n in (!APPS_MCIE!) do if "%%n"=="%%a" set "VOULU=1"
+  if not defined VOULU >> X:\exclure.txt echo %%b
+)
+xcopy "%MCIE%" W:\MCIE\ /e /i /h /y /q /exclude:X:\exclure.txt >> "%LOG%" 2>&1
 mkdir W:\MCIE\Logs 2>nul
 set "ANS=W:\MCIE\answers.ini"
 > "%ANS%" echo(UTILISATEUR=!USERNAME_MCIE!

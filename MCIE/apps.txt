@@ -6,9 +6,11 @@
 #   Detection = expression cherchee dans "Programmes installes" pour le rapport final
 #   Source = ou CREER-CLE telecharge la derniere version de l'installeur au moment de creer la cle :
 #            une adresse directe, ou "page regex" (la page est lue et le premier lien qui correspond est pris).
+#            "adobe-reader" = derniere version donnee par le service de telechargement d'Adobe.
 #            Vide = installeur depose a la main dans MCIE\Installeurs.
 #   Winget = identifiant winget utilise en secours si l'installeur est absent de la cle (facultatif)
 # Pas d'accents dans ce fichier (il est lu par l'installeur de Windows).
 1;Google Chrome;fichier;Installeurs\GoogleChrome.msi;/qn /norestart;Google Chrome;https://dl.google.com/dl/chrome/install/googlechromestandaloneenterprise64.msi;Google.Chrome
 2;VLC;fichier;Installeurs\VLC.msi;/qn /norestart;VLC media player;https://download.videolan.org/pub/videolan/vlc/last/win64/ vlc-[0-9.]+-win64\.msi;VideoLAN.VLC
 3;WinRAR;fichier;Installeurs\WinRAR.exe;/S;WinRAR;https://www.rarlab.com/download.htm winrar-x64-[0-9]+fr\.exe;RARLab.WinRAR
+4;Adobe Reader;fichier;Installeurs\AdobeReader.exe;-sfx_nu /sAll /rs /msi EULA_ACCEPT=YES;Adobe (Acrobat|Reader);adobe-reader;Adobe.Acrobat.Reader.64-bit

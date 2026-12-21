@@ -2,6 +2,8 @@
 # pour toutes les marques de PC (Asus, HP, Lenovo, Dell...) : c'est la puce qui compte, pas la marque.
 # Stockage = charges au demarrage de la cle (sinon le disque n'apparait pas sur les PC Intel en mode RST/VMD),
 # puis ajoutes a Windows. Wifi, Reseau (Ethernet) et Divers (pave tactile...) = ajoutes a Windows pendant l'installation.
+# Video = pilotes graphiques, pour avoir la bonne resolution des le premier affichage. Un pilote sert a beaucoup de puces :
+# une puce deja prise par un pilote precedent n'est pas retelechargee. Seul le pilote de la carte du PC est ajoute a Windows.
 # Une puce absente du catalogue donne juste un avertissement dans CREER-CLE.
 # Format : Categorie;Nom;ID materiel;Mot attendu dans le titre du pilote
 Stockage;Intel RST VMD 11e gen;PCI\VEN_8086&DEV_9A0B;SCSIAdapter|HDC|Storage
@@ -38,3 +40,32 @@ Divers;Intel Serial IO I2C 11e gen (pave tactile);PCI\VEN_8086&DEV_A0E8;System
 Divers;Intel Serial IO I2C 12e-13e gen (pave tactile);PCI\VEN_8086&DEV_51E8;System
 Divers;Intel Serial IO I2C 12e-14e gen bureau;PCI\VEN_8086&DEV_7ACC;System
 Divers;Intel Serial IO I2C Core Ultra (pave tactile);PCI\VEN_8086&DEV_7E78;System
+Video;Intel Iris Xe 12e-13e gen;PCI\VEN_8086&DEV_46A6;Display
+Video;Intel UHD 12e-14e gen bureau;PCI\VEN_8086&DEV_4680;Display
+Video;Intel UHD N95-N100-N305;PCI\VEN_8086&DEV_46D1;Display
+Video;Intel Iris Xe 11e gen;PCI\VEN_8086&DEV_9A49;Display
+Video;Intel UHD 13e-14e gen bureau;PCI\VEN_8086&DEV_A780;Display
+Video;Intel Arc Core Ultra;PCI\VEN_8086&DEV_7D55;Display
+Video;Intel Arc Core Ultra 200;PCI\VEN_8086&DEV_64A0;Display
+Video;Intel UHD Celeron N5095-N5105;PCI\VEN_8086&DEV_4E55;Display
+Video;Intel UHD 10e gen;PCI\VEN_8086&DEV_9BC5;Display
+Video;Intel UHD 8e-9e gen;PCI\VEN_8086&DEV_3E92;Display
+Video;Intel HD 7e gen;PCI\VEN_8086&DEV_5916;Display
+Video;Intel HD 6e gen;PCI\VEN_8086&DEV_1912;Display
+Video;Intel UHD Celeron J4125-N4020;PCI\VEN_8086&DEV_3185;Display
+Video;AMD Radeon Ryzen 5000;PCI\VEN_1002&DEV_1638;Display
+Video;AMD Radeon Ryzen 7000-8000 portable;PCI\VEN_1002&DEV_15BF;Display
+Video;AMD Radeon Ryzen 6000;PCI\VEN_1002&DEV_1681;Display
+Video;AMD Radeon Ryzen 7000 bureau;PCI\VEN_1002&DEV_164E;Display
+Video;AMD Radeon Ryzen AI;PCI\VEN_1002&DEV_150E;Display
+Video;AMD Radeon Ryzen 7020;PCI\VEN_1002&DEV_1506;Display
+Video;AMD Radeon Ryzen 3000;PCI\VEN_1002&DEV_15D8;Display
+Video;AMD Radeon RX 6600;PCI\VEN_1002&DEV_73FF;Display
+Video;AMD Radeon RX 7600;PCI\VEN_1002&DEV_7480;Display
+Video;NVIDIA RTX 4060;PCI\VEN_10DE&DEV_2882;Display
+Video;NVIDIA RTX 3060;PCI\VEN_10DE&DEV_2504;Display
+Video;NVIDIA RTX 5060;PCI\VEN_10DE&DEV_2D05;Display
+Video;NVIDIA RTX 4060 portable;PCI\VEN_10DE&DEV_28E0;Display
+Video;NVIDIA RTX 3050 portable;PCI\VEN_10DE&DEV_25A2;Display
+Video;NVIDIA GTX 1650;PCI\VEN_10DE&DEV_1F82;Display
+Video;NVIDIA GTX 1050 Ti;PCI\VEN_10DE&DEV_1C82;Display

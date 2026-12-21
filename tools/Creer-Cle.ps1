@@ -61,7 +61,7 @@ trap {
     Write-Host "ECHEC de la creation de la cle : $_" -ForegroundColor Red
     Write-Host "Ligne $($_.InvocationInfo.ScriptLineNumber) : $($_.InvocationInfo.Line.Trim())" -ForegroundColor Red
     Write-Host "Journal : $journal" -ForegroundColor Yellow
-    if ($usb) { Write-Host 'La cle a peut-etre ete videe : relancez la creation une fois le probleme regle.' -ForegroundColor Yellow }
+    if ($cleEffacee) { Write-Host 'La cle a peut-etre ete videe : relancez la creation une fois le probleme regle.' -ForegroundColor Yellow }
     try { Stop-Transcript | Out-Null } catch { }
     break
 }
@@ -69,23 +69,49 @@ trap {
 # Reglages secrets (mot de passe du compte de secours, cles de licence) : fichier config-prive.ini
 # a la racine du depot, jamais envoye sur GitHub (.gitignore). Ajoutes au config.ini de la cle.
 $prive = Join-Path $repo 'config-prive.ini'
-if (-not (Test-Path $prive)) {
-    Write-Host ''
-    Write-Host 'Premiere creation de cle sur ce PC : mot de passe du compte administrateur de secours MCIE07.' -ForegroundColor Yellow
-    Write-Host "Il est garde dans $prive (jamais envoye sur GitHub)."
-    Write-Host 'Laisser vide pour ne pas creer ce compte.'
-    do {
-        $m1 = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR((Read-Host 'Mot de passe MCIE07' -AsSecureString)))
-        if (-not $m1) { break }
-        $m2 = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR((Read-Host 'Confirmer le mot de passe' -AsSecureString)))
-        if ($m1 -ne $m2) { Write-Host 'Les deux mots de passe sont differents, recommencez.' -ForegroundColor Red }
-    } while ($m1 -ne $m2)
-    $lignes = @('# Reglages secrets MCIE, ajoutes au config.ini de la cle. Ne pas envoyer sur GitHub.',
-                '# Possible aussi : CLE_WINDOWS=... et CLE_OFFICE2021=...',
-                'COMPTE_ADMIN2=' + $(if ($m1) { 'MCIE07' } else { '' }),
-                'MDP_ADMIN2=' + $m1)
-    Set-Content $prive $lignes -Encoding ASCII
+function Read-Prive {
+    $h = @{}
+    if (Test-Path $prive) {
+        foreach ($l in @(Get-Content $prive)) { if ($l -match '^\s*([A-Z0-9_]+)=(.*)$') { $h[$Matches[1]] = $Matches[2].Trim() } }
+    }
+    return $h
 }
+function Set-Prive([string]$Nom, [string]$Valeur) {
+    $l = @(if (Test-Path $prive) { Get-Content $prive } else { '# Reglages secrets MCIE, ajoutes au config.ini de la cle. Ne pas envoyer sur GitHub.', '# Possible aussi : CLE_WINDOWS=... et CLE_OFFICE2021=...' })
+    $l = @($l | Where-Object { $_ -notmatch "^\s*$Nom=" }) + "$Nom=$Valeur"
+    Set-Content $prive $l -Encoding UTF8
+}
+function Read-Secret([string]$Question) {
+    [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR((Read-Host $Question -AsSecureString)))
+}
+$secrets = Read-Prive
+# Compte de secours (Pro seulement) : redemande tant qu'aucun mot de passe n'est enregistre
+if ($Edition -eq 'Pro' -and -not $secrets.MDP_ADMIN2) {
+    Write-Host ''
+    Write-Host 'Mot de passe du compte administrateur de secours MCIE07 (aucun n''est enregistre sur ce PC).' -ForegroundColor Yellow
+    Write-Host "Il est garde dans $prive (jamais envoye sur GitHub)."
+    Write-Host 'Entree sans rien taper : cette cle ne creera PAS ce compte.'
+    do {
+        $m1 = Read-Secret 'Mot de passe MCIE07'
+        if (-not $m1) { break }
+        $m2 = Read-Secret 'Confirmer le mot de passe'
+        if ($m1 -cne $m2) { Write-Host 'Les deux mots de passe sont differents, recommencez.' -ForegroundColor Red }
+    } while ($m1 -cne $m2)
+    if ($m1) { Set-Prive 'MDP_ADMIN2' $m1; Set-Prive 'COMPTE_ADMIN2' 'MCIE07' }
+} elseif ($secrets.MDP_ADMIN2 -and -not $secrets.COMPTE_ADMIN2) { Set-Prive 'COMPTE_ADMIN2' 'MCIE07' }
+# Lien d'installation Bitdefender GravityZone : il donne acces a la console de l'entreprise, il reste donc hors de GitHub
+if (-not $secrets.ContainsKey('LIEN_BITDEFENDER')) {
+    Write-Host ''
+    Write-Host 'Lien Bitdefender GravityZone (https://cloudgz.../setupdownloader_[...].exe). Demande une seule fois.' -ForegroundColor Yellow
+    Write-Host 'Coller avec Ctrl+V. Entree sans rien coller : Bitdefender ne sera pas installe.'
+    do {
+        $lien = "$(Read-Host 'Lien Bitdefender')".Trim().Trim('"', '<', '>')
+        $bon = -not $lien -or $lien -match '^https://[\w.-]+\.bitdefender\.com/.+/setupdownloader_\[[^\]]+\]\.exe$'
+        if (-not $bon) { Write-Host 'Ce lien n''est pas un lien setupdownloader Bitdefender complet, recommencez.' -ForegroundColor Red }
+    } while (-not $bon)
+    Set-Prive 'LIEN_BITDEFENDER' $lien
+}
+$secrets = Read-Prive
 
 # ------------------------------------------------------------------ Affichage de l'avancement
 $titre = 'Creation de la cle Windows 11 MCIE'
@@ -156,7 +182,7 @@ $lanceurs = (Join-Path $repo 'MCIE\WinPE\winpeshl.ini'), (Join-Path $repo 'MCIE\
 $empreinteLanceurs = (($lanceurs | ForEach-Object { (Get-FileHash $_ -Algorithm SHA1).Hash }) -join '').Substring(0, 8)
 
 # ------------------------------------------------------------------ 1. Choix de la cle USB
-$usb = $null
+$usb = $null; $cleEffacee = $false
 if (-not $PasDeCle) {
     Step 'Choix de la cle USB' 0
     $disks = @(Get-Disk | Where-Object BusType -eq 'USB')
@@ -296,7 +322,9 @@ if (Test-Path (Join-Path $base 'pret.txt')) {
     }
 
     # Mise en cache (simple renommage, meme disque) ; les anciennes versions sont supprimees
-    Get-ChildItem $cache -Directory -Filter 'windows-*' | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+    # (l'autre edition garde la sienne : passer de Pro a Famille ne refait plus tout)
+    Get-ChildItem $cache -Directory -Filter 'windows-*' | Where-Object { ($_.Name -like 'windows-famille-*') -eq ($Edition -eq 'Famille') } |
+        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
     Move-Item $media $base
     "Windows : $sourceTxt - construit le $(Get-Date -Format 'dd/MM/yyyy HH:mm')" | Set-Content (Join-Path $base 'pret.txt') -Encoding UTF8
 }
@@ -322,19 +350,20 @@ try {
 # Ajout des reglages secrets (config-prive.ini) au config.ini de la cle
 $cfgCle = Join-Path $config 'MCIE\config.ini'
 $contenu = [Collections.Generic.List[string]](Get-Content $cfgCle)
-foreach ($l in Get-Content $prive | Where-Object { $_ -match '^\s*([A-Z0-9_]+)=(.*)$' }) {
-    $cle = $Matches[1]; $val = $Matches[2].Trim()
-    $i = $contenu.FindIndex({ param($x) $x -match "^$cle=" })
-    if ($i -ge 0) { $contenu[$i] = "$cle=$val" } else { $contenu.Add("$cle=$val") }
-}
 # Edition notee sur la cle ; Famille : pas de compte de secours ni de cle Pro de l'entreprise
 function Set-Reglage([string]$Nom, [string]$Valeur) {
     $i = $contenu.FindIndex({ param($x) $x -match "^$Nom=" })
     if ($i -ge 0) { $contenu[$i] = "$Nom=$Valeur" } else { $contenu.Add("$Nom=$Valeur") }
 }
+foreach ($nomReglage in $secrets.Keys) { Set-Reglage $nomReglage $secrets[$nomReglage] }
 Set-Reglage 'EDITION' $Edition
 if ($Edition -eq 'Famille') { Set-Reglage 'COMPTE_ADMIN2' ''; Set-Reglage 'MDP_ADMIN2' ''; Set-Reglage 'CLE_WINDOWS' '' }
-Set-Content $cfgCle $contenu -Encoding ASCII
+Set-Content $cfgCle $contenu -Encoding UTF8
+if ($Edition -eq 'Pro') {
+    if ($secrets.MDP_ADMIN2) { Write-Host "Compte de secours : $($secrets.COMPTE_ADMIN2) sera cree sur les PC." -ForegroundColor Green }
+    else { Write-Warning 'Compte de secours MCIE07 : aucun mot de passe donne, il ne sera PAS cree sur les PC.' }
+}
+if (-not $secrets.LIEN_BITDEFENDER) { Write-Warning "Bitdefender : aucun lien donne, il ne sera pas installe (supprimer la ligne LIEN_BITDEFENDER de config-prive.ini pour etre redemande)." }
 if ($Edition -ne 'Pro') {
     # Cle generique et textes de l'edition choisie dans le fichier de reponses et l'ecran de questions
     $f = Join-Path $config 'autounattend.xml'
@@ -348,48 +377,134 @@ Step 'Telechargement des applications' 73
 # Meme lecture de apps.txt que MCIE\Scripts\Common.ps1 (Get-McieApps)
 $applis = Get-Content (Join-Path $repo 'MCIE\apps.txt') | Where-Object { $_ -and $_ -notmatch '^\s*#' } | ForEach-Object {
     $f = $_.Split(';')
-    [pscustomobject]@{ Nom = $f[1]; Type = $f[2]; Valeur = $f[3]; Source = $f[6] }
+    [pscustomobject]@{ Nom = $f[1]; Type = $f[2]; Valeur = $f[3]; Source = $f[6]; Winget = $f[7]; Jours = 14 }
 }
+# LibreOffice : propose avec Office au debut de l'installation, meme principe (sur la cle, garde 60 jours en cache)
+$applis = @($applis) + [pscustomobject]@{ Nom = 'LibreOffice'; Type = 'fichier'; Valeur = 'LibreOffice\LibreOffice.msi'; Source = 'libreoffice'; Winget = 'TheDocumentFoundation.LibreOffice'; Jours = 60 }
 $cacheApps = Join-Path $cache 'installeurs'
-New-Item -ItemType Directory -Force -Path $cacheApps, (Join-Path $config 'MCIE\Installeurs') | Out-Null
+New-Item -ItemType Directory -Force -Path $cacheApps, (Join-Path $config 'MCIE\Installeurs'), (Join-Path $config 'MCIE\LibreOffice') | Out-Null
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 $ProgressPreference = 'SilentlyContinue'
+
+# Adresse de telechargement d'une application (colonne Source de apps.txt)
+function Get-AdresseAppli([string]$Source) {
+    if ($Source -eq 'libreoffice') {
+        $racine = 'https://download.documentfoundation.org/libreoffice/stable/'
+        $v = [regex]::Matches((Invoke-WebRequest $racine -UseBasicParsing -TimeoutSec 60).Content, 'href="(\d+(?:\.\d+)+)/"') |
+            ForEach-Object { [version]$_.Groups[1].Value } | Sort-Object -Descending | Select-Object -First 1
+        if (-not $v) { throw 'version de LibreOffice introuvable' }
+        return "$racine$v/win/x86_64/LibreOffice_${v}_Win_x86-64.msi"
+    }
+    if ($Source -eq 'adobe-reader') {
+        # Service utilise par la page de telechargement d'Adobe pour les entreprises (installeur complet, sans offre McAfee)
+        $q = 'lang=fr&site=enterprise&os=Windows%2011&country=FR&nativeOs=Windows%2010&api_key=dc-get-adobereader-cdn'
+        $r = Invoke-RestMethod "https://rdc.adobe.io/reader/products?$q" -Headers @{ 'x-api-key' = 'dc-get-adobereader-cdn' } -TimeoutSec 60
+        $prod = @($r.products.reader | Where-Object { $_.displayName -match '64' })[0]
+        if (-not $prod) { throw 'version d''Adobe Reader introuvable' }
+        $n = "$($prod.version)" -replace '\D', ''
+        if ($n.Length -eq 12) { $n = $n.Substring(2) }   # 2025.001.20521 -> 2500120521
+        return "https://ardownload2.adobe.com/pub/adobe/acrobat/win/AcrobatDC/$n/AcroRdrDCx64${n}_fr_FR.exe"
+    }
+    $page, $motif = $Source.Trim() -split '\s+', 2
+    if (-not $motif) { return $page }
+    $rep = Invoke-WebRequest $page -UseBasicParsing -TimeoutSec 60
+    $m = [regex]::Match($rep.Content, 'href="([^"]*?' + $motif + ')"', 'IgnoreCase')
+    if (-not $m.Success) { throw "lien introuvable sur $page" }
+    return [Uri]::new($rep.BaseResponse.ResponseUri, $m.Groups[1].Value).AbsoluteUri
+}
+function Test-Signature([string]$Fichier, [string]$Editeur = '.') {
+    $sig = Get-AuthenticodeSignature -LiteralPath $Fichier
+    if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch $Editeur) { throw "signature de l'editeur invalide ($($sig.Status))" }
+    return $sig.SignerCertificate.GetNameInfo('SimpleName', $false)
+}
 foreach ($app in $applis | Where-Object { $_.Type -eq 'fichier' -and $_.Source }) {
-    $nom = Split-Path $app.Valeur -Leaf
-    $enCache = Join-Path $cacheApps $nom
-    try {
-        $source, $motif = $app.Source.Trim() -split '\s+', 2
-        if ($motif) {
-            $page = Invoke-WebRequest $source -UseBasicParsing
-            $m = [regex]::Match($page.Content, 'href="([^"]*?' + $motif + ')"', 'IgnoreCase')
-            if (-not $m.Success) { throw "lien introuvable sur $source" }
-            $source = [Uri]::new($page.BaseResponse.ResponseUri, $m.Groups[1].Value).AbsoluteUri
+    $enCache = Join-Path $cacheApps (Split-Path $app.Valeur -Leaf)
+    $tmp = Join-Path $cacheApps ('neuf-' + (Split-Path $app.Valeur -Leaf))
+    $age = if (Test-Path $enCache) { ((Get-Date) - (Get-Item $enCache).LastWriteTime).TotalDays } else { 9999 }
+    if ($age -lt $app.Jours -and -not $Reconstruire) {
+        Write-Host ("{0} : en cache ({1:N0} jours), pas de telechargement" -f $app.Nom, $age)
+    } else {
+        try {
+            try {
+                $source = Get-AdresseAppli $app.Source
+                Invoke-WebRequest $source -OutFile $tmp -UseBasicParsing
+                $signe = Test-Signature $tmp
+            } catch {
+                # Secours : meme installeur officiel par winget, sur le PC qui cree la cle
+                $e = "$_"
+                if (-not $app.Winget -or -not (Get-Command winget.exe -ErrorAction SilentlyContinue)) { throw }
+                Write-Host "$($app.Nom) : $e ; essai avec winget"
+                $dw = Join-Path $cacheApps 'winget'
+                Remove-Dossier $dw
+                & winget.exe download --id $app.Winget --exact --source winget --architecture x64 --download-directory $dw --accept-package-agreements --accept-source-agreements --disable-interactivity | Out-Null
+                $f = Get-ChildItem $dw -Recurse -File -ErrorAction SilentlyContinue | Where-Object Extension -eq ([IO.Path]::GetExtension($app.Valeur)) | Sort-Object Length -Descending | Select-Object -First 1
+                if (-not $f) { throw "$e ; winget n'a rien telecharge" }
+                Move-Item -LiteralPath $f.FullName $tmp -Force
+                Remove-Dossier $dw
+                $signe = Test-Signature $tmp
+            }
+            Move-Item $tmp $enCache -Force
+            (Get-Item $enCache).LastWriteTime = Get-Date
+            Write-Host ("{0} : {1:N0} Mo, signe par {2}" -f $app.Nom, ((Get-Item $enCache).Length / 1MB), $signe)
+        } catch {
+            Remove-Item $tmp -Force -ErrorAction SilentlyContinue
+            if (Test-Path $enCache) { Write-Warning "$($app.Nom) : telechargement impossible ($_), version en cache utilisee." }
+            else { Write-Warning "$($app.Nom) : telechargement impossible ($_). Il manquera sur la cle." }
         }
-        $tmp = "$enCache.tmp"
-        Invoke-WebRequest $source -OutFile $tmp -UseBasicParsing
-        $sig = Get-AuthenticodeSignature $tmp
-        if ($sig.Status -ne 'Valid') { Remove-Item $tmp -Force; throw "signature de l'editeur invalide ($($sig.Status))" }
-        Move-Item $tmp $enCache -Force
-        Write-Host ("{0} : {1} ({2:N0} Mo, signe par {3})" -f $app.Nom, (Split-Path ([Uri]$source).AbsolutePath -Leaf), ((Get-Item $enCache).Length / 1MB), $sig.SignerCertificate.GetNameInfo('SimpleName', $false))
-    } catch {
-        if (Test-Path $enCache) { Write-Warning "$($app.Nom) : telechargement impossible ($_), version en cache utilisee." }
-        else { Write-Warning "$($app.Nom) : telechargement impossible ($_). Il sera installe par winget si Internet est disponible." }
     }
     if (Test-Path $enCache) { Copy-Item $enCache (Join-Path $config "MCIE\$($app.Valeur)") -Force }
 }
 
+# AnyDesk : le fichier fourni par MCIE (il peut etre personnalise, il n'est donc pas sur GitHub). Il est cherche dans
+# prive\AnyDesk.exe, puis dans Telechargements / Bureau / Documents ; sinon version officielle du site AnyDesk.
+$anydesk = Join-Path $repo 'prive\AnyDesk.exe'
+$empreinteFournie = '12EAA51C45EDD1EA95CA6808D96FE1E7E33485A90F601B5CC138226A3B222041'
+try {
+    New-Item -ItemType Directory -Force -Path (Split-Path $anydesk) | Out-Null
+    if (-not (Test-Path $anydesk)) {
+        $trouves = @(Get-ChildItem (Join-Path $env:SystemDrive 'Users\*\Downloads\AnyDesk*.exe'), (Join-Path $env:SystemDrive 'Users\*\Desktop\AnyDesk*.exe'), (Join-Path $env:SystemDrive 'Users\*\Documents\AnyDesk*.exe') -ErrorAction SilentlyContinue |
+            Sort-Object LastWriteTime -Descending)
+        $pris = $trouves | Where-Object { (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash -eq $empreinteFournie } | Select-Object -First 1
+        if (-not $pris) { $pris = $trouves | Where-Object { try { [void](Test-Signature $_.FullName 'AnyDesk|philandro'); $true } catch { $false } } | Select-Object -First 1 }
+        if ($pris) { Copy-Item -LiteralPath $pris.FullName $anydesk; Write-Host "AnyDesk : $($pris.FullName) garde dans prive\AnyDesk.exe" }
+        else {
+            Write-Warning 'AnyDesk : votre fichier est introuvable dans Telechargements, version officielle du site utilisee (pour mettre la votre : prive\AnyDesk.exe).'
+            Invoke-WebRequest 'https://download.anydesk.com/AnyDesk.exe' -OutFile (Join-Path $cacheApps 'AnyDesk.exe') -UseBasicParsing
+        }
+    }
+    $src = if (Test-Path $anydesk) { $anydesk } else { Join-Path $cacheApps 'AnyDesk.exe' }
+    [void](Test-Signature $src 'AnyDesk|philandro')
+    Copy-Item $src (Join-Path $config 'MCIE\Installeurs\AnyDesk.exe') -Force
+    Write-Host 'AnyDesk : sur la cle'
+} catch { Write-Warning "AnyDesk absent de la cle : $_" }
+
 # Pilotes de MCIE\pilotes.txt (stockage Intel RST/VMD et AMD RAID, Wi-Fi, Ethernet, pave tactile) : dernier pilote du catalogue Microsoft Update pour chaque
 # puce de MCIE\pilotes.txt, verifie (signature Microsoft) et garde en cache si le catalogue ne repond pas.
 # Ils vont dans \Pilotes a la racine de la cle (pas dans MCIE, pour ne pas les recopier sur le PC).
-Step 'Telechargement des pilotes (stockage, Wi-Fi, reseau, pave tactile)' 73
+Step 'Telechargement des pilotes (stockage, Wi-Fi, reseau, pave tactile, graphique)' 73
 $cachePil = Join-Path $cache 'pilotes'
 New-Item -ItemType Directory -Force -Path $cachePil | Out-Null
 $catalogue = 'https://www.catalog.update.microsoft.com'
 $dejaPris = @{}
+# Identifiants PCI geres par un pilote (lus dans ses .inf). Un identifiant avec SUBSYS n'est garde que si le pilote
+# ne prend pas la puce de facon generale.
+function Get-IdsPilote([string]$Chemin) {
+    $ids = @{}
+    foreach ($inf in Get-ChildItem $Chemin -Recurse -Filter *.inf) {
+        foreach ($m in [regex]::Matches((Get-Content -LiteralPath $inf.FullName -Raw), 'PCI\\(VEN_[0-9A-F]{4}&DEV_[0-9A-F]{4})(&SUBSYS_[0-9A-F]{8})?', 'IgnoreCase')) { $ids[$m.Value.Substring(4).ToUpper()] = $true }
+    }
+    return @($ids.Keys | Where-Object { $_.Length -le 17 -or -not $ids[$_.Substring(0, 17)] })
+}
+$videoCouvert = @{}                                             # puces graphiques deja prises par un pilote de la cle
+$indexPilotes = [Collections.Generic.List[string]]::new()       # lu par Ask.cmd : seuls les pilotes du PC sont ajoutes a Windows
 foreach ($ligne in Get-Content (Join-Path $repo 'MCIE\pilotes.txt') | Where-Object { $_ -and $_ -notmatch '^\s*#' }) {
     $cat, $nom, $hwid, $motTitre = $ligne.Split(';')
     $dossierPilote = Join-Path $cachePil ($cat + '\' + ($nom -replace '[^\w\-]', '_'))
-    try {
+    if ($cat -eq 'Video' -and $videoCouvert[$hwid.Substring(4)]) { Write-Host "$nom : deja pris en charge par un autre pilote de la cle"; continue }
+    $marquePilote = Join-Path $dossierPilote 'guid.txt'
+    $recent = (Test-Path $marquePilote) -and ((Get-Date) - (Get-Item $marquePilote).LastWriteTime).TotalDays -lt 30 -and -not $Reconstruire
+    if ($recent) { Write-Host "$nom : en cache" }
+    else { try {
         $page = (Invoke-WebRequest "$catalogue/Search.aspx?q=$([Uri]::EscapeDataString($hwid))" -UseBasicParsing -TimeoutSec 60).Content
         # Une ligne de resultat = cellules id="<guid>_C<colonne>_R<ligne>" : 1 titre, 2 produits, 4 date, 5 version
         $res = @{}
@@ -409,6 +524,7 @@ foreach ($ligne in Get-Content (Join-Path $repo 'MCIE\pilotes.txt') | Where-Obje
         if (-not $choix) { throw 'aucun pilote Windows 10/11 trouve dans le catalogue' }
         $deja = Join-Path $dossierPilote 'guid.txt'
         if ((Test-Path $deja) -and (Get-Content $deja -Raw).Trim() -eq $choix.Guid) {
+            (Get-Item $deja).LastWriteTime = Get-Date
             Write-Host "$nom : $($choix.Titre) (cache)"
         } else {
             $corps = @{ updateIDs = '[{"size":0,"languages":"","uidInfo":"' + $choix.Guid + '","updateID":"' + $choix.Guid + '"}]' }
@@ -433,13 +549,20 @@ foreach ($ligne in Get-Content (Join-Path $repo 'MCIE\pilotes.txt') | Where-Obje
     } catch {
         if (Test-Path $dossierPilote) { Write-Warning "$nom : catalogue Microsoft indisponible ($_), version en cache utilisee." }
         else { Write-Warning "$nom : pilote non telecharge ($_)." ; continue }
-    }
+    } }
     # Plusieurs puces peuvent avoir le meme pilote : copie une seule fois
     $g = (Get-Content (Join-Path $dossierPilote 'guid.txt') -Raw).Trim()
     if ($dejaPris[$g]) { continue }
     $dejaPris[$g] = $true
-    robocopy $dossierPilote (Join-Path $config ('Pilotes\' + $cat + '\' + (Split-Path $dossierPilote -Leaf))) /E /XF guid.txt /NFL /NDL /NJH /NJS | Out-Null
+    $relatif = $cat + '\' + (Split-Path $dossierPilote -Leaf)
+    robocopy $dossierPilote (Join-Path $config "Pilotes\$relatif") /E /XF guid.txt /MT:8 /NFL /NDL /NJH /NJS | Out-Null
+    $ids = @(Get-IdsPilote $dossierPilote)
+    # Stockage (demarrage du PC) et adaptateurs USB (branches plus tard) : toujours ajoutes
+    if ($cat -eq 'Stockage' -or -not $ids) { $indexPilotes.Add("TOUS;$relatif") }
+    else { foreach ($id in $ids) { $indexPilotes.Add("$id;$relatif") } }
+    if ($cat -eq 'Video') { foreach ($id in $ids) { $videoCouvert[$id] = $true } }
 }
+if ($indexPilotes.Count) { Set-Content (Join-Path $config 'Pilotes\index.txt') $indexPilotes -Encoding ASCII }
 # Office 365 / 2021 : fichiers d'installation telecharges ici (Office Deployment Tool de Microsoft), pour que
 # l'installation du PC se fasse depuis la cle, sans Internet. Garde en cache : seule une nouvelle version
 # d'Office est retelechargee. 365 et 2021 (canal Current) utilisent les memes fichiers.
@@ -472,6 +595,7 @@ if ($ageOffice -lt 60 -and -not $OfficeNeuf) {
     # L'outil Office n'affiche rien : la barre suit la taille du dossier telecharge (environ 3,3 Go)
     $avant = [double]((Get-ChildItem "$cacheOffice\Office" -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum)
     $p = Start-Process $odt -ArgumentList "/download `"$xmlDl`"" -PassThru -NoNewWindow
+    $null = $p.Handle   # sans cela, PowerShell 5.1 ne donne pas le code de fin
     $chrono = [Diagnostics.Stopwatch]::StartNew()
     while (-not $p.WaitForExit(2000)) {
         $fait = [math]::Max(0, [double]((Get-ChildItem "$cacheOffice\Office" -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum) - $avant)
@@ -538,7 +662,24 @@ if ($Dossier) {
     Write-Host "`nDossier pret : copier TOUT son contenu a la racine d'une cle USB formatee en FAT32." -ForegroundColor Green
 }
 elseif ($usb) {
+    # Tout doit tenir sur la cle : verifie AVANT de l'effacer. Les pilotes graphiques sont retires si elle est trop petite.
+    $place = [math]::Min($usb.Size, 32GB) - 300MB
+    $poids = { [double]((Get-ChildItem $base, $config -Recurse -File -Force | Measure-Object Length -Sum).Sum) }
+    $besoin = & $poids
+    # Les plus gros d'abord, et seulement ce qu'il faut
+    $index = Join-Path $config 'Pilotes\index.txt'
+    $gros = @(Get-ChildItem (Join-Path $config 'Pilotes\Video') -Directory -ErrorAction SilentlyContinue |
+        Sort-Object { (Get-ChildItem $_.FullName -Recurse -File | Measure-Object Length -Sum).Sum } -Descending)
+    foreach ($g in $gros) {
+        if ($besoin -le $place) { break }
+        Write-Warning ("Cle trop petite ({0:N1} Go necessaires) : pilote graphique '{1}' retire, Windows Update l'installera. Cle de 32 Go conseillee." -f ($besoin / 1GB), $g.Name)
+        Remove-Dossier $g.FullName
+        @(Get-Content $index | Where-Object { -not $_.EndsWith(";Video\$($g.Name)") }) | Set-Content $index -Encoding ASCII
+        $besoin = & $poids
+    }
+    if ($besoin -gt $place) { throw ("cle trop petite : {0:N1} Go necessaires, {1:N1} Go disponibles. Elle n'a pas ete effacee." -f ($besoin / 1GB), ($place / 1GB)) }
     Step 'Formatage de la cle' 78
+    $cleEffacee = $true
     if ($usb.PartitionStyle -ne 'RAW') { Clear-Disk -Number $usb.Number -RemoveData -RemoveOEM -Confirm:$false }
     # Clear-Disk laisse parfois la cle deja initialisee (MBR ou GPT) : Initialize-Disk echoue alors
     Start-Sleep 2
@@ -556,9 +697,9 @@ elseif ($usb) {
     else { Write-Warning 'bootsect.exe introuvable : la cle ne demarrera qu''en UEFI.' }
 
     Step "Copie des fichiers sur la cle $letter`:" 80
-    Copy-Dossier $base "$letter`:\" "Copie de Windows sur la cle $letter`:" 80 99 -Direct
+    Copy-Dossier $base "$letter`:\" "Copie de Windows sur la cle $letter`:" 80 88 -Direct
     Remove-Item "$letter`:\pret.txt" -Force
-    Copy-Config "$letter`:\"
+    Copy-Dossier $config "$letter`:\" "Copie des logiciels et pilotes sur la cle $letter`:" 88 99 -Direct
     Write-Host "`nCle $nomEdition prete ($letter`:). Version : $sourceTxt" -ForegroundColor Green
 }
 try { Remove-Dossier $config } catch { Write-Warning "$_" }
