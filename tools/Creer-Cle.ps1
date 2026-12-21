@@ -69,49 +69,30 @@ trap {
 # Reglages secrets (mot de passe du compte de secours, cles de licence) : fichier config-prive.ini
 # a la racine du depot, jamais envoye sur GitHub (.gitignore). Ajoutes au config.ini de la cle.
 $prive = Join-Path $repo 'config-prive.ini'
-function Read-Prive {
+function Read-Prive([string]$Fichier = $prive) {
     $h = @{}
-    if (Test-Path $prive) {
-        foreach ($l in @(Get-Content $prive)) { if ($l -match '^\s*([A-Z0-9_]+)=(.*)$') { $h[$Matches[1]] = $Matches[2].Trim() } }
+    if (Test-Path -LiteralPath $Fichier) {
+        foreach ($l in @(Get-Content -LiteralPath $Fichier -Encoding UTF8)) { if ($l -match '^\s*([A-Z0-9_]+)=(.*)$') { $h[$Matches[1]] = $Matches[2].Trim() } }
     }
     return $h
 }
 function Set-Prive([string]$Nom, [string]$Valeur) {
-    $l = @(if (Test-Path $prive) { Get-Content $prive } else { '# Reglages secrets MCIE, ajoutes au config.ini de la cle. Ne pas envoyer sur GitHub.', '# Possible aussi : CLE_WINDOWS=... et CLE_OFFICE2021=...' })
+    $l = @(if (Test-Path $prive) { Get-Content $prive -Encoding UTF8 } else { '# Reglages secrets MCIE, ajoutes au config.ini de la cle. Ne pas envoyer sur GitHub.', '# Possible aussi : CLE_WINDOWS=... et CLE_OFFICE2021=...' })
     $l = @($l | Where-Object { $_ -notmatch "^\s*$Nom=" }) + "$Nom=$Valeur"
     Set-Content $prive $l -Encoding UTF8
 }
-function Read-Secret([string]$Question) {
-    [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR((Read-Host $Question -AsSecureString)))
+# Aucune question : un fichier config-prive*.ini pose dans Telechargements, sur le Bureau ou dans Documents est repris
+# tout seul (s'il est plus recent que celui du depot).
+function Import-Prive([string[]]$Dossiers) {
+    $trouve = Get-ChildItem ($Dossiers | ForEach-Object { Join-Path $_ 'config-prive*.ini' }) -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if (-not $trouve -or ((Test-Path $prive) -and (Get-Item $prive).LastWriteTime -ge $trouve.LastWriteTime)) { return }
+    $lus = Read-Prive $trouve.FullName
+    foreach ($n in @($lus.Keys)) { if ($lus[$n]) { Set-Prive $n $lus[$n] } }
+    Write-Host "Reglages secrets repris de $($trouve.FullName)"
 }
+Import-Prive ('Downloads', 'Desktop', 'Documents' | ForEach-Object { Join-Path $env:SystemDrive "Users\*\$_" })
 $secrets = Read-Prive
-# Compte de secours (Pro seulement) : redemande tant qu'aucun mot de passe n'est enregistre
-if ($Edition -eq 'Pro' -and -not $secrets.MDP_ADMIN2) {
-    Write-Host ''
-    Write-Host 'Mot de passe du compte administrateur de secours MCIE07 (aucun n''est enregistre sur ce PC).' -ForegroundColor Yellow
-    Write-Host "Il est garde dans $prive (jamais envoye sur GitHub)."
-    Write-Host 'Entree sans rien taper : cette cle ne creera PAS ce compte.'
-    do {
-        $m1 = Read-Secret 'Mot de passe MCIE07'
-        if (-not $m1) { break }
-        $m2 = Read-Secret 'Confirmer le mot de passe'
-        if ($m1 -cne $m2) { Write-Host 'Les deux mots de passe sont differents, recommencez.' -ForegroundColor Red }
-    } while ($m1 -cne $m2)
-    if ($m1) { Set-Prive 'MDP_ADMIN2' $m1; Set-Prive 'COMPTE_ADMIN2' 'MCIE07' }
-} elseif ($secrets.MDP_ADMIN2 -and -not $secrets.COMPTE_ADMIN2) { Set-Prive 'COMPTE_ADMIN2' 'MCIE07' }
-# Lien d'installation Bitdefender GravityZone : il donne acces a la console de l'entreprise, il reste donc hors de GitHub
-if (-not $secrets.ContainsKey('LIEN_BITDEFENDER')) {
-    Write-Host ''
-    Write-Host 'Lien Bitdefender GravityZone (https://cloudgz.../setupdownloader_[...].exe). Demande une seule fois.' -ForegroundColor Yellow
-    Write-Host 'Coller avec Ctrl+V. Entree sans rien coller : Bitdefender ne sera pas installe.'
-    do {
-        $lien = "$(Read-Host 'Lien Bitdefender')".Trim().Trim('"', '<', '>')
-        $bon = -not $lien -or $lien -match '^https://[\w.-]+\.bitdefender\.com/.+/setupdownloader_\[[^\]]+\]\.exe$'
-        if (-not $bon) { Write-Host 'Ce lien n''est pas un lien setupdownloader Bitdefender complet, recommencez.' -ForegroundColor Red }
-    } while (-not $bon)
-    Set-Prive 'LIEN_BITDEFENDER' $lien
-}
-$secrets = Read-Prive
+if ($secrets.MDP_ADMIN2 -and -not $secrets.COMPTE_ADMIN2) { Set-Prive 'COMPTE_ADMIN2' 'MCIE07'; $secrets = Read-Prive }
 
 # ------------------------------------------------------------------ Affichage de l'avancement
 $titre = 'Creation de la cle Windows 11 MCIE'
@@ -361,9 +342,9 @@ if ($Edition -eq 'Famille') { Set-Reglage 'COMPTE_ADMIN2' ''; Set-Reglage 'MDP_A
 Set-Content $cfgCle $contenu -Encoding UTF8
 if ($Edition -eq 'Pro') {
     if ($secrets.MDP_ADMIN2) { Write-Host "Compte de secours : $($secrets.COMPTE_ADMIN2) sera cree sur les PC." -ForegroundColor Green }
-    else { Write-Warning 'Compte de secours MCIE07 : aucun mot de passe donne, il ne sera PAS cree sur les PC.' }
+    else { Write-Warning "Compte de secours MCIE07 : pas de mot de passe dans $prive, il ne sera PAS cree sur les PC." }
 }
-if (-not $secrets.LIEN_BITDEFENDER) { Write-Warning "Bitdefender : aucun lien donne, il ne sera pas installe (supprimer la ligne LIEN_BITDEFENDER de config-prive.ini pour etre redemande)." }
+if (-not $secrets.LIEN_BITDEFENDER) { Write-Warning "Bitdefender : pas de ligne LIEN_BITDEFENDER dans $prive, il ne sera pas installe." }
 if ($Edition -ne 'Pro') {
     # Cle generique et textes de l'edition choisie dans le fichier de reponses et l'ecran de questions
     $f = Join-Path $config 'autounattend.xml'

@@ -80,7 +80,7 @@ Il suffit ensuite de répondre aux questions dans la fenêtre de la VM. Le rappo
 
 ## Avant la première utilisation
 
-- CREER-CLE demande une seule fois le mot de passe du compte de secours MCIE07 et le lien Bitdefender GravityZone. Ils sont gardés sur le PC dans `config-prive.ini`, jamais envoyé sur GitHub. Pour les changer, modifier ce fichier, ou supprimer la ligne pour que la question revienne.
+- CREER-CLE ne pose aucune question sur les secrets : le mot de passe du compte de secours (`MDP_ADMIN2`) et le lien Bitdefender GravityZone (`LIEN_BITDEFENDER`) sont lus dans `config-prive.ini`, à la racine du dossier, jamais envoyé sur GitHub. Un fichier `config-prive.ini` posé dans Téléchargements, sur le Bureau ou dans Documents est repris tout seul. S'il manque une valeur, un avertissement s'affiche.
 - AnyDesk : CREER-CLE prend le fichier `AnyDesk*.exe` trouvé dans Téléchargements, sur le Bureau ou dans Documents et le garde dans `prive\AnyDesk.exe` (jamais envoyé sur GitHub). Sans ce fichier, la version officielle du site est utilisée.
 - Pour ajouter un logiciel, l'ajouter à `apps.txt` (type `fichier`) avec son option d'installation silencieuse, et soit son adresse de téléchargement (colonne Source), soit son installeur déposé dans `MCIE\Installeurs`. Si l'installeur manque sur la clé, l'identifiant winget de la dernière colonne sert de secours.
 - Renseigner, si besoin, `CLE_WINDOWS` et `CLE_OFFICE2021` dans `MCIE\config.ini`. Les PC professionnels ont en général leur licence Windows Pro dans le BIOS : l'activation se fait alors toute seule.
