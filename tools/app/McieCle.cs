@@ -12,7 +12,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("MCIE - Cle Windows 11")]
 [assembly: AssemblyProduct("Micro Concept Informatique")]
-[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: AssemblyVersion("2.1.0.0")]
 
 namespace Mcie
 {

@@ -22,7 +22,7 @@ namespace Mcie
     }
 
     class DisqueUsb { public int Numero; public string Nom = ""; public long Taille; public string Lettres = ""; public string Etiquette = ""; }
-    class FichierPc { public string Id, Nom, Detail; public long Taille; public DateTime Date; }
+    class FichierPc { public string Id, Nom, Detail, Etat; public bool Present; public long Taille; public DateTime Date; }
 
     static class Outils
     {
@@ -282,6 +282,7 @@ namespace Mcie
                 new FichierPc { Id = "logiciels", Nom = "Logiciels", Detail = "Chrome, VLC, WinRAR, Adobe Reader, LibreOffice" },
                 new FichierPc { Id = "pilotes", Nom = "Pilotes", Detail = "Graphique, réseau, Wi-Fi, stockage" }
             };
+            foreach (var f in l) f.Etat = f.Id == "image" ? "À préparer" : "À télécharger";
             if (!Directory.Exists(cache)) return l;
             Mesurer(l[0], Directory.GetFiles(cache, "*.esd"));
             foreach (var d in Directory.GetDirectories(cache, "windows-*"))
@@ -296,7 +297,13 @@ namespace Mcie
             Mesurer(l[3], Tous(Path.Combine(cache, "installeurs")));
             Mesurer(l[4], Tous(Path.Combine(cache, "pilotes")));
             var marques = Directory.Exists(Path.Combine(cache, "pilotes")) ? Directory.GetFiles(Path.Combine(cache, "pilotes"), "guid.txt", SearchOption.AllDirectories) : new string[0];
-            if (marques.Length > 0) l[4].Date = marques.Max(m => File.GetLastWriteTime(m));
+            if (marques.Length > 0) { l[4].Date = marques.Max(m => File.GetLastWriteTime(m)); l[4].Detail += " : " + marques.Length + (marques.Length > 1 ? " pilotes" : " pilote"); }
+            foreach (var f in l) if (f.Taille > 0) { f.Present = true; f.Etat = "Sur ce PC"; }
+            // logiciels : dire lesquels manquent
+            var noms = new[] { "GoogleChrome.msi", "Chrome", "VLC.msi", "VLC", "WinRAR.exe", "WinRAR", "AdobeReader.exe", "Adobe Reader", "LibreOffice.msi", "LibreOffice" };
+            var manque = new List<string>();
+            for (int i = 0; i < noms.Length; i += 2) if (!File.Exists(Path.Combine(cache, "installeurs", noms[i]))) manque.Add(noms[i + 1]);
+            if (l[3].Present && manque.Count > 0) { l[3].Present = false; l[3].Etat = "Incomplet"; l[3].Detail = "Il manque " + string.Join(", ", manque.ToArray()); }
             return l;
         }
         static string[] Tous(string d) { try { return Directory.Exists(d) ? Directory.GetFiles(d, "*", SearchOption.AllDirectories) : new string[0]; } catch { return new string[0]; } }

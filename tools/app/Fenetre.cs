@@ -468,7 +468,7 @@ namespace Mcie
             }
             if (logo != null && Vu(new RectangleF(28, 44, 150, 66))) g.DrawImage(logo, new RectangleF(24, 44, 66f * logo.Width / logo.Height, 66));
             if (page == "progression") return;
-            Segments(g, "nav", new RectangleF(L / 2f - 160, 56, 320, 40), new[] { "Clé USB", "Fichiers du PC" }, page == "accueil" ? 0 : 1, i => Aller(i == 0 ? "accueil" : "fichiers"));
+            Segments(g, "nav", new RectangleF(L / 2f - 160, 56, 320, 40), new[] { "Clé USB", "Fichiers du PC" }, page == "accueil" ? 0 : 1, i => { if (i == 1) MesurerFichiers(); Aller(i == 0 ? "accueil" : "fichiers"); });
             var t = new RectangleF(L - 28 - 176, 56, 176, 40);
             Bouton(g, "token", t, "", "verre", () => FeuilleToken(null));
             using (var b = new SolidBrush(tokenCouleur)) g.FillEllipse(b, t.X + 18, t.Y + 16, 8, 8);
@@ -570,7 +570,7 @@ namespace Mcie
             {
                 verre.Plaque(g, r, 30, Color.Transparent, 104, true);
                 verre.Texte(g, "Fichiers gardés sur ce PC", verre.Police("gras", 19), Teintes.Texte, new RectangleF(r.X + 28, r.Y + 22, 500, 28));
-                verre.Texte(g, "Ils servent à créer les clés sans tout retélécharger. Cochez ceux à refaire.", verre.Police("normal", 13), Teintes.Second, new RectangleF(r.X + 28, r.Y + 51, 560, 20));
+                verre.Texte(g, fichiers.Count == 0 ? "Recherche des fichiers…" : (fichiers.All(f => f.Present) ? "Tout est déjà sur ce PC" : fichiers.Count(f => f.Present) + " sur " + fichiers.Count + " déjà sur ce PC") + " (" + Outils.Go(fichiers.Sum(f => (double)f.Taille)) + "). Cochez ceux à refaire ou à télécharger.", verre.Police("normal", 13), Teintes.Second, new RectangleF(r.X + 28, r.Y + 51, 560, 20));
             }
             Segments(g, "edition", new RectangleF(r.Right - 28 - 210, r.Y + 26, 210, 38), new[] { "Pro", "Famille" }, editionFichiers == "Pro" ? 0 : 1, i => { editionFichiers = i == 0 ? "Pro" : "Famille"; MesurerFichiers(); Invalidate(); });
             float y = r.Y + 86;
@@ -586,8 +586,9 @@ namespace Mcie
                 Verre.Symbole(g, id, Verre.Reduit(rond, 11.5f), Color.White, 1.6f);
                 verre.Texte(g, f.Nom, verre.Police("gras", 15), Teintes.Texte, new RectangleF(r.X + 86, y + 14, 330, 22));
                 verre.Texte(g, f.Detail, verre.Police("normal", 12.5f), Teintes.Second, new RectangleF(r.X + 86, y + 37, 380, 20));
+                Badge(g, f.Etat, f.Present ? Teintes.Vert : Teintes.Orange, r.X + 86 + verre.Mesure(g, f.Nom, verre.Police("gras", 15), 400).Width + 14 + verre.Mesure(g, f.Etat, verre.Police("gras", 12), 300).Width + 22, y + 12);
                 bool la = f.Taille > 0;
-                verre.Texte(g, la ? Outils.Go(f.Taille) : "Pas encore sur ce PC", verre.Police("gras", 14), la ? Teintes.Texte : Teintes.Tiers, new RectangleF(r.Right - 330, y + 14, 220, 22), 1);
+                if (la) verre.Texte(g, Outils.Go(f.Taille), verre.Police("gras", 14), Teintes.Texte, new RectangleF(r.Right - 330, y + 14, 220, 22), 1);
                 if (la) verre.Texte(g, "Du " + f.Date.ToString("d MMMM yyyy", fr), verre.Police("normal", 12.5f), Teintes.Second, new RectangleF(r.Right - 330, y + 37, 220, 20), 1);
                 Interrupteur(g, "f-" + id, ligne, r.Right - 78, y + 20, oui, force, () => { if (!coches.Remove(id)) coches.Add(id); Invalidate(); });
                 y += 70;
