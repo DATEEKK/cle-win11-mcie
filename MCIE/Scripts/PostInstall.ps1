@@ -71,7 +71,7 @@ if ($cfg.COMPTE_ADMIN2 -and $cfg.MDP_ADMIN2 -and (-not $Reprise -or -not (Get-Lo
     try { Set-McieCompteSecours $cfg.COMPTE_ADMIN2 $cfg.MDP_ADMIN2; Add-Action "Compte administrateur $($cfg.COMPTE_ADMIN2)" $true 'Cree, membre des Administrateurs' }
     catch { Add-Action "Compte administrateur $($cfg.COMPTE_ADMIN2)" $false "$_" }
 } elseif ($cfg.EDITION -ne 'Famille' -and -not $Reprise -and -not $cfg.MDP_ADMIN2) {
-    Add-Action 'Compte administrateur MCIE07' $false 'Mot de passe absent de la cle : le mettre dans config-prive.ini puis refaire la cle'
+    Add-Action 'Compte administrateur MCIE07' $false 'Mot de passe absent de la cle : verifier le token GitHub dans CREER-CLE puis refaire la cle'
 }
 
 if (-not $Reprise) {   # ===== Premiere ouverture de session (pas apres un redemarrage des mises a jour)

@@ -80,8 +80,8 @@ Il suffit ensuite de répondre aux questions dans la fenêtre de la VM. Le rappo
 
 ## Avant la première utilisation
 
-- CREER-CLE ne pose aucune question sur les secrets : le mot de passe du compte de secours (`MDP_ADMIN2`) et le lien Bitdefender GravityZone (`LIEN_BITDEFENDER`) sont lus dans `config-prive.ini`, à la racine du dossier, jamais envoyé sur GitHub. Un fichier `config-prive.ini` posé dans Téléchargements, sur le Bureau ou dans Documents est repris tout seul. S'il manque une valeur, un avertissement s'affiche.
-- AnyDesk : CREER-CLE prend le fichier `AnyDesk*.exe` trouvé dans Téléchargements, sur le Bureau ou dans Documents et le garde dans `prive\AnyDesk.exe` (jamais envoyé sur GitHub). Sans ce fichier, la version officielle du site est utilisée.
+- Les réglages secrets sont dans le dépôt GitHub **privé** `DATEEKK/cle-win11-mcie-prive` : `config-prive.ini` (`COMPTE_ADMIN2`, `MDP_ADMIN2`, `LIEN_BITDEFENDER`, et si besoin `CLE_WINDOWS`, `CLE_OFFICE2021`) et `AnyDesk.exe`. CREER-CLE les lit avec un token GitHub, demandé une seule fois par PC. Token : GitHub > Settings > Developer settings > Fine-grained tokens, limité à ce dépôt, permission *Contents : Read-only*. Un token par personne : le supprimer sur GitHub coupe son accès.
+- AnyDesk : sans `AnyDesk.exe` dans le dépôt privé, CREER-CLE prend un fichier `AnyDesk*.exe` trouvé dans Téléchargements, sur le Bureau ou dans Documents, sinon la version officielle du site.
 - Pour ajouter un logiciel, l'ajouter à `apps.txt` (type `fichier`) avec son option d'installation silencieuse, et soit son adresse de téléchargement (colonne Source), soit son installeur déposé dans `MCIE\Installeurs`. Si l'installeur manque sur la clé, l'identifiant winget de la dernière colonne sert de secours.
 - Renseigner, si besoin, `CLE_WINDOWS` et `CLE_OFFICE2021` dans `MCIE\config.ini`. Les PC professionnels ont en général leur licence Windows Pro dans le BIOS : l'activation se fait alors toute seule.
 - **Tester d'abord dans une machine virtuelle** (Hyper-V : génération 2, TPM activé, au moins 64 Go de disque), puis sur un PC de test.

@@ -66,9 +66,14 @@ trap {
     break
 }
 
-# Reglages secrets (mot de passe du compte de secours, cles de licence) : fichier config-prive.ini
-# a la racine du depot, jamais envoye sur GitHub (.gitignore). Ajoutes au config.ini de la cle.
+# Reglages secrets (mot de passe du compte de secours, lien Bitdefender, cles de licence) et AnyDesk de l'entreprise :
+# ils sont dans un depot GitHub PRIVE, lu avec le token de l'utilisateur (demande une seule fois par PC, garde chiffre
+# dans sa session Windows). Fichiers attendus a la racine de ce depot : config-prive.ini et AnyDesk.exe.
+# Un config-prive.ini a la racine de ce dossier (jamais envoye sur GitHub) sert de secours.
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 $prive = Join-Path $repo 'config-prive.ini'
+$depotPrive = 'DATEEKK/cle-win11-mcie-prive'
+$fichierToken = Join-Path $env:LOCALAPPDATA 'MCIE\token-github.txt'
 function Read-Prive([string]$Fichier = $prive) {
     $h = @{}
     if (Test-Path -LiteralPath $Fichier) {
@@ -76,23 +81,53 @@ function Read-Prive([string]$Fichier = $prive) {
     }
     return $h
 }
-function Set-Prive([string]$Nom, [string]$Valeur) {
-    $l = @(if (Test-Path $prive) { Get-Content $prive -Encoding UTF8 } else { '# Reglages secrets MCIE, ajoutes au config.ini de la cle. Ne pas envoyer sur GitHub.', '# Possible aussi : CLE_WINDOWS=... et CLE_OFFICE2021=...' })
-    $l = @($l | Where-Object { $_ -notmatch "^\s*$Nom=" }) + "$Nom=$Valeur"
-    Set-Content $prive $l -Encoding UTF8
+function ConvertTo-Clair([Security.SecureString]$Secret) { (New-Object Management.Automation.PSCredential 'x', $Secret).GetNetworkCredential().Password }
+function Read-Token {
+    if (-not (Test-Path $fichierToken)) { return '' }
+    try { ConvertTo-Clair ((Get-Content $fichierToken -Raw).Trim() | ConvertTo-SecureString -ErrorAction Stop) } catch { '' }
 }
-# Aucune question : un fichier config-prive*.ini pose dans Telechargements, sur le Bureau ou dans Documents est repris
-# tout seul (s'il est plus recent que celui du depot).
-function Import-Prive([string[]]$Dossiers) {
-    $trouve = Get-ChildItem ($Dossiers | ForEach-Object { Join-Path $_ 'config-prive*.ini' }) -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-    if (-not $trouve -or ((Test-Path $prive) -and (Get-Item $prive).LastWriteTime -ge $trouve.LastWriteTime)) { return }
-    $lus = Read-Prive $trouve.FullName
-    foreach ($n in @($lus.Keys)) { if ($lus[$n]) { Set-Prive $n $lus[$n] } }
-    Write-Host "Reglages secrets repris de $($trouve.FullName)"
+function Read-Ligne { [Console]::ReadLine() }   # pas Read-Host : le token serait ecrit dans le journal, et Ctrl+V ne marche pas en saisie masquee
+# Telecharge un fichier du depot prive. Rend 200, ou le code d'erreur (401 : token refuse, 404 : absent ou token sans acces, 0 : pas de reponse)
+function Get-FichierPrive([string]$Nom, [string]$Cible, [string]$Token) {
+    $avant = $ProgressPreference
+    try {
+        $ProgressPreference = 'SilentlyContinue'
+        Invoke-WebRequest "https://api.github.com/repos/$depotPrive/contents/$Nom" -Headers @{ Authorization = "Bearer $Token"; Accept = 'application/vnd.github.raw+json' } `
+            -UserAgent 'MCIE-CLE' -OutFile $Cible -UseBasicParsing -TimeoutSec 120
+        return 200
+    } catch { if ($_.Exception.Response) { return [int]$_.Exception.Response.StatusCode } else { return 0 } }
+    finally { $ProgressPreference = $avant }
 }
-Import-Prive ('Downloads', 'Desktop', 'Documents' | ForEach-Object { Join-Path $env:SystemDrive "Users\*\$_" })
 $secrets = Read-Prive
-if ($secrets.MDP_ADMIN2 -and -not $secrets.COMPTE_ADMIN2) { Set-Prive 'COMPTE_ADMIN2' 'MCIE07'; $secrets = Read-Prive }
+$token = Read-Token; $refuse = ''
+$iniPrive = Join-Path $travail 'config-prive.tmp'
+while ($true) {
+    if (-not $token) {
+        Write-Host ''
+        Write-Host 'Token GitHub MCIE (il commence par github_pat_). Demande une seule fois sur ce PC.' -ForegroundColor Yellow
+        Write-Host 'Copiez-le, collez-le ici (Ctrl+V) puis Entree. Entree seule : continuer sans.'
+        $token = "$(Read-Ligne)".Trim()
+        if (-not $token) {   # copie mais pas colle : pris dans le presse-papiers
+            $copie = "$(try { Get-Clipboard -ErrorAction Stop | Select-Object -First 1 } catch { })".Trim()
+            if ($copie -match '^(github_pat_|ghp_)\w+$' -and $copie -ne $refuse) { $token = $copie } else { break }
+        }
+    }
+    $code = Get-FichierPrive 'config-prive.ini' $iniPrive $token
+    if ($code -eq 200) {
+        $lus = Read-Prive $iniPrive
+        foreach ($n in $lus.Keys) { if ($lus[$n]) { $secrets[$n] = $lus[$n] } }
+        New-Item -ItemType Directory -Force -Path (Split-Path $fichierToken) | Out-Null
+        ConvertTo-SecureString $token -AsPlainText -Force | ConvertFrom-SecureString | Set-Content $fichierToken -Encoding ASCII
+        Write-Host "Reglages de l'entreprise lus sur GitHub ($depotPrive)." -ForegroundColor Green
+        break
+    }
+    if ($code -notin 401, 403, 404) { Write-Warning "GitHub ne repond pas (code $code) : reglages de l'entreprise non lus."; break }
+    if ($code -eq 401) { Write-Host 'Token refuse par GitHub : mal copie, expire ou supprime.' -ForegroundColor Red }
+    else { Write-Host "Ce token n'a pas acces a $depotPrive, ou config-prive.ini n'y est pas (code $code)." -ForegroundColor Red }
+    $refuse = $token; $token = ''
+}
+Remove-Item $iniPrive -Force -ErrorAction SilentlyContinue
+if ($secrets.MDP_ADMIN2 -and -not $secrets.COMPTE_ADMIN2) { $secrets.COMPTE_ADMIN2 = 'MCIE07' }
 
 # ------------------------------------------------------------------ Affichage de l'avancement
 $titre = 'Creation de la cle Windows 11 MCIE'
@@ -328,7 +363,7 @@ try {
         if (Test-Path $mui) { New-Item -ItemType Directory -Force -Path (Join-Path $outils $l) | Out-Null; Copy-Item $mui (Join-Path $outils $l) -Force }
     }
 } catch { Write-Warning "choice.exe non copie : $_" }
-# Ajout des reglages secrets (config-prive.ini) au config.ini de la cle
+# Ajout des reglages secrets au config.ini de la cle
 $cfgCle = Join-Path $config 'MCIE\config.ini'
 $contenu = [Collections.Generic.List[string]](Get-Content $cfgCle)
 # Edition notee sur la cle ; Famille : pas de compte de secours ni de cle Pro de l'entreprise
@@ -342,9 +377,9 @@ if ($Edition -eq 'Famille') { Set-Reglage 'COMPTE_ADMIN2' ''; Set-Reglage 'MDP_A
 Set-Content $cfgCle $contenu -Encoding UTF8
 if ($Edition -eq 'Pro') {
     if ($secrets.MDP_ADMIN2) { Write-Host "Compte de secours : $($secrets.COMPTE_ADMIN2) sera cree sur les PC." -ForegroundColor Green }
-    else { Write-Warning "Compte de secours MCIE07 : pas de mot de passe dans $prive, il ne sera PAS cree sur les PC." }
+    else { Write-Warning "Compte de secours MCIE07 : pas de mot de passe (MDP_ADMIN2) lu sur GitHub, il ne sera PAS cree sur les PC." }
 }
-if (-not $secrets.LIEN_BITDEFENDER) { Write-Warning "Bitdefender : pas de ligne LIEN_BITDEFENDER dans $prive, il ne sera pas installe." }
+if (-not $secrets.LIEN_BITDEFENDER) { Write-Warning "Bitdefender : pas de lien (LIEN_BITDEFENDER) lu sur GitHub, il ne sera pas installe." }
 if ($Edition -ne 'Pro') {
     # Cle generique et textes de l'edition choisie dans le fichier de reponses et l'ecran de questions
     $f = Join-Path $config 'autounattend.xml'
@@ -436,12 +471,19 @@ foreach ($app in $applis | Where-Object { $_.Type -eq 'fichier' -and $_.Source }
     if (Test-Path $enCache) { Copy-Item $enCache (Join-Path $config "MCIE\$($app.Valeur)") -Force }
 }
 
-# AnyDesk : le fichier fourni par MCIE (il peut etre personnalise, il n'est donc pas sur GitHub). Il est cherche dans
-# prive\AnyDesk.exe, puis dans Telechargements / Bureau / Documents ; sinon version officielle du site AnyDesk.
+# AnyDesk : le fichier fourni par MCIE (il peut etre personnalise, il n'est donc pas dans le depot public). Il est pris
+# dans le depot GitHub prive ; sinon prive\AnyDesk.exe, puis dans Telechargements / Bureau / Documents ; sinon version officielle du site AnyDesk.
 $anydesk = Join-Path $repo 'prive\AnyDesk.exe'
 $empreinteFournie = '12EAA51C45EDD1EA95CA6808D96FE1E7E33485A90F601B5CC138226A3B222041'
 try {
     New-Item -ItemType Directory -Force -Path (Split-Path $anydesk) | Out-Null
+    $neufAny = "$anydesk.tmp"
+    if ($token -and (Get-FichierPrive 'AnyDesk.exe' $neufAny $token) -eq 200) {
+        [void](Test-Signature $neufAny 'AnyDesk|philandro')
+        Move-Item $neufAny $anydesk -Force
+        Write-Host "AnyDesk : lu sur GitHub ($depotPrive)"
+    }
+    Remove-Item $neufAny -Force -ErrorAction SilentlyContinue
     if (-not (Test-Path $anydesk)) {
         $trouves = @(Get-ChildItem (Join-Path $env:SystemDrive 'Users\*\Downloads\AnyDesk*.exe'), (Join-Path $env:SystemDrive 'Users\*\Desktop\AnyDesk*.exe'), (Join-Path $env:SystemDrive 'Users\*\Documents\AnyDesk*.exe') -ErrorAction SilentlyContinue |
             Sort-Object LastWriteTime -Descending)
