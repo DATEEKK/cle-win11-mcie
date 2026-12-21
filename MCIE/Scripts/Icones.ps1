@@ -128,7 +128,7 @@ public static class McieIcones
     }
 }
 '@
-$gauche = 'Ce PC', 'Documents', 'Téléchargements'
+$gauche = 'Ce PC', 'Documents', 'Téléchargements', 'Aide MCIE'
 $milieu = 'Word', 'Excel', 'PowerPoint', 'Outlook', 'OneNote', 'Publisher', 'LibreOffice'
 for ($i = 1; $i -le 5; $i++) {
     try { Write-McieLog "Icones du bureau rangees : $([McieIcones]::Ranger($gauche, $milieu))" OK; break }

@@ -76,7 +76,7 @@ namespace Mcie
                     Prevenir("Autorisation de Windows : répondez « Oui » à la fenêtre qui s'ouvre");
                     var test = Environment.GetEnvironmentVariable("MCIE_LANCE_TEST");
                     var psi = string.IsNullOrEmpty(test)
-                        ? new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"" + script + "\" " + arguments + " -Suivi \"" + Dossier + "\"") { Verb = "runas" }
+                        ? new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy RemoteSigned -File \"" + script + "\" " + arguments + " -Suivi \"" + Dossier + "\"") { Verb = "runas" }
                         : new ProcessStartInfo(test, "\"" + Dossier + "\" " + arguments);
                     psi.UseShellExecute = string.IsNullOrEmpty(test); psi.WindowStyle = ProcessWindowStyle.Hidden; psi.WorkingDirectory = Outils.Repo;
                     processus = Process.Start(psi);

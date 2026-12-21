@@ -266,6 +266,23 @@ if (Test-Path $exeAny) {
     } catch { Add-Action 'AnyDesk' $false "$_" }
 } else { Add-Action 'AnyDesk' $false 'Installeur absent de la cle (voir les avertissements de CREER-CLE)' }
 
+# Outil "Aide MCIE" : formulaire de demande d'aide, sur tous les PC. L'adresse depend du type de client choisi au debut.
+try {
+    $source = Join-Path $McieRoot 'Aide\MCIE-Aide.exe'
+    if (-not (Test-Path $source)) { throw 'MCIE-Aide.exe absent de la cle (refaire la cle)' }
+    $dossierAide = Join-Path $env:ProgramFiles 'MCIE Aide'
+    New-Item -ItemType Directory -Force -Path $dossierAide | Out-Null
+    Copy-Item $source $dossierAide -Force -ErrorAction Stop
+    $profilClient = if ($a.CLIENT -eq 'CONTRAT') { 'CONTRAT' } else { 'PRO' }
+    [IO.File]::WriteAllLines((Join-Path $dossierAide 'aide.ini'), [string[]]@("PROFIL=$profilClient", "MAIL_CONTRAT=$($cfg.MAIL_CONTRAT)", "MAIL_PRO=$($cfg.MAIL_PRO)"))
+    $wsh = New-Object -ComObject WScript.Shell
+    foreach ($d in 'C:\Users\Public\Desktop', (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs')) {
+        $l = $wsh.CreateShortcut((Join-Path $d 'Aide MCIE.lnk'))
+        $l.TargetPath = Join-Path $dossierAide 'MCIE-Aide.exe'; $l.WorkingDirectory = $dossierAide; $l.Description = "Demander de l'aide a MCIE"; $l.Save()
+    }
+    Add-Action 'Aide MCIE' $true "installe, client $(if ($profilClient -eq 'CONTRAT') { 'sous contrat' } else { 'pro' })"
+} catch { Add-Action 'Aide MCIE' $false "$_" }
+
 # ---------------------------------------------------------------- 5. Office ou LibreOffice (depuis la cle, sans Internet)
 if ($a.OFFICE -eq 'LIBRE') {
     Write-McieLog 'LibreOffice' ETAPE

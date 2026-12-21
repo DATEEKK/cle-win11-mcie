@@ -7,6 +7,7 @@ Installation de Windows 11 Pro entièrement automatique pour Micro Concept Infor
 1. **Au démarrage** : on choisit la clé dans le menu de démarrage, on appuie sur une touche, puis une fenêtre demande :
    - le nom d'utilisateur et son mot de passe (Entrée = aucun mot de passe),
    - le nom du PC (nom NetBIOS, 15 caractères maximum),
+   - le type de client (sous contrat ou pro),
    - la bureautique (Microsoft 365, Office 2021, LibreOffice ou aucune),
    - les applications à installer (Entrée = toutes),
    - le disque à effacer, seulement si le PC a plusieurs disques internes.
@@ -17,6 +18,7 @@ Installation de Windows 11 Pro entièrement automatique pour Micro Concept Infor
    - les effets visuels sont réglés en mode personnalisé comme sur les captures, et l'assistance à distance est désactivée,
    - la protection du système est activée sur C: (10 % maximum),
    - les applications choisies (Chrome, VLC, WinRAR, Adobe Reader) et AnyDesk sont installés depuis la clé, avec les installeurs du dossier `MCIE\Installeurs` : pas besoin d'Internet pour eux. Chrome devient le navigateur par défaut, avec AdBlock épinglé en haut,
+   - l'outil **Aide MCIE** est installé, avec son icône sur le bureau : le client remplit un court formulaire et un mail prêt à envoyer s'ouvre dans sa messagerie, adressé à `MAIL_CONTRAT` ou `MAIL_PRO` selon le type de client,
    - Office ou LibreOffice est installé depuis la clé (sans Access), avec l'Office Deployment Tool de Microsoft,
    - le réseau, coupé pendant l'installation de Windows, est rallumé : toutes les mises à jour Windows et tous les pilotes sont installés, avec les redémarrages nécessaires, jusqu'à ce qu'une recherche ne trouve plus rien,
    - Bitdefender est installé avec le lien GravityZone de l'entreprise,
@@ -38,7 +40,8 @@ Installation de Windows 11 Pro entièrement automatique pour Micro Concept Infor
 | `MCIE\Scripts\Icones.ps1` | Range les icônes du bureau (peut être relancé à tout moment) |
 | `MCIE\Scripts\Verify.ps1` | Vérification et rapport (peut être relancé à tout moment) |
 | `MCIE\apps.txt` | Liste des applications proposées (à modifier ici) |
-| `MCIE\config.ini` | Clés de licence, taille des points de restauration |
+| `MCIE\config.ini` | Clés de licence, taille des points de restauration, adresses de l'outil d'aide |
+| `MCIE\Aide\MCIE-Aide.exe` | Outil de demande d'aide installé sur les PC clients (source : `tools\aide\`) |
 | `MCIE\Office\*.xml` | Configuration d'Office 365 / 2021 |
 | `MCIE\Assets\logo-mcie-07.jpg` | Fond d'écran et écran de verrouillage |
 | `appli\MCIE-CLE-Setup.exe` | Installateur de l'outil MCIE-CLE (raccourcis Bureau et menu Démarrer, sans droits admin). L'outil crée la clé (CREER-CLE tourne caché, son avancement s'affiche dans le logiciel), rafraîchit les fichiers gardés sur le PC (page « Fichiers du PC »), vérifie si la clé est à jour, affiche les grosses mises à jour de Windows 11 et se met à jour depuis GitHub. Au premier lancement, il retrouve la copie GitHub déjà présente ou la télécharge dans `%USERPROFILE%\MCIE-CLE` (Git nécessaire) |
@@ -95,3 +98,9 @@ Il suffit ensuite de répondre aux questions dans la fenêtre de la VM. Le rappo
 - Le PC n'a pas besoin d'Internet pendant l'installation. L'activation, les mises à jour, Bitdefender et le code AnyDesk se font ensuite, une fois sur le bureau, avec un câble Ethernet.
 - Le mot de passe est saisi en clair dans la fenêtre du début. Il est effacé du disque à la fin de l'installation.
 - WinRAR est un logiciel payant pour une utilisation en entreprise.
+
+## Bitdefender
+
+Les deux logiciels (`MCIE-CLE.exe`, `MCIE-Aide.exe`) ne sont ni compressés ni masqués, portent le nom de l'entreprise et ne tournent pas en arrière-plan. Ils ne sont pas signés : un antivirus peut donc encore se méfier d'un programme peu connu. Pour l'éviter :
+- dans GravityZone, ajouter une exclusion de dossier pour `C:\Program Files\MCIE Aide` (PC clients) et `%LOCALAPPDATA%\Programs\MCIE-CLE` (PC des techniciens),
+- ou signer les `.exe` avec un certificat de signature de code au nom de l'entreprise.

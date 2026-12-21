@@ -144,6 +144,14 @@ call :VALIDE PC_MCIE "0123456789"
 if not errorlevel 1 ( echo   Le nom ne peut pas etre uniquement des chiffres. & goto PCNAME )
 if /i "!PC_MCIE!"=="!USERNAME_MCIE!" ( echo   Le nom du PC doit etre different du nom d'utilisateur. & goto PCNAME )
 
+rem ---------------- Type de client (adresse qui recoit les demandes d'aide de ce PC) ----------------
+echo.
+echo   Client :  1 = Sous contrat    2 = Pro
+:CLIENT
+set "CLI_MCIE="
+set /p "CLI_MCIE=  Votre choix : "
+if "!CLI_MCIE!"=="1" ( set "CLIENT=CONTRAT" ) else if "!CLI_MCIE!"=="2" ( set "CLIENT=PRO" ) else goto CLIENT
+
 rem ---------------- Office ----------------
 echo.
 echo   Bureautique :  1 = Microsoft 365    2 = Office 2021    3 = LibreOffice    4 = Aucune
@@ -192,6 +200,7 @@ echo.
 echo   Utilisateur : !USERNAME_MCIE!
 if defined PASS_MCIE ( echo   Mot de passe : oui ) else ( echo   Mot de passe : aucun )
 echo   Nom du PC   : !PC_MCIE!
+if "%CLIENT%"=="CONTRAT" ( echo   Client      : sous contrat ) else ( echo   Client      : pro )
 echo   Bureautique : %OFFICE%
 echo   Applis      : !APPS_MCIE!
 echo   Disque      : !CIBLE! ^(demarrage %FW%^)
@@ -305,6 +314,7 @@ set "ANS=W:\MCIE\answers.ini"
 > "%ANS%" echo(UTILISATEUR=!USERNAME_MCIE!
 >>"%ANS%" echo(MOTDEPASSE=!PASS_MCIE!
 >>"%ANS%" echo(NOMPC=!PC_MCIE!
+>>"%ANS%" echo(CLIENT=%CLIENT%
 >>"%ANS%" echo(OFFICE=%OFFICE%
 >>"%ANS%" echo(APPS=!APPS_MCIE!
 >>"%ANS%" echo(CLE_USB_DISQUE=%USBDISK%

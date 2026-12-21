@@ -405,6 +405,15 @@ namespace Mcie
                     case "moins": g.DrawLine(s, pt(.18f, .5f), pt(.82f, .5f)); break;
                     case "attention": g.DrawLine(s, pt(.5f, .16f), pt(.5f, .6f)); g.FillEllipse(b, x + w * .5f - trait * .75f, y + h * .82f - trait * .75f, trait * 1.5f, trait * 1.5f); break;
                     case "fleche": g.DrawLines(s, new[] { pt(.36f, .2f), pt(.66f, .5f), pt(.36f, .8f) }); break;
+                    case "mail":
+                        using (var p = Forme(new RectangleF(x + w * .04f, y + h * .16f, w * .92f, h * .68f), w * .14f)) g.DrawPath(s, p);
+                        g.DrawLines(s, new[] { pt(.1f, .28f), pt(.5f, .58f), pt(.9f, .28f) }); break;
+                    case "photo":
+                        using (var p = Forme(new RectangleF(x + w * .04f, y + h * .24f, w * .92f, h * .64f), w * .16f)) g.DrawPath(s, p);
+                        g.DrawLines(s, new[] { pt(.32f, .24f), pt(.39f, .1f), pt(.61f, .1f), pt(.68f, .24f) }); g.DrawEllipse(s, x + w * .34f, y + h * .4f, w * .32f, h * .32f); break;
+                    case "pc":
+                        using (var p = Forme(new RectangleF(x + w * .04f, y + h * .1f, w * .92f, h * .6f), w * .12f)) g.DrawPath(s, p);
+                        g.DrawLine(s, pt(.5f, .7f), pt(.5f, .9f)); g.DrawLine(s, pt(.3f, .92f), pt(.7f, .92f)); break;
                     case "windows":
                         for (int i = 0; i < 4; i++) using (var p = Forme(new RectangleF(x + (i % 2) * w * .53f, y + (i / 2) * h * .53f, w * .47f, h * .47f), w * .07f)) g.FillPath(b, p);
                         break;
