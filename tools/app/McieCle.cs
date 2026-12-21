@@ -14,6 +14,7 @@ using System.Linq;
 using System.Net;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -21,7 +22,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("MCIE - Cle Windows 11 Pro")]
 [assembly: AssemblyProduct("Micro Concept Informatique")]
-[assembly: AssemblyVersion("1.9.0.0")]
+[assembly: AssemblyVersion("1.10.0.0")]
 
 namespace Mcie
 {
@@ -242,6 +243,45 @@ namespace Mcie
             catch { return null; }
         }
 
+        // ---- Token GitHub de l'utilisateur : lit le depot prive de l'entreprise (mot de passe MCIE07, Bitdefender, AnyDesk).
+        // Meme fichier et meme format que CREER-CLE (ConvertFrom-SecureString) : chiffre pour la session Windows de l'utilisateur.
+        const string UrlPrive = "https://api.github.com/repos/DATEEKK/cle-win11-mcie-prive/contents/config-prive.ini";
+        static string FichierToken { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MCIE", "token-github.txt"); } }
+
+        public static string LireToken()
+        {
+            try
+            {
+                var hexa = File.ReadAllText(FichierToken).Trim();
+                var octets = Enumerable.Range(0, hexa.Length / 2).Select(i => Convert.ToByte(hexa.Substring(2 * i, 2), 16)).ToArray();
+                return Encoding.Unicode.GetString(ProtectedData.Unprotect(octets, null, DataProtectionScope.CurrentUser));
+            }
+            catch { return ""; }
+        }
+
+        public static void EnregistrerToken(string token)
+        {
+            var octets = ProtectedData.Protect(Encoding.Unicode.GetBytes(token), null, DataProtectionScope.CurrentUser);
+            Directory.CreateDirectory(Path.GetDirectoryName(FichierToken));
+            File.WriteAllText(FichierToken, string.Concat(octets.Select(o => o.ToString("x2"))), Encoding.ASCII);
+        }
+
+        // 200 : bon ; 401 : refuse ; 403 / 404 : pas d'acces au depot prive ; 0 : GitHub ne repond pas
+        public static int TesterToken(string token)
+        {
+            try
+            {
+                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+                var test = Environment.GetEnvironmentVariable("MCIE_TOKEN_TEST");
+                var q = (HttpWebRequest)WebRequest.Create(string.IsNullOrEmpty(test) ? UrlPrive : test);
+                q.UserAgent = "MCIE-CLE"; q.Accept = "application/vnd.github+json"; q.Timeout = 20000;
+                q.Headers[HttpRequestHeader.Authorization] = "Bearer " + token;
+                using (var rep = (HttpWebResponse)q.GetResponse()) return (int)rep.StatusCode;
+            }
+            catch (WebException e) { var rep = e.Response as HttpWebResponse; return rep == null ? 0 : (int)rep.StatusCode; }
+            catch { return 0; }
+        }
+
         public static string TelechargerInstallateur()
         {
             var f = Path.Combine(Path.GetTempPath(), "MCIE-CLE-Setup.exe");
@@ -403,7 +443,7 @@ namespace Mcie
         Image logo;
         Carte cartePro, carteFamille, carteMaj;
         CarteEtat carteGit, carteCle;
-        Pilule btnCreerPro, btnCreerFamille, btnVerifier, btnMajGit, btnMajLogiciel;
+        Pilule btnCreerPro, btnCreerFamille, btnVerifier, btnMajGit, btnMajLogiciel, btnToken;
         Label lblMajTitre, lblMajLien, lblMajEtat, lblPied;
         Panel lignesMaj;
         List<VersionWindows> versions;
@@ -475,12 +515,17 @@ namespace Mcie
 
             // ---- Mise a jour du logiciel (visible seulement si une version plus recente est sur GitHub)
             btnMajLogiciel = new Pilule("Mettre à jour le logiciel", true) { Font = fPetit, Visible = false };
-            btnMajLogiciel.SetBounds(S(916) - S(200), S(72), S(200), S(28));
+            btnMajLogiciel.SetBounds(S(916) - S(390), S(72), S(200), S(28));
             btnMajLogiciel.Click += delegate { MettreAJourLogiciel(); };
 
-            Controls.AddRange(new Control[] { cartePro, carteFamille, carteGit, carteCle, carteMaj, lblPied, btnMajLogiciel });
+            // ---- Token GitHub de l'utilisateur
+            btnToken = new Pilule("Token GitHub", false) { Font = fPetit };
+            btnToken.SetBounds(S(916) - S(180), S(72), S(180), S(28));
+            btnToken.Click += delegate { DemanderToken(false); };
+
+            Controls.AddRange(new Control[] { cartePro, carteFamille, carteGit, carteCle, carteMaj, lblPied, btnMajLogiciel, btnToken });
             Outils.Repo = Outils.TrouverDepot();
-            Load += delegate { Actualiser(); ChargerVersions(); VerifierLogiciel(); };
+            Load += delegate { Actualiser(); ChargerVersions(); VerifierLogiciel(); VerifierToken(); };
         }
 
         protected override void OnHandleCreated(EventArgs e)
@@ -724,11 +769,83 @@ namespace Mcie
             if (Outils.Repo == null) { MessageBox.Show(this, "Téléchargez d'abord la configuration (bouton « Télécharger »).", Text, MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
             bat = Path.Combine(Outils.Repo, "CREER-CLE.bat");
             if (!File.Exists(bat)) { MessageBox.Show(this, "CREER-CLE.bat introuvable dans " + Outils.Repo, Text, MessageBoxButtons.OK, MessageBoxIcon.Error); return; }
+            if ((Outils.LireToken() == "" || tokenRefuse) && !DemanderToken(true)) return;
             bool complete;
             if (!DemanderCreation(edition, out complete)) return;
             string args = "-Edition " + edition + (complete ? " -Reconstruire -OfficeNeuf" : "");
             try { Process.Start(new ProcessStartInfo(bat, args) { UseShellExecute = true, WorkingDirectory = Outils.Repo }); }
             catch (Exception e) { MessageBox.Show(this, e.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        }
+
+        bool tokenRefuse;
+
+        void EtatToken(string token, int code)
+        {
+            tokenRefuse = token != "" && (code == 401 || code == 403 || code == 404);
+            btnToken.Text = token == "" ? "Ajouter le token GitHub" : tokenRefuse ? "Token refusé : changer" : code == 200 ? "Token GitHub : OK" : "Token GitHub enregistré";
+        }
+
+        void VerifierToken()
+        {
+            new Thread(() =>
+            {
+                var token = Outils.LireToken();
+                int code = token == "" ? 0 : Outils.TesterToken(token);
+                BeginInvoke((Action)(() => EtatToken(token, code)));
+            }) { IsBackground = true }.Start();
+        }
+
+        // Fenetre pour coller le token, verifie sur GitHub avant d'etre enregistre.
+        // creation : ouverte par « Créer la clé », avec le bouton « Continuer sans ». Rend false si annule.
+        bool DemanderToken(bool creation)
+        {
+            using (var f = new Form())
+            {
+                f.Text = "Token GitHub MCIE";
+                f.FormBorderStyle = FormBorderStyle.FixedDialog; f.MaximizeBox = false; f.MinimizeBox = false;
+                f.StartPosition = FormStartPosition.CenterParent; f.ShowInTaskbar = false;
+                f.BackColor = Color.FromArgb(14, 24, 44); f.ForeColor = Color.White; f.Font = new Font("Segoe UI", 10f);
+                f.AutoScaleMode = AutoScaleMode.Dpi; f.ClientSize = new Size(520, 236);
+                var texte = new Label { AutoSize = false, Location = new Point(20, 16), Size = new Size(480, 64),
+                    Text = "Collez le token donné par MCIE (il commence par github_pat_).\nIl sert à récupérer le mot de passe MCIE07, Bitdefender et AnyDesk. À faire une seule fois sur ce PC." };
+                var saisie = new TextBox { Location = new Point(20, 90), Size = new Size(480, 28), UseSystemPasswordChar = true };
+                var etat = new Label { AutoSize = false, Location = new Point(20, 126), Size = new Size(480, 44), ForeColor = Color.FromArgb(255, 205, 120) };
+                var ok = new Button { Text = "Enregistrer", Location = new Point(270, 186), Size = new Size(130, 34), FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(40, 110, 220) };
+                var annuler = new Button { Text = "Annuler", DialogResult = DialogResult.Cancel, Location = new Point(410, 186), Size = new Size(90, 34), FlatStyle = FlatStyle.Flat };
+                var sans = new Button { Text = "Continuer sans", DialogResult = DialogResult.Ignore, Location = new Point(20, 186), Size = new Size(140, 34), FlatStyle = FlatStyle.Flat, Visible = creation };
+                try { var copie = Clipboard.GetText().Trim(); if (Regex.IsMatch(copie, @"^(github_pat_|ghp_)\w+$")) { saisie.Text = copie; etat.Text = "Token repris de ce que vous avez copié : cliquez sur « Enregistrer »."; } } catch { }
+                if (etat.Text == "" && tokenRefuse) etat.Text = "Le token enregistré n'est plus accepté par GitHub (expiré ou supprimé).";
+                ok.Click += delegate
+                {
+                    var token = saisie.Text.Trim();
+                    if (token == "") { etat.Text = "Collez d'abord le token."; return; }
+                    ok.Enabled = saisie.Enabled = false; etat.Text = "Vérification sur GitHub…";
+                    new Thread(() =>
+                    {
+                        int code = Outils.TesterToken(token);
+                        try
+                        {
+                            f.BeginInvoke((Action)(() =>
+                            {
+                                ok.Enabled = saisie.Enabled = true;
+                                if (code == 200)
+                                {
+                                    try { Outils.EnregistrerToken(token); } catch (Exception e) { etat.Text = "Enregistrement impossible : " + e.Message; return; }
+                                    EtatToken(token, code); f.DialogResult = DialogResult.OK; return;
+                                }
+                                etat.Text = code == 401 ? "Token refusé par GitHub : mal copié, expiré ou supprimé."
+                                    : code == 403 || code == 404 ? "Ce token n'a pas accès au dépôt privé cle-win11-mcie-prive, ou config-prive.ini n'y est pas."
+                                    : "GitHub ne répond pas. Vérifiez la connexion Internet et réessayez.";
+                            }));
+                        }
+                        catch (InvalidOperationException) { }   // fenetre fermee pendant la verification
+                    }) { IsBackground = true }.Start();
+                };
+                f.Controls.AddRange(new Control[] { texte, saisie, etat, ok, annuler, sans });
+                f.AcceptButton = ok; f.CancelButton = annuler;
+                var rep = f.ShowDialog(this);
+                return rep == DialogResult.OK || rep == DialogResult.Ignore;
+            }
         }
 
         // Fenetre de confirmation avec le choix « Reconstruction complète » (vide le cache Windows et Office)
