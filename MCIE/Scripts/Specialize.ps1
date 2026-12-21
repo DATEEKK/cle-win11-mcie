@@ -83,7 +83,10 @@ Get-WindowsCapability -Online | Where-Object { $_.State -eq 'Installed' -and $_.
 try { Disable-WindowsOptionalFeature -Online -FeatureName MediaPlayback -NoRestart -ErrorAction Stop | Out-Null; Write-McieLog 'Retire : MediaPlayback' }
 catch { Write-McieLog "Retrait MediaPlayback : $_" ERREUR }
 
-# --- Barre des taches : seulement l'Explorateur (fichier OEM applique a la premiere ouverture de session) ---
+# --- Outil "Aide MCIE" : avant la premiere ouverture de session, sinon Windows ne peut pas l'epingler ---
+try { Write-McieLog "Aide MCIE : $(Install-McieAide)" OK } catch { Write-McieLog "Aide MCIE : $_" ERREUR }
+
+# --- Barre des taches : seulement l'Explorateur et Aide MCIE (fichier OEM applique a la premiere ouverture de session) ---
 $oem = 'C:\Windows\OEM'
 New-Item -ItemType Directory -Force -Path $oem | Out-Null
 @'
@@ -93,6 +96,7 @@ New-Item -ItemType Directory -Force -Path $oem | Out-Null
     <defaultlayout:TaskbarLayout>
       <taskbar:TaskbarPinList>
         <taskbar:DesktopApp DesktopApplicationID="Microsoft.Windows.Explorer" />
+        <taskbar:DesktopApp DesktopApplicationLinkPath="%ALLUSERSPROFILE%\Microsoft\Windows\Start Menu\Programs\Aide MCIE.lnk" />
       </taskbar:TaskbarPinList>
     </defaultlayout:TaskbarLayout>
   </CustomTaskbarLayoutCollection>
@@ -104,7 +108,7 @@ Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer' 'LayoutXM
 $strat = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Explorer'
 Set-McieReg $strat 'StartLayoutFile' (Join-Path $oem 'TaskbarLayoutModification.xml') ExpandString
 Set-McieReg $strat 'LockedStartLayout' 1
-Write-McieLog 'Barre des taches : Explorateur seul'
+Write-McieLog 'Barre des taches : Explorateur et Aide MCIE'
 
 # --- Chrome : installe avant la creation du compte pour devenir le navigateur par defaut ---
 # Windows protege ce choix : la seule methode officielle est un fichier d'associations, applique a chaque NOUVEAU compte.

@@ -1,5 +1,6 @@
 ﻿# Range les icones du bureau en bas a gauche, en carre (4 lignes au plus) :
 #   colonne de gauche : Ce PC, Documents, Telechargements ; milieu : Office ou LibreOffice ; droite : tout le reste.
+#   Aide MCIE : seul, tout en haut a droite de l'ecran.
 # Peut etre relance a tout moment depuis la session de l'utilisateur.
 . "$PSScriptRoot\Common.ps1"
 Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition @'
@@ -86,7 +87,19 @@ public static class McieIcones
     static bool Meme(string a, string b) { return string.Equals(a, b, StringComparison.CurrentCultureIgnoreCase); }
     static bool Commence(string a, string b) { return Meme(a, b) || a.StartsWith(b + " ", StringComparison.CurrentCultureIgnoreCase); }
 
-    public static string Ranger(string[] gauche, string[] milieu)
+    static void Poser(IMcFolderView2 vue, int i, McPoint pos)
+    {
+        IntPtr pidl; vue.Item(i, out pidl);
+        try { vue.SelectAndPositionItems(1, new[] { pidl }, new[] { pos }, 0x80); }
+        finally { CoTaskMemFree(pidl); }
+    }
+    // Derniere colonne entiere de la grille, premiere ligne
+    public static McPoint HautDroite(System.Drawing.Rectangle zone, System.Drawing.Rectangle tout, McPoint pas)
+    {
+        return new McPoint { X = zone.Left - tout.Left + Math.Max(0, zone.Width / pas.X - 1) * pas.X, Y = zone.Top - tout.Top };
+    }
+
+    public static string Ranger(string[] gauche, string[] milieu, string coin)
     {
         try { SetProcessDPIAware(); } catch { }
         var fenetres = (IMcShellWindows)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("9BA05972-F6A8-11CF-A442-00A0C90A8F39")));
@@ -107,30 +120,25 @@ public static class McieIcones
             while (indices.ContainsKey(nom)) nom += " ";
             noms.Add(nom); indices[nom] = i;
         }
+        string seul = noms.Find(n => Meme(n, coin)); if (seul != null) noms.Remove(seul);
         int lignes; var places = Grille(noms, gauche, milieu, out lignes);
         var pas = new McPoint(); vue.GetSpacing(ref pas);
         var zone = Screen.PrimaryScreen.WorkingArea; var tout = SystemInformation.VirtualScreen;
         int haut = Math.Max(0, zone.Height / pas.Y - lignes);
         // Deux passages : une icone deja posee sur la place voulue peut en deplacer une autre
         for (int passe = 0; passe < 2; passe++)
-            foreach (var p in places)
-            {
-                IntPtr pidl; vue.Item(indices[p.Key], out pidl);
-                try
-                {
-                    var pos = new McPoint { X = zone.Left - tout.Left + p.Value.X * pas.X, Y = zone.Top - tout.Top + (haut + p.Value.Y) * pas.Y };
-                    vue.SelectAndPositionItems(1, new[] { pidl }, new[] { pos }, 0x80);
-                }
-                finally { CoTaskMemFree(pidl); }
-            }
+        {
+            if (seul != null) Poser(vue, indices[seul], HautDroite(zone, tout, pas));
+            foreach (var p in places) Poser(vue, indices[p.Key], new McPoint { X = zone.Left - tout.Left + p.Value.X * pas.X, Y = zone.Top - tout.Top + (haut + p.Value.Y) * pas.Y });
+        }
         ((IMcShellView)v).SaveViewState();
         return nb + " icones, " + lignes + " lignes";
     }
 }
 '@
-$gauche = 'Ce PC', 'Documents', 'Téléchargements', 'Aide MCIE'
+$gauche = 'Ce PC', 'Documents', 'Téléchargements'
 $milieu = 'Word', 'Excel', 'PowerPoint', 'Outlook', 'OneNote', 'Publisher', 'LibreOffice'
 for ($i = 1; $i -le 5; $i++) {
-    try { Write-McieLog "Icones du bureau rangees : $([McieIcones]::Ranger($gauche, $milieu))" OK; break }
+    try { Write-McieLog "Icones du bureau rangees : $([McieIcones]::Ranger($gauche, $milieu, 'Aide MCIE'))" OK; break }
     catch { Write-McieLog "Rangement des icones (essai $i) : $_" ERREUR; Start-Sleep 5 }   # l'explorateur vient peut-etre de redemarrer
 }

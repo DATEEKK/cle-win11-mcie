@@ -18,11 +18,11 @@ Installation de Windows 11 Pro entièrement automatique pour Micro Concept Infor
    - les effets visuels sont réglés en mode personnalisé comme sur les captures, et l'assistance à distance est désactivée,
    - la protection du système est activée sur C: (10 % maximum),
    - les applications choisies (Chrome, VLC, WinRAR, Adobe Reader) et AnyDesk sont installés depuis la clé, avec les installeurs du dossier `MCIE\Installeurs` : pas besoin d'Internet pour eux. Chrome devient le navigateur par défaut, avec AdBlock épinglé en haut,
-   - l'outil **Aide MCIE** est installé, avec son icône sur le bureau : le client remplit un court formulaire et un mail prêt à envoyer s'ouvre dans sa messagerie, adressé à `MAIL_CONTRAT` ou `MAIL_PRO` selon le type de client,
+   - l'outil **Aide MCIE** est installé, avec son icône en haut à droite du bureau et dans la barre des tâches : le client remplit un court formulaire et un mail prêt à envoyer s'ouvre dans sa messagerie, adressé à `MAIL_CONTRAT` ou `MAIL_PRO` selon le type de client,
    - Office ou LibreOffice est installé depuis la clé (sans Access), avec l'Office Deployment Tool de Microsoft,
    - le réseau, coupé pendant l'installation de Windows, est rallumé : toutes les mises à jour Windows et tous les pilotes sont installés, avec les redémarrages nécessaires, jusqu'à ce qu'une recherche ne trouve plus rien,
    - Bitdefender est installé avec le lien GravityZone de l'entreprise,
-   - un point de restauration est créé et les icônes du bureau sont rangées en bas à gauche.
+   - un point de restauration est créé et les autres icônes du bureau sont rangées en bas à gauche.
 4. **Vérification** : un rapport HTML est créé sur le bureau, dans `C:\MCIE\Logs` et dans le dossier `Rapports` de la clé. Il liste chaque contrôle avec un état OK, ATTENTION ou ERREUR, et donne la ligne `Nom NetBIOS : Code AnyDesk`. Si les mises à jour n'ont pas pu être vérifiées (pas d'Internet par exemple), il est marqué PROVISOIRE.
 
 > ⚠️ La clé efface le disque interne de **n'importe quel PC** qui démarre dessus. Ne pas la laisser traîner.

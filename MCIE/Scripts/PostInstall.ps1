@@ -189,7 +189,7 @@ $icones = @{
 foreach ($k in $icones.Keys) { Set-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel' $k $icones[$k] }
 Add-Action 'Bureau et barre des taches' $true 'Recherche en grand, icones Ce PC / Documents / Telechargements'
 
-# Barre des taches : seulement l'Explorateur (epingles par defaut retirees, Taskview / Copilot / Chat masques)
+# Barre des taches : seulement l'Explorateur et Aide MCIE (epingles par defaut retirees, Taskview / Copilot / Chat masques)
 Set-McieReg $adv 'ShowTaskViewButton' 0
 Set-McieReg $adv 'ShowCopilotButton' 0
 Set-McieReg $adv 'TaskbarMn' 0
@@ -203,7 +203,7 @@ try {
         $l = $wsh.CreateShortcut((Join-Path $bureau "$($r.Nom).lnk"))
         $l.TargetPath = $r.Cible; $l.IconLocation = "%SystemRoot%\System32\$($r.Icone)"; $l.Save()
     }
-    Add-Action 'Raccourcis du bureau' $true 'Ce PC, Documents, Telechargements ; barre des taches : Explorateur seul'
+    Add-Action 'Raccourcis du bureau' $true 'Ce PC, Documents, Telechargements ; barre des taches : Explorateur et Aide MCIE'
 } catch { Add-Action 'Raccourcis du bureau' $false "$_" }
 
 # ---------------------------------------------------------------- 2. Protection du systeme
@@ -266,22 +266,8 @@ if (Test-Path $exeAny) {
     } catch { Add-Action 'AnyDesk' $false "$_" }
 } else { Add-Action 'AnyDesk' $false 'Installeur absent de la cle (voir les avertissements de CREER-CLE)' }
 
-# Outil "Aide MCIE" : formulaire de demande d'aide, sur tous les PC. L'adresse depend du type de client choisi au debut.
-try {
-    $source = Join-Path $McieRoot 'Aide\MCIE-Aide.exe'
-    if (-not (Test-Path $source)) { throw 'MCIE-Aide.exe absent de la cle (refaire la cle)' }
-    $dossierAide = Join-Path $env:ProgramFiles 'MCIE Aide'
-    New-Item -ItemType Directory -Force -Path $dossierAide | Out-Null
-    Copy-Item $source $dossierAide -Force -ErrorAction Stop
-    $profilClient = if ($a.CLIENT -eq 'CONTRAT') { 'CONTRAT' } else { 'PRO' }
-    [IO.File]::WriteAllLines((Join-Path $dossierAide 'aide.ini'), [string[]]@("PROFIL=$profilClient", "MAIL_CONTRAT=$($cfg.MAIL_CONTRAT)", "MAIL_PRO=$($cfg.MAIL_PRO)"))
-    $wsh = New-Object -ComObject WScript.Shell
-    foreach ($d in 'C:\Users\Public\Desktop', (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs')) {
-        $l = $wsh.CreateShortcut((Join-Path $d 'Aide MCIE.lnk'))
-        $l.TargetPath = Join-Path $dossierAide 'MCIE-Aide.exe'; $l.WorkingDirectory = $dossierAide; $l.Description = "Demander de l'aide a MCIE"; $l.Save()
-    }
-    Add-Action 'Aide MCIE' $true "installe, client $(if ($profilClient -eq 'CONTRAT') { 'sous contrat' } else { 'pro' })"
-} catch { Add-Action 'Aide MCIE' $false "$_" }
+# Outil "Aide MCIE" : deja mis en place par Specialize.ps1 (pour etre epingle), refait ici s'il a manque
+try { Add-Action 'Aide MCIE' $true (Install-McieAide) } catch { Add-Action 'Aide MCIE' $false "$_" }
 
 # ---------------------------------------------------------------- 5. Office ou LibreOffice (depuis la cle, sans Internet)
 if ($a.OFFICE -eq 'LIBRE') {
@@ -340,7 +326,7 @@ Remove-Item 'C:\Users\Public\Desktop\Microsoft Edge.lnk', (Join-Path ([Environme
 Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
 Start-Sleep 10
 Set-McieWallpaper
-# Epingles appliquees (Explorateur seul) : verrou de la barre des taches leve, l'utilisateur peut epingler ensuite.
+# Epingles appliquees (Explorateur et Aide MCIE) : verrou de la barre des taches leve, l'utilisateur peut epingler ensuite.
 # Les nouveaux comptes gardent la disposition OEM (LayoutXMLPath).
 Remove-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Explorer' -Name 'LockedStartLayout', 'StartLayoutFile' -ErrorAction SilentlyContinue
 $results | Export-Csv $actionsCsv -NoTypeInformation -Encoding UTF8
