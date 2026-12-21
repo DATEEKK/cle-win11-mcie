@@ -146,7 +146,7 @@ function Get-McieInstalles {
 function Test-McieInstalle([string]$Motif) { [bool](Get-McieInstalles | Where-Object { $_ -match $Motif } | Select-Object -First 1) }
 
 # Identifiant AnyDesk du PC ('' s'il n'est pas encore attribue : il faut Internet la premiere fois).
-# Outil "Aide MCIE" : formulaire de demande d'aide, sur tous les PC, avec ses raccourcis (bureau et menu Demarrer).
+# Outil "Aide MCIE" : formulaire de demande d'aide, sur les PC des cles Pro (pas Famille), avec ses raccourcis (bureau et menu Demarrer).
 # L'adresse qui recoit les demandes depend du type de client choisi au debut (Ask.cmd). Renvoie le texte du journal.
 function Install-McieAide {
     $rep = Get-McieAnswers; $conf = Get-McieConfig

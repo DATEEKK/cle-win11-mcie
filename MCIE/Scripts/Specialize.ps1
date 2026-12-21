@@ -84,7 +84,9 @@ try { Disable-WindowsOptionalFeature -Online -FeatureName MediaPlayback -NoResta
 catch { Write-McieLog "Retrait MediaPlayback : $_" ERREUR }
 
 # --- Outil "Aide MCIE" : avant la premiere ouverture de session, sinon Windows ne peut pas l'epingler ---
-try { Write-McieLog "Aide MCIE : $(Install-McieAide)" OK } catch { Write-McieLog "Aide MCIE : $_" ERREUR }
+# Pas sur les cles Famille
+$avecAide = (Get-McieConfig).EDITION -ne 'Famille'
+if ($avecAide) { try { Write-McieLog "Aide MCIE : $(Install-McieAide)" OK } catch { Write-McieLog "Aide MCIE : $_" ERREUR } }
 
 # --- Barre des taches : seulement l'Explorateur et Aide MCIE (fichier OEM applique a la premiere ouverture de session) ---
 $oem = 'C:\Windows\OEM'
@@ -101,14 +103,14 @@ New-Item -ItemType Directory -Force -Path $oem | Out-Null
     </defaultlayout:TaskbarLayout>
   </CustomTaskbarLayoutCollection>
 </LayoutModificationTemplate>
-'@ | Set-Content (Join-Path $oem 'TaskbarLayoutModification.xml') -Encoding UTF8
+'@ -split '\r?\n' | Where-Object { $avecAide -or $_ -notmatch 'Aide MCIE' } | Set-Content (Join-Path $oem 'TaskbarLayoutModification.xml') -Encoding UTF8
 Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer' 'LayoutXMLPath' (Join-Path $oem 'TaskbarLayoutModification.xml') String
 # Le fichier OEM seul ne suffisait pas (Edge et Store revenaient) : il est aussi impose par strategie
 # pendant la premiere session, puis PostInstall.ps1 leve le verrou pour que l'on puisse epingler ensuite.
 $strat = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Explorer'
 Set-McieReg $strat 'StartLayoutFile' (Join-Path $oem 'TaskbarLayoutModification.xml') ExpandString
 Set-McieReg $strat 'LockedStartLayout' 1
-Write-McieLog 'Barre des taches : Explorateur et Aide MCIE'
+Write-McieLog "Barre des taches : Explorateur$(if ($avecAide) { ' et Aide MCIE' })"
 
 # --- Chrome : installe avant la creation du compte pour devenir le navigateur par defaut ---
 # Windows protege ce choix : la seule methode officielle est un fichier d'associations, applique a chaque NOUVEAU compte.

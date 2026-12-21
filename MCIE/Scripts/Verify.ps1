@@ -92,12 +92,12 @@ $np = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons
 Check-Eq 'Windows' 'Icone Ce PC' 0 (Get-McieReg $np '{20D04FE0-3AEA-1069-A2D8-08002B30309D}')
 $bureau = [Environment]::GetFolderPath('Desktop')
 foreach ($n in 'Documents', 'Téléchargements') { $ok = Test-Path (Join-Path $bureau "$n.lnk"); Check 'Windows' "Raccourci $n sur le bureau" ($(if ($ok) { 'OK' } else { 'ATTENTION' })) 'Present' ($(if ($ok) { 'Present' } else { 'Absent' })) }
-Check-Eq 'Windows' 'Barre des taches : Explorateur et Aide MCIE (fichier OEM)' 'C:\Windows\OEM\TaskbarLayoutModification.xml' (Get-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer' 'LayoutXMLPath')
+Check-Eq 'Windows' 'Barre des taches : programmes par defaut retires (fichier OEM)' 'C:\Windows\OEM\TaskbarLayoutModification.xml' (Get-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer' 'LayoutXMLPath')
 $epingles = @(Get-ChildItem (Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar') -Filter *.lnk -ErrorAction SilentlyContinue | ForEach-Object BaseName)
 $epEdge = @($epingles | Where-Object { $_ -match 'Edge' })
 Check 'Windows' 'Edge epingle dans la barre des taches' ($(if ($epEdge) { 'ATTENTION' } else { 'OK' })) 'Non' ($(if ($epEdge) { 'Oui' } else { 'Non' }))
 $epAide = $epingles -contains 'Aide MCIE'
-Check 'Windows' 'Aide MCIE epingle dans la barre des taches' ($(if ($epAide) { 'OK' } else { 'ATTENTION' })) 'Oui' ($(if ($epAide) { 'Oui' } else { 'Non' }))
+if ($edition -eq 'Pro') { Check 'Windows' 'Aide MCIE epingle dans la barre des taches' ($(if ($epAide) { 'OK' } else { 'ATTENTION' })) 'Oui' ($(if ($epAide) { 'Oui' } else { 'Non' })) }
 $edgeLnk = Test-Path 'C:\Users\Public\Desktop\Microsoft Edge.lnk'
 Check 'Windows' 'Raccourci Edge sur le bureau' ($(if ($edgeLnk) { 'ATTENTION' } else { 'OK' })) 'Absent' ($(if ($edgeLnk) { 'Present' } else { 'Absent' }))
 $restantes = @(Get-AppxPackage -AllUsers -ErrorAction SilentlyContinue | Where-Object { $_.Name -in 'MicrosoftCorporationII.MicrosoftFamily', 'Microsoft.WindowsFeedbackHub', 'Microsoft.GetHelp', 'Microsoft.BingNews', 'Microsoft.OutlookForWindows', 'MicrosoftCorporationII.QuickAssist', 'Microsoft.SkypeApp', 'Microsoft.MicrosoftSolitaireCollection', 'Microsoft.Wallet' } | ForEach-Object Name | Sort-Object -Unique)
@@ -126,15 +126,17 @@ Check-App 'AnyDesk' '^AnyDesk'
 $codeAnyDesk = Get-McieAnyDesk
 $ligneAnyDesk = "$env:COMPUTERNAME : $(if ($codeAnyDesk) { $codeAnyDesk } else { 'code AnyDesk non attribue' })"
 Check 'Applications' 'Code AnyDesk' ($(if ($codeAnyDesk) { 'OK' } else { 'ERREUR' })) 'Nom NetBIOS : Code AnyDesk' $ligneAnyDesk
-# Outil d'aide : present, et relie a l'adresse du type de client choisi au debut
-$aide = Read-McieIni (Join-Path $env:ProgramFiles 'MCIE Aide\aide.ini')
-$aideLa = (Test-Path (Join-Path $env:ProgramFiles 'MCIE Aide\MCIE-Aide.exe')) -and (Test-Path 'C:\Users\Public\Desktop\Aide MCIE.lnk')
-$clientVoulu = if ($a.CLIENT -eq 'CONTRAT') { 'CONTRAT' } else { 'PRO' }
-$mailVoulu = if ($clientVoulu -eq 'CONTRAT') { $cfg.MAIL_CONTRAT } else { $cfg.MAIL_PRO }
-$mailAide = if ($aide.PROFIL -eq 'CONTRAT') { $aide.MAIL_CONTRAT } else { $aide.MAIL_PRO }
-$nomClient = @{ CONTRAT = 'Sous contrat'; PRO = 'Pro' }
-Check 'Applications' 'Aide MCIE' ($(if ($aideLa -and $aide.PROFIL -eq $clientVoulu -and $mailAide -and $mailAide -eq $mailVoulu) { 'OK' } else { 'ERREUR' })) "$($nomClient[$clientVoulu]) : $mailVoulu" `
-    ($(if ($aideLa) { "$($nomClient["$($aide.PROFIL)"]) : $mailAide" } else { 'Non installe' }))
+# Outil d'aide (cles Pro seulement) : present, et relie a l'adresse du type de client choisi au debut
+if ($edition -eq 'Pro') {
+    $aide = Read-McieIni (Join-Path $env:ProgramFiles 'MCIE Aide\aide.ini')
+    $aideLa = (Test-Path (Join-Path $env:ProgramFiles 'MCIE Aide\MCIE-Aide.exe')) -and (Test-Path 'C:\Users\Public\Desktop\Aide MCIE.lnk')
+    $clientVoulu = if ($a.CLIENT -eq 'CONTRAT') { 'CONTRAT' } else { 'PRO' }
+    $mailVoulu = if ($clientVoulu -eq 'CONTRAT') { $cfg.MAIL_CONTRAT } else { $cfg.MAIL_PRO }
+    $mailAide = if ($aide.PROFIL -eq 'CONTRAT') { $aide.MAIL_CONTRAT } else { $aide.MAIL_PRO }
+    $nomClient = @{ CONTRAT = 'Sous contrat'; PRO = 'Pro' }
+    Check 'Applications' 'Aide MCIE' ($(if ($aideLa -and $aide.PROFIL -eq $clientVoulu -and $mailAide -and $mailAide -eq $mailVoulu) { 'OK' } else { 'ERREUR' })) "$($nomClient[$clientVoulu]) : $mailVoulu" `
+        ($(if ($aideLa) { "$($nomClient["$($aide.PROFIL)"]) : $mailAide" } else { 'Non installe' }))
+}
 if ($installed | Where-Object { $_ -match 'Google Chrome' }) {
     $nav = Get-McieReg 'HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice' 'ProgId'
     Check 'Applications' 'Chrome navigateur par defaut' ($(if ($nav -eq 'ChromeHTML') { 'OK' } else { 'ATTENTION' })) 'ChromeHTML' $nav
@@ -185,7 +187,7 @@ li.OK{color:#bbb} li.ERREUR{color:#ff6b6b}
 </style></head><body>
 <header><img src="data:image/jpeg;base64,$logoB64" alt="MCIE"><div>
 <h1>Rapport d'installation Windows 11 $edition</h1>
-<div class="meta">PC : <b>$env:COMPUTERNAME</b> &middot; Utilisateur : <b>$(& $enc $a.UTILISATEUR)</b> &middot; Client : <b>$($nomClient[$clientVoulu])</b> &middot; $($date.ToString('dd/MM/yyyy HH:mm'))<br>
+<div class="meta">PC : <b>$env:COMPUTERNAME</b> &middot; Utilisateur : <b>$(& $enc $a.UTILISATEUR)</b> $(if ($edition -eq 'Pro') { "&middot; Client : <b>$($nomClient[$clientVoulu])</b>" }) &middot; $($date.ToString('dd/MM/yyyy HH:mm'))<br>
 $(& $enc $os.Caption) $($os.Version) &middot; N&deg; de serie : $((Get-CimInstance Win32_BIOS).SerialNumber) &middot; $((Get-CimInstance Win32_ComputerSystem).Manufacturer) $((Get-CimInstance Win32_ComputerSystem).Model)</div>
 </div></header>
 <div class="verdict $(if ($err -eq 0) {'v-ok'} else {'v-ko'})">$verdict &mdash; $ok OK, $warn attention, $err erreur(s)</div>

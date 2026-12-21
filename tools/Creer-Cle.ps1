@@ -471,6 +471,8 @@ function Set-Reglage([string]$Nom, [string]$Valeur) {
 }
 foreach ($nomReglage in $secrets.Keys) { Set-Reglage $nomReglage $secrets[$nomReglage] }
 Set-Reglage 'EDITION' $Edition
+# Famille : pas d'outil d'aide non plus. Sans lui, Ask.cmd ne demande pas le type de client
+if ($Edition -eq 'Famille') { Remove-Item (Join-Path $config 'MCIE\Aide') -Recurse -Force -ErrorAction SilentlyContinue }
 if ($Edition -eq 'Famille') { Set-Reglage 'COMPTE_ADMIN2' ''; Set-Reglage 'MDP_ADMIN2' ''; Set-Reglage 'CLE_WINDOWS' '' }
 Set-Content $cfgCle $contenu -Encoding UTF8
 if ($Edition -eq 'Pro') {

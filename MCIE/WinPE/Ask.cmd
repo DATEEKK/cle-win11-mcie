@@ -145,12 +145,16 @@ if not errorlevel 1 ( echo   Le nom ne peut pas etre uniquement des chiffres. & 
 if /i "!PC_MCIE!"=="!USERNAME_MCIE!" ( echo   Le nom du PC doit etre different du nom d'utilisateur. & goto PCNAME )
 
 rem ---------------- Type de client (adresse qui recoit les demandes d'aide de ce PC) ----------------
+rem Seulement sur les cles Pro : l'outil d'aide n'est pas sur les cles Famille
+set "CLIENT="
+if not exist "%MCIE%\Aide\MCIE-Aide.exe" goto FINCLIENT
 echo.
 echo   Client :  1 = Sous contrat    2 = Pro
 :CLIENT
 set "CLI_MCIE="
 set /p "CLI_MCIE=  Votre choix : "
 if "!CLI_MCIE!"=="1" ( set "CLIENT=CONTRAT" ) else if "!CLI_MCIE!"=="2" ( set "CLIENT=PRO" ) else goto CLIENT
+:FINCLIENT
 
 rem ---------------- Office ----------------
 echo.
@@ -200,7 +204,8 @@ echo.
 echo   Utilisateur : !USERNAME_MCIE!
 if defined PASS_MCIE ( echo   Mot de passe : oui ) else ( echo   Mot de passe : aucun )
 echo   Nom du PC   : !PC_MCIE!
-if "%CLIENT%"=="CONTRAT" ( echo   Client      : sous contrat ) else ( echo   Client      : pro )
+if "%CLIENT%"=="CONTRAT" echo   Client      : sous contrat
+if "%CLIENT%"=="PRO" echo   Client      : pro
 echo   Bureautique : %OFFICE%
 echo   Applis      : !APPS_MCIE!
 echo   Disque      : !CIBLE! ^(demarrage %FW%^)
@@ -314,7 +319,7 @@ set "ANS=W:\MCIE\answers.ini"
 > "%ANS%" echo(UTILISATEUR=!USERNAME_MCIE!
 >>"%ANS%" echo(MOTDEPASSE=!PASS_MCIE!
 >>"%ANS%" echo(NOMPC=!PC_MCIE!
->>"%ANS%" echo(CLIENT=%CLIENT%
+if defined CLIENT >>"%ANS%" echo(CLIENT=%CLIENT%
 >>"%ANS%" echo(OFFICE=%OFFICE%
 >>"%ANS%" echo(APPS=!APPS_MCIE!
 >>"%ANS%" echo(CLE_USB_DISQUE=%USBDISK%

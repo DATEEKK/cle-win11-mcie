@@ -189,7 +189,7 @@ $icones = @{
 foreach ($k in $icones.Keys) { Set-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel' $k $icones[$k] }
 Add-Action 'Bureau et barre des taches' $true 'Recherche en grand, icones Ce PC / Documents / Telechargements'
 
-# Barre des taches : seulement l'Explorateur et Aide MCIE (epingles par defaut retirees, Taskview / Copilot / Chat masques)
+# Barre des taches : seulement l'Explorateur, et Aide MCIE sur Pro (epingles par defaut retirees, Taskview / Copilot / Chat masques)
 Set-McieReg $adv 'ShowTaskViewButton' 0
 Set-McieReg $adv 'ShowCopilotButton' 0
 Set-McieReg $adv 'TaskbarMn' 0
@@ -203,7 +203,7 @@ try {
         $l = $wsh.CreateShortcut((Join-Path $bureau "$($r.Nom).lnk"))
         $l.TargetPath = $r.Cible; $l.IconLocation = "%SystemRoot%\System32\$($r.Icone)"; $l.Save()
     }
-    Add-Action 'Raccourcis du bureau' $true 'Ce PC, Documents, Telechargements ; barre des taches : Explorateur et Aide MCIE'
+    Add-Action 'Raccourcis du bureau' $true 'Ce PC, Documents, Telechargements ; barre des taches : programmes par defaut retires'
 } catch { Add-Action 'Raccourcis du bureau' $false "$_" }
 
 # ---------------------------------------------------------------- 2. Protection du systeme
@@ -266,8 +266,8 @@ if (Test-Path $exeAny) {
     } catch { Add-Action 'AnyDesk' $false "$_" }
 } else { Add-Action 'AnyDesk' $false 'Installeur absent de la cle (voir les avertissements de CREER-CLE)' }
 
-# Outil "Aide MCIE" : deja mis en place par Specialize.ps1 (pour etre epingle), refait ici s'il a manque
-try { Add-Action 'Aide MCIE' $true (Install-McieAide) } catch { Add-Action 'Aide MCIE' $false "$_" }
+# Outil "Aide MCIE" : deja mis en place par Specialize.ps1 (pour etre epingle), refait ici s'il a manque. Pas sur les cles Famille.
+if ($cfg.EDITION -ne 'Famille') { try { Add-Action 'Aide MCIE' $true (Install-McieAide) } catch { Add-Action 'Aide MCIE' $false "$_" } }
 
 # ---------------------------------------------------------------- 5. Office ou LibreOffice (depuis la cle, sans Internet)
 if ($a.OFFICE -eq 'LIBRE') {
@@ -326,7 +326,7 @@ Remove-Item 'C:\Users\Public\Desktop\Microsoft Edge.lnk', (Join-Path ([Environme
 Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
 Start-Sleep 10
 Set-McieWallpaper
-# Epingles appliquees (Explorateur et Aide MCIE) : verrou de la barre des taches leve, l'utilisateur peut epingler ensuite.
+# Epingles appliquees (Explorateur, et Aide MCIE sur Pro) : verrou de la barre des taches leve, l'utilisateur peut epingler ensuite.
 # Les nouveaux comptes gardent la disposition OEM (LayoutXMLPath).
 Remove-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Explorer' -Name 'LockedStartLayout', 'StartLayoutFile' -ErrorAction SilentlyContinue
 $results | Export-Csv $actionsCsv -NoTypeInformation -Encoding UTF8
