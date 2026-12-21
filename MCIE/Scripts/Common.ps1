@@ -10,7 +10,8 @@ function Read-McieIni([string]$Path) {
         foreach ($line in Get-Content -LiteralPath $Path) {
             if ($line -match '^\s*#' -or $line -notmatch '=') { continue }
             $i = $line.IndexOf('=')
-            $h[$line.Substring(0, $i).Trim()] = $line.Substring($i + 1).Trim()
+            $cle = $line.Substring(0, $i).Trim(); $valeur = $line.Substring($i + 1)
+            $h[$cle] = if ($cle -eq 'MOTDEPASSE') { $valeur } else { $valeur.Trim() }   # espaces du mot de passe gardes
         }
     }
     return $h
@@ -162,7 +163,7 @@ function Install-McieAide {
         $l = $wsh.CreateShortcut((Join-Path $d 'Aide MCIE.lnk'))
         $l.TargetPath = Join-Path $dossier 'MCIE-Aide.exe'; $l.WorkingDirectory = $dossier; $l.Description = "Demander de l'aide a MCIE"; $l.Save()
     }
-    return "installe, client $(if ($profilClient -eq 'CONTRAT') { 'sous contrat' } else { 'pro' })"
+    return "installe, client $(if ($profilClient -eq 'CONTRAT') { 'contrat' } else { 'pro' })"
 }
 
 function Get-McieAnyDesk([int]$Secondes = 0) {

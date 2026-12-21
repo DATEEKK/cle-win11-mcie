@@ -6,3 +6,4 @@
 *.jpg binary
 *.exe binary
 *.bat text eol=crlf
+*.gris binary

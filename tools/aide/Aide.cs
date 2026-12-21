@@ -228,7 +228,7 @@ namespace Mcie
                     float x = r.X + 30, w = r.Width - 60;
                     verre.Texte(g, "Réglages", verre.Police("gras", 20), Teintes.Texte, new RectangleF(x, r.Y + 24, 200, 30));
                     verre.Texte(g, "La demande est envoyée à l'adresse du type de client.", verre.Police("normal", 13.5f), Teintes.Second, new RectangleF(x, r.Y + 56, w, 22));
-                    Segments(g, "profil", new RectangleF(x, r.Y + 90, w, 42), new[] { "Sous contrat", "Pro" }, contrat ? 0 : 1, i => { contrat = i == 0; Invalidate(); });
+                    Segments(g, "profil", new RectangleF(x, r.Y + 90, w, 42), new[] { "Pro", "Contrat" }, contrat ? 1 : 0, i => { contrat = i == 1; Invalidate(); });
                     verre.Texte(g, "Mail Contrat", verre.Police("gras", 13), contrat ? Teintes.Texte : Teintes.Tiers, new RectangleF(x + 2, r.Y + 148, w, 20), -1, 0);
                     Champ(g, "mail-contrat", new RectangleF(x, r.Y + 172, w, 44), erreur == "mail-contrat");
                     verre.Texte(g, "Mail Pro", verre.Police("gras", 13), contrat ? Teintes.Tiers : Teintes.Texte, new RectangleF(x + 2, r.Y + 228, w, 20), -1, 0);

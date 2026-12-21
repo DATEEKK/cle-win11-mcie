@@ -4,13 +4,15 @@ Installation de Windows 11 Pro entièrement automatique pour Micro Concept Infor
 
 ## Ce que fait la clé
 
-1. **Au démarrage** : on choisit la clé dans le menu de démarrage, on appuie sur une touche, puis une fenêtre demande :
-   - le nom d'utilisateur et son mot de passe (Entrée = aucun mot de passe),
+1. **Au démarrage** : on choisit la clé dans le menu de démarrage, on appuie sur une touche, puis une page plein écran demande :
+   - le nom d'utilisateur et son mot de passe (facultatif),
    - le nom du PC (nom NetBIOS, 15 caractères maximum),
-   - le type de client (sous contrat ou pro), sur les clés Pro seulement,
+   - le type de client (Pro ou Contrat), sur les clés Pro seulement,
    - la bureautique (Microsoft 365, Office 2021, LibreOffice ou aucune),
-   - les applications à installer (Entrée = toutes),
+   - les applications à installer (toutes cochées au départ),
    - le disque à effacer, seulement si le PC a plusieurs disques internes.
+
+   Un récapitulatif demande confirmation avant d'effacer le disque, puis la même page montre l'avancement de l'installation de Windows (pourcentage, barre, étapes). La touche **F8** affiche à la place les questions en mode texte ; c'est aussi ce qui s'affiche tout seul si la page ne peut pas s'ouvrir sur un PC.
 2. **Installation de Windows** sans aucun clic et **sans Internet** : le disque interne est effacé (la clé et les disques USB ne sont jamais proposés), en UEFI ou en BIOS selon le PC, les pilotes de la clé sont ajoutés (stockage Intel RST/VMD et AMD RAID, carte graphique Intel / AMD / NVIDIA, Wi-Fi, Ethernet, pavé tactile ; seulement ceux qui correspondent au PC), Windows est installé en français (clavier AZERTY, fuseau de Paris), sans compte Microsoft, et les écrans d'accueil sont sautés.
 3. **Première ouverture de session** (automatique) :
    - le fond d'écran LOGO MCIE 07 est appliqué en mode centré, ainsi que sur l'écran de verrouillage,
@@ -32,7 +34,8 @@ Installation de Windows 11 Pro entièrement automatique pour Micro Concept Infor
 | Fichier | Rôle |
 |---|---|
 | `autounattend.xml` | Réponses automatiques de l'installeur Windows |
-| `MCIE\WinPE\Ask.cmd` | Questions du début, partitionnement, copie des scripts |
+| `MCIE\WinPE\Ask.cmd` | Lance l'écran des questions (ou les pose en mode texte), partitionnement, installation de l'image, copie des scripts |
+| `MCIE\WinPE\MCIE-Demarrage.exe` | Écran des questions et de progression au démarrage sur la clé. Sources en C dans `tools\winpe`, compilées par `tools/app/construire.sh` (mingw-w64) |
 | `MCIE\Scripts\Specialize.ps1` | Nom du PC, compte administrateur local |
 | `MCIE\Scripts\PostInstall.ps1` | Apparence, sauvegarde, applications, Office, point de restauration |
 | `MCIE\Scripts\Progression.ps1` | Écran plein écran affiché pendant l'installation du bureau (`Progression.cs`, et `Verre.cs` partagé avec le logiciel MCIE-CLE) |

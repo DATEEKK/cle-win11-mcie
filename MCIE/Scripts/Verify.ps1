@@ -133,7 +133,7 @@ if ($edition -eq 'Pro') {
     $clientVoulu = if ($a.CLIENT -eq 'CONTRAT') { 'CONTRAT' } else { 'PRO' }
     $mailVoulu = if ($clientVoulu -eq 'CONTRAT') { $cfg.MAIL_CONTRAT } else { $cfg.MAIL_PRO }
     $mailAide = if ($aide.PROFIL -eq 'CONTRAT') { $aide.MAIL_CONTRAT } else { $aide.MAIL_PRO }
-    $nomClient = @{ CONTRAT = 'Sous contrat'; PRO = 'Pro' }
+    $nomClient = @{ CONTRAT = 'Contrat'; PRO = 'Pro' }
     Check 'Applications' 'Aide MCIE' ($(if ($aideLa -and $aide.PROFIL -eq $clientVoulu -and $mailAide -and $mailAide -eq $mailVoulu) { 'OK' } else { 'ERREUR' })) "$($nomClient[$clientVoulu]) : $mailVoulu" `
         ($(if ($aideLa) { "$($nomClient["$($aide.PROFIL)"]) : $mailAide" } else { 'Non installe' }))
 }

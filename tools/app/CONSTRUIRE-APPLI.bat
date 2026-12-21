@@ -1,7 +1,8 @@
 @echo off
 rem Recompile appli\MCIE-CLE.exe et MCIE\Aide\MCIE-Aide.exe avec le compilateur C# fourni avec Windows,
 rem puis appli\MCIE-CLE-Setup.exe si NSIS (https://nsis.sourceforge.io) est installe.
-rem (Normalement inutile : les deux fichiers sont deja dans le depot GitHub.)
+rem MCIE\WinPE\MCIE-Demarrage.exe (ecran du demarrage sur la cle, en C) se recompile avec tools/app/construire.sh.
+rem (Normalement inutile : ces fichiers sont deja dans le depot GitHub.)
 cd /d "%~dp0..\.."
 set "CSC=%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 if not exist "%CSC%" set "CSC=%WINDIR%\Microsoft.NET\Framework\v4.0.30319\csc.exe"

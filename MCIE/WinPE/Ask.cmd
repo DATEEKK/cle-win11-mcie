@@ -103,6 +103,38 @@ if not defined IMG (
   exit /b 1
 )
 
+rem ---------------- Ecran des questions ----------------
+rem MCIE-Demarrage.exe (sources dans tools\winpe) pose toutes les questions sur une page. Il ecrit les choix dans
+rem X:\mcie-choix.txt et le futur answers.ini, mot de passe compris, dans X:\mcie-reponses.ini. Codes de sortie :
+rem 0 = installer, 4 = eteindre le PC, autre = questions en mode texte ci-dessous (F8, ou affichage impossible).
+set "GUI="
+if not exist "%MCIE%\WinPE\MCIE-Demarrage.exe" goto ENTETE
+del X:\mcie-choix.txt X:\mcie-reponses.ini >nul 2>&1
+copy /y "%MCIE%\WinPE\MCIE-Demarrage.exe" X:\MCIE-Demarrage.exe >nul
+set "DISQUES=%LISTE:~1%"
+set "DISQUES=%DISQUES: =,%"
+start "" /wait X:\MCIE-Demarrage.exe questions "%MCIE%" X: %DISQUES% %FW%
+set "CODE_ECRAN=%errorlevel%"
+echo Ecran des questions : code %CODE_ECRAN% >> "%LOG%"
+if "%CODE_ECRAN%"=="4" ( wpeutil shutdown & exit )
+if not "%CODE_ECRAN%"=="0" goto ENTETE
+if not exist X:\mcie-reponses.ini goto ENTETE
+set "CIBLE_DEFAUT=%CIBLE%"
+for %%v in (USERNAME_MCIE PC_MCIE CLIENT OFFICE APPS_MCIE CIBLE) do set "%%v="
+for /f "usebackq tokens=1* delims==" %%a in ("X:\mcie-choix.txt") do set "%%a=%%b"
+rem Seul un disque de la liste peut etre efface
+set "DSK_OK="
+for %%d in (%LISTE%) do if "%%d"=="%CIBLE%" set "DSK_OK=1"
+if not defined USERNAME_MCIE set "DSK_OK="
+if not defined PC_MCIE set "DSK_OK="
+if not defined OFFICE set "DSK_OK="
+if not defined DSK_OK ( set "CIBLE=%CIBLE_DEFAUT%" & goto ENTETE )
+set "GUI=1"
+rem Page de progression : elle suit le numero d'etape ecrit dans X:\suivi.txt et l'avancement de dism (X:\dism.txt)
+>X:\suivi.txt echo 1
+start "" X:\MCIE-Demarrage.exe suivi X:\suivi.txt %FW%
+goto PARTITION
+
 :ENTETE
 cls
 echo.
@@ -149,11 +181,11 @@ rem Seulement sur les cles Pro : l'outil d'aide n'est pas sur les cles Famille
 set "CLIENT="
 if not exist "%MCIE%\Aide\MCIE-Aide.exe" goto FINCLIENT
 echo.
-echo   Client :  1 = Sous contrat    2 = Pro
+echo   Client :  1 = Pro    2 = Contrat
 :CLIENT
 set "CLI_MCIE="
 set /p "CLI_MCIE=  Votre choix : "
-if "!CLI_MCIE!"=="1" ( set "CLIENT=CONTRAT" ) else if "!CLI_MCIE!"=="2" ( set "CLIENT=PRO" ) else goto CLIENT
+if "!CLI_MCIE!"=="1" ( set "CLIENT=PRO" ) else if "!CLI_MCIE!"=="2" ( set "CLIENT=CONTRAT" ) else goto CLIENT
 :FINCLIENT
 
 rem ---------------- Office ----------------
@@ -204,7 +236,7 @@ echo.
 echo   Utilisateur : !USERNAME_MCIE!
 if defined PASS_MCIE ( echo   Mot de passe : oui ) else ( echo   Mot de passe : aucun )
 echo   Nom du PC   : !PC_MCIE!
-if "%CLIENT%"=="CONTRAT" echo   Client      : sous contrat
+if "%CLIENT%"=="CONTRAT" echo   Client      : contrat
 if "%CLIENT%"=="PRO" echo   Client      : pro
 echo   Bureautique : %OFFICE%
 echo   Applis      : !APPS_MCIE!
@@ -215,6 +247,7 @@ set /p "OK_MCIE=  Entree pour lancer l'installation, N pour recommencer : "
 if /i "!OK_MCIE!"=="N" goto ENTETE
 
 rem ---------------- Partitionnement : GPT en UEFI, MBR en BIOS ----------------
+:PARTITION
 echo.
 echo   Preparation du disque %CIBLE%...
 if "%FW%"=="UEFI" (
@@ -260,10 +293,16 @@ if not exist W:\ call :ECHEC "Echec du partitionnement"
 
 rem ---------------- Installation de Windows ----------------
 echo   Installation de Windows (10 a 20 minutes)...
-dism /Apply-Image %IMG% /Index:1 /ApplyDir:W:\
+if defined GUI >X:\suivi.txt echo 2
+if defined GUI (
+  dism /Apply-Image %IMG% /Index:1 /ApplyDir:W:\ > X:\dism.txt 2>&1
+) else (
+  dism /Apply-Image %IMG% /Index:1 /ApplyDir:W:\
+)
 if errorlevel 1 call :ECHEC "Echec de l'installation de l'image Windows (dism)"
 echo dism OK >> "%LOG%"
 
+if defined GUI >X:\suivi.txt echo 3
 rem Pilotes de la cle ajoutes a Windows (non bloquant). index.txt donne la puce de chaque pilote : seuls ceux des
 rem puces de ce PC sont ajoutes (carte graphique comprise), c'est bien plus rapide que de tous les prendre.
 if exist "%SRC%\Pilotes\index.txt" (
@@ -284,6 +323,7 @@ if exist "%SRC%\Pilotes\index.txt" (
   dism /Image:W:\ /Add-Driver /Driver:"%SRC%\Pilotes" /Recurse >> "%LOG%" 2>&1
 )
 
+if defined GUI >X:\suivi.txt echo 4
 echo   Demarrage du disque...
 W:\Windows\System32\bcdboot.exe W:\Windows /l fr-fr /s S: /f %FW% >> "%LOG%" 2>&1
 if errorlevel 1 call :ECHEC "Echec de bcdboot"
@@ -304,6 +344,7 @@ if not exist W:\Windows\Panther\unattend.xml call :ECHEC "Copie de autounattend.
 echo unattend.xml ecrit pour le compte !USERNAME_MCIE! et le PC !PC_MCIE! >> "%LOG%"
 
 rem Seulement ce qui a ete choisi : les fichiers d'Office (3 Go), LibreOffice et les applis non voulues restent sur la cle
+if defined GUI >X:\suivi.txt echo 5
 echo   Copie de la configuration et des logiciels choisis...
 > X:\exclure.txt echo \MCIE\WinPE\
 if not "%OFFICE%"=="365" if not "%OFFICE%"=="2021" >> X:\exclure.txt echo \MCIE\Office\Office\
@@ -316,12 +357,18 @@ for /f "usebackq eol=# tokens=1,4 delims=;" %%a in ("%MCIE%\apps.txt") do (
 xcopy "%MCIE%" W:\MCIE\ /e /i /h /y /q /exclude:X:\exclure.txt >> "%LOG%" 2>&1
 mkdir W:\MCIE\Logs 2>nul
 set "ANS=W:\MCIE\answers.ini"
+if defined GUI (
+  copy /y X:\mcie-reponses.ini "%ANS%" >nul
+  if not exist "%ANS%" call :ECHEC "Copie des reponses impossible"
+  goto FINREPONSES
+)
 > "%ANS%" echo(UTILISATEUR=!USERNAME_MCIE!
 >>"%ANS%" echo(MOTDEPASSE=!PASS_MCIE!
 >>"%ANS%" echo(NOMPC=!PC_MCIE!
 if defined CLIENT >>"%ANS%" echo(CLIENT=%CLIENT%
 >>"%ANS%" echo(OFFICE=%OFFICE%
 >>"%ANS%" echo(APPS=!APPS_MCIE!
+:FINREPONSES
 >>"%ANS%" echo(CLE_USB_DISQUE=%USBDISK%
 echo Fin %date% %time% >> "%LOG%"
 rem Prochain demarrage sur Windows (disque interne) et pas sur la cle : en UEFI, Windows passe en tete
@@ -331,6 +378,7 @@ if "%FW%"=="UEFI" (
   bcdedit /set {fwbootmgr} bootsequence {bootmgr} >> "%LOG%" 2>&1
 )
 copy /y "%LOG%" W:\MCIE\Logs\winpe.log >nul
+if defined GUI >X:\suivi.txt echo 9
 echo.
 echo   OK, le PC va redemarrer sur Windows (disque interne), la suite est automatique.
 echo   Vous pouvez retirer la cle USB.
@@ -454,10 +502,16 @@ exit /b
 
 rem  :ECHEC "message" -> affiche le journal et eteint le PC
 :ECHEC
+rem Ferme la page de progression pour montrer le journal
+if defined GUI (
+  >X:\suivi.txt echo F
+  ping -n 3 127.0.0.1 >nul
+)
 color 4F
 echo.
 echo   %~1. Journal :
 type "%LOG%"
+if defined GUI if exist X:\dism.txt type X:\dism.txt
 echo.
 pause
 wpeutil shutdown
