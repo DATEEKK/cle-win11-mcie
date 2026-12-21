@@ -20,6 +20,7 @@ namespace Mcie
         string anydesk = null;            // null : recherche en cours
         HashSet<string> manque = new HashSet<string>();
         bool occupe;
+        System.Windows.Forms.Timer veille;         // attend que Chrome affiche l'adresse du client (verification de Gmail ou Outlook Web)
 
         public Aide(string titre) : base(980, 680, titre)
         {
@@ -36,12 +37,28 @@ namespace Mcie
             DragDrop += (o, a) => AjouterFichiers(a.Data.GetData(DataFormats.FileDrop) as string[]);
             Load += delegate
             {
-                messageries = Messagerie.Detecter();
-                var garde = Reglages.Lire("MESSAGERIE");
-                messagerie = messageries.FirstOrDefault(m => m.Id == garde && m.Presente) ?? Messagerie.Proposer(messageries);
+                messageries = Messagerie.Detecter(); messagerie = Messagerie.Proposer(messageries, Reglages.Lire("MESSAGERIE"));
                 ChampActif(entreprise.Text == "" ? "entreprise" : nom.Text == "" ? "nom" : contact.Text == "" ? "contact" : "description");
                 Fil(() => { var c = InfosPc.AnyDesk(); Ici(() => { anydesk = c; Invalidate(); }); Captures.Nettoyer(); });
             };
+        }
+
+        // Le client revient sur cette fenetre, peut-etre apres avoir ajoute son compte mail : on regarde a nouveau
+        protected override void OnActivated(EventArgs a)
+        {
+            base.OnActivated(a);
+            if (messageries.Count == 0 || veille != null || occupe) return;
+            Fil(() =>
+            {
+                var l = Messagerie.Detecter();
+                Ici(() =>
+                {
+                    foreach (var m in messageries) { var n = l.First(x => x.Id == m.Id); m.Chemin = n.Chemin; m.Nouvel = n.Nouvel; m.Configuree = n.Configuree; m.ParDefaut = n.ParDefaut; m.Adresse = n.Adresse; }
+                    if (messagerie == null || messagerie.SansCompte) messagerie = Messagerie.Proposer(messageries, Reglages.Lire("MESSAGERIE")) ?? messagerie;
+                    if (messagerie != null) manque.Remove("messagerie");
+                    Invalidate();
+                });
+            });
         }
 
         // ================================================================== Page
@@ -117,9 +134,12 @@ namespace Mcie
             TitreCarte(g, r, "mail", "Envoyer avec");
             var t = messagerie == null ? "À choisir" : messagerie.Nom;
             verre.Texte(g, t, verre.Police("gras", 19), manque.Contains("messagerie") ? Color.FromArgb(255, 150, 144) : Teintes.Texte, new RectangleF(r.X + 22, r.Y + 50, 200, 28), -1, 0);
-            var s = messagerie == null ? "Votre messagerie habituelle" : messagerie.ParDefaut ? "Messagerie de ce PC" : messagerie.Web ? "Dans Google Chrome" : "Installé sur ce PC";
-            verre.Texte(g, s, verre.Police("normal", 12.5f), Teintes.Tiers, new RectangleF(r.X + 22, r.Y + 78, 200, 20), -1, 0);
-            Bouton(g, "changer", new RectangleF(r.Right - 22 - 104, r.Y + 54, 104, 38), messagerie == null ? "Choisir" : "Changer", messagerie == null ? "clair" : "verre", () => FeuilleMessagerie(null));
+            var m = messagerie; bool pret = m != null && m.Prete, alerte = m == null || m.SansCompte;
+            var s = m == null ? "Aucune adresse trouvée" : pret ? m.Adresse : m.SansCompte ? "Aucun compte mail dedans" : m.AVerifier ? "Adresse à vérifier" : "Compte configuré";
+            if (pret) Verre.Symbole(g, "ok", new RectangleF(r.X + 22, r.Y + 81, 14, 14), Teintes.Vert, 2.2f);
+            verre.Texte(g, s, verre.Police("normal", 12.5f), pret ? Teintes.Vert : alerte ? Teintes.Orange : Teintes.Tiers, new RectangleF(r.X + (pret ? 42 : 22), r.Y + 78, pret ? 174 : 196, 20), -1, 0);
+            bool verifier = m != null && m.AVerifier;
+            Bouton(g, "changer", new RectangleF(r.Right - 22 - 104, r.Y + 54, 104, 38), m == null ? "Choisir" : verifier ? "Vérifier" : "Changer", m == null || verifier ? "clair" : "verre", () => { if (verifier) Verifier(m, null); else FeuilleMessagerie(null); });
         }
         void CarteInfos(Graphics g, RectangleF r)
         {
@@ -175,7 +195,7 @@ namespace Mcie
         void FeuilleMessagerie(Action suite)
         {
             var details = new Dictionary<string, string> { { "gmail", "Dans Google Chrome" }, { "outlookweb", "Dans Google Chrome" }, { "outlook", "Logiciel Outlook d'Office" }, { "emclient", "Logiciel eM Client" }, { "thunderbird", "Logiciel Thunderbird" } };
-            var liste = messageries.OrderByDescending(m => m.ParDefaut).ThenByDescending(m => m.Presente && !m.Web).ThenByDescending(m => m.Presente).ToList();
+            var liste = messageries.OrderByDescending(m => m.Prete).ThenByDescending(m => m.ParDefaut).ThenByDescending(m => m.Presente && m.Configuree).ThenByDescending(m => m.Presente && !m.Web).ThenByDescending(m => m.Presente).ToList();
             Ouvrir(new Feuille
             {
                 Largeur = 520, Hauteur = 484,
@@ -186,7 +206,7 @@ namespace Mcie
                     for (int i = 0; i < liste.Count; i++)
                     {
                         var m = liste[i]; var id = "m-" + m.Id; var c = new RectangleF(r.X + 24, r.Y + 92 + i * 62, r.Width - 48, 56); bool choisie = messagerie == m;
-                        if (m.Presente) zones.Add(new Zone { Id = id, R = c, Clic = () => { messagerie = m; manque.Remove("messagerie"); Reglages.Ecrire("MESSAGERIE", m.Id); if (m.Id == "outlookweb") FeuilleCompteOutlook(suite); else { Fermer(); if (suite != null) suite(); } } });
+                        if (m.Presente) zones.Add(new Zone { Id = id, R = c, Clic = () => Choisir(m, suite) });
                         float s = (float)Math.Max(0, Math.Min(1, Vers("s:" + id, survol == id ? 1 : 0, 260, 30)));
                         using (var p = Verre.Forme(c, 17))
                         {
@@ -195,15 +215,54 @@ namespace Mcie
                             if (focus == id) using (var t = new Pen(Color.FromArgb(230, 120, 190, 255), 2)) g.DrawPath(t, p);
                         }
                         verre.Texte(g, m.Nom, verre.Police("gras", 15.5f), m.Presente ? Teintes.Texte : Teintes.Tiers, new RectangleF(c.X + 20, c.Y + 7, 220, 22), -1, 0);
-                        verre.Texte(g, m.Id == "outlook" && m.Nouvel ? "Logiciel Outlook de Windows" : details[m.Id], verre.Police("normal", 12.5f), m.Presente ? Teintes.Second : Teintes.Tiers, new RectangleF(c.X + 20, c.Y + 28, 260, 20), -1, 0);
-                        if (m.ParDefaut) Badge(g, "Messagerie de ce PC", Teintes.Vert, c.Right - 16, c.Y + 16);
+                        verre.Texte(g, m.Prete ? m.Adresse : m.Id == "outlook" && m.Nouvel ? "Logiciel Outlook de Windows" : details[m.Id], verre.Police("normal", 12.5f), m.Presente ? Teintes.Second : Teintes.Tiers, new RectangleF(c.X + 20, c.Y + 28, 260, 20), -1, 0);
+                        if (m.Prete) Badge(g, "Adresse trouvée", Teintes.Vert, c.Right - 16, c.Y + 16);
                         else if (!m.Presente) Badge(g, m.Web ? "Chrome absent" : "Pas installé", Teintes.Tiers, c.Right - 16, c.Y + 16);
-                        else if (!m.Web) Badge(g, "Installé", Teintes.Bleu, c.Right - 16, c.Y + 16);
+                        else if (m.SansCompte) Badge(g, "Aucun compte", Teintes.Orange, c.Right - 16, c.Y + 16);
+                        else Badge(g, m.Web ? "À vérifier" : "Compte configuré", Teintes.Bleu, c.Right - 16, c.Y + 16);
                     }
                     Bouton(g, "m-fermer", new RectangleF(r.X + 24, r.Bottom - 66, r.Width - 48, 42), "Annuler", "verre", Echapper);
                 }
             });
         }
+        void Choisir(Messagerie m, Action suite)
+        {
+            if (m.SansCompte) { AjouterCompte(m, suite); return; }
+            messagerie = m; manque.Remove("messagerie"); Reglages.Ecrire("MESSAGERIE", m.Id);
+            if (m.Id == "outlookweb" && (m.AVerifier || Reglages.Lire("OUTLOOKWEB") == "")) FeuilleCompteOutlook(() => Verifier(m, suite));
+            else if (m.AVerifier) Verifier(m, suite);
+            else { Fermer(); if (suite != null) suite(); }
+        }
+        // Logiciel de mail installe mais vide : le client ajoute son adresse dedans, puis elle est reconnue a son retour ici
+        void AjouterCompte(Messagerie m, Action suite)
+        {
+            Message("Aucune adresse mail dans " + m.Nom, m.Nom + " est installé, mais aucun compte mail n'y est encore ajouté.\n\nOuvrez-le et ajoutez votre adresse, puis revenez ici : elle sera reconnue toute seule.", "Ouvrir " + m.Nom,
+                () => { try { m.OuvrirAccueil(false); } catch (Exception x) { Ici(() => Message(m.Nom + " ne s'est pas ouvert", x.Message, "Fermer", null)); } }, "Autre messagerie", () => FeuilleMessagerie(suite), "accent", true);
+        }
+        // Gmail ou Outlook Web : ouvert dans Chrome, le client se connecte si besoin, et l'adresse est lue dans le titre de la fenetre
+        void Verifier(Messagerie m, Action suite)
+        {
+            if (m.Id == "outlookweb" && Reglages.Lire("OUTLOOKWEB") == "") { FeuilleCompteOutlook(() => Verifier(m, suite)); return; }
+            if (m.Prete) { Fermer(); if (suite != null) suite(); return; }
+            try { m.OuvrirAccueil(Reglages.Lire("OUTLOOKWEB") == "PERSO"); } catch (Exception x) { Message(m.Nom + " ne s'est pas ouvert", x.Message, "Fermer", null); return; }
+            FinVeille();
+            Message("Vérification de " + m.Nom, m.Nom + " s'ouvre dans Chrome. Connectez-vous si on vous le demande.\n\nDès que votre boîte mail est affichée, votre adresse est reconnue et cette fenêtre revient toute seule.",
+                "Continuer sans vérifier", () => { FinVeille(); if (suite != null) { m.Configuree = true; suite(); } }, "Annuler", FinVeille, "verre");
+            var debut = DateTime.Now;
+            var v = veille = new System.Windows.Forms.Timer { Interval = 700 };
+            v.Tick += delegate
+            {
+                string a = ""; try { a = Comptes.DansChrome(m.Id); } catch { }
+                if (a == "") { if ((DateTime.Now - debut).TotalMinutes > 10) FinVeille(); return; }
+                FinVeille(); m.Adresse = a; Comptes.Retenir(m.Id, a); messagerie = m; manque.Remove("messagerie");
+                if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+                TopMost = true; Activate(); TopMost = false;
+                Message("Votre mail est prêt", (a.Contains("@") ? "Adresse trouvée : " : "Compte trouvé : ") + a + "\n\nVos demandes partiront avec " + m.Nom + ". Ce choix est retenu.", suite == null ? "Terminé" : "Continuer", suite);
+            };
+            v.Start();
+        }
+        void FinVeille() { if (veille != null) { veille.Stop(); veille.Dispose(); veille = null; } }
+
         void FeuilleCompteOutlook(Action suite)
         {
             Action<string> choisir = v => { Reglages.Ecrire("OUTLOOKWEB", v); Fermer(); if (suite != null) suite(); };
@@ -256,6 +315,8 @@ namespace Mcie
             Reglages.Ecrire("ENTREPRISE", entreprise.Text, "NOM", nom.Text, "TELEPHONE", contact.Text);
             if (!Adresse(Reglages.Destinataire)) { Message("Adresse de MCIE à compléter", "L'adresse qui reçoit les demandes n'est pas renseignée. Ajoutez-la dans les réglages.", "Ouvrir les réglages", FeuilleReglages, "Annuler"); return; }
             if (messagerie == null) { FeuilleMessagerie(Envoyer); return; }
+            if (messagerie.SansCompte) { AjouterCompte(messagerie, Envoyer); return; }
+            if (messagerie.AVerifier && !messagerie.Configuree) { Verifier(messagerie, Envoyer); return; }
             // Un mail sur Internet n'accepte pas de piece jointe a l'ouverture : les captures passent par Ctrl+V, on l'explique avant
             if (messagerie.Web && captures.Count > 0)
             {
@@ -277,7 +338,7 @@ namespace Mcie
 
         void OuvrirMail()
         {
-            occupe = true; Invalidate();
+            occupe = true; fini = false; Invalidate();
             var d = Preparer(); var m = messagerie; bool perso = Reglages.Lire("OUTLOOKWEB") == "PERSO"; m.SansPieces = false;
             var images = captures.ToList();
             var fil = new Thread(() =>
@@ -286,16 +347,27 @@ namespace Mcie
                 try { if (!m.Web) d.Captures = Captures.Enregistrer(images); m.Ouvrir(d, perso); }
                 catch (Exception x) { erreur = x is System.Reflection.TargetInvocationException && x.InnerException != null ? x.InnerException.Message : x.Message; }
                 Ici(() => { occupe = false; if (erreur == null) Confirmer(m, d); else Echec(m, d, erreur); });
+                if (erreur == null && m.AttendreEnvoi()) Ici(() => { if (!fini) Merci(); });
             }) { IsBackground = true };
             fil.SetApartmentState(ApartmentState.STA); fil.Start();
         }
+        // Le mail est parti : le client sait que MCIE s'en occupe
+        bool fini;
+        void Merci()
+        {
+            fini = true;
+            if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+            TopMost = true; Activate(); TopMost = false;
+            Message("Votre demande est envoyée", "Nous allons entrer en contact avec vous pour régler votre problème le plus rapidement possible.", "Fermer", Close);
+        }
         void Confirmer(Messagerie m, Demande d)
         {
+            if (fini) return;
             bool coller = captures.Count > 0 && (m.Web || m.SansPieces);
             if (coller && m.SansPieces) Captures.Copier(captures);
-            var texte = "Le mail est ouvert dans " + m.Nom + ", déjà rempli.\n\n" + (coller ? "Cliquez à la fin du message, appuyez sur Ctrl+V pour ajouter " + (captures.Count == 1 ? "la capture" : "les captures") + ", puis cliquez sur Envoyer." : "Il ne reste qu'à cliquer sur Envoyer dans " + m.Nom + ".");
-            if (coller) Message("Dernière étape", texte, "Terminé", Close, "Recopier les captures", () => { Captures.Copier(captures); Ici(() => Confirmer(m, d)); }, "accent", true);
-            else Message("Dernière étape", texte, "Terminé", Close, "Rouvrir le mail", OuvrirMail, "accent", true);
+            var texte = "Le mail est ouvert dans " + m.Nom + ", déjà rempli.\n\n" + (coller ? "Cliquez à la fin du message, appuyez sur Ctrl+V pour ajouter " + (captures.Count == 1 ? "la capture" : "les captures") + ", puis cliquez sur Envoyer." : "Il ne reste qu'à cliquer sur Envoyer dans " + m.Nom + ".") + "\n\nLe mail est parti ? Cliquez sur « C'est envoyé ».";
+            if (coller) Message("Dernière étape", texte, "C'est envoyé", Merci, "Recopier les captures", () => { Captures.Copier(captures); Ici(() => Confirmer(m, d)); }, "accent", true);
+            else Message("Dernière étape", texte, "C'est envoyé", Merci, "Rouvrir le mail", OuvrirMail, "accent", true);
         }
         void Echec(Messagerie m, Demande d, string erreur)
         {

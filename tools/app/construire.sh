@@ -1,5 +1,5 @@
 #!/bin/sh
-# Construit appli/MCIE-CLE.exe (mono mcs), MCIE/Aide/MCIE-Aide.exe, MCIE/WinPE/MCIE-Demarrage.exe (mingw-w64), puis appli/MCIE-CLE-Setup.exe (makensis), depuis la racine du depot.
+# Construit appli/MCIE-CLE.exe (mono mcs), MCIE/Aide/MCIE-Aide.exe et son installateur, MCIE/WinPE/MCIE-Demarrage.exe (mingw-w64), puis appli/MCIE-CLE-Setup.exe (makensis), depuis la racine du depot.
 set -e
 cd "$(dirname "$0")/../.."
 mcs -target:winexe -sdk:4.5 -optimize -out:appli/MCIE-CLE.exe -win32icon:tools/app/mcie.ico \
@@ -8,6 +8,9 @@ mcs -target:winexe -sdk:4.5 -optimize -out:appli/MCIE-CLE.exe -win32icon:tools/a
 mkdir -p MCIE/Aide
 mcs -target:winexe -sdk:4.5 -optimize -out:MCIE/Aide/MCIE-Aide.exe -win32icon:tools/app/mcie.ico \
   -resource:MCIE/Assets/logo.png,logo.png -r:System.Windows.Forms.dll -r:System.Drawing.dll -langversion:5 tools/aide/*.cs tools/app/Socle.cs MCIE/Scripts/Verre.cs
+# Installateur de l'outil d'aide : utilise par la cle, et a donner aux clients deja installes
+VAIDE=$(grep -o 'AssemblyVersion("[0-9.]*' tools/aide/Programme.cs | grep -o '[0-9]*\.[0-9]*\.[0-9]*' | head -1)
+(cd installer && makensis -V2 -DVERSION="$VAIDE" MCIE-Aide.nsi)
 # Ecran des questions et progression au demarrage sur la cle : C, sans dependance (WinPE n'a pas .NET)
 if command -v x86_64-w64-mingw32-gcc >/dev/null; then
   RES=$(mktemp) && (cd tools/winpe && x86_64-w64-mingw32-windres demarrage.rc -O coff -o "$RES")

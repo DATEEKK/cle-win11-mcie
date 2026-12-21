@@ -1,5 +1,5 @@
-﻿// Messageries : lesquelles sont sur ce PC, laquelle proposer, et ouverture d'un nouveau message deja rempli.
-// Seule la presence des logiciels est regardee : aucun compte, mot de passe ou mail n'est lu.
+﻿// Messageries : lesquelles sont sur ce PC, avec quelle adresse, laquelle proposer, et ouverture d'un nouveau message deja rempli.
+// La recherche des adresses est dans Comptes.cs.
 using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
@@ -40,6 +40,10 @@ namespace Mcie
     {
         public string Id, Nom, Chemin;       // Chemin : programme a lancer, null s'il n'est pas sur ce PC
         public bool ParDefaut, Configuree, Nouvel;
+        public string Adresse = "";          // adresse trouvee sur ce PC (ou nom du compte pour Outlook Web) ; vide si on ne la connait pas
+        public bool Prete { get { return Presente && Adresse != ""; } }
+        public bool SansCompte { get { return Presente && !Web && !Configuree && Adresse == ""; } }      // logiciel installe, mais aucun compte mail dedans
+        public bool AVerifier { get { return Presente && Web && Adresse == ""; } }                       // on ne sait pas encore si le client est connecte
         public bool Web { get { return Id == "gmail" || Id == "outlookweb"; } }
         public bool Presente { get { return Chemin != null; } }
 
@@ -67,17 +71,25 @@ namespace Mcie
             if (!string.IsNullOrEmpty(test))
             {
                 var t = test.Split('|'); defaut = t[1];
-                foreach (var m in l) { m.Chemin = t[0].Split(',').Contains(m.Id) ? m.Id + ".exe" : null; m.Configuree = m.Presente && !m.Web; }
+                foreach (var m in l) { m.Chemin = t[0].Split(',').Contains(m.Id) ? m.Id + ".exe" : null; m.Configuree = m.Presente && !m.Web && !("," + Environment.GetEnvironmentVariable("MCIE_AIDE_ADRESSES") + ",").Contains("," + m.Id + "=,"); }
             }
+            foreach (var m in l.Where(x => x.Presente)) m.Adresse = Comptes.Adresse(m.Id);
             Func<string, bool> est = s => defaut.IndexOf(s, StringComparison.OrdinalIgnoreCase) >= 0;
             var d = est("Outlook") ? "outlook" : est("Thunderbird") ? "thunderbird" : est("eM") && est("Client") ? "emclient" : est("Chrome") ? "gmail" : "";
             foreach (var m in l) m.ParDefaut = m.Presente && m.Id == d;
             return l;
         }
-        // Celle a proposer : par defaut de Windows, sinon un logiciel de mail deja configure. Rien si on ne peut pas savoir : le client choisit.
-        public static Messagerie Proposer(List<Messagerie> l)
+        // Celle a proposer : le choix deja fait, sinon une messagerie dont l'adresse est trouvee (celle par defaut de Windows d'abord),
+        // sinon un logiciel configure. Rien si aucun mail n'est trouve : le client choisit.
+        public static Messagerie Proposer(List<Messagerie> l, string choix)
         {
-            return l.FirstOrDefault(m => m.ParDefaut && (m.Web || m.Configuree)) ?? l.FirstOrDefault(m => m.Presente && m.Configuree);
+            return l.FirstOrDefault(m => m.Id == choix && m.Presente && !m.SansCompte) ?? l.FirstOrDefault(m => m.ParDefaut && m.Prete)
+                ?? l.FirstOrDefault(m => m.Prete && !m.Web) ?? l.FirstOrDefault(m => m.Prete) ?? l.FirstOrDefault(m => m.ParDefaut && m.Configuree) ?? l.FirstOrDefault(m => m.Presente && m.Configuree);
+        }
+        // Ouvre la messagerie elle-meme : pour ajouter un compte dans le logiciel, ou pour verifier la connexion dans Chrome
+        public void OuvrirAccueil(bool comptePerso)
+        {
+            Lancer(Chemin, Id == "gmail" ? "\"https://mail.google.com/mail/\"" : Id == "outlookweb" ? "\"" + (comptePerso ? "https://outlook.live.com/mail/0/" : "https://outlook.office.com/mail/") + "\"" : "");
         }
         static string Lire(RegistryKey racine, string cle, string nom)
         {
@@ -96,9 +108,10 @@ namespace Mcie
         // ------------------------------------------------------------------ Ouverture du message (fil a part, appartement STA pour Outlook)
         public void Ouvrir(Demande d, bool comptePerso)
         {
+            mailOuvert = null;
             if (!Presente) throw new Exception(Web ? "Google Chrome n'est pas installé sur ce PC." : Nom + " n'est pas installé sur ce PC.");
             try { AllowSetForegroundWindow(-1); } catch { }      // la fenetre du mail a le droit de passer devant
-            if (Id == "gmail") Lancer(Chemin, "\"" + LienGmail(d) + "\"");
+            if (Id == "gmail") Lancer(Chemin, "\"" + LienGmail(d, Adresse) + "\"");
             else if (Id == "outlookweb") Lancer(Chemin, "\"" + LienOutlookWeb(d, comptePerso) + "\"");
             else if (Id == "thunderbird") Lancer(Chemin, "-compose \"" + ArgumentThunderbird(d) + "\"");
             else if (Id == "emclient") Lancer(Chemin, "/open \"" + EcrireEml(d) + "\"");
@@ -112,9 +125,10 @@ namespace Mcie
         }
 
         static string Code(string s) { return Uri.EscapeDataString(s).Replace("'", "%27").Replace("(", "%28").Replace(")", "%29").Replace("!", "%21").Replace("*", "%2A"); }
-        public static string LienGmail(Demande d)
+        // authuser : le bon compte si plusieurs comptes Google sont connectes dans Chrome
+        public static string LienGmail(Demande d, string adresse)
         {
-            return "https://mail.google.com/mail/?view=cm&fs=1&tf=1&to=" + Code(d.A) + "&su=" + Code(d.Objet) + "&body=" + Code(d.Corps);
+            return "https://mail.google.com/mail/?" + (adresse.Contains("@") ? "authuser=" + Code(adresse) + "&" : "") + "view=cm&fs=1&tf=1&to=" + Code(d.A) + "&su=" + Code(d.Objet) + "&body=" + Code(d.Corps);
         }
         public static string LienOutlookWeb(Demande d, bool perso)
         {
@@ -175,6 +189,7 @@ namespace Mcie
                 var pieces = Appel(mail, "Attachments", BindingFlags.GetProperty);
                 foreach (var c in d.Captures) Appel(pieces, "Add", BindingFlags.InvokeMethod, c);
                 Appel(mail, "Display", BindingFlags.InvokeMethod, false);
+                mailOuvert = mail;
                 try { Appel(Appel(mail, "GetInspector", BindingFlags.GetProperty), "Activate", BindingFlags.InvokeMethod); } catch { }
             }
             catch (Exception)
@@ -183,6 +198,26 @@ namespace Mcie
                 Lancer(Chemin, "/c ipm.note /m \"" + lien + "\"");
                 SansPieces = true;
             }
+        }
+        // Outlook : attend que le client clique sur Envoyer. Le mail quitte alors le brouillon, et Outlook repond « element deplace ou supprime ».
+        // Faux si on ne peut pas savoir (autre messagerie, Outlook ferme, une demi-heure passee) : le client confirme lui-meme.
+        object mailOuvert;
+        public bool AttendreEnvoi()
+        {
+            if (Environment.GetEnvironmentVariable("MCIE_AIDE_ENVOYE") == Id) { Thread.Sleep(3000); return true; }      // verification sans Outlook
+            var mail = mailOuvert; if (mail == null) return false;
+            for (int i = 0; i < 1800 && mail == mailOuvert; i++)
+            {
+                Thread.Sleep(1000);
+                try { if ((bool)Appel(mail, "Sent", BindingFlags.GetProperty)) return true; }
+                catch (Exception x)
+                {
+                    var com = (x.InnerException ?? x) as COMException;
+                    if (com != null && (com.ErrorCode == unchecked((int)0x8001010A) || com.ErrorCode == unchecked((int)0x80010001))) continue;       // Outlook occupe : on redemande
+                    return com != null && com.ErrorCode == unchecked((int)0x8004010A);              // deplace : envoye
+                }
+            }
+            return false;
         }
         public bool SansPieces;       // le mail est ouvert mais les captures n'ont pas pu etre jointes
         static object Appel(object o, string nom, BindingFlags genre, params object[] args) { return o.GetType().InvokeMember(nom, genre, null, o, args); }

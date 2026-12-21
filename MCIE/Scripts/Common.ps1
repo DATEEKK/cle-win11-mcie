@@ -153,16 +153,29 @@ function Install-McieAide {
     $source = Join-Path $McieRoot 'Aide\MCIE-Aide.exe'
     if (-not (Test-Path $source)) { throw 'MCIE-Aide.exe absent de la cle (refaire la cle)' }
     $dossier = Join-Path $env:ProgramFiles 'MCIE Aide'
+    $profilClient = if ($rep.CLIENT -eq 'CONTRAT') { 'CONTRAT' } else { 'PRO' }
+    $texteClient = if ($profilClient -eq 'CONTRAT') { 'contrat' } else { 'pro' }
+    # Installateur du logiciel : il apparait dans "Applications installees" et peut etre desinstalle comme les autres
+    $setup = Join-Path $McieRoot 'Aide\MCIE-Aide-Setup.exe'
+    if (Test-Path $setup) {
+        try {
+            $p = Start-Process $setup -ArgumentList "/S /CLIENT=$profilClient /MAILCONTRAT=$($conf.MAIL_CONTRAT) /MAILPRO=$($conf.MAIL_PRO)" -PassThru
+            $null = $p.Handle   # sans cela, PowerShell 5.1 peut laisser ExitCode vide
+            if ($p.WaitForExit(120000) -and $p.ExitCode -eq 0 -and (Test-Path (Join-Path $dossier 'Desinstaller.exe')) -and
+                (Test-Path (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\Aide MCIE.lnk'))) { return "installe, client $texteClient" }
+            Write-McieLog "Installateur de l'Aide MCIE : code $($p.ExitCode), copie directe a la place" ATTENTION
+        } catch { Write-McieLog "Installateur de l'Aide MCIE : $_, copie directe a la place" ATTENTION }
+    }
+    # Secours : simple copie avec les memes raccourcis
     New-Item -ItemType Directory -Force -Path $dossier | Out-Null
     Copy-Item $source $dossier -Force -ErrorAction Stop
-    $profilClient = if ($rep.CLIENT -eq 'CONTRAT') { 'CONTRAT' } else { 'PRO' }
     [IO.File]::WriteAllLines((Join-Path $dossier 'aide.ini'), [string[]]@("PROFIL=$profilClient", "MAIL_CONTRAT=$($conf.MAIL_CONTRAT)", "MAIL_PRO=$($conf.MAIL_PRO)"))
     $wsh = New-Object -ComObject WScript.Shell
     foreach ($d in 'C:\Users\Public\Desktop', (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs')) {
         $l = $wsh.CreateShortcut((Join-Path $d 'Aide MCIE.lnk'))
         $l.TargetPath = Join-Path $dossier 'MCIE-Aide.exe'; $l.WorkingDirectory = $dossier; $l.Description = "Demander de l'aide a MCIE"; $l.Save()
     }
-    return "installe, client $(if ($profilClient -eq 'CONTRAT') { 'contrat' } else { 'pro' })"
+    return "installe sans son installateur, client $texteClient"
 }
 
 function Get-McieAnyDesk([int]$Secondes = 0) {

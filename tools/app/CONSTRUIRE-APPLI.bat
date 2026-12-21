@@ -15,5 +15,5 @@ if not exist MCIE\Aide mkdir MCIE\Aide
 if errorlevel 1 ( echo Echec de la compilation de l'outil d'aide. & pause & exit /b 1 )
 echo MCIE\Aide\MCIE-Aide.exe recompile.
 set "NSIS=%ProgramFiles(x86)%\NSIS\makensis.exe"
-if exist "%NSIS%" ( "%NSIS%" /V2 installer\MCIE-CLE.nsi && echo appli\MCIE-CLE-Setup.exe recree. ) else ( echo NSIS absent : installateur non recree. )
+if exist "%NSIS%" ( "%NSIS%" /V2 installer\MCIE-Aide.nsi && "%NSIS%" /V2 installer\MCIE-CLE.nsi && echo appli\MCIE-CLE-Setup.exe et MCIE\Aide\MCIE-Aide-Setup.exe recrees. ) else ( echo NSIS absent : installateurs non recrees. )
 pause
