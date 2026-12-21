@@ -1,5 +1,6 @@
 ﻿// Dessin « Liquid Glass » : fond colore, version floue vue a travers le verre, reflets, ombres, animations a ressort.
-// Tout est dessine en unites logiques (96 ppp) : Fenetre applique l'echelle de l'ecran.
+// Utilise par le logiciel MCIE-CLE (tools\app\Fenetre.cs) et par l'ecran d'installation du PC (Progression.cs) : C# 5.
+// Tout est dessine en unites logiques (96 ppp) : la fenetre applique l'echelle de l'ecran.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -286,6 +287,91 @@ namespace Mcie
             g.DrawImage(o, new RectangleF(r.X - m, r.Y - m + 9, r.Width + 2 * m, r.Height + 2 * m));
         }
 
+        // ------------------------------------------------------------------ Bouton, barre, liste d'etapes
+        // s : survol (0 a 1), a : appui (0 a 1), cadre : bouton choisi au clavier
+        public void Bouton(Graphics g, RectangleF r, string texte, string style, float s, float a, bool actif, bool cadre, float taille)
+        {
+            var m = g.Transform;
+            float z = 1 + 0.018f * s - 0.05f * a, cx = r.X + r.Width / 2, cy = r.Y + r.Height / 2;
+            g.TranslateTransform(cx, cy); g.ScaleTransform(z, z); g.TranslateTransform(-cx, -cy);
+            var encre = Teintes.Texte;
+            using (var p = Forme(r, r.Height / 2))
+            {
+                if (!actif) { using (var b = new SolidBrush(Color.FromArgb(26, 255, 255, 255))) g.FillPath(b, p); encre = Teintes.Tiers; }
+                else if (style == "clair")
+                {
+                    using (var b = new LinearGradientBrush(Reduit(r, -1), Color.FromArgb(252, 253, 255), Color.FromArgb(214 + (int)(24 * s), 224 + (int)(18 * s), 243), 90f)) g.FillPath(b, p);
+                    encre = Color.FromArgb(16, 24, 48);
+                }
+                else if (style == "accent" || style == "rouge")
+                {
+                    var c = style == "accent" ? Color.FromArgb(24, 124, 255) : Color.FromArgb(236, 58, 62);
+                    using (var b = new LinearGradientBrush(Reduit(r, -1), System.Windows.Forms.ControlPaint.Light(c, 0.35f + 0.2f * s), c, 90f)) g.FillPath(b, p);
+                    using (var b = new LinearGradientBrush(new RectangleF(r.X, r.Y - 1, r.Width, r.Height / 2 + 5), Color.FromArgb(70, 255, 255, 255), Color.FromArgb(4, 255, 255, 255), 90f))
+                    using (var h = Forme(new RectangleF(r.X + 3, r.Y + 1.5f, r.Width - 6, r.Height / 2), r.Height / 4)) g.FillPath(b, h);
+                    Bord(g, r, r.Height / 2, 0.7f);
+                }
+                else
+                {
+                    using (var b = new SolidBrush(Color.FromArgb((int)(30 + 30 * s), 255, 255, 255))) g.FillPath(b, p);
+                    Bord(g, r, r.Height / 2, 0.62f + 0.2f * s);
+                }
+                if (cadre) using (var s2 = new Pen(Color.FromArgb(230, 120, 190, 255), 2)) using (var h = Forme(Reduit(r, -3), r.Height / 2 + 3)) g.DrawPath(s2, h);
+            }
+            Texte(g, texte, Police("gras", taille), encre, new RectangleF(r.X + 8, r.Y - 1, r.Width - 16, r.Height), 0, 0);
+            g.Transform = m; m.Dispose();
+        }
+
+        // Tube de verre rempli d'un liquide lumineux, avec un reflet qui le parcourt
+        public void Barre(Graphics g, RectangleF r, float f, double temps)
+        {
+            using (var p = Forme(r, r.Height / 2)) using (var b = new SolidBrush(Color.FromArgb(96, 4, 8, 24))) g.FillPath(b, p);
+            float w = Math.Max(r.Height - 6, (r.Width - 6) * Math.Max(0, Math.Min(1, f)));
+            var q = new RectangleF(r.X + 3, r.Y + 3, w, r.Height - 6);
+            using (var p = Forme(q, q.Height / 2))
+            {
+                using (var b = new LinearGradientBrush(new RectangleF(r.X, r.Y, r.Width, r.Height), Color.FromArgb(70, 120, 255), Color.FromArgb(60, 226, 240), 0f)) g.FillPath(b, p);
+                var avant = g.Save(); g.SetClip(p, CombineMode.Intersect);
+                float t = (float)(temps * 0.42 % 1), cx = q.X - 90 + (q.Width + 180) * t;
+                using (var b = new LinearGradientBrush(new RectangleF(cx - 81, q.Y, 162, q.Height), Color.White, Color.White, 0f))
+                {
+                    b.InterpolationColors = new ColorBlend { Colors = new[] { Color.FromArgb(0, 255, 255, 255), Color.FromArgb(150, 255, 255, 255), Color.FromArgb(0, 255, 255, 255) }, Positions = new[] { 0f, .5f, 1f } };
+                    g.FillRectangle(b, cx - 80, q.Y, 160, q.Height);
+                }
+                g.Restore(avant);
+                using (var b = new LinearGradientBrush(new RectangleF(q.X, q.Y - 1, q.Width, q.Height / 2 + 2), Color.FromArgb(150, 255, 255, 255), Color.FromArgb(10, 255, 255, 255), 90f))
+                using (var h = Forme(new RectangleF(q.X + 5, q.Y + 1.5f, Math.Max(4, q.Width - 10), q.Height * 0.36f), q.Height / 5)) g.FillPath(b, h);
+            }
+            Bord(g, r, r.Height / 2, 0.6f);
+        }
+
+        // Liste des etapes. etats : 0 a venir, 1 en cours, 2 fait, 3 erreur, 4 arrete ou reporte. Renvoie la zone de la roue qui tourne.
+        public RectangleF Etapes(Graphics g, RectangleF d, string[] noms, int[] etats, double temps)
+        {
+            Plaque(g, d, 32, Color.Transparent, 104, true);
+            Texte(g, "Étapes", Police("gras", 17), Teintes.Texte, new RectangleF(d.X + 28, d.Y + 30, 200, 26));
+            var roue = RectangleF.Empty; float y = d.Y + 76;
+            for (int i = 0; i < noms.Length; i++, y += 54)
+            {
+                var o = new RectangleF(d.X + 28, y, 24, 24); int t = etats[i];
+                if (i < noms.Length - 1) using (var s = new Pen(Color.FromArgb(t == 2 ? 90 : 34, 255, 255, 255), 1.6f)) g.DrawLine(s, o.X + 12, o.Bottom + 5, o.X + 12, o.Bottom + 25);
+                if (t == 0) using (var s = new Pen(Color.FromArgb(80, 255, 255, 255), 1.6f)) g.DrawEllipse(s, Reduit(o, 3));
+                else if (t == 1)
+                {
+                    roue = Reduit(o, -4);
+                    using (var s = new Pen(Color.FromArgb(50, 255, 255, 255), 3)) g.DrawEllipse(s, Reduit(o, 2));
+                    using (var s = new Pen(Teintes.Bleu, 3) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawArc(s, Reduit(o, 2), (float)(temps * 300 % 360), 100);
+                }
+                else
+                {
+                    using (var b = new SolidBrush(t == 2 ? Teintes.Vert : t == 3 ? Teintes.Rouge : Teintes.Orange)) g.FillEllipse(b, o);
+                    Symbole(g, t == 2 ? "ok" : t == 3 ? "attention" : "moins", Reduit(o, 5), Color.White, 2.2f);
+                }
+                Texte(g, noms[i], Police(t == 0 || t == 2 ? "normal" : "gras", 14.5f), t == 0 ? Teintes.Tiers : Teintes.Texte, new RectangleF(d.X + 64, y - 1, d.Width - 84, 26), -1, 0);
+            }
+            return roue;
+        }
+
         // ------------------------------------------------------------------ Texte
         static readonly StringFormat baseTexte = new StringFormat(StringFormat.GenericTypographic) { FormatFlags = StringFormatFlags.LineLimit, Trimming = StringTrimming.EllipsisCharacter };
         public void Texte(Graphics g, string t, Font f, Color c, RectangleF r, int h = -1, int v = -1, bool lignes = false)
@@ -326,6 +412,11 @@ namespace Mcie
                         using (var p = Forme(new RectangleF(x + w * .24f, y + h * .34f, w * .52f, h * .62f), w * .13f)) g.DrawPath(s, p);
                         g.DrawLines(s, new[] { pt(.34f, .34f), pt(.34f, .06f), pt(.66f, .06f), pt(.66f, .34f) });
                         g.DrawLine(s, pt(.45f, .17f), pt(.45f, .2f)); g.DrawLine(s, pt(.55f, .17f), pt(.55f, .2f));
+                        break;
+                    case "reseau":   // prise Ethernet
+                        using (var p = Forme(new RectangleF(x + w * .06f, y + h * .1f, w * .88f, h * .8f), w * .12f)) g.DrawPath(s, p);
+                        g.DrawLines(s, new[] { pt(.24f, .9f), pt(.24f, .64f), pt(.38f, .64f), pt(.38f, .5f), pt(.62f, .5f), pt(.62f, .64f), pt(.76f, .64f), pt(.76f, .9f) });
+                        foreach (var k in new[] { .3f, .43f, .57f, .7f }) g.DrawLine(s, pt(k, .1f), pt(k, .26f));
                         break;
                     case "image":   // piles
                         g.DrawLines(s, new[] { pt(.08f, .34f), pt(.5f, .12f), pt(.92f, .34f), pt(.5f, .56f), pt(.08f, .34f) });

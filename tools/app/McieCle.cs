@@ -1,7 +1,7 @@
 ﻿// MCIE-CLE.exe : verifie la configuration GitHub et la cle USB, cree les cles (CREER-CLE tourne cache, son avancement
 // s'affiche dans le logiciel), rafraichit les fichiers gardes sur le PC et affiche les versions de Windows 11.
 // Fichiers : McieCle.cs (demarrage), Outils.cs (GitHub, disques, fichiers), Creation.cs (lancement et suivi de CREER-CLE),
-// Verre.cs (dessin « Liquid Glass » et animations), Fenetre.cs (pages).
+// Fenetre.cs (pages), MCIE\Scripts\Verre.cs (dessin « Liquid Glass », partage avec l'ecran d'installation du PC).
 // Compile avec le compilateur C# fourni avec Windows (.NET Framework 4, donc C# 5) : voir tools\app\CONSTRUIRE-APPLI.bat.
 // Installe par appli\MCIE-CLE-Setup.exe ; la copie GitHub (depot) est cherchee ou telechargee au premier lancement.
 using System;

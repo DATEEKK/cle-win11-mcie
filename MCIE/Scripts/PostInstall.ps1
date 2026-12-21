@@ -33,6 +33,18 @@ function Set-McieProgression([int]$Pct, [int]$Cible, [string]$Texte, [string]$Mo
     $Texte = $Texte -replace '\|', '/'
     try { [IO.File]::WriteAllText($fichierProgression, "$Pct|$([Math]::Max($Pct, $Cible))|$Texte|$Mode", [Text.Encoding]::UTF8) } catch { }
 }
+# Liste des etapes affichee a droite de l'ecran : "pourcentage de debut|nom|reporte". Seulement ce qui est prevu sur ce PC.
+function Set-McieEtapes([switch]$HorsLigne) {
+    $non = [int][bool]$HorsLigne
+    $bureautique = switch ("$($a.OFFICE)") { '365' { 'Office 365' } '2021' { 'Office 2021' } 'LIBRE' { 'LibreOffice' } }
+    $liste = @('0|Réglages de Windows|0', '4|Applications|0')
+    if ($bureautique) { $liste += "12|$bureautique|0" }
+    $liste += '40|Bureau et Internet|0', "45|Mises à jour Windows|$non"
+    if ($cfg.LIEN_BITDEFENDER) { $liste += "88|Bitdefender|$non" }
+    $liste += '93|Vérification finale|0'
+    try { [IO.File]::WriteAllLines((Join-Path $McieLogs 'etapes.txt'), [string[]]$liste, [Text.Encoding]::UTF8) } catch { }
+}
+Set-McieEtapes
 if ($Reprise) { Set-McieProgression ([int]$etat.PCT) ([int]$etat.PCT + 1) 'Reprise après le redémarrage' }
 else { Set-McieProgression 0 2 'Réglages du compte et de l''apparence' }
 $ecranProgression = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList "-NoProfile -ExecutionPolicy Bypass -STA -File `"$PSScriptRoot\Progression.ps1`" -ParentPid $PID"
@@ -503,6 +515,7 @@ if ($enLigne) {
     } catch { Add-Action 'Mises a jour Windows et pilotes' $false "Erreur : $_ (Parametres > Windows Update pour terminer)" }
     if (-not $bitdefenderFait) { Install-McieBitdefender }
 } else {
+    Set-McieEtapes -HorsLigne
     # Ouverture de session suivante : la page Windows Update s'ouvre et lance la recherche
     Set-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce' 'MCIE-MisesAJour' 'explorer.exe ms-settings:windowsupdate-action' -ErrorAction SilentlyContinue
     Add-Action 'Mises a jour Windows et pilotes' $false 'Pas d''Internet : brancher un cable puis Parametres > Windows Update (la page s''ouvrira a la prochaine ouverture de session)'

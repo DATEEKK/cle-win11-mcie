@@ -33,6 +33,7 @@ Installation de Windows 11 Pro entièrement automatique pour Micro Concept Infor
 | `MCIE\WinPE\Ask.cmd` | Questions du début, partitionnement, copie des scripts |
 | `MCIE\Scripts\Specialize.ps1` | Nom du PC, compte administrateur local |
 | `MCIE\Scripts\PostInstall.ps1` | Apparence, sauvegarde, applications, Office, point de restauration |
+| `MCIE\Scripts\Progression.ps1` | Écran plein écran affiché pendant l'installation du bureau (`Progression.cs`, et `Verre.cs` partagé avec le logiciel MCIE-CLE) |
 | `MCIE\Scripts\Precharger-Maj.ps1` | Télécharge les mises à jour pendant l'installation des logiciels |
 | `MCIE\Scripts\Icones.ps1` | Range les icônes du bureau (peut être relancé à tout moment) |
 | `MCIE\Scripts\Verify.ps1` | Vérification et rapport (peut être relancé à tout moment) |

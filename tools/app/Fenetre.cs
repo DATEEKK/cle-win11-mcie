@@ -296,35 +296,7 @@ namespace Mcie
             if (actif) zones.Add(new Zone { Id = id, R = r, Clic = clic });
             float s = (float)Vers("s:" + id, actif && survol == id ? 1 : 0, 260, 30), a = (float)Vers("a:" + id, actif && appui == id && survol == id ? 1 : 0, 520, 30);
             if (!Vu(r)) return;
-            var m = g.Transform;
-            float z = 1 + 0.018f * s - 0.05f * a, cx = r.X + r.Width / 2, cy = r.Y + r.Height / 2;
-            g.TranslateTransform(cx, cy); g.ScaleTransform(z, z); g.TranslateTransform(-cx, -cy);
-            var encre = Teintes.Texte;
-            using (var p = Verre.Forme(r, r.Height / 2))
-            {
-                if (!actif) { using (var b = new SolidBrush(Color.FromArgb(26, 255, 255, 255))) g.FillPath(b, p); encre = Teintes.Tiers; Verre.Symbole(g, "", r, encre); }
-                else if (style == "clair")
-                {
-                    using (var b = new LinearGradientBrush(Verre.Reduit(r, -1), Color.FromArgb(252, 253, 255), Color.FromArgb(214 + (int)(24 * s), 224 + (int)(18 * s), 243), 90f)) g.FillPath(b, p);
-                    encre = Color.FromArgb(16, 24, 48);
-                }
-                else if (style == "accent" || style == "rouge")
-                {
-                    var c = style == "accent" ? Color.FromArgb(24, 124, 255) : Color.FromArgb(236, 58, 62);
-                    using (var b = new LinearGradientBrush(Verre.Reduit(r, -1), ControlPaint.Light(c, 0.35f + 0.2f * s), c, 90f)) g.FillPath(b, p);
-                    using (var b = new LinearGradientBrush(new RectangleF(r.X, r.Y - 1, r.Width, r.Height / 2 + 5), Color.FromArgb(70, 255, 255, 255), Color.FromArgb(4, 255, 255, 255), 90f))
-                    using (var h = Verre.Forme(new RectangleF(r.X + 3, r.Y + 1.5f, r.Width - 6, r.Height / 2), r.Height / 4)) g.FillPath(b, h);
-                    verre.Bord(g, r, r.Height / 2, 0.7f);
-                }
-                else
-                {
-                    using (var b = new SolidBrush(Color.FromArgb((int)(30 + 30 * s), 255, 255, 255))) g.FillPath(b, p);
-                    verre.Bord(g, r, r.Height / 2, 0.62f + 0.2f * s);
-                }
-                if (focus == id) using (var s2 = new Pen(Color.FromArgb(230, 120, 190, 255), 2)) using (var h = Verre.Forme(Verre.Reduit(r, -3), r.Height / 2 + 3)) g.DrawPath(s2, h);
-            }
-            verre.Texte(g, texte, verre.Police("gras", taille), encre, new RectangleF(r.X + 8, r.Y - 1, r.Width - 16, r.Height), 0, 0);
-            g.Transform = m; m.Dispose();
+            verre.Bouton(g, r, texte, style, s, a, actif, focus == id, taille);
         }
 
         // Lien discret, sans cadre
@@ -756,7 +728,7 @@ namespace Mcie
                 verre.Texte(g, ((int)pctVu).ToString(), verre.Police("fin", 118), Color.White, new RectangleF(x - 6, r.Y + 54, 300, 170));
                 float lp = verre.Mesure(g, ((int)pctVu).ToString(), verre.Police("fin", 118), 400).Width;
                 verre.Texte(g, "%", verre.Police("fin", 44), Teintes.Second, new RectangleF(x + lp + 4, r.Y + 84, 80, 60));
-                Barre(g, new RectangleF(x, r.Y + 212, w, 22), (float)(pctVu / 100));
+                verre.Barre(g, new RectangleF(x, r.Y + 212, w, 22), (float)(pctVu / 100), chrono.Elapsed.TotalSeconds);
                 zoneBarre = new RectangleF(x - 10, r.Y + 58, w + 20, 192);
                 verre.Texte(g, c.AnnulationDemandee ? "Arrêt en cours" : c.Etape, verre.Police("gras", 20), Teintes.Texte, new RectangleF(x, r.Y + 262, w, 56), -1, -1, true);
                 float bas = r.Y + 270 + Math.Min(56, verre.Mesure(g, c.AnnulationDemandee ? "Arrêt en cours" : c.Etape, verre.Police("gras", 20), w).Height);
@@ -799,53 +771,13 @@ namespace Mcie
             }
 
             // ---- liste des etapes
-            verre.Plaque(g, d, 32, Color.Transparent, 104, true);
-            verre.Texte(g, "Étapes", verre.Police("gras", 17), Teintes.Texte, new RectangleF(d.X + 28, d.Y + 30, 200, 26));
-            float yy = d.Y + 76; int rang = c.Rang(c.Phase);
             var plan = new List<string> { "recherche" }; plan.AddRange(c.Plan);
-            zoneRoue = RectangleF.Empty;
-            for (int i = 0; i < plan.Count; i++)
-            {
-                int ra = c.Rang(plan[i]); bool fait = c.Etat == "fini" || ra < rang, actuel = !fait && ra == rang;
-                var o = new RectangleF(d.X + 28, yy, 24, 24);
-                if (i < plan.Count - 1) using (var s = new Pen(Color.FromArgb(fait ? 90 : 34, 255, 255, 255), 1.6f)) g.DrawLine(s, o.X + 12, o.Bottom + 5, o.X + 12, o.Bottom + 25);
-                if (fait) { using (var b = new SolidBrush(Teintes.Vert)) g.FillEllipse(b, o); Verre.Symbole(g, "ok", Verre.Reduit(o, 5), Color.White, 2.2f); }
-                else if (actuel && cours)
-                {
-                    zoneRoue = Verre.Reduit(o, -4);
-                    using (var s = new Pen(Color.FromArgb(50, 255, 255, 255), 3)) g.DrawEllipse(s, Verre.Reduit(o, 2));
-                    using (var s = new Pen(Teintes.Bleu, 3) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawArc(s, Verre.Reduit(o, 2), (float)(chrono.Elapsed.TotalSeconds * 300 % 360), 100);
-                }
-                else if (actuel) { using (var b = new SolidBrush(c.Etat == "annule" ? Teintes.Orange : Teintes.Rouge)) g.FillEllipse(b, o); Verre.Symbole(g, c.Etat == "annule" ? "moins" : "attention", Verre.Reduit(o, 5), Color.White, 2.2f); }
-                else using (var s = new Pen(Color.FromArgb(80, 255, 255, 255), 1.6f)) g.DrawEllipse(s, Verre.Reduit(o, 3));
-                verre.Texte(g, plan[i] == "recherche" ? "Préparation" : Creation.NomPhase(plan[i], actuel), verre.Police(actuel ? "gras" : "normal", 14.5f), fait || actuel ? Teintes.Texte : Teintes.Tiers, new RectangleF(d.X + 64, yy - 1, d.Width - 84, 26), -1, 0);
-                yy += 54;
-            }
+            int rang = c.Rang(c.Phase);
+            var noms = plan.Select(p => p == "recherche" ? "Préparation" : Creation.NomPhase(p, false)).ToArray();
+            var etats = plan.Select(p => c.Etat == "fini" || c.Rang(p) < rang ? 2 : c.Rang(p) > rang ? 0 : cours ? 1 : c.Etat == "annule" ? 4 : 3).ToArray();
+            zoneRoue = verre.Etapes(g, d, noms, etats, chrono.Elapsed.TotalSeconds);
         }
         Creation finVue;
-
-        // Tube de verre rempli d'un liquide lumineux, avec un reflet qui le parcourt
-        void Barre(Graphics g, RectangleF r, float f)
-        {
-            using (var p = Verre.Forme(r, r.Height / 2)) using (var b = new SolidBrush(Color.FromArgb(96, 4, 8, 24))) g.FillPath(b, p);
-            float w = Math.Max(r.Height - 6, (r.Width - 6) * Math.Max(0, Math.Min(1, f)));
-            var q = new RectangleF(r.X + 3, r.Y + 3, w, r.Height - 6);
-            using (var p = Verre.Forme(q, q.Height / 2))
-            {
-                using (var b = new LinearGradientBrush(new RectangleF(r.X, r.Y, r.Width, r.Height), Color.FromArgb(70, 120, 255), Color.FromArgb(60, 226, 240), 0f)) g.FillPath(b, p);
-                var avant = g.Save(); g.SetClip(p, CombineMode.Intersect);
-                float t = (float)(chrono.Elapsed.TotalSeconds * 0.42 % 1), cx = q.X - 90 + (q.Width + 180) * t;
-                using (var b = new LinearGradientBrush(new RectangleF(cx - 81, q.Y, 162, q.Height), Color.White, Color.White, 0f))
-                {
-                    b.InterpolationColors = new ColorBlend { Colors = new[] { Color.FromArgb(0, 255, 255, 255), Color.FromArgb(150, 255, 255, 255), Color.FromArgb(0, 255, 255, 255) }, Positions = new[] { 0f, .5f, 1f } };
-                    g.FillRectangle(b, cx - 80, q.Y, 160, q.Height);
-                }
-                g.Restore(avant);
-                using (var b = new LinearGradientBrush(new RectangleF(q.X, q.Y - 1, q.Width, q.Height / 2 + 2), Color.FromArgb(150, 255, 255, 255), Color.FromArgb(10, 255, 255, 255), 90f))
-                using (var h = Verre.Forme(new RectangleF(q.X + 5, q.Y + 1.5f, Math.Max(4, q.Width - 10), q.Height * 0.36f), q.Height / 5)) g.FillPath(b, h);
-            }
-            verre.Bord(g, r, r.Height / 2, 0.6f);
-        }
 
         // ================================================================== Token GitHub
         string tokenTexte = "Token GitHub"; Color tokenCouleur = Teintes.Tiers; bool tokenRefuse;
