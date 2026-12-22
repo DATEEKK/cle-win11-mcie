@@ -50,6 +50,9 @@ foreach ($x in "$($Rafraichir -join ',')".ToLower() -split '[,\s]+') { if ($x) {
 if ($Reconstruire) { $refaire.image = $refaire.logiciels = $refaire.pilotes = $true }
 if ($OfficeNeuf) { $refaire.office = $true }
 if ($refaire.windows) { $refaire.image = $true }
+# "Fichiers du PC" (-Preparer) : un fichier n'est remplace que si sa version a change. Cle refaite de zero ou -Reconstruire : tout est repris
+$forcer = $Reconstruire -or $OfficeNeuf -or -not $Preparer
+$script:remplaces = 0; $script:nbAvertis = 0                     # fichiers du PC remplaces ; messages affiches a la fin
 function Test-Etape([string]$Nom) { -not $Preparer -or [bool]$refaire[$Nom] }
 # Pro : edition "Professional", compte de secours MCIE07. Famille : edition "Core", sans compte de secours.
 $editionId  = @{ Pro = 'Professional'; Famille = 'Core' }[$Edition]
@@ -142,6 +145,7 @@ function Step([string]$t, [string]$Phase, [double]$Frac = 0, [double]$Jusqua = -
 # Les avertissements sont aussi montres par le logiciel a la fin
 function Write-Warning([string]$Message) {
     Microsoft.PowerShell.Utility\Write-Warning $Message
+    $script:nbAvertis++
     if ($Suivi) { try { [IO.File]::AppendAllText((Join-Path $Suivi 'avertissements.txt'), ($Message -replace '\s+', ' ') + "`r`n", [Text.Encoding]::UTF8) } catch { } }
 }
 $cleEffacee = $false; $menagePossible = $false
@@ -475,25 +479,26 @@ function Get-VersionFichier([string]$Nom) {
     return [pscustomobject]@{ Version = [version]"$($Matches[1]).$($Matches[2])"; Date = [datetime]::ParseExact($Matches[3], 'yyMMdd', [Globalization.CultureInfo]::InvariantCulture) }
 }
 # Catalogue Windows 11 donne par le service Windows Update, comme l'outil de creation de media de Microsoft : il change chaque mois
-function Save-Catalogue([string]$Cab) {
+function Save-Catalogue([string]$Cab, [int]$Delai = 60) {
     $corps = @{ Products = 'PN=Windows.Products.Cab.amd64&V=26100.0.0.0'; DeviceAttributes = 'DUScan=1;OSVersion=10.0.26100.1' } | ConvertTo-Json -Compress
     $rep = Invoke-RestMethod 'https://fe3.delivery.mp.microsoft.com/UpdateMetadataService/updates/search/v1/bydeviceinfo' -Method Post `
-        -ContentType 'application/json' -Headers @{ Accept = '*/*' } -Body $corps -TimeoutSec 60
+        -ContentType 'application/json' -Headers @{ Accept = '*/*' } -Body $corps -TimeoutSec $Delai
     if ($rep -is [array]) { $rep = $rep[0] }
     $f = @($rep.FileLocations | Where-Object { $_.FileName -eq 'products.cab' })[0]
     if (-not $f.Url -or -not $f.Digest) { throw 'reponse de Microsoft inattendue' }
-    Invoke-WebRequest $f.Url -OutFile $Cab -UseBasicParsing -TimeoutSec 120
+    Invoke-WebRequest $f.Url -OutFile $Cab -UseBasicParsing -TimeoutSec (2 * $Delai)
     $sha = [Security.Cryptography.SHA256]::Create()
     if ([Convert]::ToBase64String($sha.ComputeHash([IO.File]::ReadAllBytes($Cab))) -ne $f.Digest) { throw 'catalogue abime pendant le telechargement' }
 }
 # Fichier Windows 11 le plus recent qui ne depasse pas $buildMax. $null si Microsoft ne repond pas ou ne propose qu'une version pas encore validee.
-function Get-FichierWindows {
+# -Vite : simple controle, une image est deja prete. Quelques secondes, sans insister si Microsoft ne repond pas.
+function Get-FichierWindows([switch]$Vite) {
     $cab = Join-Path $cache 'products.cab'; $liste = Join-Path $cache 'products.xml'
-    $sources = if ($ancienCatalogueSeul) { , 'ancien' } else { 'actuel', 'ancien' }
+    $sources = if ($ancienCatalogueSeul) { , 'ancien' } elseif ($Vite) { , 'actuel' } else { 'actuel', 'ancien' }
     foreach ($source in $sources) {
         try {
             Remove-Item $cab, $liste -Force -ErrorAction SilentlyContinue
-            if ($source -eq 'actuel') { Save-Catalogue $cab } else { Invoke-WebRequest $CatalogUrl -OutFile $cab -UseBasicParsing -TimeoutSec 120 }
+            if ($source -eq 'actuel') { Save-Catalogue $cab $(if ($Vite) { 10 } else { 60 }) } else { Invoke-WebRequest $CatalogUrl -OutFile $cab -UseBasicParsing -TimeoutSec 120 }
             & expand.exe $cab $liste | Out-Null   # expand refuse un dossier cible contenant le .cab
             [xml]$catalog = Get-Content $liste -Raw
             $tous = @($catalog.SelectNodes('//File') | Where-Object { $_.LanguageCode -eq $Langue -and $_.Architecture -eq 'x64' -and $_.FileName -match 'CLIENTCONSUMER' })
@@ -531,6 +536,9 @@ function Get-ImagePrete {
         if ($v -and $v.Version.Major -le $buildMax) { [pscustomobject]@{ Dossier = $d.FullName; Version = $v.Version; Date = $v.Date } }
     }
 }
+
+# Image avec les deux editions (l'autre sert aux mises a niveau) : absente des images faites avant cette fonction
+function Test-DeuxEditions([string]$Dossier) { [bool](Get-Content (Join-Path $Dossier 'pret.txt') -Encoding UTF8 | Where-Object { $_ -match '^Editions : .+\|' }) }
 
 # --- Secure Boot. Microsoft signe le demarrage avec son certificat de 2011 ou celui de 2023 : un PC qui n'a pas le bon refuse la cle.
 # Les deux versions sont gardees dans efi\mcie\2011 et efi\mcie\2023 ; efi\boot recoit celle qui est choisie (2011 si rien n'est demande).
@@ -589,24 +597,28 @@ if ($SourceIso) {
     $sourceTxt = $isoItem.Name
     $cle = 'iso-{0}-{1}' -f $isoItem.Length, $isoItem.LastWriteTimeUtc.Ticks
 } else {
-    # L'image deja prete sur ce PC est copiee telle quelle, sans interroger Microsoft (tout refaire est long, et les PC ont de toute facon
-    # les dernieres mises a jour a installer). Au-dela de 6 mois, elles seraient trop longues : la derniere version est recherchee.
-    $prete = if ($refaire.image) { $null } else { Get-ImagePrete | Sort-Object Version | Select-Object -Last 1 }
-    $file = $null
-    if (-not $prete -or ((Get-Date) - $prete.Date).TotalDays -gt 180) {
-        Step 'Recherche de la dernière version de Windows 11' recherche 0.3 1
-        $ProgressPreference = 'SilentlyContinue'   # Invoke-WebRequest est tres lent avec sa barre de progression
-        $file = Get-FichierWindows
-        $ProgressPreference = 'Continue'
-    }
+    # Creation d'une cle : l'image deja prete sur ce PC sert telle quelle tant que sa version majeure (26200 = 25H2, 26300 = 26H2) est la bonne,
+    # verifiee en quelques secondes. Les mises a jour du mois se font de toute facon sur les PC. Microsoft ne repond pas : elle sert aussi.
+    # "Fichiers du PC" : elle est refaite si sa version est differente, mise a jour du mois comprise.
+    $prete = if ($refaire.image -and $forcer) { $null } else { Get-ImagePrete | Sort-Object Version | Select-Object -Last 1 }
+    $rapide = $prete -and -not $refaire.image
+    Step $(if ($rapide) { 'Vérification de la version de Windows 11' } else { 'Recherche de la dernière version de Windows 11' }) recherche 0.3 1
+    $ProgressPreference = 'SilentlyContinue'   # Invoke-WebRequest est tres lent avec sa barre de progression
+    $file = Get-FichierWindows -Vite:$rapide
+    $ProgressPreference = 'Continue'
     if ($file) {
         $trouve = Get-VersionFichier $file.FileName
         Write-Host "Version trouvee : $($file.FileName) ($([math]::Round([int64]$file.Size / 1GB, 2)) Go)"
         $sourceTxt = $file.FileName
         $cle = [IO.Path]::GetFileNameWithoutExtension($file.FileName)
     }
-    if ($prete -and $file -and $trouve.Version -gt $prete.Version) { $prete = $null }
-    if (-not $file -and -not $prete) { throw 'Microsoft ne donne pas de fichier Windows 11 utilisable pour le moment. Vérifiez la connexion Internet, puis réessayez.' }
+    if ($prete -and $file) {
+        $aJour = if ($rapide) { $trouve.Version.Major -le $prete.Version.Major }
+            else { $trouve.Version -lt $prete.Version -or ($trouve.Version -eq $prete.Version -and (Test-DeuxEditions $prete.Dossier)) }
+        Write-Host "Windows : $($prete.Version) sur ce PC, $($trouve.Version) chez Microsoft : $(if ($aJour) { 'a jour, rien a changer' } else { 'a remplacer' })"
+        if (-not $aJour) { $prete = $null }
+    }
+    if (-not $file -and (-not $prete -or $refaire.image)) { throw 'Microsoft ne donne pas de fichier Windows 11 utilisable pour le moment. Vérifiez la connexion Internet, puis réessayez.' }
     # Seul l'ancien catalogue a repondu : les PC auront beaucoup plus de mises a jour a faire
     if (-not $prete -and ((Get-Date) - $trouve.Date).TotalDays -gt 150) { Write-Warning "Windows de la clé : version du $($trouve.Date.ToString('dd/MM/yyyy')) seulement, les mises à jour seront longues sur les PC. Recréez la clé plus tard pour avoir la version récente." }
 }
@@ -618,16 +630,16 @@ if ($prete) {
     $cle = Get-CleImage $cle
     $base = Join-Path $cache "windows-$cle"
 }
-if ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.image) {
+if ($prete -or ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.image)) {
     $poids.windows = 0; $poids.image = 0
-    Step 'Windows 11 est déjà prêt sur ce PC' image 0
+    Step $(if ($refaire.image) { 'Windows 11 est déjà à jour sur ce PC' } else { 'Windows 11 est déjà prêt sur ce PC' }) image 0
 } else {
     $media = Join-Path $travail 'media'
     $wim = "$media\sources\install.wim"
     # Reprise : la derniere creation s'est arretee au decoupage (disque plein), tout le reste etait fait
     $reprise = Join-Path $travail 'media-prete.txt'
     $dejaFait = $false
-    if ((Test-Path $wim) -and -not $refaire.image) {
+    if ((Test-Path $wim) -and -not ($refaire.image -and $forcer)) {
         if (Test-Path $reprise) {
             $faite = (Get-Content $reprise -Raw).Trim()
             if ($faite.EndsWith("-$empreinteLanceurs") -and (Get-VersionFichier $faite)) { $faite = Get-CleImage $faite $(if ($faite -like 'famille-*') { 'Famille' } else { 'Pro' }) }   # nom long d'avant
@@ -666,7 +678,7 @@ if ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.image) {
         $marque = "$esd.verifie"
         $signature = '{0}|{1}|{2}' -f $expected, (Get-Item $esd -ErrorAction SilentlyContinue).Length, (Get-Item $esd -ErrorAction SilentlyContinue).LastWriteTimeUtc.Ticks
         $valid = (Test-Path $esd) -and (Test-Path $marque) -and ((Get-Content $marque -Raw).Trim() -eq $signature)
-        if ($refaire.windows) { $valid = $false }
+        if ($refaire.windows -and $forcer) { $valid = $false }
         elseif (-not $valid -and (Test-Path $esd)) {
             Step 'Vérification du fichier Windows déjà téléchargé' windows 0 0.1
             $valid = (Get-FileHash $esd -Algorithm $algo).Hash -eq $expected
@@ -736,6 +748,7 @@ if ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.image) {
     Get-ChildItem $cache -Directory -Filter 'windows-*' | Where-Object { ($_.Name -like 'windows-famille-*') -eq ($Edition -eq 'Famille') } |
         Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
     Move-Item $media $base
+    $script:remplaces++
     Remove-Item $reprise -Force -ErrorAction SilentlyContinue
     "Windows : $sourceTxt - construit le $(Get-Date -Format 'dd/MM/yyyy HH:mm')", "Editions : $contenuImage" | Set-Content (Join-Path $base 'pret.txt') -Encoding UTF8
 }
@@ -853,6 +866,17 @@ function Test-Signature([string]$Fichier, [string]$Editeur = '.') {
     if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch $Editeur) { throw "signature de l'editeur invalide ($($sig.Status))" }
     return $sig.SignerCertificate.GetNameInfo('SimpleName', $false)
 }
+# Le fichier du site est-il deja celui du PC ? Meme taille, et pas plus recent que le notre. Dans le doute, non : il est retelecharge.
+function Test-MemeFichier([string]$Url, [string]$Fichier) {
+    try {
+        $f = Get-Item -LiteralPath $Fichier -ErrorAction Stop
+        $r = Invoke-WebRequest $Url -Method Head -UseBasicParsing -TimeoutSec 20
+        $date = [DateTimeOffset]::Parse("$(@($r.Headers['Last-Modified'])[0])", [Globalization.CultureInfo]::InvariantCulture).UtcDateTime
+        if ([int64]"$(@($r.Headers['Content-Length'])[0])" -ne $f.Length -or $date -gt $f.LastWriteTimeUtc) { return $false }
+        [void](Test-Signature $Fichier)
+        return $true
+    } catch { return $false }
+}
 $aPrendre = @($applis | Where-Object { $_.Type -eq 'fichier' -and $_.Source }); $numero = 0
 foreach ($app in $aPrendre) {
     $enCache = Join-Path $cacheApps (Split-Path $app.Valeur -Leaf)
@@ -866,6 +890,11 @@ foreach ($app in $aPrendre) {
         try {
             try {
                 $source = Get-AdresseAppli $app.Source
+                if (-not $forcer -and (Test-MemeFichier $source $enCache)) {
+                    (Get-Item $enCache).LastWriteTime = Get-Date
+                    Write-Host "$($app.Nom) : meme version sur le site, rien a changer"
+                    continue
+                }
                 Invoke-WebRequest $source -OutFile $tmp -UseBasicParsing
                 $signe = Test-Signature $tmp
             } catch {
@@ -883,6 +912,7 @@ foreach ($app in $aPrendre) {
                 $signe = Test-Signature $tmp
             }
             Move-Item $tmp $enCache -Force
+            $script:remplaces++
             (Get-Item $enCache).LastWriteTime = Get-Date
             Write-Host ("{0} : {1:N0} Mo, signe par {2}" -f $app.Nom, ((Get-Item $enCache).Length / 1MB), $signe)
         } catch {
@@ -1106,22 +1136,17 @@ function Get-Candidats([string]$Page, [string]$MotTitre) {
         [pscustomobject]@{ Guid = $_.Guid; Titre = $_[1]; Date = $d; Version = $v; Octets = $(if ("$($_[6])" -match '(\d{5,})\s*$') { [double]$Matches[1] } else { 0.0 }) }
     } | Sort-Object Date, Version -Descending
 }
-# Pilotes generalistes de NVIDIA et d'AMD (lignes NVIDIA et AMD de pilotes.txt) : un seul fichier pour toute une generation de
-# cartes, au lieu d'un pilote du catalogue Microsoft par modele. Page a lire, puis adresse de la derniere version trouvee dedans.
-function Get-PageOfficielle([string]$Marque, [string]$Reglage) {
-    if ($Marque -ne 'NVIDIA') { return ($Reglage -split '\|')[0] }
-    $serie, $modele = $Reglage -split '/'
-    return "https://gfwsl.geforce.com/services_toolkit/services/com/nvidia/services/AjaxDriverService.php?func=DriverManualLookup&psfid=$serie&pfid=$modele&osID=135&languageCode=1033&dch=1&isWHQL=1&numberOfResults=5"
-}
+# Pilotes generalistes de NVIDIA et d'AMD (lignes NVIDIA et AMD de pilotes.txt) : un seul fichier pour plusieurs generations de
+# cartes, au lieu d'un pilote du catalogue Microsoft par modele. NVIDIA : adresse fixe. AMD : page a lire, puis adresse de la derniere version trouvee dedans.
+function Get-PageOfficielle([string]$Marque, [string]$Reglage) { if ($Marque -eq 'NVIDIA') { '' } else { ($Reglage -split '\|')[0] } }
 function Get-LienOfficiel([string]$Marque, [string]$Reglage, [string]$Texte) {
-    if ($Marque -eq 'NVIDIA') {
-        if (-not $Texte) { return '' }
-        return "$(@(($Texte | ConvertFrom-Json).IDS | ForEach-Object { [Uri]::UnescapeDataString("$($_.downloadInfo.DownloadURL)") } | Where-Object { $_ -match '^https://[\w.]+\.nvidia\.com/\S+-dch-whql\.exe$' })[0])"
-    }
-    # AMD : page du pilote | fin du nom du fichier | adresse utilisee si la page ne repond pas ou a change
+    if ($Marque -eq 'NVIDIA') { return $Reglage }
+    # AMD : page du pilote | fin du nom du fichier | adresse utilisee si la page ne repond pas ou a change. La page d'une carte montre le
+    # paquet de sa generation (win11-a ou win11-b) ; celui des deux (win11-c) a la meme adresse, a cette lettre pres.
     $page, $fin, $secours = $Reglage -split '\|'
-    $lien = [regex]::Match($Texte, "https://drivers\.amd\.com/drivers/whql-amd-software-adrenalin-edition-[\w.\-]*$fin\.exe").Value
-    if ($lien) { return $lien }
+    $motif = $fin -replace '^win11-\w$', 'win11-\w'
+    $lien = [regex]::Match($Texte, "https://drivers\.amd\.com/drivers/whql-amd-software-adrenalin-edition-[\w.\-]*$motif\.exe").Value
+    if ($lien) { return $lien -replace "$motif\.exe$", "$fin.exe" }
     Write-Host "Page d'AMD sans lien $fin : version connue utilisee"
     return $secours
 }
@@ -1150,10 +1175,11 @@ function Convert-Archive7z([string]$Fichier, [string]$Archive) {
 }
 # Travail de fond pour un pilote : Etat = attente, telecharge, lit, ouvre, extrait, compresse, fini ou echec (Watch-Pilote le surveille)
 function Start-Extraction($t) {
-    # tar de Windows 11 lit le 7z ; sinon 7-Zip ou WinRAR s'ils sont sur ce PC. Seul le pilote d'affichage est sorti.
+    # tar de Windows 11 lit le 7z ; sinon 7-Zip ou WinRAR s'ils sont sur ce PC. Seul le pilote d'affichage est sorti. AMD : le paquet commun
+    # contient deux pilotes (RX 5000-6000 et RX 7000-9000), d'ou les etoiles : les deux sont pris, quel que soit leur dossier.
     $archive = "$($t.Fichier).7z"; $sortie = "$($t.Neuf).extrait"
-    $partie = if ($t.P.Puce -eq 'AMD') { 'Packages\Drivers\Display' } else { 'Display.Driver' }
-    $t.Racine = Join-Path $sortie $partie
+    $partie = if ($t.P.Puce -eq 'AMD') { 'Packages\Drivers*\Display*' } else { 'Display.Driver' }
+    $t.Racine = Join-Path $sortie (($partie -split '\\')[0])
     $outils = @(
         @("$sys32\tar.exe", "-xf `"$archive`" -C `"$sortie`" $($partie -replace '\\', '/')"),
         @("$env:ProgramFiles\7-Zip\7z.exe", "x -y -o`"$sortie`" `"$archive`" $partie"),
@@ -1177,7 +1203,7 @@ function Complete-Pilote($t) {
     New-Item -ItemType Directory -Force -Path (Split-Path $t.P.Dossier) | Out-Null
     Move-Item $t.Neuf $t.P.Dossier
     Remove-Item "$($t.Neuf).extrait", "$($t.Neuf).log", "$($t.Fichier).7z" -Recurse -Force -ErrorAction SilentlyContinue
-    $t.P.Pret = $true; $t.P.Guid = $t.Guid; $t.Etat = 'fini'; $t.Proc = $null
+    $t.P.Pret = $true; $t.P.Guid = $t.Guid; $t.Etat = 'fini'; $t.Proc = $null; $script:remplaces++
     Write-Host "$($t.P.Nom) : $($t.Titre)"
 }
 # Le programme en cours pour ce pilote est termine : etape suivante
@@ -1390,11 +1416,10 @@ if ($aChercher) {
         $p.Url = if ($p.Officiel) { Get-PageOfficielle $p.Hwid $p.Mot } else { "$catalogue/Search.aspx?q=$([Uri]::EscapeDataString($p.Hwid))" }
         $p.Origine = $(if ($p.Hwid -eq 'AMD') { 'https://www.amd.com/' })
     }
-    Read-Pages $aChercher 'Recherche des pilotes'
+    Read-Pages @($aChercher | Where-Object { $_.Url }) 'Recherche des pilotes'
     foreach ($p in $aChercher) {
         try {
             if ($p.Officiel) {
-                if (-not $p.Texte -and $p.Hwid -eq 'NVIDIA') { $p.Texte = Get-PageSecours $p.Url }
                 $lien = Get-LienOfficiel $p.Hwid $p.Mot $p.Texte
                 if (-not $lien) { throw "site de $($p.Hwid) indisponible" }
                 $p.Candidats = @([pscustomobject]@{ Guid = $lien; Titre = ($lien -split '/')[-1]; Date = Get-Date; Version = $null; Octets = 0.0 })
@@ -1451,8 +1476,16 @@ if ($aChercher) {
         foreach ($t in $taches.Values) {
             $texte = $t.Demande.Texte
             if ($t.P.Officiel) {
-                $t.Url = $t.Guid; $t.Fichier += '.exe'
-                $taille = [regex]::Matches($texte, '(?im)^content-length:\s*(\d+)'); $t.Octets = if ($taille.Count) { [double]$taille[$taille.Count - 1].Groups[1].Value } else { 900MB }
+                $t.Fichier += '.exe'
+                $taille = [regex]::Matches($texte, '(?im)^content-length:\s*(\d+)')
+                $connue = ($t.P.Mot -split '\|')[-1]
+                if (-not $taille.Count -and $t.Guid -ne $connue) {   # pas de fichier a l'adresse deduite de la page
+                    Write-Host "$($t.P.Nom) : rien a l'adresse $($t.Guid), version connue utilisee"
+                    $t.Guid = $connue; $t.Titre = ($connue -split '/')[-1]; $t.P.Choix = [pscustomobject]@{ Guid = $connue; Titre = $t.Titre }
+                    if ($t.P.Pret -and $t.P.Guid -eq $connue) { continue }   # deja sur ce PC
+                }
+                $t.Url = $t.Guid
+                $t.Octets = if ($taille.Count) { [double]$taille[$taille.Count - 1].Groups[1].Value } else { 900MB }
                 continue
             }
             $motif = "url\s*=\s*'(https?://[^']+)'"
@@ -1544,6 +1577,25 @@ $cacheOffice = Join-Path $cache 'office'
 New-Item -ItemType Directory -Force -Path $cacheOffice | Out-Null
 $odt = Join-Path $cacheOffice 'setup.exe'
 $dejaLa = @(Get-ChildItem "$cacheOffice\Office\Data" -Directory -ErrorAction SilentlyContinue | Where-Object Name -match '^\d+\.\d+')
+# Derniere version d'Office (canal Current, celui des fichiers office-*.xml), lue dans le petit fichier que l'outil Office consulte lui-meme. '' si illisible.
+function Get-VersionOffice {
+    $d = Join-Path $travail 'office-version'
+    try {
+        Remove-Dossier $d; New-Item -ItemType Directory -Force -Path $d | Out-Null
+        Invoke-WebRequest 'https://officecdn.microsoft.com/pr/492350f6-3a01-4f97-b9c0-c7c6ddf67d60/Office/Data/v64.cab' -OutFile "$d\v64.cab" -UseBasicParsing -TimeoutSec 30
+        & expand.exe "$d\v64.cab" '-F:VersionDescriptor.xml' $d | Out-Null
+        return [regex]::Match((Get-Content "$d\VersionDescriptor.xml" -Raw), '<Available\s[^>]*\bBuild="(\d+(?:\.\d+){3})"').Groups[1].Value
+    } catch { Write-Host "Version d'Office chez Microsoft : $_"; return '' }
+    finally { try { Remove-Dossier $d } catch { } }
+}
+if ($refaire.office -and -not $forcer -and $dejaLa -and (Test-Path $odt)) {
+    Step 'Vérification de la version d''Office' office 0
+    $versionOffice = Get-VersionOffice
+    if ($versionOffice -and $dejaLa[0].Name -eq $versionOffice) {
+        Write-Host "Office $versionOffice : meme version chez Microsoft, rien a changer"
+        $dejaLa[0].LastWriteTime = Get-Date; $refaire.office = $false
+    }
+}
 if ($refaire.office -or -not $dejaLa -or -not (Test-Path $odt)) { try {
     Invoke-WebRequest 'https://officecdn.microsoft.com/pr/wsus/setup.exe' -OutFile "$odt.tmp" -UseBasicParsing
     $sig = Get-AuthenticodeSignature "$odt.tmp"
@@ -1589,6 +1641,7 @@ if ($dejaLa -and -not $refaire.office) {
     if ($p.ExitCode -eq 0 -and (Test-Path "$neufOffice\Office\Data")) {
         Remove-Dossier "$cacheOffice\Office"
         Move-Item "$neufOffice\Office" "$cacheOffice\Office"
+        $script:remplaces++
         Get-ChildItem "$cacheOffice\Office\Data" -Directory | ForEach-Object { $_.LastWriteTime = Get-Date }
     } else { Write-Warning "Telechargement d'Office : code $($p.ExitCode)$(if (Test-Path "$cacheOffice\Office\Data") { ', version en cache utilisee' })" }
     Remove-Dossier $neufOffice
@@ -1747,6 +1800,6 @@ try { Clear-Perimes } catch { Write-Host "Menage : $_" }
 Write-Progress -Id 0 -Activity $titre -Completed
 $Host.UI.RawUI.WindowTitle = 'MCIE - termine'
 Write-Host ("Termine en {0}." -f (Format-Duree ((Get-Date) - $debut).TotalSeconds)) -ForegroundColor Green
-$etatSuivi.PCT = 100.0; $etatSuivi.CIBLE = 100.0; $etatSuivi.ETAPE = 'Terminé'; $etatSuivi.DETAIL = 'En ' + (Format-Duree ((Get-Date) - $debut).TotalSeconds)
+$etatSuivi.PCT = 100.0; $etatSuivi.CIBLE = 100.0; $etatSuivi.ETAPE = 'Terminé'; $etatSuivi.DETAIL = if ($Preparer -and -not $script:remplaces -and -not $script:nbAvertis) { 'Tout était déjà à jour, rien n''a été remplacé' } else { 'En ' + (Format-Duree ((Get-Date) - $debut).TotalSeconds) }
 Set-Suivi -Etat fini
 try { Stop-Transcript | Out-Null } catch { }

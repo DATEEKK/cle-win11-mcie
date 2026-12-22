@@ -5,9 +5,10 @@
 # Video = pilotes graphiques, pour avoir la bonne resolution des le premier affichage. Un pilote sert a beaucoup de puces :
 # une puce deja prise par un pilote precedent n'est pas retelechargee. Seul le pilote de la carte du PC est ajoute a Windows.
 # Une puce absente du catalogue donne juste un avertissement dans CREER-CLE.
-# NVIDIA et AMD : pilotes generalistes du fabricant, un seul par generation de cartes (environ 1 Go chacun, verifies tous les 3 mois).
-#   NVIDIA;serie/modele de n'importe quelle carte de la generation, numeros de la recherche de pilotes de nvidia.com
-#   AMD;page du pilote sur amd.com|fin du nom du fichier|adresse utilisee si la page ne repond pas
+# NVIDIA et AMD : pilotes generalistes du fabricant, le moins possible (environ 1 Go chacun). Windows Update les met a jour sur les PC.
+#   NVIDIA;adresse du fichier. 581.80 est la derniere version qui prend toutes les cartes, des GTX 750 aux RTX 50, PC portables compris
+#     (les suivantes ne prennent plus les GTX 700, 900 et 10, ou seulement elles).
+#   AMD;page du pilote sur amd.com|fin du nom du fichier|adresse utilisee si la page ne repond pas. win11-c = toutes les cartes depuis les RX 5000.
 # Format : Categorie;Nom;ID materiel;Mot attendu dans le titre du pilote
 Stockage;Intel RST VMD 11e gen;PCI\VEN_8086&DEV_9A0B;SCSIAdapter|HDC|Storage
 Stockage;Intel RST VMD 12e gen;PCI\VEN_8086&DEV_467F;SCSIAdapter|HDC|Storage
@@ -56,8 +57,6 @@ Video;Intel UHD 8e-9e gen;PCI\VEN_8086&DEV_3E92;Display
 Video;Intel HD 7e gen;PCI\VEN_8086&DEV_5916;Display
 Video;Intel HD 6e gen;PCI\VEN_8086&DEV_1912;Display
 Video;Intel UHD Celeron J4125-N4020;PCI\VEN_8086&DEV_3185;Display
-Video;NVIDIA RTX et GTX 16;NVIDIA;127/995
-Video;NVIDIA GTX 900 et GTX 10;NVIDIA;101/815
-Video;AMD Radeon RX 7000-9000 et Ryzen recents;AMD;https://www.amd.com/en/support/downloads/previous-drivers.html/graphics/radeon-rx/radeon-rx-7000-series/amd-radeon-rx-7600-xt.html|win11-b|https://drivers.amd.com/drivers/whql-amd-software-adrenalin-edition-26.11.2-win11-b.exe
-Video;AMD Radeon RX 5000-6000 et Ryzen 6000;AMD;https://www.amd.com/en/support/downloads/previous-drivers.html/graphics/radeon-rx/radeon-rx-6000-series/amd-radeon-rx-6700s.html|win11-a|https://drivers.amd.com/drivers/whql-amd-software-adrenalin-edition-26.11.2-win11-a.exe
+Video;NVIDIA GeForce GTX 750 a RTX 50;NVIDIA;https://us.download.nvidia.com/Windows/581.80/581.80-desktop-win10-win11-64bit-international-dch-whql.exe
+Video;AMD Radeon RX 5000 a 9000 et Ryzen recents;AMD;https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-rx/radeon-rx-7000-series/amd-radeon-rx-7600-xt.html|win11-c|https://drivers.amd.com/drivers/whql-amd-software-adrenalin-edition-26.12.1-win11-c.exe
 Video;AMD Radeon Vega, RX 400-500 et Ryzen 2000-5000;AMD;https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-600-500-400/radeon-rx-500-series/radeon-rx-580.html|vega-polaris|https://drivers.amd.com/drivers/whql-amd-software-adrenalin-edition-26.12.1-win11-dec-vega-polaris.exe
