@@ -214,6 +214,35 @@ set /p "OFF_MCIE=  Votre choix [1] : "
 if not defined OFF_MCIE set "OFF_MCIE=1"
 if "!OFF_MCIE!"=="1" ( set "OFFICE=365" ) else if "!OFF_MCIE!"=="2" ( set "OFFICE=2021" ) else if "!OFF_MCIE!"=="3" ( set "OFFICE=LIBRE" ) else if "!OFF_MCIE!"=="4" ( set "OFFICE=AUCUN" ) else goto OFFICE
 
+rem Facultatif : compte Microsoft 365, ou cle Office 2021 si la cle USB n'en a pas (CLE_OFFICE2021 dans config.ini)
+:COMPTE365
+set "C365_MCIE="
+if not "%OFFICE%"=="365" goto CLEOFFICE
+set /p "C365_MCIE=  Adresse du compte Microsoft 365 (Entree = ignorer) : "
+if not defined C365_MCIE goto CLEOFFICE
+call :VALIDE C365_MCIE "abcdefghijklmnopqrstuvwxyz0123456789@.-_"
+if errorlevel 1 ( echo   Caracteres non autorises. & goto COMPTE365 )
+:CLEOFFICE
+set "COFF_MCIE="
+if not "%OFFICE%"=="2021" goto FINOFFICE
+set "COFF_LA="
+for /f "usebackq tokens=1,* delims==" %%a in ("%MCIE%\config.ini") do if /i "%%a"=="CLE_OFFICE2021" if not "%%b"=="" set "COFF_LA=1"
+if defined COFF_LA goto FINOFFICE
+set /p "COFF_MCIE=  Cle Office 2021, avec ses tirets (Entree = ignorer) : "
+if not defined COFF_MCIE goto FINOFFICE
+if "!COFF_MCIE:~28,1!"=="" ( echo   Une cle a 25 lettres et chiffres, et 4 tirets. & goto CLEOFFICE )
+if not "!COFF_MCIE:~29,1!"=="" ( echo   Une cle a 25 lettres et chiffres, et 4 tirets. & goto CLEOFFICE )
+call :VALIDE COFF_MCIE "abcdefghijklmnopqrstuvwxyz0123456789-"
+if errorlevel 1 ( echo   Lettres, chiffres et tirets uniquement. & goto CLEOFFICE )
+:FINOFFICE
+
+rem ---------------- Fenetre PowerShell vide a la fin ----------------
+echo.
+set "PSF_MCIE="
+set "PSFIN=NON"
+set /p "PSF_MCIE=  Ouvrir une fenetre PowerShell a la fin (O = oui, Entree = non) : "
+if /i "!PSF_MCIE!"=="O" set "PSFIN=OUI"
+
 rem ---------------- Applications ----------------
 echo.
 echo   Applications :
@@ -256,6 +285,9 @@ if "%CLIENT%"=="CONTRAT" echo   Client      : contrat
 if "%CLIENT%"=="PRO" echo   Client      : pro
 if defined SECOURS echo   Session !ADMIN2! : %SECOURS%
 echo   Bureautique : %OFFICE%
+if defined C365_MCIE echo   Compte 365  : !C365_MCIE!
+if defined COFF_MCIE echo   Cle Office  : saisie
+echo   PowerShell  : %PSFIN%
 echo   Applis      : !APPS_MCIE!
 echo   Disque      : !CIBLE! ^(demarrage %FW%^)
 echo.
@@ -439,6 +471,9 @@ if defined CLIENT >>"%ANS%" echo(CLIENT=%CLIENT%
 if defined SECOURS >>"%ANS%" echo(ADMIN_SECOURS=%SECOURS%
 >>"%ANS%" echo(OFFICE=%OFFICE%
 >>"%ANS%" echo(APPS=!APPS_MCIE!
+>>"%ANS%" echo(POWERSHELL=%PSFIN%
+if defined C365_MCIE >>"%ANS%" echo(COMPTE_365=!C365_MCIE!
+if defined COFF_MCIE >>"%ANS%" echo(CLE_OFFICE2021=!COFF_MCIE!
 :FINREPONSES
 >>"%ANS%" echo(CLE_USB_DISQUE=%USBDISK%
 echo Fin %date% %time% >> "%LOG%"

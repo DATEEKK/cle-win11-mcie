@@ -169,19 +169,20 @@ Add-Action 'Apparence' $true 'Fond d''ecran centre, mode sombre, ecran de verrou
 
 # Effets visuels : appliques maintenant, puis une seconde fois a la fin (mises a jour et redemarrages peuvent en defaire)
 Set-McieEffets
+Set-McieVeille
 Add-Action 'Effets visuels' $true 'Parametres personnalises appliques'
 
 # Assistance a distance : desactivee
 Set-McieReg 'HKLM:\SYSTEM\CurrentControlSet\Control\Remote Assistance' 'fAllowToGetHelp' 0
 Add-Action 'Assistance a distance' $true 'Desactivee'
 
-# Barre des taches : recherche en grand champ. Bureau : Ce PC, Documents, Telechargements seulement.
+# Barre des taches : recherche en grand champ. Bureau : Ce PC, Documents, Telechargements et Corbeille seulement.
 Set-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' 'SearchboxTaskbarMode' 2
 $icones = @{
     '{20D04FE0-3AEA-1069-A2D8-08002B30309D}' = 0   # Ce PC
     '{d3162b92-9365-467a-956b-92703aca08af}' = 1   # Documents : remplace par un raccourci (plus bas)
     '{088e3905-0323-4b02-9826-5d99428e115f}' = 1   # Telechargements : remplace par un raccourci (plus bas)
-    '{645FF040-5081-101B-9F08-00AA002F954E}' = 1   # Corbeille
+    '{645FF040-5081-101B-9F08-00AA002F954E}' = 0   # Corbeille
     '{59031a47-3f72-44a7-89c5-5595fe6b30ee}' = 1   # Dossier utilisateur
     '{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}' = 1   # Reseau
     '{5399E694-6CE5-4D6C-8FCE-1D8870FDCBA0}' = 1   # Panneau de configuration
@@ -206,7 +207,7 @@ try {
         $l = $wsh.CreateShortcut((Join-Path $bureau "$($r.Nom).lnk"))
         $l.TargetPath = $r.Cible; $l.IconLocation = "%SystemRoot%\System32\$($r.Icone)"; $l.Save()
     }
-    Add-Action 'Raccourcis du bureau' $true 'Ce PC, Documents, Telechargements ; barre des taches : programmes par defaut retires'
+    Add-Action 'Raccourcis du bureau' $true 'Ce PC, Documents, Telechargements, Corbeille ; barre des taches : programmes par defaut retires'
 } catch { Add-Action 'Raccourcis du bureau' $false "$_" }
 
 # ---------------------------------------------------------------- 2. Protection du systeme
@@ -394,6 +395,11 @@ if (Get-ReseauBranche) {
 }
 if ($enLigne) { Set-McieHeure }
 if ($wifi -and -not $Reprise) { Add-Action 'Wi-Fi de l''atelier' $true $(if (Get-McieWifi | Where-Object Status -eq 'Up') { 'Connecte, efface du PC a la fin' } else { 'Non connecte (hors de portee ou cable branche ensuite), efface du PC a la fin' }) }
+# Cle Office 2021 saisie au debut (il faut Internet pour l'activer)
+if ($a.OFFICE -eq '2021' -and $a.CLE_OFFICE2021 -and -not $Reprise) {
+    $raison = if ($enLigne) { Set-McieCleOffice $a.CLE_OFFICE2021 } else { 'pas d''Internet : entrer la cle dans Word, Fichier > Compte' }
+    Add-Action 'Cle Office 2021' (-not $raison) $(if ($raison) { $raison } else { 'Entree et activee' })
+}
 if ($enLigne -and $cfg.CLE_WINDOWS -and -not $Reprise) { cscript //nologo C:\Windows\System32\slmgr.vbs /ato | Out-Null }
 
 # ---------------------------------------------------------------- 8. Mises a jour Windows et pilotes
@@ -591,9 +597,9 @@ try {
 } catch { Add-Action 'Point de restauration' $false "$_" }
 
 # ---------------------------------------------------------------- 10. Fenetre PowerShell administrateur pour le technicien
-# Vide, sur toutes les editions. L'installation attend qu'elle soit fermee, puis fait la verification et le rapport.
+# Seulement si la case a ete cochee au debut. Vide, sur toutes les editions. L'installation attend qu'elle soit fermee, puis fait la verification et le rapport.
 # Si le PC est redemarre depuis cette fenetre, l'installation se termine toute seule ensuite, sans la rouvrir.
-if ($etat.POWERSHELL -ne 'fait') {
+if ($a.POWERSHELL -eq 'OUI' -and $etat.POWERSHELL -ne 'fait') {
     Write-McieLog 'Fenetre PowerShell administrateur : attente de sa fermeture' ETAPE
     try {
         Save-McieReprise 1 'fait'
@@ -623,8 +629,11 @@ Remove-Item (Join-Path $McieRoot 'WinPE') -Recurse -Force -ErrorAction SilentlyC
 Remove-Item (Join-Path $McieRoot 'Installeurs'), (Join-Path $McieRoot 'GLPI'), $McieEssaisMaj, (Join-Path $McieLogs 'precharge.txt') -Recurse -Force -ErrorAction SilentlyContinue
 # Raccourci Edge recree par une mise a jour d'Edge pendant les mises a jour
 Remove-Item 'C:\Users\Public\Desktop\Microsoft Edge.lnk', (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Microsoft Edge.lnk') -Force -ErrorAction SilentlyContinue
-# Options de performances (toutes les editions), puis reglages propres aux cles Famille
+# Options de performances et mise en veille (toutes les editions), puis reglages propres aux cles Famille
 Set-McieEffets
+Set-McieVeille
+$veille = Get-McieVeille
+Add-Action 'Mise en veille' (-not $veille) $(if ($veille) { "Encore active : $veille" } else { 'Jamais, sur secteur et sur batterie' })
 if ($cfg.EDITION -eq 'Famille') {
     try { Set-McieDemarrage; Add-Action 'Demarrage et recuperation' $true 'Pas de liste au demarrage, pas de redemarrage automatique, pas de fichier de vidage' }
     catch { Add-Action 'Demarrage et recuperation' $false "$_" }
@@ -650,6 +659,16 @@ Set-McieProgression 100 100 'Terminé'
 Start-Sleep 4   # l'ecran de progression se ferme, puis le rapport s'ouvre
 $rapport = Get-ChildItem $McieLogs -Filter 'Rapport-MCIE-*.html' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
 if ($rapport) { Start-Process $rapport.FullName }
+# Compte Microsoft 365 saisi au debut : l'adresse est prete a coller et Word s'ouvre. Le mot de passe se tape toujours a la main dans
+# la fenetre de Microsoft : il n'est jamais demande ni garde par l'installation.
+if ($a.OFFICE -eq '365' -and $a.COMPTE_365) {
+    $word = Join-Path $env:ProgramFiles 'Microsoft Office\root\Office16\WINWORD.EXE'
+    if (Test-Path $word) {
+        Set-Clipboard -Value $a.COMPTE_365 -ErrorAction SilentlyContinue
+        [void](New-Object -ComObject WScript.Shell).Popup("Word va s'ouvrir pour connecter le compte :`n$($a.COMPTE_365)`n`nL'adresse est copiée. Dans la fenêtre de connexion, faites Ctrl+V, puis tapez le mot de passe.", 600, 'Compte Microsoft 365', 64 + 4096)
+        Start-Process $word -ErrorAction SilentlyContinue
+    }
+}
 # Windows n'a pas pris Chrome ou Adobe par defaut : page des parametres ouverte, il reste un clic a faire
 $aChoisir = @()
 if ((Test-McieInstalle 'Google Chrome') -and (Get-McieReg 'HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice' 'ProgId') -ne 'ChromeHTML') { $aChoisir += 'Google Chrome' }

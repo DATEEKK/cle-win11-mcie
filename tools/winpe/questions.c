@@ -22,15 +22,18 @@ static HWND fen; static const BYTE *img; static volatile LONG affiche;
 static double secondes(void) { static LARGE_INTEGER f, d; LARGE_INTEGER n; if (!f.QuadPart) { QueryPerformanceFrequency(&f); QueryPerformanceCounter(&d); } QueryPerformanceCounter(&n); return (double)(n.QuadPart - d.QuadPart) / f.QuadPart; }
 
 // ------------------------------------------------------------------ Donnees
-enum { F_USER = 1, F_PC, F_TAG, B_SECOURS, B_PRO, B_CONTRAT, B_GLPI, B_ENTREPRISE, B_OFFICE = 10, B_APP = 20, B_DISQUE = 40, B_INSTALLER = 60, B_ANNULER, B_EFFACER, B_ETEINDRE, B_TEXTE, B_OUI, B_TAG = 100 };       // les champs de texte d'abord : 1 a F_TAG
+enum { F_USER = 1, F_PC, F_TAG, F_MAIL, F_CLE, B_SECOURS, B_PRO, B_CONTRAT, B_GLPI, B_OFFICE = 10, B_APP = 20, B_DISQUE = 40, B_INSTALLER = 60, B_ANNULER, B_EFFACER, B_ETEINDRE, B_TEXTE, B_OUI, B_ENTREPRISE, B_PS, B_IGNORER, B_TAG = 100 };       // les champs de texte d'abord : 1 a F_CLE
 typedef struct { WCHAR t[72]; int n, curseur, max; } Champ;
-static Champ champs[4] = { { {0}, 0, 0, 0 }, { {0}, 0, 0, 20 }, { {0}, 0, 0, 15 }, { {0}, 0, 0, 40 } };
-static int client, office = 0, famille, aide, bios, feuille;      // feuille : 0 page, 1 disque a effacer, 2 eteindre, 3 entreprise (TAG GLPI)
+static Champ champs[6] = { { {0}, 0, 0, 0 }, { {0}, 0, 0, 20 }, { {0}, 0, 0, 15 }, { {0}, 0, 0, 40 }, { {0}, 0, 0, 64 }, { {0}, 0, 0, 29 } };
+static int client, office = 0, famille, aide, bios, feuille;      // feuille : 0 page, 1 disque a effacer, 2 eteindre, 3 entreprise (TAG GLPI), 4 compte Microsoft 365 ou cle Office 2021
 static int secoursPossible, secours = 1;     // compte administrateur de secours : propose si la cle a son nom et son mot de passe, coche au depart
+static int ps;                               // fenetre PowerShell vide a la fin de l'installation : seulement si la case est cochee
+static int cleOffice;                        // la cle USB a deja une cle Office 2021 (CLE_OFFICE2021) : rien a demander
 static struct { int num; WCHAR nom[48]; int oui; } apps[12]; static int nbApps;
 static struct { int num; WCHAR nom[90], taille[24]; } disques[8]; static int nbDisques, disque = -1;
 static WCHAR reserves[24]; static WCHAR dossier[MAX_PATH], sortie[MAX_PATH];
-static WCHAR erreurs[6][90];       // 1 a 3 : champs, 4 : client, 5 : entreprise GLPI
+enum { E_CLIENT = F_CLE + 1, E_GLPI, NB_ERREURS };
+static WCHAR erreurs[NB_ERREURS][90];       // d'abord les champs, puis le client et l'entreprise GLPI
 // GLPI : propose seulement au client « Contrat », si la cle a la liste des entreprises (MCIE\GLPI\tags.txt, une ligne « TAG;Nom affiche » ou « TAG »)
 typedef struct { WCHAR tag[128], nom[128], cle[260]; } Entreprise;      // cle : texte de recherche, en minuscules sans accents
 static Entreprise *tags; static int nbTags, *trouves, nbTrouves, glpi, entreprise = -1, vise, defil;
@@ -92,7 +95,7 @@ static void lireDonnees(WCHAR *listeDisques)
 {
     WCHAR c[MAX_PATH], l[1024]; FILE *f;
     _snwprintf(c, MAX_PATH, L"%ls\\config.ini", dossier);
-    if ((f = _wfopen(c, L"rb"))) { while (lireLigne(f, l, 1024)) { if (!_wcsnicmp(l, L"EDITION=Famille", 15)) famille = 1; if (!_wcsnicmp(l, L"COMPTE_ADMIN2=", 14)) wcsncpy(reserves, l + 14, 23); if (!_wcsnicmp(l, L"MDP_ADMIN2=", 11) && l[11] > 32) secoursPossible = 1; } fclose(f); }
+    if ((f = _wfopen(c, L"rb"))) { while (lireLigne(f, l, 1024)) { if (!_wcsnicmp(l, L"EDITION=Famille", 15)) famille = 1; if (!_wcsnicmp(l, L"COMPTE_ADMIN2=", 14)) wcsncpy(reserves, l + 14, 23); if (!_wcsnicmp(l, L"MDP_ADMIN2=", 11) && l[11] > 32) secoursPossible = 1; if (!_wcsnicmp(l, L"CLE_OFFICE2021=", 15) && l[15] > 32) cleOffice = 1; } fclose(f); }
     if (!reserves[0]) secoursPossible = 0;
     _snwprintf(c, MAX_PATH, L"%ls\\Aide\\MCIE-Aide.exe", dossier); aide = GetFileAttributesW(c) != INVALID_FILE_ATTRIBUTES;
     _snwprintf(c, MAX_PATH, L"%ls\\apps.txt", dossier);
@@ -131,7 +134,7 @@ static void lireDonnees(WCHAR *listeDisques)
 }
 
 // Memes regles que Ask.cmd
-static int permis(int c, WCHAR x) { if (c == F_TAG) return 1; int an = (x >= L'0' && x <= L'9') || (x >= L'a' && x <= L'z') || (x >= L'A' && x <= L'Z'); return c == F_PC ? an || x == L'-' : an || x == L' ' || x == L'.' || x == L'-' || x == L'_'; }
+static int permis(int c, WCHAR x) { if (c == F_TAG) return 1; int an = (x >= L'0' && x <= L'9') || (x >= L'a' && x <= L'z') || (x >= L'A' && x <= L'Z'); if (c == F_MAIL) return an || (x < 128 && wcschr(L"@.-_+'", x) != 0); if (c == F_CLE) return an || x == L'-'; return c == F_PC ? an || x == L'-' : an || x == L' ' || x == L'.' || x == L'-' || x == L'_'; }
 static void rogner(Champ *c) { while (c->n && c->t[c->n - 1] == L' ') c->t[--c->n] = 0; int d = 0; while (c->t[d] == L' ') d++; if (d) { memmove(c->t, c->t + d, (c->n - d + 1) * sizeof(WCHAR)); c->n -= d; } if (c->curseur > c->n) c->curseur = c->n; }
 static int verifier(void)
 {
@@ -144,10 +147,27 @@ static int verifier(void)
     if (!p->n) lstrcpyW(erreurs[2], L"Indiquez un nom NetBIOS.");
     else if (ch) lstrcpyW(erreurs[2], L"Ajoutez au moins une lettre.");
     else if (!_wcsicmp(p->t, u->t)) lstrcpyW(erreurs[2], L"Il doit être différent du nom d'utilisateur.");
-    if (aide && !client) lstrcpyW(erreurs[4], L"Choisissez Pro ou Contrat.");
-    if (glpiPropose() && glpi && entreprise < 0) lstrcpyW(erreurs[5], L"Choisissez l'entreprise.");
-    for (int i = 1; i <= 5; i++) if (erreurs[i][0]) return i;
+    if (aide && !client) lstrcpyW(erreurs[E_CLIENT], L"Choisissez Pro ou Contrat.");
+    if (glpiPropose() && glpi && entreprise < 0) lstrcpyW(erreurs[E_GLPI], L"Choisissez l'entreprise.");
+    for (int i = 1; i < NB_ERREURS; i++) if (erreurs[i][0]) return i;
     return 0;
+}
+// Page facultative apres « Continuer » : le compte Microsoft 365, ou la cle d'Office 2021 si la cle USB n'en a pas
+static int champOffice(void) { return office == 0 ? F_MAIL : office == 1 && !cleOffice ? F_CLE : 0; }
+// Cle de produit : cinq groupes de cinq, les tirets se mettent tout seuls
+static void grouper(Champ *c)
+{
+    WCHAR b[40]; int n = 0, avant = 0; for (int i = 0; i < c->n; i++) if (c->t[i] != L'-' && n < 25) { b[n++] = c->t[i]; if (i < c->curseur) avant++; }
+    c->n = 0; for (int i = 0; i < n; i++) { if (i && i % 5 == 0) c->t[c->n++] = L'-'; c->t[c->n++] = b[i]; }
+    c->t[c->n] = 0; c->curseur = avant + (avant ? (avant - 1) / 5 : 0);
+}
+static int verifierOffice(void)      // vide : ignore
+{
+    int id = champOffice(); if (!id) return 1;
+    Champ *c = &champs[id]; erreurs[id][0] = 0; if (!c->n) return 1;
+    if (id == F_CLE) { if (c->n != 29) lstrcpyW(erreurs[id], L"Une clé a 25 lettres et chiffres."); }
+    else { WCHAR *a = wcschr(c->t, L'@'); if (!a || a == c->t || wcschr(a + 1, L'@') || !wcschr(a + 1, L'.') || a[1] == L'.' || c->t[c->n - 1] == L'.') lstrcpyW(erreurs[id], L"Cette adresse est incomplète."); }
+    return !erreurs[id][0];
 }
 static int ecrire(void)
 {
@@ -156,7 +176,8 @@ static int ecrire(void)
     const char *cl = client == 1 ? "PRO" : client == 2 ? "CONTRAT" : "";
     _snwprintf(c, MAX_PATH, L"%ls\\mcie-reponses.ini", sortie); if (!(f = _wfopen(c, L"wb"))) return 0;
     fprintf(f, "\xEF\xBB\xBFUTILISATEUR=%ls\r\nNOMPC=%ls\r\n", u->t, p->t); if (cl[0]) fprintf(f, "CLIENT=%s\r\n", cl); if (secoursPossible) fprintf(f, "ADMIN_SECOURS=%s\r\n", secours ? "OUI" : "NON");
-    fprintf(f, "OFFICE=%s\r\nAPPS=%s\r\n", codesOffice[office], liste);
+    fprintf(f, "OFFICE=%s\r\nAPPS=%s\r\nPOWERSHELL=%s\r\n", codesOffice[office], liste, ps ? "OUI" : "NON");
+    if (champOffice() && champs[champOffice()].n) fprintf(f, "%s=%ls\r\n", office == 0 ? "COMPTE_365" : "CLE_OFFICE2021", champs[champOffice()].t);
     if (glpiPropose()) fprintf(f, "GLPI=%s\r\n", glpi ? "OUI" : "NON");
     if (glpiPropose() && glpi) { char t[512]; WideCharToMultiByte(CP_UTF8, 0, tags[entreprise].tag, -1, t, sizeof t, 0, 0); fprintf(f, "GLPI_TAG=%s\r\n", t); }      // accents compris
     int ok = !ferror(f); fclose(f);
@@ -192,9 +213,9 @@ static void champ(int id, R4 r)
     Champ *c = &champs[id]; WCHAR t[72]; lstrcpyW(t, c->t); zone(id, r);
     remplir(r, 15, CHAMP, CHAMP, 1, 1); bord(r, 15, .5f);
     if (erreurs[id][0]) contour(r, 15, ROUGE, 1, 1.8f); else if (focus == id) contour(r, 15, COUL(90, 170, 255), .9f, 1.8f);
-    if (!c->n && (focus != id || id == F_TAG)) texte(id == F_TAG ? L"Rechercher une entreprise" : id == F_USER ? L"Ex. : Jean Dupont" : L"Ex. : PC-ACCUEIL", r4(r.x + 16, r.y - 1, r.w - 32, r.h), 'n', 15.5f, COUL(104, 116, 146), -1, 0);
+    if (!c->n && (focus != id || id == F_TAG)) texte(id == F_TAG ? L"Rechercher une entreprise" : id == F_USER ? L"Ex. : Jean Dupont" : id == F_MAIL ? L"Ex. : contact@dupont.fr" : id == F_CLE ? L"XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" : L"Ex. : PC-ACCUEIL", r4(r.x + 16, r.y - 1, r.w - 32, r.h), 'n', 15.5f, COUL(104, 116, 146), -1, 0);
     texte(t, r4(r.x + 16, r.y - 1, r.w - 32, r.h), 'n', 15.5f, BLANC, -1, 0);
-    if (focus == id && (!feuille || id == F_TAG) && fmod(secondes(), 1.06) < .6) { float x = r.x + 16 + mesure(t, c->curseur, 'n', 15.5f); if (x < r.x + r.w - 12) trait(x + .5f, r.y + 13, x + .5f, r.y + r.h - 13, BLANC, 1.4f); }
+    if (focus == id && (!feuille || id >= F_TAG) && fmod(secondes(), 1.06) < .6) { float x = r.x + 16 + mesure(t, c->curseur, 'n', 15.5f); if (x < r.x + r.w - 12) trait(x + .5f, r.y + 13, x + .5f, r.y + r.h - 13, BLANC, 1.4f); }
 }
 // Carte a cocher ou a choisir
 static void tuile(int id, R4 r, const WCHAR *t, int oui, int rond)
@@ -224,31 +245,27 @@ static void page(void)
     titre(L"Nom NetBIOS", x, 212, erreurs[2], w); champ(F_PC, r4(x, 236, w, 46));
     if (aide)
     {
-        titre(L"Client", x, 302, erreurs[4], w); float m = (w - 10) / 2;
+        titre(L"Client", x, 302, erreurs[E_CLIENT], w); float m = (w - 10) / 2;
         tuile(B_PRO, r4(x, 326, m, 50), L"Pro", client == 1, 1); tuile(B_CONTRAT, r4(x + m + 10, 326, m, 50), L"Contrat", client == 2, 1);
-        if (erreurs[4][0]) { contour(r4(x, 326, m, 50), 15, ROUGE, 1, 1.8f); contour(r4(x + m + 10, 326, m, 50), 15, ROUGE, 1, 1.8f); }
+        if (erreurs[E_CLIENT][0]) { contour(r4(x, 326, m, 50), 15, ROUGE, 1, 1.8f); contour(r4(x + m + 10, 326, m, 50), 15, ROUGE, 1, 1.8f); }
     }
+    // Options : la session de secours et la fenetre PowerShell cote a cote, puis GLPI et son entreprise pour un contrat
+    float m2 = (w - 10) / 2, y = aide ? 391 : 302; titre(L"Options", x, y, erreurs[E_GLPI], w); y += 23;
+    if (secoursPossible) { _snwprintf(b, 159, L"Session %ls", reserves); tuile(B_SECOURS, r4(x, y, m2, 44), b, secours, 0); }
+    tuile(B_PS, r4(secoursPossible ? x + m2 + 10 : x, y, secoursPossible ? m2 : w, 44), L"PowerShell à la fin", ps, 0); y += 52;
     if (glpiPropose())
-    {   // une ligne de plus : les deux options sont resserrees sous le meme titre
-        float m = (w - 10) / 2, y = 414;
-        titre(L"Options", x, 391, erreurs[5], w);
-        if (secoursPossible) { _snwprintf(b, 159, L"Créer la session %ls", reserves); tuile(B_SECOURS, r4(x, y, w, 44), b, secours, 0); y += 52; }
-        tuile(B_GLPI, r4(x, y, m, 44), L"Installer GLPI", glpi, 0);
+    {
+        tuile(B_GLPI, r4(x, y, m2, 44), L"Installer GLPI", glpi, 0);
         if (glpi)
         {
-            R4 c = r4(x + m + 10, y, m, 44); int s = survol == B_ENTREPRISE; zone(B_ENTREPRISE, c);
-            remplir(c, 15, CHAMP, CHAMP, 1, 1); bord(c, 15, s ? .8f : .5f); if (erreurs[5][0]) contour(c, 15, ROUGE, 1, 1.8f); cadreFocus(B_ENTREPRISE, c, 15);
+            R4 c = r4(x + m2 + 10, y, m2, 44); int s = survol == B_ENTREPRISE; zone(B_ENTREPRISE, c);
+            remplir(c, 15, CHAMP, CHAMP, 1, 1); bord(c, 15, s ? .8f : .5f); if (erreurs[E_GLPI][0]) contour(c, 15, ROUGE, 1, 1.8f); cadreFocus(B_ENTREPRISE, c, 15);
             texte(entreprise >= 0 ? tags[entreprise].nom : L"Entreprise...", r4(c.x + 14, c.y - 1, c.w - 42, c.h), 'g', 14, entreprise >= 0 ? TEXTE : SECOND, -1, 0);
             trait(c.x + c.w - 25, c.y + 20, c.x + c.w - 20, c.y + 25, SECOND, 1.7f); trait(c.x + c.w - 20, c.y + 25, c.x + c.w - 15, c.y + 20, SECOND, 1.7f);
         }
     }
-    else if (secoursPossible)
-    {
-        float y = aide ? 396 : 302;
-        titre(L"Session admin de secours", x, y, 0, w); _snwprintf(b, 159, L"Créer la session %ls", reserves);
-        tuile(B_SECOURS, r4(x, y + 24, w, 50), b, secours, 0);
-        texte(L"Compte administrateur de MCIE, protégé par son mot de passe.", r4(x + 2, y + 82, w, 20), 'n', 12.5f, TIERS, -1, 0);
-    }
+    else if (client == 2) texte(L"GLPI n'est pas sur cette clé : à recréer avec MCIE-CLE.", r4(x + 2, y, w, 20), 'n', 12.5f, SECOND, -1, 0);
+    else texte(secoursPossible ? L"Session admin de MCIE, et fenêtre vide pour taper une commande." : L"Une fenêtre vide s'ouvre à la fin, pour taper une commande.", r4(x + 2, y, w, 20), 'n', 12.5f, TIERS, -1, 0);
     float X = d.x + 26, W = d.w - 52, m = (W - 10) / 2;
     titre(L"Bureautique", X, 122, 0, W);
     for (int i = 0; i < 4; i++) tuile(B_OFFICE + i, r4(X + (i % 2) * (m + 10), 146 + (i / 2) * 56.f, m, 48), offices[i], office == i, 1);
@@ -284,7 +301,7 @@ static void feuilleDisque(void)
         if (i == 3) lstrcpyW(l, tags[entreprise].nom);
         else if (i == 0) _snwprintf(l, 199, L"%ls%ls", champs[F_PC].t, client == 1 ? L"   ·   Pro" : client == 2 ? L"   ·   Contrat" : L"");
         else if (i == 1) _snwprintf(l, 199, L"%ls%ls%ls", champs[F_USER].t, !secoursPossible ? L"" : secours ? L"   ·   avec la session " : L"   ·   sans la session ", secoursPossible ? reserves : L"");
-        else _snwprintf(l, 199, L"%ls%ls%ls", office < 3 ? offices[office] : b[0] ? L"" : L"aucun", office < 3 && b[0] ? L", " : L"", b);
+        else _snwprintf(l, 199, L"%ls%ls%ls%ls", office < 3 ? offices[office] : b[0] ? L"" : L"aucun", !champOffice() || !champs[champOffice()].n ? L"" : office == 0 ? L" (compte saisi)" : L" (clé saisie)", office < 3 && b[0] ? L", " : L"", b);
         l[199] = 0; texte(noms[i], r4(x, yl, 108, 24), 'n', 13.5f, TIERS, -1, 0); texte(l, r4(x + 112, yl + (i == 2 ? 2 : 0), w - 112, i == 2 ? 44 : 24), 'g', 13.5f, TEXTE, -1, i == 2);
     }
     bouton(B_ANNULER, r4(x, r.y + r.h - 72, 160, 46), L"Retour", 'v', 1, 15);
@@ -311,6 +328,15 @@ static void feuilleTag(void)
     if (nbTrouves > LIGNES_TAG) { float h = 45.f * LIGNES_TAG - 5, p = max(28.f, h * LIGNES_TAG / nbTrouves), d = (h - p) * defil / (nbTrouves - LIGNES_TAG); R4 o = r4(x + w - 6, r.y + 146, 5, h); remplir(o, 2.5f, BLANC, BLANC, .08f, .08f); remplir(r4(o.x, o.y + d, 5, p), 2.5f, BLANC, BLANC, .4f, .4f); }
     bouton(B_ANNULER, r4(x, r.y + r.h - 70, 160, 44), L"Annuler", 'v', 1, 15);
     bouton(B_OUI, r4(x + 172, r.y + r.h - 70, w - 172, 44), L"Choisir cette entreprise", 'a', nbTrouves > 0, 15);
+}
+static void feuilleOffice(void)
+{
+    int id = champOffice(); R4 r = r4((L - 560) / 2.f, (H - 296) / 2.f, 560, 296); float x = r.x + 30, w = r.w - 60; plaque(r, 30, BLANC, .10f, .5f, 1);
+    texte(id == F_MAIL ? L"Compte Microsoft 365" : L"Clé Office 2021", r4(x, r.y + 24, w, 30), 'g', 21, TEXTE, -1, 0); texte(L"Facultatif", r4(x, r.y + 28, w, 24), 'n', 13.5f, TIERS, 1, 0);
+    texte(id == F_MAIL ? L"Word s'ouvrira à la fin : il restera à coller l'adresse et à taper le mot de passe." : L"Elle sera entrée dans Office pendant l'installation, puis activée.", r4(x, r.y + 56, w, 40), 'n', 14, SECOND, -1, 1);
+    titre(id == F_MAIL ? L"Adresse du compte" : L"Clé de produit", x, r.y + 112, erreurs[id], w); champ(id, r4(x, r.y + 136, w, 46));
+    bouton(B_ANNULER, r4(x, r.y + 222, 130, 44), L"Retour", 'v', 1, 15); bouton(B_IGNORER, r4(x + 142, r.y + 222, 130, 44), L"Ignorer", 'v', 1, 15);
+    bouton(B_OUI, r4(x + 284, r.y + 222, w - 284, 44), L"Continuer", 'a', 1, 15);
 }
 static void feuilleEteindre(void)
 {
@@ -349,7 +375,7 @@ static Img pageFloue;
 static void dessiner(int fondu)
 {
     tout(); nbZones = 0; 
-    if (feuille) { copier(&toile, &pageFloue); if (feuille == 1) feuilleDisque(); else if (feuille == 3) feuilleTag(); else feuilleEteindre(); }
+    if (feuille) { copier(&toile, &pageFloue); if (feuille == 1) feuilleDisque(); else if (feuille == 3) feuilleTag(); else if (feuille == 4) feuilleOffice(); else feuilleEteindre(); }
     else { copier(&toile, &base); page(); }
     afficher(fondu);
 }
@@ -359,7 +385,7 @@ static void ouvrir(int f)
     if (!pageFloue.p) allouer(&pageFloue, LE, HE);
     flouter(&toile, &pageFloue, 15 * e, .66f, .01f);
     if (f == 3) { memset(champs[F_TAG].t, 0, sizeof champs[F_TAG].t); champs[F_TAG].n = champs[F_TAG].curseur = 0; chercher(); }
-    feuille = f; focus = f == 3 ? F_TAG : f == 1 ? (disque < 0 ? B_DISQUE : B_ANNULER) : B_ANNULER; dessiner(220);
+    feuille = f; if (f == 4) champs[champOffice()].curseur = champs[champOffice()].n; focus = f == 3 ? F_TAG : f == 4 ? champOffice() : f == 1 ? (disque < 0 ? B_DISQUE : B_ANNULER) : B_ANNULER; dessiner(220);
 }
 static void quitter(int code) { ExitProcess(code); }
 
@@ -370,7 +396,7 @@ static void avancer(int pas)
     // l'ordre de lecture : le mode texte se saute pour aller plus vite
     do { i = (i + pas + nbZones) % nbZones; } while (zones[i].id == B_TEXTE);
     focus = zones[i].id;
-    if (focus <= F_TAG) champs[focus].curseur = champs[focus].n;
+    if (focus <= F_CLE) champs[focus].curseur = champs[focus].n;
     dessiner(0);
 }
 static void viser(int n)        // ligne visee dans la liste des entreprises, toujours visible
@@ -385,19 +411,22 @@ static void agir(int id)
     {
         if (id >= B_TAG) vise = id - B_TAG;
         if (vise >= nbTrouves) return;
-        entreprise = trouves[vise]; glpi = 1; erreurs[5][0] = 0; feuille = 0; focus = B_INSTALLER; survol = -1; dessiner(220); return;
+        entreprise = trouves[vise]; glpi = 1; erreurs[E_GLPI][0] = 0; feuille = 0; focus = B_INSTALLER; survol = -1; dessiner(220); return;
     }
-    if (id >= 1 && id <= F_TAG) { focus = id; champs[id].curseur = champs[id].n; dessiner(0); return; }
+    if (feuille == 4 && id == B_IGNORER) { Champ *c = &champs[champOffice()]; c->t[0] = 0; c->n = c->curseur = 0; erreurs[champOffice()][0] = 0; ouvrir(1); return; }
+    if (feuille == 4 && id == B_OUI) { if (verifierOffice()) ouvrir(1); else { focus = champOffice(); dessiner(120); } return; }
+    if (id >= 1 && id <= F_CLE) { focus = id; champs[id].curseur = champs[id].n; dessiner(0); return; }
     if (id == B_SECOURS) secours ^= 1;
-    else if (id == B_PRO || id == B_CONTRAT) { client = id == B_PRO ? 1 : 2; erreurs[4][0] = erreurs[5][0] = 0; }
-    else if (id == B_GLPI) { glpi ^= 1; erreurs[5][0] = 0; if (glpi && entreprise < 0) { ouvrir(3); return; } }
+    else if (id == B_PS) ps ^= 1;
+    else if (id == B_PRO || id == B_CONTRAT) { client = id == B_PRO ? 1 : 2; erreurs[E_CLIENT][0] = erreurs[E_GLPI][0] = 0; }
+    else if (id == B_GLPI) { glpi ^= 1; erreurs[E_GLPI][0] = 0; if (glpi && entreprise < 0) { ouvrir(3); return; } }
     else if (id == B_ENTREPRISE) { ouvrir(3); return; }
     else if (id >= B_OFFICE && id < B_OFFICE + 4) office = id - B_OFFICE;
     else if (id >= B_APP && id < B_APP + nbApps) apps[id - B_APP].oui ^= 1;
     else if (id >= B_DISQUE && id < B_DISQUE + nbDisques) disque = id - B_DISQUE;
-    else if (id == B_INSTALLER) { int f = verifier(); if (!f) { ouvrir(1); return; } focus = f == 4 ? B_PRO : f == 5 ? B_ENTREPRISE : f; }
+    else if (id == B_INSTALLER) { int f = verifier(); if (!f) { ouvrir(champOffice() ? 4 : 1); return; } focus = f == E_CLIENT ? B_PRO : f == E_GLPI ? B_ENTREPRISE : f; }
     else if (id == B_ETEINDRE) { ouvrir(2); return; }
-    else if (id == B_ANNULER) { focus = feuille == 1 ? B_INSTALLER : feuille == 3 ? B_GLPI : F_USER; if (feuille == 3 && entreprise < 0) glpi = 0; feuille = 0; survol = -1; dessiner(220); return; }
+    else if (id == B_ANNULER) { if (feuille == 4) erreurs[champOffice()][0] = 0; focus = feuille == 1 || feuille == 4 ? B_INSTALLER : feuille == 3 ? B_GLPI : F_USER; if (feuille == 3 && entreprise < 0) glpi = 0; feuille = 0; survol = -1; dessiner(220); return; }
     else if (id == B_EFFACER) { if (disque >= 0) quitter(ecrire() ? 0 : 3); }
     else if (id == B_OUI) quitter(4);
     else if (id == B_TEXTE) quitter(2);
@@ -411,14 +440,14 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l)
     {
         case WM_ERASEBKGND: return 1;
         case WM_PAINT: { PAINTSTRUCT p; HDC dc = BeginPaint(h, &p); if (vue.p) { RECT z = zoneClip; zoneClip = p.rcPaint; pousser(dc); zoneClip = z; } EndPaint(h, &p); return 0; }
-        case WM_TIMER: if ((!feuille && focus >= 1 && focus <= F_PC) || (feuille == 3 && focus == F_TAG)) dessiner(0); return 0;
-        case WM_MOUSEMOVE: { int s = sous(l); if (s != survol) { survol = s; dessiner(90); } SetCursor(LoadCursorW(0, (LPCWSTR)(s > 0 && s <= F_TAG ? IDC_IBEAM : IDC_ARROW))); return 0; }
+        case WM_TIMER: if ((!feuille && focus >= 1 && focus <= F_PC) || (feuille == 3 && focus == F_TAG) || (feuille == 4 && focus >= F_MAIL && focus <= F_CLE)) dessiner(0); return 0;
+        case WM_MOUSEMOVE: { int s = sous(l); if (s != survol) { survol = s; dessiner(90); } SetCursor(LoadCursorW(0, (LPCWSTR)(s > 0 && s <= F_CLE ? IDC_IBEAM : IDC_ARROW))); return 0; }
         case WM_LBUTTONDOWN: { int s = sous(l); if (s > 0) agir(s); return 0; }
         case WM_MOUSEWHEEL: if (feuille == 3 && nbTrouves > LIGNES_TAG) { defil = max(0, min(defil - (short)HIWORD(w) / 40, nbTrouves - LIGNES_TAG)); dessiner(0); } return 0;
         case WM_CLOSE: return 0;           // Alt+F4 : ignore, « Eteindre » est la pour cela
         case WM_KEYDOWN:
         {
-            Champ *c = focus >= 1 && focus <= F_TAG ? &champs[focus] : 0;
+            Champ *c = focus >= 1 && focus <= F_CLE ? &champs[focus] : 0;
             if (w == VK_F8) { quitter(2); }
             if (w == VK_ESCAPE) { if (feuille) agir(B_ANNULER); return 0; }
             if (w == VK_TAB) { avancer(GetKeyState(VK_SHIFT) < 0 ? -1 : 1); return 0; }
@@ -428,25 +457,27 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l)
                 if (w == VK_NEXT || w == VK_PRIOR) { viser(vise + (w == VK_NEXT ? LIGNES_TAG : -LIGNES_TAG)); return 0; }
                 if (w == VK_RETURN) { agir(B_OUI); return 0; }
             }
+            if (feuille == 4 && c && w == VK_RETURN) { agir(B_OUI); return 0; }
             if (w == VK_DOWN) { avancer(1); return 0; }
             if (w == VK_UP) { avancer(-1); return 0; }
             if (w == VK_RETURN) { if (c) avancer(1); else if (focus > 0) agir(focus); return 0; }
             if (!c) { if (w == VK_LEFT) avancer(-1); else if (w == VK_RIGHT) avancer(1); else if (w == VK_SPACE && focus > 0) agir(focus); return 0; }
             if (w == VK_LEFT && c->curseur > 0) c->curseur--; else if (w == VK_RIGHT && c->curseur < c->n) c->curseur++;
             else if (w == VK_HOME) c->curseur = 0; else if (w == VK_END) c->curseur = c->n;
-            else if (w == VK_DELETE && c->curseur < c->n) { memmove(c->t + c->curseur, c->t + c->curseur + 1, (c->n - c->curseur) * sizeof(WCHAR)); c->n--; if (focus == F_TAG) chercher(); }
+            else if (w == VK_DELETE && c->curseur < c->n) { if (focus == F_CLE && c->t[c->curseur] == L'-') c->curseur++; memmove(c->t + c->curseur, c->t + c->curseur + 1, (c->n - c->curseur) * sizeof(WCHAR)); c->n--; if (focus == F_CLE) grouper(c); if (focus == F_TAG) chercher(); }
             else return 0;
             dessiner(0); return 0;
         }
         case WM_CHAR:
         {
-            if (focus < 1 || focus > F_TAG || (feuille && focus != F_TAG)) return 0;
+            if (focus < 1 || focus > F_CLE || (feuille && focus < F_TAG)) return 0;
             Champ *c = &champs[focus]; WCHAR x = (WCHAR)w;
-            if (x == 8) { if (c->curseur) { memmove(c->t + c->curseur - 1, c->t + c->curseur, (c->n - c->curseur + 1) * sizeof(WCHAR)); c->curseur--; c->n--; } }
+            if (x == 8) { if (focus == F_CLE && c->curseur && c->t[c->curseur - 1] == L'-') c->curseur--; if (c->curseur) { memmove(c->t + c->curseur - 1, c->t + c->curseur, (c->n - c->curseur + 1) * sizeof(WCHAR)); c->curseur--; c->n--; } if (focus == F_CLE) grouper(c); }
             else if (x < 32 || x == 127) return 0;
-            else if (!permis(focus, x)) lstrcpyW(erreurs[focus], focus == F_PC ? L"Lettres, chiffres et tiret seulement." : L"Sans accent : lettres, chiffres, . - _");
-            else if (c->n >= c->max) _snwprintf(erreurs[focus], 89, L"%d caractères au maximum.", c->max);
-            else { if (focus == F_PC && x >= L'a' && x <= L'z') x -= 32; memmove(c->t + c->curseur + 1, c->t + c->curseur, (c->n - c->curseur + 1) * sizeof(WCHAR)); c->t[c->curseur++] = x; c->n++; erreurs[focus][0] = 0; }
+            else if (focus == F_CLE && (x == L'-' || x == L' ')) return 0;
+            else if (!permis(focus, x)) lstrcpyW(erreurs[focus], focus == F_MAIL ? L"Ce caractère n'existe pas dans une adresse." : focus == F_CLE ? L"Lettres et chiffres seulement." : focus == F_PC ? L"Lettres, chiffres et tiret seulement." : L"Sans accent : lettres, chiffres, . - _");
+            else if (c->n >= c->max) { if (focus != F_CLE) _snwprintf(erreurs[focus], 89, L"%d caractères au maximum.", c->max); }
+            else { if ((focus == F_PC || focus == F_CLE) && x >= L'a' && x <= L'z') x -= 32; memmove(c->t + c->curseur + 1, c->t + c->curseur, (c->n - c->curseur + 1) * sizeof(WCHAR)); c->t[c->curseur++] = x; c->n++; erreurs[focus][0] = 0; if (focus == F_CLE) grouper(c); }
             if (x == 8) erreurs[focus][0] = 0;
             if (focus == F_TAG) { erreurs[F_TAG][0] = 0; chercher(); }
             dessiner(0); return 0;

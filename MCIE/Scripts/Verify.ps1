@@ -94,6 +94,9 @@ Check-Eq 'Windows' 'Applis liees au materiel bloquees' 1 (Get-McieReg 'HKLM:\SOF
 Check-Eq 'Windows' 'Recherche en grand dans la barre des taches' 2 (Get-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' 'SearchboxTaskbarMode')
 $np = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel'
 Check-Eq 'Windows' 'Icone Ce PC' 0 (Get-McieReg $np '{20D04FE0-3AEA-1069-A2D8-08002B30309D}')
+Check-Eq 'Windows' 'Icone Corbeille' 0 (Get-McieReg $np '{645FF040-5081-101B-9F08-00AA002F954E}')
+$veille = Get-McieVeille
+Check 'Windows' 'Mise en veille' ($(if ($veille) { 'ATTENTION' } else { 'OK' })) 'Jamais, secteur et batterie' ($(if ($veille) { $veille } else { 'Jamais, secteur et batterie' }))
 $bureau = [Environment]::GetFolderPath('Desktop')
 foreach ($n in 'Documents', 'Téléchargements') { $ok = Test-Path (Join-Path $bureau "$n.lnk"); Check 'Windows' "Raccourci $n sur le bureau" ($(if ($ok) { 'OK' } else { 'ATTENTION' })) 'Present' ($(if ($ok) { 'Present' } else { 'Absent' })) }
 Check-Eq 'Windows' 'Barre des taches : programmes par defaut retires (fichier OEM)' 'C:\Windows\OEM\TaskbarLayoutModification.xml' (Get-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer' 'LayoutXMLPath')
@@ -133,7 +136,11 @@ function Check-App($Nom, $Pattern) {
 $wanted = @(("$($a.APPS)" -split '\s+') | Where-Object { $_ })
 foreach ($app in Get-McieApps | Where-Object { $wanted -contains $_.Num }) { Check-App $app.Nom $app.Detection }
 if ($a.OFFICE -eq '365')  { Check-App 'Microsoft 365' 'Microsoft 365|Microsoft Office.*365' }
-if ($a.OFFICE -eq '2021') { Check-App 'Office 2021' 'Office.*2021' }
+if ($a.OFFICE -eq '2021') {
+    Check-App 'Office 2021' 'Office.*2021'
+    $actif = Test-McieOfficeActive
+    Check 'Applications' 'Office 2021 active' ($(if ($actif) { 'OK' } else { 'ATTENTION' })) 'Active' ($(if ($actif) { 'Active' } else { 'Pas encore : entrer la cle dans Word, Fichier > Compte' }))
+}
 if ($a.OFFICE -eq 'LIBRE') { Check-App 'LibreOffice' 'LibreOffice \d' }
 Check-App 'AnyDesk' '^AnyDesk'
 $codeAnyDesk = Get-McieAnyDesk

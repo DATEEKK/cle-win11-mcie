@@ -156,6 +156,46 @@ function Set-McieDemarrage {
     if ($LASTEXITCODE -ne 0) { throw "bcdedit : code $LASTEXITCODE" }
 }
 
+# Mise en veille : jamais, sur secteur comme sur batterie, dans tous les modes d'alimentation du PC : ecran, veille, veille prolongee et
+# veille automatique apres un reveil. Fermer le capot ou appuyer sur le bouton garde le reglage de Windows.
+$Global:McieVeilles = @(
+    @('Ecran', '7516b95f-f776-4464-8c53-06167f40cc99', '3c0bc021-c8a8-4e07-a973-6b14cbcb2b7e'),
+    @('Mise en veille', '238c9fa8-0aad-41ed-83f4-97be242c8f20', '29f6c1db-86da-48c5-9fdb-f2b67b1f44da'),
+    @('Veille prolongee', '238c9fa8-0aad-41ed-83f4-97be242c8f20', '9d7815a6-7ee4-497e-8888-515a05f02364'),
+    @('Veille apres un reveil', '238c9fa8-0aad-41ed-83f4-97be242c8f20', '7bc4a2f9-d8fc-4469-b07b-33eb785aaca0')
+)
+function Set-McieVeille {
+    $modes = @(powercfg.exe /list | ForEach-Object { if ($_ -match '([0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})') { $Matches[1] } })
+    foreach ($m in $modes) { foreach ($v in $McieVeilles) {
+        powercfg.exe /setacvalueindex $m $v[1] $v[2] 0 2>&1 | Out-Null
+        powercfg.exe /setdcvalueindex $m $v[1] $v[2] 0 2>&1 | Out-Null
+    } }
+    powercfg.exe /setactive SCHEME_CURRENT 2>&1 | Out-Null
+}
+# Delais encore actifs dans le mode utilise ('' : aucun). powercfg donne les valeurs en hexadecimal, secteur puis batterie, a la fin.
+function Get-McieVeille {
+    $reste = foreach ($v in $McieVeilles) {
+        $x = @(powercfg.exe /query SCHEME_CURRENT $v[1] $v[2] 2>$null | ForEach-Object { if ($_ -match ':\s*0x([0-9a-f]{8})\s*$') { [Convert]::ToInt64($Matches[1], 16) } })
+        if ($x.Count -ge 2 -and ($x[-1] -or $x[-2])) { "$($v[0]) ($($x[-2] / 60) min sur secteur, $($x[-1] / 60) min sur batterie)" }
+    }
+    return ($reste -join ', ')
+}
+
+# Cle Office 2021 saisie au debut : entree puis activee avec l'outil d'Office (ospp.vbs). Renvoie '' si Office est active, sinon la raison.
+function Get-McieOspp { "$env:ProgramFiles\Microsoft Office\Office16\OSPP.VBS", "$env:ProgramFiles\Microsoft Office\root\Office16\OSPP.VBS" | Where-Object { Test-Path $_ } | Select-Object -First 1 }
+function Test-McieOfficeActive {
+    $ospp = Get-McieOspp; if (-not $ospp) { return $false }
+    return "$(cscript.exe //nologo $ospp /dstatus 2>&1 | Out-String)" -match 'LICENSE STATUS:\s*---LICENSED---'
+}
+function Set-McieCleOffice([string]$Cle) {
+    $ospp = Get-McieOspp; if (-not $ospp) { return 'outil d''activation d''Office introuvable' }
+    $r = "$(cscript.exe //nologo $ospp "/inpkey:$Cle" 2>&1 | Out-String)"
+    if ($r -notmatch 'successful') { return "cle refusee par Office$(if ($r -match '0x[0-9A-Fa-f]{8}') { " ($($Matches[0]))" })" }
+    $r = "$(cscript.exe //nologo $ospp /act 2>&1 | Out-String)"
+    if (Test-McieOfficeActive) { return '' }
+    return "cle acceptee, activation a terminer dans Word$(if ($r -match '0x[0-9A-Fa-f]{8}') { " ($($Matches[0]))" })"
+}
+
 # Icones a garder visibles a cote de l'heure (les autres restent derriere la fleche)
 function Get-McieIconesHeure {
     if ((Get-McieConfig).EDITION -eq 'Famille') {

@@ -1,6 +1,7 @@
 ﻿# Range les icones du bureau en bas a gauche, en carre (4 lignes au plus) :
-#   cles Pro : Ce PC, Documents, Telechargements ; puis Office ou LibreOffice ; puis tout le reste.
-#   cles Famille : Ce PC, Documents, Telechargements ; puis Acrobat, Chrome, Outlook, VLC ; puis Word, Excel, PowerPoint ou LibreOffice ; puis AnyDesk et le reste.
+#   cles Pro : Ce PC, Documents, Telechargements, Corbeille ; puis Office ; puis tout le reste.
+#   cles Famille : Ce PC, Documents, Telechargements, Corbeille ; puis Acrobat, Chrome, Outlook, VLC ; puis Word, Excel, PowerPoint ; puis AnyDesk et le reste.
+#   LibreOffice : Writer, Calc et Impress prennent la place de Word, Excel et PowerPoint, et l'icone blanche LibreOffice celle d'Outlook.
 #   Aide MCIE : seul, tout en haut a droite de l'ecran.
 # Peut etre relance a tout moment depuis la session de l'utilisateur.
 . "$PSScriptRoot\Common.ps1"
@@ -67,6 +68,7 @@ public static class McieIcones
 
     // Place de chaque icone (colonne, ligne) : groupes cote a cote, 4 lignes au plus par colonne
     // voulus : un texte par groupe, noms separes par « | » (premier groupe : nom exact ; les autres : debut du nom).
+    // Un nom plus precis passe devant : « LibreOffice Writer » n'est pas pris par « LibreOffice ».
     // Les icones restantes, par ordre alphabetique, completent le groupe marque « + », sinon forment un groupe a droite.
     public static Dictionary<string, McPoint> Grille(IList<string> noms, string[] voulus, out int lignes)
     {
@@ -74,7 +76,7 @@ public static class McieIcones
         for (int k = 0; k < voulus.Length; k++)
         {
             var g = new List<string>();
-            foreach (string m in voulus[k].TrimStart('+').Split('|')) foreach (string n in libres.ToArray()) if (k == 0 ? Meme(n, m) : Commence(n, m)) { g.Add(n); libres.Remove(n); }
+            foreach (string m in voulus[k].TrimStart('+').Split('|')) foreach (string n in libres.ToArray()) if (k == 0 ? Meme(n, m) : Commence(n, m) && !PlusPrecis(n, m, voulus)) { g.Add(n); libres.Remove(n); }
             groupes.Add(g); if (voulus[k].StartsWith("+")) fin = g;
         }
         libres.Sort(StringComparer.CurrentCultureIgnoreCase);
@@ -89,6 +91,7 @@ public static class McieIcones
         }
         return places;
     }
+    static bool PlusPrecis(string n, string m, string[] voulus) { foreach (string g in voulus) foreach (string p in g.TrimStart('+').Split('|')) if (p.Length > m.Length && Commence(n, p)) return true; return false; }
     static bool Meme(string a, string b) { return string.Equals(a, b, StringComparison.CurrentCultureIgnoreCase); }
     static bool Commence(string a, string b) { return Meme(a, b) || a.StartsWith(b + " ", StringComparison.CurrentCultureIgnoreCase); }
 
@@ -142,8 +145,8 @@ public static class McieIcones
 }
 '@
 $voulus = if ((Get-McieConfig).EDITION -eq 'Famille') {
-    'Ce PC|Documents|Téléchargements', 'Adobe|Google Chrome|Outlook|VLC', 'Word|Excel|PowerPoint|OneNote|Publisher|LibreOffice', '+AnyDesk'
-} else { 'Ce PC|Documents|Téléchargements', 'Word|Excel|PowerPoint|Outlook|OneNote|Publisher|LibreOffice' }
+    'Ce PC|Documents|Téléchargements|Corbeille', 'Adobe|Google Chrome|Outlook|LibreOffice|VLC', 'Word|LibreOffice Writer|Excel|LibreOffice Calc|PowerPoint|LibreOffice Impress|OneNote|Publisher', '+AnyDesk'
+} else { 'Ce PC|Documents|Téléchargements|Corbeille', 'Word|LibreOffice Writer|Excel|LibreOffice Calc|PowerPoint|LibreOffice Impress|Outlook|LibreOffice|OneNote|Publisher' }
 for ($i = 1; $i -le 5; $i++) {
     try { Write-McieLog "Icones du bureau rangees : $([McieIcones]::Ranger($voulus, 'Aide MCIE'))" OK; break }
     catch { Write-McieLog "Rangement des icones (essai $i) : $_" ERREUR; Start-Sleep 5 }   # l'explorateur vient peut-etre de redemarrer
