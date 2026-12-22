@@ -310,6 +310,8 @@ namespace Mcie
             var marques = Directory.Exists(Path.Combine(cache, "pilotes")) ? Directory.GetFiles(Path.Combine(cache, "pilotes"), "guid.txt", SearchOption.AllDirectories) : new string[0];
             if (marques.Length > 0) { l[4].Date = marques.Max(m => File.GetLastWriteTime(m)); l[4].Detail += " : " + marques.Length + (marques.Length > 1 ? " pilotes" : " pilote"); }
             foreach (var f in l) if (f.Taille > 0) { f.Present = true; f.Etat = "Sur ce PC"; }
+            // Creer-Cle.ps1 efface le fichier de Microsoft une fois l'image faite : rien ne manque pour creer une cle
+            if (!l[0].Present && l[1].Present) { l[0].Present = true; l[0].Etat = "Plus nécessaire"; l[0].Detail = "Effacé une fois l'image prête, repris si besoin"; }
             // logiciels : dire lesquels manquent
             var noms = new[] { "GoogleChrome.msi", "Chrome", "VLC.msi", "VLC", "WinRAR.exe", "WinRAR", "AdobeReader.exe", "Adobe Reader", "LibreOffice.msi", "LibreOffice" };
             var manque = new List<string>();

@@ -76,12 +76,14 @@ Installation de Windows 11 Pro entièrement automatique pour Micro Concept Infor
    - il télécharge la dernière version de Windows 11 en français depuis les serveurs de Microsoft et vérifie son empreinte (le fichier est gardé dans `cache\`). La version ne dépasse pas 26H2 tant que la suivante n'a pas été essayée : c'est le nombre `$buildMax` au début de `tools\Creer-Cle.ps1`,
    - il ne garde que l'édition Pro et ajoute `autounattend.xml` et le dossier `MCIE`,
    - il télécharge la dernière version de Chrome, VLC, WinRAR, Adobe Reader et LibreOffice chez leurs éditeurs (signature vérifiée) et les met sur la clé,
-   - il efface la clé choisie (après confirmation), la formate en FAT32 et copie tout dessus.
+   - il efface la clé choisie (après confirmation), la formate en FAT32 sur toute sa capacité (`tools\Fat32.cs` au-delà de 32 Go, que Windows refuse) et copie tout dessus.
 
 Une barre d'avancement affiche l'étape en cours, le pourcentage global, la vitesse de copie et le temps restant.
 Les fichiers Windows construits (édition Pro, démarrage MCIE) sont gardés dans `cache\`. Les clés suivantes sautent cette étape, la plus longue.
 
 **Créer une clé, c'est copier ce qui est déjà sur le PC** : Windows, logiciels, Office et pilotes présents dans `cache\` sont repris tels quels, sans rien rechercher sur Internet, quel que soit leur âge. Seul ce qui manque est téléchargé. Les nouvelles versions se prennent quand on veut avec « Fichiers du PC » dans le logiciel MCIE-CLE (ou `-Preparer -Rafraichir …`), et un message à la fin de la création rappelle les fichiers anciens. Seule exception : une image de Windows de plus de 6 mois est refaite. La configuration MCIE (`autounattend.xml`, dossier `MCIE`) est toujours reprise du dépôt.
+
+**Le ménage est automatique** dans `cache\` et `travail\` : au début et en cas d'annulation, les restes des créations interrompues ; à la fin, les anciennes images Windows, le fichier de Microsoft une fois les images faites, les logiciels et pilotes retirés des listes. Les dossiers de test (`CLE`, `VM-TEST`, `VM-HYPERV`) et les ISO (`out`) ne sont jamais effacés.
 
 Options, en PowerShell administrateur :
 - `.\tools\Creer-Cle.ps1 -SourceIso D:\Win11.iso` utilise une ISO déjà téléchargée.

@@ -78,6 +78,7 @@ try { Start-Transcript -Path $journal -Force | Out-Null } catch { }
 trap {
     $raison = "$_"
     if ($raison -match '0x80070070|Espace insuffisant|not enough space') { $raison = "Le disque $(Split-Path $cache -Qualifier) de ce PC est plein. Libérez de la place puis recommencez, la création reprendra où elle en était quand c'est possible." }
+    if ($menagePossible) { try { Clear-Restes } catch { } }
     if ($Suivi) { Set-Suivi -Etat $(if ("$_" -eq 'ANNULE') { 'annule' } else { 'erreur' }) -Message $raison }
     Write-Host ''
     Write-Host "ECHEC de la creation de la cle : $_" -ForegroundColor Red
@@ -143,7 +144,7 @@ function Write-Warning([string]$Message) {
     Microsoft.PowerShell.Utility\Write-Warning $Message
     if ($Suivi) { try { [IO.File]::AppendAllText((Join-Path $Suivi 'avertissements.txt'), ($Message -replace '\s+', ' ') + "`r`n", [Text.Encoding]::UTF8) } catch { } }
 }
-$cleEffacee = $false
+$cleEffacee = $false; $menagePossible = $false
 Set-Suivi
 # Une seule creation a la fois
 $verrou = New-Object Threading.Mutex($false, 'Global\MCIE-Creer-Cle')
@@ -249,6 +250,71 @@ function Confirm-Place([double]$Besoin, [string]$FichierWindows = '') {
     $libre = Get-Libre
     if ($libre -lt $Besoin) { throw ('Pas assez de place sur le disque {0} de ce PC : libérez encore {1:N0} Go, puis recommencez ({2:N0} Go libres, il en faut {3:N0}).' -f (Split-Path $cache -Qualifier), [math]::Ceiling(($Besoin - $libre) / 1GB), ($libre / 1GB), ($Besoin / 1GB)) }
 }
+# --- Menage, a chaque creation : le dossier ne garde que ce qui sert a la prochaine cle.
+# Montage de boot.wim laisse par un script interrompu : libere avant d'effacer son dossier
+function Clear-Montages {
+    Get-WindowsImage -Mounted -ErrorAction SilentlyContinue | Where-Object { $_.Path -match '\\mcie-mount|\\travail\\montage' } |
+        ForEach-Object { Dismount-WindowsImage -Path $_.Path -Discard -ErrorAction SilentlyContinue | Out-Null }
+    Clear-WindowsCorruptMountPoint -ErrorAction SilentlyContinue | Out-Null
+    Get-ChildItem $env:TEMP, $travail -Directory -ErrorAction SilentlyContinue | Where-Object Name -match '^(mcie-mount|montage)' |
+        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+}
+# Restes d'une creation annulee ou interrompue (PC eteint...)
+function Clear-Restes {
+    if (Test-Path (Join-Path $travail 'montage*')) { Clear-Montages }
+    # Telechargements abandonnes par Windows (BITS) : leurs morceaux sont des fichiers caches dans le cache
+    try {
+        Get-BitsTransfer -ErrorAction Stop | Where-Object { @($_.FileList | Where-Object { "$($_.LocalName)".StartsWith("$repo\", 'OrdinalIgnoreCase') }).Count } |
+            Remove-BitsTransfer -ErrorAction SilentlyContinue
+    } catch { }
+    $restes = @(Get-Item (Join-Path $travail 'iso'), (Join-Path $travail 'config'), (Join-Path $cache 'office-neuf'), (Join-Path $cache '*.esd.neuf'), (Join-Path $cache 'installeurs\neuf-*'),
+        (Join-Path $cache 'installeurs\winget'), (Join-Path $cache 'pilotes\telechargement*'), (Join-Path $cache 'pilotes\*\*.tmp*') -ErrorAction SilentlyContinue)
+    # Windows en preparation (environ 12 Go) : garde une semaine s'il ne restait plus que le decoupage, la prochaine creation le reprend
+    $media = Get-Item (Join-Path $travail 'media') -ErrorAction SilentlyContinue
+    if ($media) {
+        $reprise = Join-Path $travail 'media-prete.txt'
+        $utile = (Test-Path $reprise) -and ((Get-Date) - (Get-Item $reprise).LastWriteTime).TotalDays -lt 7 -and
+            -not (Test-Path (Join-Path $cache "windows-$((Get-Content $reprise -Raw).Trim())\pret.txt"))
+        if (-not $utile) { $restes += $media }
+    }
+    foreach ($x in $restes) {
+        Write-Host "Menage : $($x.FullName) efface (reste d'une creation precedente)"
+        try { Remove-Dossier $x.FullName } catch { Write-Host "$_" }
+    }
+}
+# Fichiers remplaces par une version plus recente ou retires des listes : effaces une fois la creation reussie
+function Clear-Perimes {
+    $avant = Get-Libre; $perimes = @()
+    # Une image Windows par edition, la plus recente
+    $images = @{}
+    foreach ($e in 'Pro', 'Famille') { $images[$e] = & { $Edition = $e; Get-ImagePrete | Sort-Object Version | Select-Object -Last 1 } }
+    $gardees = @($images.Values | Where-Object { $_ } | ForEach-Object { $_.Dossier }) + @($base | Where-Object { $_ })
+    if ($images[$Edition]) { $perimes += @(Get-ChildItem $cache -Directory -Filter 'windows-*' | Where-Object { $gardees -notcontains $_.FullName }) }
+    # Fichier Windows de Microsoft (7 Go) : ne sert qu'a construire les images. Efface quand les deux en viennent, apres un mois, ou s'il reste peu de place
+    if ($images[$Edition]) {
+        foreach ($f in Get-ChildItem $cache -File -Filter '*.esd') {
+            $v = Get-VersionFichier $f.Name
+            $utilise = $v -and $images.Pro -and $images.Famille -and $images.Pro.Version -ge $v.Version -and $images.Famille.Version -ge $v.Version
+            if ($utilise -or $avant -lt 30GB -or ((Get-Date) - $f.CreationTime).TotalDays -gt 30) { $perimes += $f; $perimes += @(Get-Item "$($f.FullName).verifie" -ErrorAction SilentlyContinue) }
+        }
+    }
+    # Logiciels et pilotes qui ne sont plus dans apps.txt et pilotes.txt. NVIDIA et AMD : seulement une fois les nouveaux en place
+    $noms = @($applis | Where-Object { $_.Type -eq 'fichier' } | ForEach-Object { Split-Path $_.Valeur -Leaf })
+    if ($noms) { $noms += 'AnyDesk.exe', "GLPI-Agent-$glpiVersion-x64.msi"; $perimes += @(Get-ChildItem $cacheApps -File | Where-Object { $noms -notcontains $_.Name }) }
+    if ($lignesPilotes) {
+        $voulus = @($lignesPilotes | ForEach-Object { $c = $_.Split(';'); $c[0] + '\' + ($c[1] -replace '[^\w\-]', '_') })
+        $manqueVideo = @($lignesPilotes | Where-Object { $_ -match '^Video;[^;]+;(NVIDIA|AMD);' } | Where-Object { -not (Test-Path (Join-Path $cachePil "Video\$($_.Split(';')[1] -replace '[^\w\-]', '_')\guid.txt")) })
+        $perimes += @(Get-ChildItem $cachePil -Directory | ForEach-Object { $c = $_.Name; if ($c -ne 'Video' -or -not $manqueVideo) { Get-ChildItem $_.FullName -Directory | Where-Object { $voulus -notcontains "$c\$($_.Name)" } } })
+    }
+    $perimes += @(Get-ChildItem (Join-Path $cache 'journaux') -File | Sort-Object LastWriteTime -Descending | Select-Object -Skip 30)
+    foreach ($x in $perimes) {
+        if ($x.Extension -ne '.txt') { Write-Host "Menage : $($x.FullName) efface (ne sert plus)" }
+        try { Remove-Dossier $x.FullName } catch { Write-Host "$_" }
+    }
+    if ($perimes) { Write-Host ('Menage : {0:N1} Go liberes' -f [math]::Max(0.0, ((Get-Libre) - $avant) / 1GB)) }
+}
+$menagePossible = $true
+Clear-Restes
 # Dossier du cache "copie" dans la configuration de la cle. Meme disque : simples liens vers les memes fichiers (immediat, pas de
 # place perdue ; ces fichiers ne sont jamais modifies ensuite, seulement copies sur la cle). Sinon vraie copie.
 if (-not ('McieLien' -as [type])) {
@@ -609,13 +675,8 @@ if ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.image) {
     # L'installeur 24H2 lance les commandes de autounattend.xml sans fenetre : on remplace son demarrage
     # (index 2 de boot.wim) par mcie-boot.cmd, qui lance MCIE\WinPE\Ask.cmd depuis la cle.
     Step 'Ajout du démarrage MCIE' image 0.82 0.92
-    # Un montage reste parfois enregistre apres un script interrompu : on le libere, puis on monte
-    # dans un dossier neuf pour ne jamais dependre d'un ancien montage.
-    Get-WindowsImage -Mounted -ErrorAction SilentlyContinue | Where-Object { $_.Path -match '\\mcie-mount|\\travail\\montage' } |
-        ForEach-Object { Dismount-WindowsImage -Path $_.Path -Discard -ErrorAction SilentlyContinue | Out-Null }
-    Clear-WindowsCorruptMountPoint -ErrorAction SilentlyContinue | Out-Null
-    Get-ChildItem $env:TEMP, $travail -Directory -ErrorAction SilentlyContinue | Where-Object Name -match '^(mcie-mount|montage)' |
-        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+    # On monte dans un dossier neuf pour ne jamais dependre d'un ancien montage
+    Clear-Montages
     $mount = Join-Path $travail ('montage-{0:yyyyMMddHHmmss}' -f (Get-Date))
     New-Item -ItemType Directory -Path $mount | Out-Null
     Set-ItemProperty "$media\sources\boot.wim" -Name IsReadOnly -Value $false
@@ -1359,12 +1420,6 @@ if (-not $refaire.pilotes) { $dates = @($pilotes | Where-Object { $_.Pret } | Fo
 foreach ($m in $avertis.Keys) { Write-Warning "Pilotes $($avertis[$m] -join ', ') : $m." }
 if ($script:pilotesSansPlace) { Write-Warning ("Disque {0} presque plein ({1:N0} Go libres) : la clé est bonne, mais il lui manque des pilotes. Libérez une vingtaine de Go sur ce PC, puis recréez la clé pour les avoir." -f (Split-Path $cache -Qualifier), ((Get-Libre) / 1GB)) }
 if ($absents) { Write-Warning "Pilotes absents de la clé, déjà essayés sans succès ce mois-ci : $($absents -join ', '). Windows Update s'en occupera sur les PC. Pour réessayer : « Fichiers du PC », Pilotes, Rafraîchir." }
-# Anciens pilotes graphiques du cache qui ne sont plus dans pilotes.txt (environ 1 Go chacun) : effaces une fois les nouveaux en place
-$dossiersVideo = @($lignesPilotes | Where-Object { $_ -like 'Video;*' } | ForEach-Object { $_.Split(';')[1] -replace '[^\w\-]', '_' })
-if ($dossiersVideo -and -not @($lignesPilotes | Where-Object { $_ -match '^Video;[^;]+;(NVIDIA|AMD);' } | Where-Object { -not (Test-Path (Join-Path $cachePil "Video\$($_.Split(';')[1] -replace '[^\w\-]', '_')\guid.txt")) })) {
-    Get-ChildItem (Join-Path $cachePil 'Video') -Directory -ErrorAction SilentlyContinue | Where-Object { $dossiersVideo -notcontains $_.Name } |
-        ForEach-Object { Write-Host "Ancien pilote retire du cache : $($_.Name)"; Remove-Item $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
-}
 if ($indexPilotes.Count -and -not $Preparer) { Set-Content (Join-Path $config 'Pilotes\index.txt') $indexPilotes -Encoding ASCII }
 # Office 365 / 2021 : fichiers d'installation telecharges ici (Office Deployment Tool de Microsoft), pour que
 # l'installation du PC se fasse depuis la cle, sans Internet. Garde en cache : seule une nouvelle version
@@ -1492,7 +1547,7 @@ elseif ($usb) {
         try { Write-Host "Rapports de la cle mis de cote : $(Copy-Rapports "$l`:\Rapports" $attente)" }
         catch { throw "Les rapports de la clé n'ont pas pu être mis de côté ($_). La clé n'a pas été effacée : copiez son dossier Rapports ailleurs, supprimez-le de la clé, puis recommencez." }
     }
-    $place = [math]::Min($usb.Size, 32GB) - 300MB
+    $place = $usb.Size - 300MB
     $mesurer = { [double]((Get-ChildItem (@($base, $config) + @($attente | Where-Object { Test-Path -LiteralPath $_ })) -Recurse -File -Force | Measure-Object Length -Sum).Sum) }
     $besoin = & $mesurer
     # Les plus gros d'abord, et seulement ce qu'il faut
@@ -1515,10 +1570,31 @@ elseif ($usb) {
     $style = (Get-Disk -Number $usb.Number).PartitionStyle
     if ($style -eq 'RAW') { Initialize-Disk -Number $usb.Number -PartitionStyle MBR }
     elseif ($style -ne 'MBR') { Set-Disk -Number $usb.Number -PartitionStyle MBR }
-    $size = [math]::Min((Get-Disk -Number $usb.Number).LargestFreeExtent, 32GB)   # FAT32 limite a 32 Go par Windows
-    $part = New-Partition -DiskNumber $usb.Number -Size $size -IsActive -AssignDriveLetter
-    Start-Sleep 3
-    Format-Volume -Partition $part -FileSystem FAT32 -NewFileSystemLabel 'WIN11_MCIE' -Confirm:$false | Out-Null
+    $part = $null
+    $size = [math]::Min((Get-Disk -Number $usb.Number).LargestFreeExtent, 2TB - 16MB)
+    # Toute la capacite de la cle. Au-dela de 32 Go, Windows refuse de formater en FAT32 (mais lit tres bien le resultat) : fait par Fat32.cs
+    if ($size -gt 32GB -and $usb.LogicalSectorSize -eq 512) {
+        try {
+            if (-not ('McieFat32' -as [type])) { Add-Type -Path (Join-Path $PSScriptRoot 'Fat32.cs') }
+            $part = New-Partition -DiskNumber $usb.Number -Size $size -IsActive -AssignDriveLetter -MbrType FAT32
+            Start-Sleep 3
+            $part = Get-Partition -DiskNumber $usb.Number -PartitionNumber $part.PartitionNumber
+            [McieFat32]::Formater($part.DriveLetter, [int64]$part.Size, [int64]$part.Offset, 'WIN11_MCIE')
+            $v = $null
+            for ($i = 0; $i -lt 20 -and "$($v.FileSystem)" -ne 'FAT32'; $i++) { Start-Sleep -Milliseconds 700; Update-HostStorageCache; $v = Get-Volume -DriveLetter $part.DriveLetter -ErrorAction SilentlyContinue }
+            if ("$($v.FileSystem)" -ne 'FAT32' -or $v.Size -lt 0.95 * $size) { throw "Windows ne reconnait pas la cle formatee ($($v.FileSystem), $($v.Size) octets)" }
+            Write-Host ('Cle formatee en FAT32 sur toute sa capacite : {0:N0} Go' -f ($v.Size / 1GB))
+        } catch {
+            Write-Warning "La clé n'a pas pu être formatée sur toute sa capacité ($_) : elle est limitée à 32 Go, sans conséquence pour l'installation."
+            if ($part) { Remove-Partition -DiskNumber $usb.Number -PartitionNumber $part.PartitionNumber -Confirm:$false; $part = $null; Start-Sleep 2 }
+            if ($besoin -gt 32GB - 300MB) { throw 'Le contenu de la clé dépasse 32 Go.' }
+        }
+    }
+    if (-not $part) {
+        $part = New-Partition -DiskNumber $usb.Number -Size ([math]::Min($size, 32GB)) -IsActive -AssignDriveLetter
+        Start-Sleep 3
+        Format-Volume -Partition $part -FileSystem FAT32 -NewFileSystemLabel 'WIN11_MCIE' -Confirm:$false | Out-Null
+    }
     $letter = (Get-Partition -DiskNumber $usb.Number -PartitionNumber $part.PartitionNumber).DriveLetter
     # Secteur de demarrage pour les anciens PC (BIOS / Legacy / CSM) ; les PC UEFI demarrent sur efi\boot
     $bootsect = Join-Path $base 'boot\bootsect.exe'
@@ -1553,6 +1629,7 @@ elseif ($usb) {
 }   # ===== fin de l'ecriture
 if ($anciens -and -not $Preparer) { Write-Warning "La clé est bonne, mais ces fichiers du PC sont anciens : $($anciens -join ', '). Quand vous avez le temps : « Fichiers du PC », cochez-les, puis Rafraîchir." }
 try { Remove-Dossier $config } catch { Write-Warning "$_" }
+try { Clear-Perimes } catch { Write-Host "Menage : $_" }
 Write-Progress -Id 0 -Activity $titre -Completed
 $Host.UI.RawUI.WindowTitle = 'MCIE - termine'
 Write-Host ("Termine en {0}." -f (Format-Duree ((Get-Date) - $debut).TotalSeconds)) -ForegroundColor Green
