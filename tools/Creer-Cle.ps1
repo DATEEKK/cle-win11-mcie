@@ -76,9 +76,12 @@ $journal = Join-Path $cache ('journaux\creer-cle-{0:yyyy-MM-dd_HH-mm}.txt' -f (G
 New-Item -ItemType Directory -Force -Path (Split-Path $journal) | Out-Null
 try { Start-Transcript -Path $journal -Force | Out-Null } catch { }
 trap {
-    if ($Suivi) { Set-Suivi -Etat $(if ("$_" -eq 'ANNULE') { 'annule' } else { 'erreur' }) -Message "$_" }
+    $raison = "$_"
+    if ($raison -match '0x80070070|Espace insuffisant|not enough space') { $raison = "Le disque $(Split-Path $cache -Qualifier) de ce PC est plein. Libérez de la place puis recommencez, la création reprendra où elle en était quand c'est possible." }
+    if ($Suivi) { Set-Suivi -Etat $(if ("$_" -eq 'ANNULE') { 'annule' } else { 'erreur' }) -Message $raison }
     Write-Host ''
     Write-Host "ECHEC de la creation de la cle : $_" -ForegroundColor Red
+    if ($raison -ne "$_") { Write-Host $raison -ForegroundColor Yellow }
     Write-Host "Ligne $($_.InvocationInfo.ScriptLineNumber) : $($_.InvocationInfo.Line.Trim())" -ForegroundColor Red
     Write-Host "Journal : $journal" -ForegroundColor Yellow
     if ($cleEffacee) { Write-Host 'La cle a peut-etre ete videe : relancez la creation une fois le probleme regle.' -ForegroundColor Yellow }
@@ -214,6 +217,31 @@ function Remove-Dossier([string]$Chemin) {
     if (-not (Test-Path $Chemin)) { return }
     try { Remove-Item $Chemin -Recurse -Force -ErrorAction Stop }
     catch { cmd /c "rd /s /q `"$Chemin`"" 2>$null; if (Test-Path $Chemin) { throw "Impossible de vider $Chemin : $_" } }
+}
+# Place sur le disque du PC. S'il en manque, efface ce qui ne sert plus dans cache et travail (jamais ailleurs), du moins utile au plus
+# utile, et s'arrete des que ca suffit. S'il en manque encore : arret tout de suite, avec la place a liberer.
+function Get-Libre { try { [double]([IO.DriveInfo](Split-Path $cache -Qualifier)).AvailableFreeSpace } catch { [double]::MaxValue } }
+function Confirm-Place([double]$Besoin, [string]$FichierWindows = '') {
+    if ((Get-Libre) -ge $Besoin) { return }
+    $video = @(Get-Content (Join-Path $repo 'MCIE\pilotes.txt') | Where-Object { $_ -like 'Video;*' } | ForEach-Object { $_.Split(';')[1] -replace '[^\w\-]', '_' })
+    $inutiles = @(
+        # Restes d'une creation precedente
+        { Get-Item (Join-Path $travail 'iso'), (Join-Path $travail 'config'), (Join-Path $cache 'office-neuf'), (Join-Path $cache '*.esd.neuf'), (Join-Path $cache 'pilotes\telechargement*'), (Join-Path $cache 'pilotes\*\*.tmp*') -ErrorAction SilentlyContinue }
+        # Pilotes graphiques qui ne sont plus dans pilotes.txt
+        { if ($video) { Get-ChildItem (Join-Path $cache 'pilotes\Video') -Directory -ErrorAction SilentlyContinue | Where-Object { $video -notcontains $_.Name } } }
+        # Ancien Windows, remplace par celui qui est en preparation
+        { if ($FichierWindows) { Get-ChildItem $cache -File -Filter '*.esd' | Where-Object { $_.Name -ne $FichierWindows } } }
+        { Get-ChildItem $cache -Directory -Filter 'windows-*' | Where-Object { ($_.Name -like 'windows-famille-*') -eq ($Edition -eq 'Famille') } }
+    )
+    foreach ($liste in $inutiles) {
+        foreach ($x in @(& $liste)) {
+            if ((Get-Libre) -ge $Besoin) { return }
+            Write-Host "Disque presque plein : $($x.FullName) efface (ne sert plus)"
+            Remove-Item -LiteralPath $x.FullName -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+    $libre = Get-Libre
+    if ($libre -lt $Besoin) { throw ('Pas assez de place sur le disque {0} de ce PC : libérez encore {1:N0} Go, puis recommencez ({2:N0} Go libres, il en faut {3:N0}).' -f (Split-Path $cache -Qualifier), [math]::Ceiling(($Besoin - $libre) / 1GB), ($libre / 1GB), ($Besoin / 1GB)) }
 }
 # Dossier du cache "copie" dans la configuration de la cle. Meme disque : simples liens vers les memes fichiers (immediat, pas de
 # place perdue ; ces fichiers ne sont jamais modifies ensuite, seulement copies sur la cle). Sinon vraie copie.
@@ -478,6 +506,22 @@ if ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.image) {
     Step 'Windows 11 est déjà prêt sur ce PC' image 0
 } else {
     $media = Join-Path $travail 'media'
+    $wim = "$media\sources\install.wim"
+    # Reprise : la derniere creation s'est arretee au decoupage (disque plein), tout le reste etait fait
+    $reprise = Join-Path $travail 'media-prete.txt'
+    $dejaFait = $false
+    if ((Test-Path $wim) -and -not $refaire.image) {
+        if (Test-Path $reprise) { $dejaFait = (Get-Content $reprise -Raw).Trim() -eq $cle }
+        elseif ($file -and (Test-Path "$media\sources\install*.swm")) {   # arret d'avant cette reprise : reconnu au decoupage commence
+            try { $v = Get-WindowsImage -ImagePath $wim -Index 1; $dejaFait = "$($v.Version)" -eq "10.0.$($trouve.Version)" -and $v.EditionId -eq $editionId } catch { }
+        }
+    }
+    if ($dejaFait) {
+        $poids.windows = 0
+        Write-Host 'Fichiers Windows deja prepares par la creation precedente : reprise au decoupage.' -ForegroundColor Green
+        Get-Item "$media\sources\install*.swm" -ErrorAction SilentlyContinue | Remove-Item -Force
+    } else {   # ===== preparation complete
+    Remove-Item $reprise -Force -ErrorAction SilentlyContinue
     if (Test-Path $media) { Remove-Item $media -Recurse -Force }
     New-Item -ItemType Directory -Path $media | Out-Null
     $ProgressPreference = 'Continue'   # barres de progression de BITS et de DISM
@@ -509,10 +553,9 @@ if ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.image) {
             Step 'Vérification du fichier Windows déjà téléchargé' windows 0 0.1
             $valid = (Get-FileHash $esd -Algorithm $algo).Hash -eq $expected
         }
-        # Place : le fichier de Microsoft, puis l'image, puis l'image decoupee pour la cle
-        $manque = 1.9 * [double]$file.Size + 1GB; if (-not $valid) { $manque += [double]$file.Size }
-        $libre = try { ([IO.DriveInfo](Split-Path $cache -Qualifier)).AvailableFreeSpace } catch { [double]::MaxValue }
-        if ($libre -lt $manque) { throw ('Pas assez de place sur le disque {0} : il faut {1:N0} Go libres pour préparer Windows, il en reste {2:N0}.' -f (Split-Path $cache -Qualifier), ($manque / 1GB), ($libre / 1GB)) }
+        # Place : le fichier de Microsoft, puis l'image, puis l'image decoupee pour la cle (les deux en meme temps)
+        $manque = 2.4 * [double]$file.Size + 2GB; if (-not $valid) { $manque += [double]$file.Size }
+        Confirm-Place $manque $file.FileName
         if ($valid) { $poids.windows = 0; Write-Host 'Deja telechargee (cache), empreinte verifiee.' -ForegroundColor Green }
         else {
             # L'ancien fichier n'est remplace qu'une fois le nouveau telecharge et verifie
@@ -565,12 +608,14 @@ if ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.image) {
     foreach ($f in 'efi\boot\bootx64.efi', 'bootmgr', 'sources\boot.wim', 'sources\install.wim') {
         if (-not (Test-Path (Join-Path $media $f))) { throw "Fichier manquant dans les fichiers d'installation : $f" }
     }
+    Set-Content $reprise $cle -Encoding ASCII
+    }   # ===== fin de la preparation complete
 
     # FAT32 obligatoire pour demarrer en UEFI sur tous les PC : fichiers de 4 Go max, d'ou le decoupage.
     # Ask.cmd et l'installeur savent installer depuis install.swm, y compris dans une ISO.
-    $wim = "$media\sources\install.wim"
     if ((Get-Item $wim).Length -ge 4GB - 1MB) {
         Step 'Découpage pour la clé USB' image 0.92 1
+        Confirm-Place (1.03 * (Get-Item $wim).Length + 300MB) $(if ($file) { $file.FileName })
         Split-WindowsImage -ImagePath $wim -SplitImagePath "$media\sources\install.swm" -FileSize 3800 | Out-Null
         Remove-Item $wim -Force
     }
@@ -580,6 +625,7 @@ if ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.image) {
     Get-ChildItem $cache -Directory -Filter 'windows-*' | Where-Object { ($_.Name -like 'windows-famille-*') -eq ($Edition -eq 'Famille') } |
         Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
     Move-Item $media $base
+    Remove-Item $reprise -Force -ErrorAction SilentlyContinue
     "Windows : $sourceTxt - construit le $(Get-Date -Format 'dd/MM/yyyy HH:mm')" | Set-Content (Join-Path $base 'pret.txt') -Encoding UTF8
 }
 Write-Progress -Id 1 -ParentId 0 -Activity 'DISM' -Completed
@@ -929,7 +975,7 @@ function Convert-PiloteOfficiel([string]$Fichier, [string]$Partie, [string]$Cibl
 $videoCouvert = @{}                                             # puces graphiques deja prises par un pilote de la cle
 $indexPilotes = [Collections.Generic.List[string]]::new()       # lu par Ask.cmd : seuls les pilotes du PC sont ajoutes a Windows
 $lignesPilotes = @(if (Test-Etape pilotes) { Get-Content (Join-Path $repo 'MCIE\pilotes.txt') | Where-Object { $_ -and $_ -notmatch '^\s*#' } })
-$numero = 0
+$numero = 0; $petiteCle = $false
 foreach ($ligne in $lignesPilotes) {
     $cat, $nom, $hwid, $motTitre = $ligne.Split(';')
     Step 'Pilotes' pilotes ($numero / $lignesPilotes.Count) (($numero + 1) / $lignesPilotes.Count); $numero++
@@ -942,6 +988,11 @@ foreach ($ligne in $lignesPilotes) {
     $enArchive = $cat -ne 'Stockage'
     $bonFormat = -not $enArchive -or (Test-Path (Join-Path $dossierPilote 'paquet.cab')) -or (Test-Path (Join-Path $dossierPilote 'complet.txt'))
     $recent = $bonFormat -and (Test-Path $marquePilote) -and ((Get-Date) - (Get-Item $marquePilote).LastWriteTime).TotalDays -lt $(if ($officiel) { 90 } else { 30 }) -and -not $refaire.pilotes
+    # Cle de 16 Go : Windows, Office et les logiciels la remplissent deja, ces gros pilotes seraient telecharges pour rien
+    if ($officiel -and $usb -and $usb.Size -lt 20GB) {
+        if (-not $petiteCle) { $petiteCle = $true; Write-Warning "Clé de 16 Go : sans les pilotes graphiques NVIDIA et AMD, trop gros. Windows Update les installera sur les PC. Prenez une clé de 32 Go pour les avoir dès l'installation." }
+        continue
+    }
     if ($recent) { Write-Host "$nom : en cache" }
     elseif ($officiel) { try {
         $url = Get-LienOfficiel $hwid $motTitre
