@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Threading;
 using System.Windows.Forms;
@@ -78,6 +79,7 @@ namespace Mcie
 
         void Tour()
         {
+            if (tours == 0) RafraichirIcones();
             if (++tours <= 6) { if (MontrerIcone()) tours = 6; return; }       // premiere minute : Windows vient de creer la fiche de l'icone
             minuterie.Interval = 5 * 60 * 1000;
             try
@@ -88,6 +90,22 @@ namespace Mcie
             }
             catch { }
         }
+
+        // Une fois par version : l'Explorateur garde l'image des icones en memoire et montrerait encore l'ancien logo sur le bureau et la barre des taches
+        static void RafraichirIcones()
+        {
+            try
+            {
+                using (var k = Registry.CurrentUser.CreateSubKey(@"Software\MCIE\Aide"))
+                {
+                    if ("" + k.GetValue("Version") == version.ToString()) return;
+                    k.SetValue("Version", version.ToString());
+                }
+                SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero);        // SHCNE_ASSOCCHANGED
+            }
+            catch { }
+        }
+        [DllImport("shell32.dll")] static extern void SHChangeNotify(int quoi, uint options, IntPtr a, IntPtr b);
 
         // Windows 11 range les nouvelles icones derriere la fleche. Celle-ci en sort une seule fois : si l'utilisateur la remet derriere, son choix reste.
         static bool MontrerIcone()

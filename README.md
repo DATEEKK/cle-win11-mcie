@@ -58,7 +58,7 @@ Installation de Windows 11 Pro entièrement automatique pour Micro Concept Infor
 | `MCIE\apps.txt` | Liste des applications proposées (à modifier ici) |
 | `MCIE\config.ini` | Clés de licence, taille des points de restauration, adresses de l'outil d'aide |
 | `MCIE\Aide\MCIE-Aide-Setup.exe` | Installateur de l'outil de demande d'aide : utilisé par la clé, et à lancer à la main sur un PC client déjà installé, où il demande Pro ou Contrat (source : `installer\MCIE-Aide.nsi`) |
-| `MCIE\Aide\MCIE-Aide.exe` | L'outil de demande d'aide lui-même. Source : `tools\aide\` (`Accueil.cs` : accueil et contact, `Guide.cs` : textes du guide, `Illustrations.cs` : images du guide, `Aide.cs` : formulaire, `Messagerie.cs` : mail) |
+| `MCIE\Aide\MCIE-Aide.exe` | L'outil de demande d'aide lui-même. Source : `tools\aide\` (`Accueil.cs` : accueil et contact, `Guide.cs` : textes du guide, `Illustrations.cs` : images du guide, `Aide.cs` : formulaire, `Messagerie.cs` : mail, `icone.py` : dessin du logo) |
 | `MCIE\Assets\devanture.jpg` | Photo du magasin affichée dans la fiche de contact |
 | `MCIE\Office\*.xml` | Configuration d'Office 365 / 2021 |
 | `MCIE\Assets\logo-mcie-07.jpg` | Fond d'écran |

@@ -12,7 +12,7 @@ SetCompressor /SOLID lzma
 !define NOM "Aide MCIE"
 !define EDITEUR "Micro Concept Informatique"
 !ifndef VERSION
-  !define VERSION "1.6.0"
+  !define VERSION "1.7.0"
 !endif
 !define TACHE "MCIE\Mise a jour Aide MCIE"
 ; Icone a cote de l'heure, lancee a chaque ouverture de session (tools\aide\Barre.cs)
@@ -32,13 +32,14 @@ VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "ProductVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "${EDITEUR}"
 
-!define MUI_ICON "..\tools\app\mcie.ico"
-!define MUI_UNICON "..\tools\app\mcie.ico"
-!define MUI_WELCOMEFINISHPAGE_BITMAP "cote.bmp"
-!define MUI_UNWELCOMEFINISHPAGE_BITMAP "cote.bmp"
+!define IMAGES "-aide"
+!define MUI_ICON "..\tools\aide\aide.ico"
+!define MUI_UNICON "..\tools\aide\aide.ico"
+!define MUI_WELCOMEFINISHPAGE_BITMAP "cote${IMAGES}.bmp"
+!define MUI_UNWELCOMEFINISHPAGE_BITMAP "cote${IMAGES}.bmp"
 !define MUI_HEADERIMAGE
 !define MUI_HEADERIMAGE_RIGHT
-!define MUI_HEADERIMAGE_BITMAP "entete.bmp"
+!define MUI_HEADERIMAGE_BITMAP "entete${IMAGES}.bmp"
 !define MUI_ABORTWARNING
 !include "images.nsh"
 !define MUI_WELCOMEPAGE_TITLE "Installation de ${NOM}"
@@ -230,6 +231,8 @@ Section "Installation"
   WriteUninstaller "$INSTDIR\Desinstaller.exe"
   CreateShortcut "$DESKTOP\${NOM}.lnk" "$INSTDIR\MCIE-Aide.exe" "" "$INSTDIR\MCIE-Aide.exe" 0 SW_SHOWNORMAL "" "Demander de l'aide à MCIE"
   CreateShortcut "$SMPROGRAMS\${NOM}.lnk" "$INSTDIR\MCIE-Aide.exe" "" "$INSTDIR\MCIE-Aide.exe" 0 SW_SHOWNORMAL "" "Demander de l'aide à MCIE"
+  ; previent l'Explorateur que l'icone a change (mise a jour sans fenetre : Barre.cs le refait dans la session du client)
+  ${RefreshShellIcons}
 
   WriteRegStr HKLM "${CLE_RUN}" "${NOM}" '"$INSTDIR\MCIE-Aide.exe" /barre'
   WriteRegStr HKLM "${CLE_DESINST}" "DisplayName" "${NOM}"
@@ -270,4 +273,5 @@ Section "Uninstall"
   Delete "$INSTDIR\Desinstaller.exe"
   RMDir "$INSTDIR"
   DeleteRegKey HKLM "${CLE_DESINST}"
+  DeleteRegKey HKCU "Software\MCIE\Aide"
 SectionEnd

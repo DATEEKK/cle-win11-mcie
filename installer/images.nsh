@@ -3,6 +3,10 @@
 ManifestDPIAware true
 Var Echelle
 !define MUI_CUSTOMFUNCTION_GUIINIT ImagesNettes
+; Fin du nom des images de cote et du haut : celles de l'Aide MCIE ont leur propre logo
+!ifndef IMAGES
+  !define IMAGES ""
+!endif
 
 !macro ImageNette NOM CIBLE
   ${If} $Echelle > 168
@@ -25,8 +29,8 @@ Function ImagesNettes
   System::Call 'user32::ReleaseDC(p 0, p r0)'
   ${If} $1 > 96
     StrCpy $Echelle $1
-    !insertmacro ImageNette "cote" "modern-wizard"
-    !insertmacro ImageNette "entete" "modern-header"
+    !insertmacro ImageNette "cote${IMAGES}" "modern-wizard"
+    !insertmacro ImageNette "entete${IMAGES}" "modern-header"
     SetBrandingImage /IMGID=1046 /RESIZETOFIT "$PLUGINSDIR\modern-header.bmp"
   ${EndIf}
 FunctionEnd
