@@ -77,6 +77,9 @@ Check-Eq 'Effets visuels' 'Ombres nom des icones du bureau' 1 (Get-McieReg $adv 
 Check-Eq 'Securite' 'Assistance a distance desactivee' 0 (Get-McieReg 'HKLM:\SYSTEM\CurrentControlSet\Control\Remote Assistance' 'fAllowToGetHelp')
 
 Check-Eq 'Securite' 'Smart App Control desactive' 0 (Get-McieReg 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy' 'VerifiedAndReputablePolicyState')
+Check-Eq 'Securite' 'Chiffrement automatique du disque desactive' 1 (Get-McieReg 'HKLM:\SYSTEM\CurrentControlSet\Control\BitLocker' 'PreventDeviceEncryption')
+$volume = Get-CimInstance -Namespace 'root\cimv2\Security\MicrosoftVolumeEncryption' -ClassName Win32_EncryptableVolume -Filter "DriveLetter='C:'" -ErrorAction SilentlyContinue
+if ($volume) { Check 'Securite' 'Disque C: non chiffre' ($(if ([int]$volume.ConversionStatus -eq 0) { 'OK' } else { 'ATTENTION' })) 'Non chiffre' ($(if ([int]$volume.ConversionStatus -eq 0) { 'Non chiffre' } else { 'Chiffre par BitLocker (a la main ou par Windows)' })) }
 Check-Eq 'Securite' 'SmartScreen Windows desactive' 0 (Get-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' 'EnableSmartScreen')
 Check-Eq 'Securite' 'SmartScreen Edge desactive' 0 (Get-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'SmartScreenEnabled')
 Check-Eq 'Securite' 'Scripts PowerShell autorises' 'RemoteSigned' (Get-ExecutionPolicy -Scope LocalMachine)
@@ -179,6 +182,13 @@ $actionsCsv = Join-Path $McieLogs 'actions.csv'
 $actionRows = if (Test-Path $actionsCsv) {
     foreach ($r in Import-Csv $actionsCsv) { "<li class='$(if ($r.Ok -eq 'True') {'OK'} else {'ERREUR'})'>$(& $enc $r.Etape) : $(& $enc $r.Detail)</li>" }
 }
+# Duree de chaque etape, de la preparation du disque a la fin de l'installation
+$durees = @(Get-McieDurees)
+$texteDuree = { param([TimeSpan]$t) if ($t.TotalHours -ge 1) { '{0} h {1:00} min' -f [Math]::Floor($t.TotalHours), $t.Minutes } elseif ($t.TotalMinutes -ge 1) { '{0} min {1:00} s' -f $t.Minutes, $t.Seconds } else { "$($t.Seconds) s" } }
+$blocDurees = if ($durees) {
+    $toutes = [TimeSpan]::Zero; $durees | ForEach-Object { $toutes += $_.Duree }
+    "<h2>Durée des étapes</h2><table class='durees'>" + (@($durees | ForEach-Object { "<tr><td>$(& $enc $_.Nom)</td><td>$(& $texteDuree $_.Duree)</td></tr>" }) -join "`n") + "<tr><th>Total</th><th>$(& $texteDuree $toutes)</th></tr></table>"
+}
 $date = Get-Date
 $html = @"
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Rapport $env:COMPUTERNAME</title>
@@ -193,6 +203,7 @@ h1{margin:0;font-size:24px} .meta{color:#aaa;font-size:14px}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{padding:6px 10px;border-bottom:1px solid #2a2a2a;text-align:left;vertical-align:top}
 th{background:#1d1d1d} .etat{font-weight:bold}
+table.durees{width:auto;min-width:420px}
 tr.OK .etat{color:#5fd38a} tr.ATTENTION .etat{color:#f2c14e} tr.ERREUR .etat{color:#ff6b6b}
 li.OK{color:#bbb} li.ERREUR{color:#ff6b6b}
 </style></head><body>
@@ -206,6 +217,7 @@ $(& $enc $os.Caption) $($os.Version) &middot; N&deg; de serie : $((Get-CimInstan
 <table><tr><th>Categorie</th><th>Controle</th><th>Attendu</th><th>Constate</th><th>Etat</th></tr>
 $($rows -join "`n")
 </table>
+$blocDurees
 <h2>Journal des actions</h2><ul>$($actionRows -join "`n")</ul>
 <p class="meta">Journaux complets : C:\MCIE\Logs</p>
 </body></html>

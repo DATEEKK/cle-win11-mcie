@@ -267,6 +267,8 @@ rem ---------------- Partitionnement : GPT en UEFI, MBR en BIOS ----------------
 :PARTITION
 echo.
 echo   Preparation du disque %CIBLE%...
+rem Heure de debut de chaque etape, pour le rapport final
+> X:\mcie-durees.txt echo DISQUE;!time!
 if "%FW%"=="UEFI" (
 (
 echo select disk %CIBLE%
@@ -323,6 +325,7 @@ if not exist W:\ call :ECHEC "Echec du partitionnement"
 rem ---------------- Installation de Windows ----------------
 echo   Installation de Windows (10 a 20 minutes)...
 if defined GUI >X:\suivi.txt echo 2
+>> X:\mcie-durees.txt echo WINDOWS;!time!
 if defined GUI (
   dism /Apply-Image %IMG% /Index:1 /ApplyDir:W:\ > X:\dism.txt 2>&1
 ) else (
@@ -332,8 +335,10 @@ if errorlevel 1 call :ECHEC "Echec de l'installation de l'image Windows (dism)"
 echo dism OK >> "%LOG%"
 
 if defined GUI >X:\suivi.txt echo 3
+>> X:\mcie-durees.txt echo PILOTES;!time!
 rem Pilotes de la cle ajoutes a Windows (non bloquant). index.txt donne la puce de chaque pilote : seuls ceux des
 rem puces de ce PC sont ajoutes (carte graphique comprise), c'est bien plus rapide que de tous les prendre.
+rem Ils sont d'abord copies ensemble sur le disque : une seule commande dism au lieu d'une par pilote.
 if exist "%SRC%\Pilotes\index.txt" (
   echo   Ajout des pilotes de ce PC ^(carte graphique, reseau, Wi-Fi...^)...
   set "HW_TOUS=1"
@@ -344,15 +349,32 @@ if exist "%SRC%\Pilotes\index.txt" (
   )
   for /f "usebackq tokens=1,2 delims=;" %%a in ("%SRC%\Pilotes\index.txt") do if defined HW_%%a if not defined PRIS_%%b (
     set "PRIS_%%b=1"
+    set "PRIS=1"
     echo     %%b
-    dism /Image:W:\ /Add-Driver /Driver:"%SRC%\Pilotes\%%b" /Recurse >> "%LOG%" 2>&1
+    xcopy "%SRC%\Pilotes\%%b" "W:\MCIE-Pilotes\%%b" /e /i /h /y /q >> "%LOG%" 2>&1
+    if errorlevel 1 set "UN_PAR_UN=1"
   )
-) else if exist "%SRC%\Pilotes" (
+  if defined PRIS if not defined UN_PAR_UN (
+    dism /Image:W:\ /Add-Driver /Driver:W:\MCIE-Pilotes /Recurse >> "%LOG%" 2>&1
+    if errorlevel 1 set "UN_PAR_UN=1"
+  )
+  rem Copie ou ajout groupe en erreur : chaque pilote est ajoute a part, un pilote refuse ne gene pas les autres
+  if defined UN_PAR_UN (
+    echo Pilotes ajoutes un par un >> "%LOG%"
+    for /f "usebackq tokens=2 delims=;" %%b in ("%SRC%\Pilotes\index.txt") do if defined PRIS_%%b if not defined FAIT_%%b (
+      set "FAIT_%%b=1"
+      dism /Image:W:\ /Add-Driver /Driver:"%SRC%\Pilotes\%%b" /Recurse >> "%LOG%" 2>&1
+    )
+  )
+  if exist W:\MCIE-Pilotes rmdir /s /q W:\MCIE-Pilotes
+)
+if not exist "%SRC%\Pilotes\index.txt" if exist "%SRC%\Pilotes" (
   echo   Ajout des pilotes...
   dism /Image:W:\ /Add-Driver /Driver:"%SRC%\Pilotes" /Recurse >> "%LOG%" 2>&1
 )
 
 if defined GUI >X:\suivi.txt echo 4
+>> X:\mcie-durees.txt echo DEMARRAGE;!time!
 echo   Demarrage du disque...
 W:\Windows\System32\bcdboot.exe W:\Windows /l fr-fr /s S: /f %FW% >> "%LOG%" 2>&1
 if errorlevel 1 call :ECHEC "Echec de bcdboot"
@@ -374,6 +396,7 @@ echo unattend.xml ecrit pour le compte !USERNAME_MCIE! et le PC !PC_MCIE! >> "%L
 
 rem Seulement ce qui a ete choisi : les fichiers d'Office (3 Go), LibreOffice et les applis non voulues restent sur la cle
 if defined GUI >X:\suivi.txt echo 5
+>> X:\mcie-durees.txt echo LOGICIELS;!time!
 echo   Copie de la configuration et des logiciels choisis...
 > X:\exclure.txt echo \MCIE\WinPE\
 rem La liste des entreprises clientes ne doit jamais rester sur le PC d'un client. L'agent GLPI : seulement s'il est choisi
@@ -410,6 +433,8 @@ if "%FW%"=="UEFI" (
   bcdedit /set {fwbootmgr} bootsequence {bootmgr} >> "%LOG%" 2>&1
 )
 copy /y "%LOG%" W:\MCIE\Logs\winpe.log >nul
+>> X:\mcie-durees.txt echo FIN;!time!
+copy /y X:\mcie-durees.txt W:\MCIE\Logs\durees-cle.txt >nul
 if defined GUI >X:\suivi.txt echo 9
 echo.
 echo   OK, le PC va redemarrer sur Windows (disque interne), la suite est automatique.

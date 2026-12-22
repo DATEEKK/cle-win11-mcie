@@ -150,6 +150,40 @@ function Test-McieInstalle([string]$Motif) { [bool](Get-McieInstalles | Where-Ob
 # Agent GLPI choisi au debut de l'installation (client "Contrat") : TAG de l'entreprise, ou '' s'il n'est pas demande.
 function Get-McieTagGlpi($Reponses) { if ($Reponses.GLPI -eq 'OUI' -and $Reponses.CLIENT -eq 'CONTRAT') { "$($Reponses.GLPI_TAG)" } else { '' } }
 
+# Durees pour le rapport final : chaque etape note son heure de debut et dure jusqu'au debut de la suivante. Le nom '#FIN' arrete le
+# compte, '#HORLOGE' donne le decalage quand l'horloge du PC a ete corrigee.
+$Global:McieDurees = Join-Path $McieLogs 'durees.txt'
+function Start-McieEtape([string]$Nom, [long]$Valeur = [DateTime]::UtcNow.Ticks) {
+    try { [IO.File]::AppendAllText($McieDurees, "$Valeur|$Nom`r`n", [Text.Encoding]::UTF8) } catch { }
+}
+# Liste { Nom ; Duree } dans l'ordre : etapes de la cle (durees-cle.txt, ecrit par Ask.cmd), puis celles de Windows. Les tours de
+# mises a jour sont additionnes.
+function Get-McieDurees {
+    $total = [ordered]@{}
+    $ajoute = { param($nom, $duree) if ($duree -gt [TimeSpan]::Zero) { if ($total.Contains($nom)) { $total[$nom] += $duree } else { $total[$nom] = $duree } } }
+    $noms = @{ DISQUE = 'Préparation du disque'; WINDOWS = 'Copie de Windows'; PILOTES = 'Pilotes du PC'; DEMARRAGE = 'Démarrage du disque'; LOGICIELS = 'Copie des logiciels sur le PC' }
+    $avant = $null
+    foreach ($l in @(Get-Content (Join-Path $McieLogs 'durees-cle.txt') -ErrorAction SilentlyContinue)) {
+        if ($l -notmatch '^(\w+);\s*(\d{1,2}):(\d{2}):(\d{2})') { continue }
+        $ici = @{ Nom = $Matches[1]; Heure = New-Object TimeSpan ([int]$Matches[2]), ([int]$Matches[3]), ([int]$Matches[4]) }
+        if ($avant -and $noms[$avant.Nom]) {
+            $d = $ici.Heure - $avant.Heure; if ($d -lt [TimeSpan]::Zero) { $d += [TimeSpan]::FromDays(1) }   # passage de minuit
+            & $ajoute $noms[$avant.Nom] $d
+        }
+        $avant = $ici
+    }
+    $avant = $null; $decalage = [long]0
+    foreach ($l in @(Get-Content $McieDurees -Encoding UTF8 -ErrorAction SilentlyContinue)) {
+        $valeur, $nom = $l -split '\|', 2
+        if (-not $nom) { continue }
+        if ($nom -eq '#HORLOGE') { $decalage += [long]$valeur; continue }
+        if ($avant) { & $ajoute $avant.Nom ([TimeSpan]::FromTicks([long]$valeur - $avant.Debut - $decalage)) }
+        $decalage = [long]0; $avant = @{ Nom = $nom; Debut = [long]$valeur }
+        if ($nom -eq '#FIN') { break }
+    }
+    foreach ($n in $total.Keys) { [pscustomobject]@{ Nom = $n; Duree = $total[$n] } }
+}
+
 # Horloge du PC tres fausse (pile du BIOS vide, PC reste longtemps sans courant) : les connexions securisees sont refusees, donc
 # Windows Update, AnyDesk, Bitdefender et GLPI aussi. Remise a l'heure avec un site de Microsoft sans connexion securisee.
 function Set-McieHeure {
@@ -160,6 +194,7 @@ function Set-McieHeure {
         if ([Math]::Abs($ecart.TotalMinutes) -gt 5) {
             $avant = Get-Date
             Set-Date ($avant + $ecart) -ErrorAction Stop | Out-Null
+            Start-McieEtape '#HORLOGE' $ecart.Ticks
             Write-McieLog "Horloge du PC corrigee : elle indiquait $($avant.ToString('dd/MM/yyyy HH:mm'))" OK
         }
     } catch { Write-McieLog "Verification de l'heure du PC : $_" }

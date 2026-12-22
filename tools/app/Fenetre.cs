@@ -232,7 +232,7 @@ namespace Mcie
         }
 
         // ------------------------------------------------------------------ Creation d'une cle
-        List<DisqueUsb> disques; int choixDisque = -1; bool deZero;
+        List<DisqueUsb> disques; int choixDisque = -1; bool deZero, demarrage2023;
 
         void SansDepot() { Message("Configuration à télécharger", "La configuration MCIE n'est pas encore sur ce PC. Le logiciel va la récupérer sur GitHub.", "Télécharger", TelechargerDepot, "Annuler"); }
 
@@ -260,16 +260,16 @@ namespace Mcie
 
         void FeuilleCreation(string edition)
         {
-            disques = null; choixDisque = -1; deZero = false; ChercherDisques();
+            disques = null; choixDisque = -1; deZero = false; demarrage2023 = false; ChercherDisques();
             Action lancer = () =>
             {
                 var d = disques == null ? null : disques.FirstOrDefault(x => x.Numero == choixDisque);
                 if (d == null) return;
-                Demarrer(new Creation { Titre = "Clé Windows 11 " + edition }, "-Edition " + edition + " -DiskNumber " + d.Numero + " -TailleDisque " + d.Taille + (deZero ? " -Rafraichir windows,image,logiciels,pilotes,office" : ""));
+                Demarrer(new Creation { Titre = "Clé Windows 11 " + edition }, "-Edition " + edition + " -DiskNumber " + d.Numero + " -TailleDisque " + d.Taille + (deZero ? " -Rafraichir windows,image,logiciels,pilotes,office" : "") + (demarrage2023 ? " -Demarrage2023" : ""));
             };
             Ouvrir(new Feuille
             {
-                Largeur = 560, Hauteur = 470,
+                Largeur = 560, Hauteur = 528,
                 Dessin = (g, r) =>
                 {
                     float x = r.X + 30, w = r.Width - 60;
@@ -310,6 +310,10 @@ namespace Mcie
                     verre.Texte(g, "Repartir de zéro", verre.Police("gras", 14.5f), Teintes.Texte, new RectangleF(x, y + 12, 300, 22));
                     verre.Texte(g, "Retélécharge Windows, Office, logiciels et pilotes. Plus long.", verre.Police("normal", 12.5f), Teintes.Second, new RectangleF(x, y + 34, 430, 20));
                     Interrupteur(g, "zero", new RectangleF(x, y + 6, w, 52), x + w - 50, y + 18, deZero, false, () => { deZero = !deZero; Invalidate(); });
+                    // Signature du demarrage de la cle : 2011 convient a presque tous les PC, 2023 aux PC les plus recents
+                    verre.Texte(g, "Démarrage pour PC très récent", verre.Police("gras", 14.5f), Teintes.Texte, new RectangleF(x, y + 70, 400, 22));
+                    verre.Texte(g, "À cocher seulement si un PC refuse la clé à cause de Secure Boot.", verre.Police("normal", 12.5f), Teintes.Second, new RectangleF(x, y + 92, 430, 20));
+                    Interrupteur(g, "sb2023", new RectangleF(x, y + 64, w, 52), x + w - 50, y + 76, demarrage2023, false, () => { demarrage2023 = !demarrage2023; Invalidate(); });
                     var ch = disques == null ? null : disques.FirstOrDefault(q => q.Numero == choixDisque);
                     verre.Texte(g, ch != null ? "Tout le contenu de « " + ch.Nom + " » sera effacé." : "", verre.Police("normal", 13), Teintes.Orange, new RectangleF(x, r.Bottom - 104, w, 22), 0, 0);
                     Bouton(g, "annuler", new RectangleF(x, r.Bottom - 72, 160, 44), "Annuler", "verre", Echapper, true, 15);

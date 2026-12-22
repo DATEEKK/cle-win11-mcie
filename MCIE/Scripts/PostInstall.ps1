@@ -53,6 +53,7 @@ function Set-McieEtapes([switch]$HorsLigne) {
     try { [IO.File]::WriteAllLines((Join-Path $McieLogs 'etapes.txt'), [string[]]$liste, [Text.Encoding]::UTF8) } catch { }
 }
 Set-McieEtapes
+Start-McieEtape $(if ($Reprise) { 'Reprise après redémarrage' } else { 'Réglages de Windows' })
 if ($Reprise) { Set-McieProgression ([int]$etat.PCT) ([int]$etat.PCT + 1) 'Reprise après le redémarrage' }
 else { Set-McieProgression 0 2 'Réglages du compte et de l''apparence' }
 $ecranProgression = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList "-NoProfile -ExecutionPolicy Bypass -STA -File `"$PSScriptRoot\Progression.ps1`" -ParentPid $PID"
@@ -239,6 +240,7 @@ function Install-McieMsi([string]$Fichier, [string]$Options) {
     return $p
 }
 Set-McieProgression 4 5 'Installation des applications'
+Start-McieEtape 'Applications'
 $numApp = 0
 $dejaInstalles = @(Get-McieInstalles)
 foreach ($app in $apps) {
@@ -277,6 +279,7 @@ if ($cfg.EDITION -ne 'Famille') { try { Add-Action 'Aide MCIE' $true (Install-Mc
 if ($a.OFFICE -eq 'LIBRE') {
     Write-McieLog 'LibreOffice' ETAPE
     Set-McieProgression 12 38 'Installation de LibreOffice'
+    Start-McieEtape 'LibreOffice'
     $msi = Join-Path $McieRoot 'LibreOffice\LibreOffice.msi'
     if (Test-Path $msi) {
         # En francais, ouvre aussi les fichiers Word / Excel / PowerPoint, sans recherche de mise a jour au demarrage
@@ -287,6 +290,7 @@ if ($a.OFFICE -eq 'LIBRE') {
 if ($a.OFFICE -in '365', '2021') {
     Write-McieLog "Office $($a.OFFICE)" ETAPE
     Set-McieProgression 12 14 "Installation d'Office $($a.OFFICE)"
+    Start-McieEtape "Office $($a.OFFICE)"
     $odt = Join-Path $McieRoot 'Office\setup.exe'
     $source = Join-Path $McieRoot 'Office'
     try {
@@ -326,6 +330,7 @@ Remove-Item (Join-Path $McieRoot 'Office\Office'), (Join-Path $McieRoot 'LibreOf
 
 # ---------------------------------------------------------------- 6. Bureau
 Set-McieProgression 40 42 'Préparation du bureau'
+Start-McieEtape 'Bureau'
 # Redemarrage de l'explorateur pour appliquer l'apparence, puis fond d'ecran remis (voir plus haut)
 # Raccourci Edge supprime du bureau (recree par Edge a sa premiere mise a jour)
 Remove-Item 'C:\Users\Public\Desktop\Microsoft Edge.lnk', (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Microsoft Edge.lnk') -Force -ErrorAction SilentlyContinue
@@ -342,6 +347,7 @@ $results | Export-Csv $actionsCsv -NoTypeInformation -Encoding UTF8
 # ---------------------------------------------------------------- 7. Reseau (cable Ethernet)
 Write-McieLog 'Reseau et mises a jour' ETAPE
 Set-McieProgression 42 43 'Connexion au réseau'
+Start-McieEtape 'Connexion à Internet (attente du câble comprise)'
 Enable-McieReseau
 if (-not $Reprise) {
     $desactivees = @(Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object { $_.HardwareInterface -and $_.Status -eq 'Disabled' })
@@ -395,6 +401,7 @@ function Install-McieListe([object[]]$Liste, [int]$De, [int]$Jusqua) {
     $pos = { param($f) $De + [int](($Jusqua - $De) * $f) }
     $court = { param($t) if ($t.Length -gt 90) { $t.Substring(0, 87) + '...' } else { $t } }
     if ($partDl) {
+        Start-McieEtape 'Mises à jour : téléchargement'
         $cumul = 0.0; $n = 0
         foreach ($m in $Liste) {
             $n++
@@ -403,6 +410,7 @@ function Install-McieListe([object[]]$Liste, [int]$De, [int]$Jusqua) {
             $cumul += $m.Taille
         }
     }
+    Start-McieEtape 'Mises à jour : installation'
     $cumul = 0.0; $n = 0; $ok = 0; $echecs = @(); $redemarrage = $false
     $essais = Read-McieIni $McieEssaisMaj
     foreach ($m in $Liste) {
@@ -449,6 +457,7 @@ function Save-McieReprise([int]$Attente, [string]$PowerShellFait) {
 function Restart-McieInstallation([switch]$Attente) {
     Set-McieProgression $script:pctMax $script:pctMax 'Redémarrage du PC pour terminer les mises à jour' 'redemarrage'
     Save-McieReprise ([int][bool]$Attente) "$($etat.POWERSHELL)"
+    Start-McieEtape 'Redémarrages pour les mises à jour'
     Write-McieLog "Redemarrage pour les mises a jour (tour $tour)"
     Start-Sleep 3
     try { Stop-Transcript | Out-Null } catch { }
@@ -459,6 +468,7 @@ function Restart-McieInstallation([switch]$Attente) {
 $motifBitdefender = 'Bitdefender Endpoint Security'
 function Install-McieBitdefender {
     Set-McieProgression 88 92 'Installation de Bitdefender'
+    Start-McieEtape 'Bitdefender'
     $lien = $cfg.LIEN_BITDEFENDER
     $dossier = Join-Path $McieRoot 'Bitdefender'
     try {
@@ -489,6 +499,7 @@ if ($enLigne) {
     Start-Service wuauserv -ErrorAction SilentlyContinue
     # Fin du telechargement commence en arriere-plan
     if (-not $Reprise -and $precharge) {
+        Start-McieEtape 'Mises à jour : téléchargement'
         $limite = (Get-Date).AddMinutes(60)
         while (-not $precharge.HasExited -and (Get-Date) -lt $limite) {
             $n, $sur, $quoi = "$(Get-Content (Join-Path $McieLogs 'precharge.txt') -Encoding UTF8 -ErrorAction SilentlyContinue)" -split ';', 3
@@ -505,6 +516,7 @@ if ($enLigne) {
             $de = [Math]::Max(45, $script:pctMax)
             $jusqua = $de + [int](($finMaj - $de) * 0.7)   # on ne sait pas d'avance combien de tours il faudra
             Set-McieProgression $de ($de + 1) 'Recherche des mises à jour Windows et des pilotes'
+            Start-McieEtape 'Mises à jour : recherche'
             $toutes = @(Find-McieMaj)
             $tour++
             $aFaire = @($toutes | Where-Object { -not $_.Bloquee -and ($_.Importante -or $premier) })
@@ -544,6 +556,7 @@ if ($enLigne) {
 if ($tagGlpi -and -not (Test-McieInstalle '^GLPI Agent')) {
     Write-McieLog 'Agent GLPI' ETAPE
     Set-McieProgression 92 93 'Installation de l''agent GLPI'
+    Start-McieEtape 'Agent GLPI'
     try {
         $msi = Join-Path $McieRoot 'GLPI\GLPI-Agent.msi'
         if (-not (Test-Path $msi)) { throw 'installeur absent de la cle (refaire la cle)' }
@@ -559,6 +572,7 @@ if ($tagGlpi -and -not (Test-McieInstalle '^GLPI Agent')) {
 # ---------------------------------------------------------------- 9. Point de restauration (apres les mises a jour)
 Write-McieLog 'Point de restauration' ETAPE
 Set-McieProgression 93 96 'Création du point de restauration'
+Start-McieEtape 'Point de restauration'
 try {
     Checkpoint-Computer -Description $cfg.POINT_RESTAURATION -RestorePointType MODIFY_SETTINGS -ErrorAction Stop
     Add-Action 'Point de restauration' $true $cfg.POINT_RESTAURATION
@@ -572,6 +586,7 @@ if ($etat.POWERSHELL -ne 'fait') {
     try {
         Save-McieReprise 1 'fait'
         Set-McieProgression 96 96 'Fermez la fenêtre PowerShell quand vous avez terminé.' 'powershell'
+        Start-McieEtape 'Fenêtre PowerShell (attente du technicien)'
         Start-Sleep 2   # l'ecran de progression se reduit en un bandeau
         $fenetre = Start-Process powershell.exe -Verb RunAs -WorkingDirectory "$env:SystemRoot\System32" -PassThru -ErrorAction Stop
         $fenetre.WaitForExit()
@@ -581,6 +596,7 @@ if ($etat.POWERSHELL -ne 'fait') {
 
 # ---------------------------------------------------------------- 11. Nettoyage
 Set-McieProgression 96 97 'Finalisation'
+Start-McieEtape 'Finalisation'
 Unregister-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Confirm:$false -ErrorAction SilentlyContinue
 Remove-Item $fichierEtat -Force -ErrorAction SilentlyContinue
 $wl = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
@@ -601,6 +617,7 @@ $results | Export-Csv $actionsCsv -NoTypeInformation -Encoding UTF8
 Write-McieLog 'Verification finale' ETAPE
 if ($enLigne) { Set-McieProgression 97 98 'Lecture de l''identifiant AnyDesk'; [void](Get-McieAnyDesk 90) }
 Set-McieProgression 98 99 'Vérification finale'
+Start-McieEtape '#FIN'
 & "$PSScriptRoot\Verify.ps1"
 # Icones rangees en dernier : le rapport est aussi sur le bureau et la resolution de l'ecran est definitive
 $p = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList "-NoProfile -ExecutionPolicy Bypass -STA -File `"$PSScriptRoot\Icones.ps1`""

@@ -4,7 +4,8 @@
 
 .DESCRIPTION
   1. Telecharge la derniere version de Windows 11 directement chez Microsoft (le meme catalogue que
-     l'outil de creation de media), verifie l'empreinte du fichier et le garde en cache.
+     l'outil de creation de media, renouvele chaque mois), verifie l'empreinte du fichier et le garde en cache.
+     La version ne depasse jamais $buildMax, valide a la main (voir plus bas).
   2. Construit les fichiers d'installation en ne gardant que l'edition Pro. Le resultat est garde dans
      cache\ : tant que Microsoft ne publie pas de nouvelle version, les cles suivantes sont creees sans
      refaire cette etape (la plus longue).
@@ -21,6 +22,7 @@
   .\tools\Creer-Cle.ps1 -Iso                     # cree aussi out\Win11-Pro-MCIE-AAAA-MM.iso
   .\tools\Creer-Cle.ps1 -Reconstruire            # refait les fichiers Windows meme s'ils sont en cache
   .\tools\Creer-Cle.ps1 -Preparer -Rafraichir office,pilotes   # retelecharge ces fichiers sur le PC, sans faire de cle
+  .\tools\Creer-Cle.ps1 -Demarrage2023         # cle pour un PC tres recent qui refuse la cle normale (Secure Boot)
 #>
 param(
     [string]$Langue = 'fr-fr',
@@ -36,7 +38,8 @@ param(
     [switch]$Preparer,                                             # seulement -Rafraichir : met a jour les fichiers du PC, sans cle ni ISO
     [string]$Suivi,                                                # logiciel MCIE-CLE : dossier ou ecrire l'avancement ; aucune question n'est posee
     [double]$TailleDisque = 0,                                     # logiciel MCIE-CLE : taille de la cle choisie, pour ne jamais se tromper de disque
-    [string]$CatalogUrl = 'https://go.microsoft.com/fwlink/?LinkId=2156292'   # catalogue Windows 11 de l'outil Microsoft
+    [switch]$Demarrage2023,                                        # demarrage signe avec le certificat Secure Boot de 2023 au lieu de celui de 2011
+    [string]$CatalogUrl = 'https://go.microsoft.com/fwlink/?LinkId=2156292'   # ancien catalogue, fige par Microsoft en juin 2025 : seulement en secours
 )
 $ErrorActionPreference = 'Stop'
 if ($Dossier -or $Preparer) { $PasDeCle = $true }
@@ -52,6 +55,9 @@ function Test-Etape([string]$Nom) { -not $Preparer -or [bool]$refaire[$Nom] }
 $editionId  = @{ Pro = 'Professional'; Famille = 'Core' }[$Edition]
 $nomEdition = "Windows 11 $Edition"
 $cleGenerique = @{ Pro = 'VK7JG-NPHTM-C97JM-9MPGT-3V66T'; Famille = 'YTMG3-N6DKC-DKB77-7M9GH-8HVX7' }[$Edition]   # cles generiques publiques Microsoft, n'activent pas
+# Version de Windows 11 la plus recente acceptee sur la cle : 26300 = 26H2. La suivante ne s'installera plus sur les anciens PC (BIOS)
+# et demandera le certificat Secure Boot de 2023 : augmenter ce nombre seulement apres l'avoir essayee sur un PC de test.
+$buildMax = 26300
 $debut = Get-Date
 
 if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
@@ -314,7 +320,7 @@ $usb = $null
 if (-not $PasDeCle) {
     Step 'Vérification de la clé USB' recherche 0
     $disks = @(Get-Disk | Where-Object BusType -eq 'USB')
-    if (-not $disks) { throw 'Aucune cle USB detectee. Branchez une cle de 8 Go minimum.' }
+    if (-not $disks) { throw 'Aucune cle USB detectee. Branchez une cle de 32 Go (16 Go minimum).' }
     $disks | Format-Table Number, FriendlyName, @{ n = 'Taille (Go)'; e = { [math]::Round($_.Size / 1GB, 1) } } -AutoSize | Out-Host
     if ($DiskNumber -lt 0) {
         $DiskNumber = if ($disks.Count -eq 1) { $disks[0].Number } else { [int](Read-Host 'Numero de la cle a utiliser') }
@@ -322,7 +328,7 @@ if (-not $PasDeCle) {
     $usb = $disks | Where-Object Number -eq $DiskNumber
     if (-not $usb) { throw "Le disque $DiskNumber n'est pas une cle USB." }
     if ($TailleDisque -gt 0 -and [math]::Abs($usb.Size - $TailleDisque) -gt 100MB) { throw 'La clé choisie a changé : rebranchez-la et recommencez.' }
-    if ($usb.Size -lt 7GB) { throw 'La cle doit faire au moins 8 Go.' }
+    if ($usb.Size -lt 13GB) { throw 'La clé doit faire au moins 16 Go (32 Go conseillés).' }
     Write-Host "La cle '$($usb.FriendlyName)' ($([math]::Round($usb.Size / 1GB, 1)) Go) va etre ENTIEREMENT effacee." -ForegroundColor Yellow
     if (-not $Suivi -and ((Read-Host 'Taper OUI pour continuer') -replace '[^a-zA-Z]', '') -notin 'OUI', 'O') { throw 'Annule.' }
 }
@@ -336,30 +342,137 @@ function Get-ProIndex([string]$Image) {
     throw "Edition $Edition introuvable dans $Image"
 }
 
+# "26300.9711.261011-1601.26h2..." : version et date d'un fichier de Microsoft, ou de l'image construite avec lui
+function Get-VersionFichier([string]$Nom) {
+    if ($Nom -notmatch '(?<!\d)(\d{5})\.(\d+)\.(\d{6})-\d{4}(?!\d)') { return $null }
+    return [pscustomobject]@{ Version = [version]"$($Matches[1]).$($Matches[2])"; Date = [datetime]::ParseExact($Matches[3], 'yyMMdd', [Globalization.CultureInfo]::InvariantCulture) }
+}
+# Catalogue Windows 11 donne par le service Windows Update, comme l'outil de creation de media de Microsoft : il change chaque mois
+function Save-Catalogue([string]$Cab) {
+    $corps = @{ Products = 'PN=Windows.Products.Cab.amd64&V=26100.0.0.0'; DeviceAttributes = 'DUScan=1;OSVersion=10.0.26100.1' } | ConvertTo-Json -Compress
+    $rep = Invoke-RestMethod 'https://fe3.delivery.mp.microsoft.com/UpdateMetadataService/updates/search/v1/bydeviceinfo' -Method Post `
+        -ContentType 'application/json' -Headers @{ Accept = '*/*' } -Body $corps -TimeoutSec 60
+    if ($rep -is [array]) { $rep = $rep[0] }
+    $f = @($rep.FileLocations | Where-Object { $_.FileName -eq 'products.cab' })[0]
+    if (-not $f.Url -or -not $f.Digest) { throw 'reponse de Microsoft inattendue' }
+    Invoke-WebRequest $f.Url -OutFile $Cab -UseBasicParsing -TimeoutSec 120
+    $sha = [Security.Cryptography.SHA256]::Create()
+    if ([Convert]::ToBase64String($sha.ComputeHash([IO.File]::ReadAllBytes($Cab))) -ne $f.Digest) { throw 'catalogue abime pendant le telechargement' }
+}
+# Fichier Windows 11 le plus recent qui ne depasse pas $buildMax. $null si Microsoft ne repond pas ou ne propose qu'une version pas encore validee.
+function Get-FichierWindows {
+    $cab = Join-Path $cache 'products.cab'; $liste = Join-Path $cache 'products.xml'
+    $sources = if ($ancienCatalogueSeul) { , 'ancien' } else { 'actuel', 'ancien' }
+    foreach ($source in $sources) {
+        try {
+            Remove-Item $cab, $liste -Force -ErrorAction SilentlyContinue
+            if ($source -eq 'actuel') { Save-Catalogue $cab } else { Invoke-WebRequest $CatalogUrl -OutFile $cab -UseBasicParsing -TimeoutSec 120 }
+            & expand.exe $cab $liste | Out-Null   # expand refuse un dossier cible contenant le .cab
+            [xml]$catalog = Get-Content $liste -Raw
+            $tous = @($catalog.SelectNodes('//File') | Where-Object { $_.LanguageCode -eq $Langue -and $_.Architecture -eq 'x64' -and $_.FileName -match 'CLIENTCONSUMER' })
+            if (-not $tous) { throw "aucun fichier Windows 11 x64 '$Langue'" }
+            $tous = @($tous | Where-Object { Get-VersionFichier $_.FileName })
+            $choix = $tous | Where-Object { (Get-VersionFichier $_.FileName).Version.Major -le $buildMax } | Sort-Object { (Get-VersionFichier $_.FileName).Version } -Descending | Select-Object -First 1
+            if ($choix) { return $choix }
+            if (-not $tous) { throw 'noms de fichiers inattendus' }
+            Write-Warning "Microsoft propose une nouvelle version de Windows 11 ($((Get-VersionFichier $tous[0].FileName).Version)), pas encore validée pour la clé : elle garde la version précédente."
+        } catch { Write-Host "Catalogue Microsoft ($source) : $_" -ForegroundColor Yellow }
+    }
+    return $null
+}
+# Image Windows deja construite sur ce PC pour cette edition, la plus recente
+function Get-ImagePrete {
+    $prefixe = if ($Edition -eq 'Pro') { 'windows-' } else { "windows-$($Edition.ToLower())-" }
+    foreach ($d in Get-ChildItem $cache -Directory -Filter 'windows-*' -ErrorAction SilentlyContinue) {
+        if ($d.Name -notmatch "^$prefixe\d{5}\." -or -not $d.Name.EndsWith("-$empreinteLanceurs") -or -not (Test-Path (Join-Path $d.FullName 'pret.txt'))) { continue }
+        $v = Get-VersionFichier $d.Name
+        if ($v -and $v.Version.Major -le $buildMax) { [pscustomobject]@{ Dossier = $d.FullName; Version = $v.Version; Date = $v.Date } }
+    }
+}
+
+# --- Secure Boot. Microsoft signe le demarrage avec son certificat de 2011 ou celui de 2023 : un PC qui n'a pas le bon refuse la cle.
+# Les deux versions sont gardees dans efi\mcie\2011 et efi\mcie\2023 ; efi\boot recoit celle qui est choisie (2011 si rien n'est demande).
+function Get-AnneeSignature([string]$Fichier) {
+    # Signature contenue dans le fichier : Get-AuthenticodeSignature peut donner a la place celle du catalogue de Windows
+    $emetteur = try { [Security.Cryptography.X509Certificates.X509Certificate]::CreateFromSignedFile($Fichier).Issuer } catch { '' }
+    if ($emetteur -match 'UEFI CA 2023') { '2023' } elseif ($emetteur -match 'PCA 2011') { '2011' } else { '' }
+}
+# $Boot : dossier Windows\Boot de boot.wim. Memes fichiers que le script officiel de Microsoft (Make2023BootableMedia.ps1)
+function Save-Demarrages([string]$Media, [string]$Boot) {
+    $jeux = @(
+        @{ Efi = "$Media\efi\boot\bootx64.efi"; Mgr = "$Media\bootmgr.efi"; Polices = "$Media\efi\microsoft\boot\fonts"; Stl = "$Media\efi\microsoft\boot\boot.stl" },
+        @{ Efi = "$Boot\EFI\bootmgfw.efi"; Mgr = "$Boot\EFI\bootmgr.efi"; Polices = "$Boot\Fonts"; Stl = "$Boot\EFI\boot.stl" },
+        @{ Efi = "$Boot\EFI_EX\bootmgfw_EX.efi"; Mgr = "$Boot\EFI_EX\bootmgr_EX.efi"; Polices = "$Boot\FONTS_EX"; Stl = "$Boot\EFI\boot.stl" })
+    foreach ($j in $jeux) {
+        if (-not (Test-Path $j.Efi)) { continue }
+        $annee = Get-AnneeSignature $j.Efi
+        $cible = "$Media\efi\mcie\$annee"
+        if (-not $annee -or (Test-Path $cible)) { continue }
+        New-Item -ItemType Directory -Force -Path "$cible\fonts" | Out-Null
+        Copy-Item $j.Efi "$cible\bootx64.efi" -Force
+        if (Test-Path $j.Mgr) { Copy-Item $j.Mgr "$cible\bootmgr.efi" -Force }
+        if (Test-Path $j.Stl) { Copy-Item $j.Stl "$cible\boot.stl" -Force }
+        foreach ($p in Get-ChildItem $j.Polices -Filter *.ttf -ErrorAction SilentlyContinue) { Copy-Item $p.FullName "$cible\fonts\$($p.Name -replace '_EX\.ttf$', '.ttf')" -Force }
+        Write-Host "Demarrage Secure Boot $annee garde."
+    }
+}
+function Set-Demarrage([string]$Media) {
+    $voulu = if ($Demarrage2023) { '2023' } else { '2011' }
+    $jeu = "$Media\efi\mcie\$voulu"
+    if (-not (Test-Path "$jeu\bootx64.efi")) {
+        $actuel = Get-AnneeSignature "$Media\efi\boot\bootx64.efi"
+        if ($actuel -and $actuel -ne $voulu) { Write-Warning "Secure Boot : ce Windows ne contient pas le démarrage signé $voulu, la clé utilise celui de $actuel. Si un PC la refuse, désactivez Secure Boot le temps de l'installation." }
+        return
+    }
+    foreach ($f in @{ De = 'bootx64.efi'; Vers = 'efi\boot\bootx64.efi' }, @{ De = 'bootmgr.efi'; Vers = 'bootmgr.efi' }, @{ De = 'boot.stl'; Vers = 'efi\microsoft\boot\boot.stl' }) {
+        if (-not (Test-Path "$jeu\$($f.De)")) { continue }
+        $vers = "$Media\$($f.Vers)"
+        if (Test-Path $vers) { Set-ItemProperty $vers -Name IsReadOnly -Value $false }
+        Copy-Item "$jeu\$($f.De)" $vers -Force
+    }
+    New-Item -ItemType Directory -Force -Path "$Media\efi\microsoft\boot\fonts" | Out-Null
+    foreach ($p in Get-ChildItem "$jeu\fonts" -Filter *.ttf) {
+        $vers = "$Media\efi\microsoft\boot\fonts\$($p.Name)"
+        if (Test-Path $vers) { Set-ItemProperty $vers -Name IsReadOnly -Value $false }
+        Copy-Item $p.FullName $vers -Force
+    }
+    Write-Host "Demarrage de la cle : signature Secure Boot $voulu."
+}
+
+$ancienCatalogueSeul = $PSBoundParameters.ContainsKey('CatalogUrl')
 if (Test-Etape image) {   # ===== Windows (saute si seuls d'autres fichiers sont a rafraichir)
+$prete = $null
 if ($SourceIso) {
     $isoItem = Get-Item (Resolve-Path $SourceIso).Path
     $sourceTxt = $isoItem.Name
     $cle = 'iso-{0}-{1}' -f $isoItem.Length, $isoItem.LastWriteTimeUtc.Ticks
 } else {
     Step 'Recherche de la dernière version de Windows 11' recherche 0.3 1
-    $cab = Join-Path $cache 'products.cab'
     $ProgressPreference = 'SilentlyContinue'   # Invoke-WebRequest est tres lent avec sa barre de progression
-    Invoke-WebRequest $CatalogUrl -OutFile $cab -UseBasicParsing
+    $file = Get-FichierWindows
     $ProgressPreference = 'Continue'
-    & expand.exe $cab (Join-Path $cache 'products.xml') | Out-Null   # expand refuse un dossier cible contenant le .cab
-    [xml]$catalog = Get-Content (Join-Path $cache 'products.xml') -Raw
-    $file = $catalog.SelectNodes('//File') | Where-Object {
-        $_.LanguageCode -eq $Langue -and $_.Architecture -eq 'x64' -and $_.FileName -match 'CLIENTCONSUMER'
-    } | Select-Object -First 1
-    if (-not $file) { throw "Aucun fichier Windows 11 x64 '$Langue' dans le catalogue Microsoft." }
-    Write-Host "Version trouvee : $($file.FileName) ($([math]::Round([int64]$file.Size / 1GB, 2)) Go)"
-    $sourceTxt = $file.FileName
-    $cle = [IO.Path]::GetFileNameWithoutExtension($file.FileName)
+    if ($file) {
+        $trouve = Get-VersionFichier $file.FileName
+        Write-Host "Version trouvee : $($file.FileName) ($([math]::Round([int64]$file.Size / 1GB, 2)) Go)"
+        $sourceTxt = $file.FileName
+        $cle = [IO.Path]::GetFileNameWithoutExtension($file.FileName)
+    }
+    # Microsoft publie un nouveau Windows chaque mois : l'image deja prete ressert tant qu'elle a moins de 45 jours de retard sur lui
+    # (tout refaire est long, et les PC ont de toute facon les dernieres mises a jour a installer).
+    $prete = if ($refaire.image) { $null } else { Get-ImagePrete | Sort-Object Version | Select-Object -Last 1 }
+    if ($prete -and $file -and $trouve.Version -gt $prete.Version -and ($trouve.Date - $prete.Date).TotalDays -ge 45) { $prete = $null }
+    if (-not $file -and -not $prete) { throw 'Microsoft ne donne pas de fichier Windows 11 utilisable pour le moment. Vérifiez la connexion Internet, puis réessayez.' }
+    # Seul l'ancien catalogue a repondu : les PC auront beaucoup plus de mises a jour a faire
+    if (-not $prete -and ((Get-Date) - $trouve.Date).TotalDays -gt 150) { Write-Warning "Windows de la clé : version du $($trouve.Date.ToString('dd/MM/yyyy')) seulement, les mises à jour seront longues sur les PC. Recréez la clé plus tard pour avoir la version récente." }
 }
-$cle = ($cle -replace '[^A-Za-z0-9._-]', '_') + "-$empreinteLanceurs"
-if ($Edition -ne 'Pro') { $cle = "$($Edition.ToLower())-$cle" }   # Pro garde le nom de cache d'avant
-$base = Join-Path $cache "windows-$cle"
+if ($prete) {
+    $base = $prete.Dossier
+    $sourceTxt = (Get-Content (Join-Path $base 'pret.txt') -Encoding UTF8 | Select-Object -First 1) -replace '^Windows : ' -replace ' - construit le .*$'
+} else {
+    $cle = ($cle -replace '[^A-Za-z0-9._-]', '_') + "-$empreinteLanceurs"
+    if ($Edition -ne 'Pro') { $cle = "$($Edition.ToLower())-$cle" }   # Pro garde le nom de cache d'avant
+    $base = Join-Path $cache "windows-$cle"
+}
 if ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.image) {
     $poids.windows = 0; $poids.image = 0
     Step 'Windows 11 est déjà prêt sur ce PC' image 0
@@ -378,21 +491,28 @@ if ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.image) {
             $src = @("${drive}sources\install.wim", "${drive}sources\install.esd") | Where-Object { Test-Path $_ } | Select-Object -First 1
             $pro = Get-ProIndex $src
             Write-Host "Edition : $($pro.ImageName) - version $($pro.Version)"
-            Step "Extraction de l'édition $Edition" image 0.1 0.8 "$media\sources\install.wim" 4.5GB
+            Step "Extraction de l'édition $Edition" image 0.1 0.8 "$media\sources\install.wim" ([double](Get-Item $src).Length)
             Export-WindowsImage -SourceImagePath $src -SourceIndex $pro.ImageIndex -DestinationImagePath "$media\sources\install.wim" -CompressionType max | Out-Null
         } finally { Dismount-DiskImage -ImagePath $isoItem.FullName | Out-Null }
     } else {
         $esd = Join-Path $cache $file.FileName
-        $expected = "$($file.Sha1)".ToUpper()
-        # L'empreinte d'un fichier deja verifie est notee a cote : pas besoin de relire 4 Go a chaque fois
+        # Le catalogue actuel donne une empreinte SHA-256, l'ancien une SHA-1
+        $algo = if ($file.Sha256) { 'SHA256' } else { 'SHA1' }
+        $expected = "$($file.$algo)".ToUpper()
+        if (-not $expected) { throw 'Le catalogue de Microsoft ne donne pas l''empreinte du fichier Windows.' }
+        # L'empreinte d'un fichier deja verifie est notee a cote : pas besoin de relire 6 Go a chaque fois
         $marque = "$esd.verifie"
         $signature = '{0}|{1}|{2}' -f $expected, (Get-Item $esd -ErrorAction SilentlyContinue).Length, (Get-Item $esd -ErrorAction SilentlyContinue).LastWriteTimeUtc.Ticks
         $valid = (Test-Path $esd) -and (Test-Path $marque) -and ((Get-Content $marque -Raw).Trim() -eq $signature)
         if ($refaire.windows) { $valid = $false }
         elseif (-not $valid -and (Test-Path $esd)) {
             Step 'Vérification du fichier Windows déjà téléchargé' windows 0 0.1
-            $valid = (Get-FileHash $esd -Algorithm SHA1).Hash -eq $expected
+            $valid = (Get-FileHash $esd -Algorithm $algo).Hash -eq $expected
         }
+        # Place : le fichier de Microsoft, puis l'image, puis l'image decoupee pour la cle
+        $manque = 1.9 * [double]$file.Size + 1GB; if (-not $valid) { $manque += [double]$file.Size }
+        $libre = try { ([IO.DriveInfo](Split-Path $cache -Qualifier)).AvailableFreeSpace } catch { [double]::MaxValue }
+        if ($libre -lt $manque) { throw ('Pas assez de place sur le disque {0} : il faut {1:N0} Go libres pour préparer Windows, il en reste {2:N0}.' -f (Split-Path $cache -Qualifier), ($manque / 1GB), ($libre / 1GB)) }
         if ($valid) { $poids.windows = 0; Write-Host 'Deja telechargee (cache), empreinte verifiee.' -ForegroundColor Green }
         else {
             # L'ancien fichier n'est remplace qu'une fois le nouveau telecharge et verifie
@@ -400,7 +520,7 @@ if ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.image) {
             Step 'Téléchargement de Windows 11' windows 0 0.92
             Get-GrosFichier $file.FilePath $neufEsd ([double]$file.Size) 'Téléchargement de Windows 11' (Get-Pct windows 0) (Get-Pct windows 0.92)
             Step 'Vérification du fichier téléchargé' windows 0.92 1
-            if ((Get-FileHash $neufEsd -Algorithm SHA1).Hash -ne $expected) { Remove-Item $neufEsd -Force; throw 'Fichier Windows corrompu (empreinte incorrecte), recommencez.' }
+            if ((Get-FileHash $neufEsd -Algorithm $algo).Hash -ne $expected) { Remove-Item $neufEsd -Force; throw 'Fichier Windows corrompu (empreinte incorrecte), recommencez.' }
             Write-Host 'Empreinte correcte.' -ForegroundColor Green
             Get-ChildItem $cache -Filter *.esd | Remove-Item -Force   # anciennes versions
             Get-ChildItem $cache -Filter *.esd.verifie | Remove-Item -Force
@@ -417,7 +537,7 @@ if ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.image) {
         Export-WindowsImage -SourceImagePath $esd -SourceIndex 3 -DestinationImagePath "$media\sources\boot.wim" -CompressionType max -Setbootable | Out-Null
         $pro = Get-ProIndex $esd
         Write-Host "Edition : $($pro.ImageName) - version $($pro.Version)"
-        Step "Préparation de $nomEdition (3/3), l'étape la plus longue" image 0.2 0.82 "$media\sources\install.wim" 4.5GB
+        Step "Préparation de $nomEdition (3/3), l'étape la plus longue" image 0.2 0.82 "$media\sources\install.wim" ([double]$file.Size)
         Export-WindowsImage -SourceImagePath $esd -SourceIndex $pro.ImageIndex -DestinationImagePath "$media\sources\install.wim" -CompressionType max | Out-Null
     }
 
@@ -437,6 +557,7 @@ if ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.image) {
     Mount-WindowsImage -ImagePath "$media\sources\boot.wim" -Index 2 -Path $mount | Out-Null
     try {
         Copy-Item $lanceurs "$mount\Windows\System32" -Force
+        try { Save-Demarrages $media "$mount\Windows\Boot" } catch { Write-Warning "Secure Boot : choix du démarrage impossible ($_), la clé garde celui de Microsoft." }
         Dismount-WindowsImage -Path $mount -Save | Out-Null
     } catch { Dismount-WindowsImage -Path $mount -Discard | Out-Null; throw }
     Remove-Item $mount -Recurse -Force -ErrorAction SilentlyContinue
@@ -841,6 +962,7 @@ if (-not $Preparer -and -not (Test-Path (Join-Path $config 'MCIE\Office\Office\D
 
 $ProgressPreference = 'Continue'
 if (-not $Preparer) {   # ===== ISO, dossier ou cle
+try { Set-Demarrage $base } catch { Write-Warning "Secure Boot : $_" }
 $commit = try { $ErrorActionPreference = 'Continue'; (git -C $repo rev-parse --short HEAD 2>&1) -join '' } catch { 'inconnu' } finally { $ErrorActionPreference = 'Stop' }
 "Cle creee le $(Get-Date -Format 'dd/MM/yyyy HH:mm') - Edition : $Edition - Windows : $sourceTxt - config : commit $commit" |
     Set-Content (Join-Path $config 'MCIE\version.txt') -Encoding UTF8

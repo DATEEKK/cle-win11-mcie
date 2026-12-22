@@ -5,6 +5,7 @@
 # reste bloque sur "Veuillez patienter".
 . "$PSScriptRoot\Common.ps1"
 Start-Transcript -Path (Join-Path $McieLogs 'specialize.log') -Append | Out-Null
+Start-McieEtape 'Préparation de Windows'
 
 $a = Get-McieAnswers
 # Le PC a bien demarre sur Windows : Ask.cmd pourra de nouveau forcer ce demarrage si la cle reprend la main
@@ -26,6 +27,10 @@ Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\OOBE' 'BypassNRO' 1
 # Exigences Windows 11 (TPM, Secure Boot...) : deja ignorees a l'installation (DISM), et aussi
 # pour les futures mises a jour de version.
 Set-McieReg 'HKLM:\SYSTEM\Setup\MoSetup' 'AllowUpgradesWithUnsupportedTPMOrCPU' 1
+
+# Pas de chiffrement automatique du disque (choix MCIE) : Windows 11 l'active seul a l'installation sur les PC recents.
+# BitLocker peut toujours etre active a la main.
+Set-McieReg 'HKLM:\SYSTEM\CurrentControlSet\Control\BitLocker' 'PreventDeviceEncryption' 1
 
 # Smart App Control desactive (on ne peut plus le reactiver ensuite)
 Set-McieReg 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy' 'VerifiedAndReputablePolicyState' 0

@@ -21,6 +21,7 @@ Installation de Windows 11 Pro entièrement automatique pour Micro Concept Infor
    - le mode sombre est activé pour Windows et pour les applications,
    - les effets visuels sont réglés en mode personnalisé comme sur les captures, et l'assistance à distance est désactivée,
    - la protection du système est activée sur C: (10 % maximum),
+   - le chiffrement automatique du disque (BitLocker) est désactivé : le disque reste lisible sur un autre PC en cas de panne, mais aussi en cas de vol,
    - les applications choisies (Chrome, VLC, WinRAR, Adobe Reader) et AnyDesk sont installés depuis la clé, avec les installeurs du dossier `MCIE\Installeurs` : pas besoin d'Internet pour eux. Chrome devient le navigateur par défaut, avec AdBlock épinglé en haut,
    - sur les clés Pro, l'outil **Aide MCIE** est installé, avec son icône en haut à droite du bureau et dans la barre des tâches. Il s'ouvre sur deux grandes cases, **Support ticket** et **Guide d'aide rapide**, et sur la fiche de contact MCIE. Le guide explique 7 pannes courantes en images, étape par étape, sans rien modifier sur le PC. Pour un ticket, le client remplit un court formulaire et un mail prêt à envoyer s'ouvre dans sa messagerie (objet `Téléphone / NOM / CATÉGORIE`, une petite question facultative selon la catégorie, puis les informations techniques : nom NetBIOS, adresse IP, code AnyDesk, session), adressé à `MAIL_CONTRAT` ou `MAIL_PRO` selon le type de client. C'est un vrai logiciel, présent dans « Applications installées » et désinstallable de là. Il cherche tout seul l'adresse mail du client (compte réglé dans Outlook ou Thunderbird ; pour Gmail et Outlook Web, une vérification dans Chrome, retenue ensuite), l'affiche, et confirme à la fin que la demande est envoyée. Il se met à jour tout seul (voir « Mises à jour de l'Aide MCIE »),
    - Office ou LibreOffice est installé depuis la clé (sans Access), avec l'Office Deployment Tool de Microsoft,
@@ -29,7 +30,7 @@ Installation de Windows 11 Pro entièrement automatique pour Micro Concept Infor
    - si GLPI a été coché, l'agent GLPI est installé avec le TAG de l'entreprise choisie : le PC arrive dans la bonne entité de GLPI,
    - à la fin, une fenêtre PowerShell administrateur vide s'ouvre pour le technicien : quand elle est fermée, l'installation se termine et le rapport s'ouvre,
    - un point de restauration est créé et les autres icônes du bureau sont rangées en bas à gauche.
-4. **Vérification** : un rapport HTML est créé sur le bureau, dans `C:\MCIE\Logs` et dans le dossier `Rapports` de la clé. Il liste chaque contrôle avec un état OK, ATTENTION ou ERREUR, et donne la ligne `Nom NetBIOS : Code AnyDesk`. Si les mises à jour n'ont pas pu être vérifiées (pas d'Internet par exemple), il est marqué PROVISOIRE.
+4. **Vérification** : un rapport HTML est créé sur le bureau, dans `C:\MCIE\Logs` et dans le dossier `Rapports` de la clé. Il liste chaque contrôle avec un état OK, ATTENTION ou ERREUR, donne la ligne `Nom NetBIOS : Code AnyDesk`, et la durée de chaque étape de l'installation. Si les mises à jour n'ont pas pu être vérifiées (pas d'Internet par exemple), il est marqué PROVISOIRE.
 
 > ⚠️ La clé efface le disque interne de **n'importe quel PC** qui démarre dessus. Ne pas la laisser traîner.
 
@@ -61,23 +62,24 @@ Installation de Windows 11 Pro entièrement automatique pour Micro Concept Infor
 
 ## Créer ou mettre à jour la clé (chaque mois)
 
-1. Brancher une clé USB de 32 Go (sur une clé plus petite, des pilotes graphiques sont laissés de côté).
+1. Brancher une clé USB de 32 Go (16 Go au minimum : des pilotes graphiques sont alors laissés de côté). Le PC doit avoir environ 20 Go libres la première fois.
 2. Dans le logiciel **MCIE-CLE**, cliquer sur « Créer la clé » (Pro ou Famille), choisir la clé USB, puis accepter la demande d'administrateur de Windows.
 3. Le script fait tout seul, comme l'outil de création de média de Microsoft :
    - il récupère la dernière configuration avec `git pull`,
-   - il télécharge la dernière version de Windows 11 en français depuis les serveurs de Microsoft et vérifie son empreinte (le fichier est gardé dans `cache\` tant qu'il n'y a pas de nouvelle version),
+   - il télécharge la dernière version de Windows 11 en français depuis les serveurs de Microsoft et vérifie son empreinte (le fichier est gardé dans `cache\`). La version ne dépasse pas 26H2 tant que la suivante n'a pas été essayée : c'est le nombre `$buildMax` au début de `tools\Creer-Cle.ps1`,
    - il ne garde que l'édition Pro et ajoute `autounattend.xml` et le dossier `MCIE`,
    - il télécharge la dernière version de Chrome, VLC, WinRAR, Adobe Reader et LibreOffice chez leurs éditeurs (signature vérifiée) et les met sur la clé,
    - il efface la clé choisie (après confirmation), la formate en FAT32 et copie tout dessus.
 
 Une barre d'avancement affiche l'étape en cours, le pourcentage global, la vitesse de copie et le temps restant.
-Les fichiers Windows construits (édition Pro, démarrage MCIE) sont gardés dans `cache\`. Tant que Microsoft ne publie pas de nouvelle version, les clés suivantes sautent cette étape, la plus longue, et il ne reste que le formatage et la copie. La configuration MCIE (`autounattend.xml`, dossier `MCIE`) est toujours reprise du dépôt.
+Les fichiers Windows construits (édition Pro, démarrage MCIE) sont gardés dans `cache\`. Microsoft publie une nouvelle version chaque mois : tant que celle du PC a moins de 45 jours de retard, les clés suivantes sautent cette étape, la plus longue, et il ne reste que le formatage et la copie. La configuration MCIE (`autounattend.xml`, dossier `MCIE`) est toujours reprise du dépôt.
 
 Options, en PowerShell administrateur :
 - `.\tools\Creer-Cle.ps1 -SourceIso D:\Win11.iso` utilise une ISO déjà téléchargée.
 - `.\tools\Creer-Cle.ps1 -Iso` crée aussi `out\Win11-Pro-MCIE-AAAA-MM.iso`. Cette option nécessite `oscdimg.exe`, fourni avec le *Windows ADK*.
 - `.\tools\Creer-Cle.ps1 -PasDeCle` crée seulement l'ISO, sans écrire de clé.
 - `.\tools\Creer-Cle.ps1 -Preparer -Rafraichir windows,image,logiciels,pilotes,office` retélécharge ou reconstruit les fichiers du PC choisis, sans toucher à une clé (page « Fichiers du PC » du logiciel).
+- `.\tools\Creer-Cle.ps1 -Demarrage2023` crée une clé dont le démarrage est signé avec le certificat Secure Boot de 2023 (case « Démarrage pour PC très récent » du logiciel).
 - `.\tools\Creer-Cle.ps1 -Reconstruire` refait les fichiers Windows même s'ils sont déjà dans `cache\`.
 - `.\tools\Creer-Cle.ps1 -Dossier .\CLE` prépare le dossier `CLE` avec Windows et la config MCIE déjà dedans. Il suffit ensuite de copier tout son contenu à la racine d'une clé formatée en FAT32.
 
@@ -108,7 +110,7 @@ Il suffit ensuite de répondre aux questions dans la fenêtre de la VM. Le rappo
 - Le PC n'a pas besoin d'Internet pendant l'installation. L'activation, les mises à jour, Bitdefender et le code AnyDesk se font ensuite, une fois sur le bureau, avec un câble Ethernet.
 - La session de l'utilisateur n'a pas de mot de passe : il peut en mettre un ensuite dans Paramètres > Comptes. Le mot de passe de la session MCIE07 est en clair sur la clé ; il est effacé du PC à la fin de l'installation.
 - PC compatibles : tous les PC Intel et AMD 64 bits, récents (UEFI) ou anciens (BIOS), y compris les petits portables et mini PC dont le disque est une mémoire eMMC. Windows voit cette mémoire comme une carte SD : elle est proposée seulement s'il n'y a pas d'autre disque interne, et le technicien doit la choisir lui-même. Les PC à processeur ARM (Snapdragon) ne sont pas pris en charge.
-- Si un PC très récent refuse de démarrer sur la clé avec un message « Secure Boot » (nouveau certificat Microsoft de 2023), désactiver Secure Boot dans le BIOS le temps de l'installation, puis le réactiver.
+- Si un PC très récent refuse de démarrer sur la clé avec un message « Secure Boot » (nouveau certificat Microsoft de 2023), recréer la clé en cochant « Démarrage pour PC très récent » dans MCIE-CLE. À défaut, désactiver Secure Boot dans le BIOS le temps de l'installation, puis le réactiver. Ne pas laisser cette case cochée pour les autres PC : les plus anciens ne connaissent que le certificat de 2011.
 - Un installeur bloqué n'arrête plus tout : au bout de 20 à 30 minutes (90 pour Office), l'installation continue et le rapport le signale. Si l'horloge du PC est fausse (pile du BIOS vide), elle est remise à l'heure dès qu'Internet est branché.
 - WinRAR est un logiciel payant pour une utilisation en entreprise.
 
