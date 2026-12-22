@@ -24,7 +24,10 @@ namespace Mcie
         [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
 
         protected readonly int L, H;                   // taille en unites logiques
-        protected float e = 1f;                        // echelle de l'ecran
+        protected float e = 1f;                        // echelle du dessin : celle de l'ecran, plus grande si la fenetre est agrandie
+        Size taille; int ox, oy;                       // taille dessinee et place de la page dedans (centree), en pixels
+        float LC { get { return taille.Width / e; } }  // largeur et hauteur de toute la fenetre, en unites logiques
+        float HC { get { return taille.Height / e; } }
         protected Verre verre;
         protected Image logo;
         protected class Zone { public string Id; public RectangleF R; public Action Clic; }
@@ -62,9 +65,9 @@ namespace Mcie
             var ecran = Screen.PrimaryScreen.WorkingArea;
             e = Math.Min(e, Math.Min(ecran.Width / (L + 10f), ecran.Height / (H + 10f)));
             AutoScaleMode = AutoScaleMode.None;
-            FormBorderStyle = FormBorderStyle.None; MaximizeBox = false;
+            FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(P(L), P(H));
+            ClientSize = taille = new Size(P(L), P(H)); MinimumSize = new Size(P(L * .6), P(H * .6));
             BackColor = Color.FromArgb(14, 18, 42);
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.Opaque, true);
             try { Icon = Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location); } catch { }
@@ -75,11 +78,11 @@ namespace Mcie
         }
 
         protected int P(double v) { return (int)Math.Round(v * e); }
-        protected Rectangle Px(RectangleF r) { return Rectangle.FromLTRB((int)Math.Floor(r.Left * e) - 1, (int)Math.Floor(r.Top * e) - 1, (int)Math.Ceiling(r.Right * e) + 1, (int)Math.Ceiling(r.Bottom * e) + 1); }
+        protected Rectangle Px(RectangleF r) { return Rectangle.FromLTRB(ox + (int)Math.Floor(r.Left * e) - 1, oy + (int)Math.Floor(r.Top * e) - 1, ox + (int)Math.Ceiling(r.Right * e) + 1, oy + (int)Math.Ceiling(r.Bottom * e) + 1); }
 
         protected override CreateParams CreateParams
         {
-            get { var c = base.CreateParams; c.Style |= 0x20000 | 0x80000; c.ClassStyle |= 0x20000; return c; }   // reductible depuis la barre des taches, ombre portee
+            get { var c = base.CreateParams; c.Style |= 0x20000 | 0x10000 | 0x80000; c.ClassStyle |= 0x20000; return c; }   // reductible et agrandissable depuis la barre des taches, ombre portee
         }
         protected override void OnHandleCreated(EventArgs a)
         {
@@ -144,16 +147,18 @@ namespace Mcie
         {
             g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = TextRenderingHint.AntiAlias;
             g.InterpolationMode = InterpolationMode.HighQualityBilinear; g.PixelOffsetMode = PixelOffsetMode.HighQuality;
-            g.ScaleTransform(e, e);
+            g.TranslateTransform(ox, oy); g.ScaleTransform(e, e);
         }
         protected override void OnPaint(PaintEventArgs a)
         {
             if (ClientSize.Width <= 1 || verre == null) return;   // fenetre reduite
             var g = a.Graphics;
-            clip = new RectangleF(a.ClipRectangle.X / e - 1, a.ClipRectangle.Y / e - 1, a.ClipRectangle.Width / e + 2, a.ClipRectangle.Height / e + 2);
+            if (apercu != null) { g.InterpolationMode = InterpolationMode.Bilinear; g.DrawImage(apercu, new Rectangle(Point.Empty, ClientSize)); return; }   // bord de la fenetre en train d'etre tire
+            clip = new RectangleF((a.ClipRectangle.X - ox) / e - 1, (a.ClipRectangle.Y - oy) / e - 1, a.ClipRectangle.Width / e + 2, a.ClipRectangle.Height / e + 2);
             zones = new List<Zone>(); dessines.Clear(); horsEcran = liste != null;
             Regler(g);
             Peindre(g);
+            Commandes(g);
             horsEcran = false;
             if (ChampsAPlacer()) Ici(PlacerChamps);
         }
@@ -164,11 +169,11 @@ namespace Mcie
                 float t = (float)Math.Max(0, Math.Min(1, ouverture.X));
                 Poser(g, pageNette, 1, 0);
                 Poser(g, pageFloue, t, 0);
-                using (var b = new SolidBrush(Color.FromArgb((int)(90 * t), 4, 6, 18))) g.FillRectangle(b, 0, 0, L, H);
+                using (var b = new SolidBrush(Color.FromArgb((int)(90 * t), 4, 6, 18))) g.FillRectangle(b, -ox / e, -oy / e, LC, HC);
                 var r = new RectangleF((L - feuille.Largeur) / 2, (H - feuille.Hauteur) / 2 + 6, feuille.Largeur, feuille.Hauteur);
                 zones.Clear();
                 float z = 0.90f + 0.10f * (float)ouverture.X;
-                using (var couche = z > 0.999f && z < 1.001f ? null : new Bitmap(ClientSize.Width, ClientSize.Height, PixelFormat.Format32bppPArgb))
+                using (var couche = z > 0.999f && z < 1.001f ? null : new Bitmap(taille.Width, taille.Height, PixelFormat.Format32bppPArgb))
                 {
                     if (couche == null) DessinerFeuille(g, r);
                     else
@@ -203,15 +208,16 @@ namespace Mcie
         void Poser(Graphics g, Bitmap b, float alpha, float dx)
         {
             if (b == null || alpha <= 0.004f) return;
-            var dest = new PointF[] { new PointF(dx, 0), new PointF(dx + L, 0), new PointF(dx, H) };
+            float x = dx - ox / e, y = -oy / e;
+            var dest = new PointF[] { new PointF(x, y), new PointF(x + LC, y), new PointF(x, y + HC) };
             var src = new RectangleF(0, 0, b.Width, b.Height);
-            if (alpha >= 0.996f) { g.DrawImage(b, new RectangleF(dx, 0, L, H), src, GraphicsUnit.Pixel); return; }
+            if (alpha >= 0.996f) { g.DrawImage(b, new RectangleF(x, y, LC, HC), src, GraphicsUnit.Pixel); return; }
             using (var ia = new ImageAttributes()) { ia.SetColorMatrix(new ColorMatrix { Matrix33 = alpha }); g.DrawImage(b, dest, src, GraphicsUnit.Pixel, ia); }
         }
         Bitmap Couche(bool avecFond)
         {
-            var b = new Bitmap(ClientSize.Width, ClientSize.Height, PixelFormat.Format32bppPArgb);
-            var z = zones; var c = clip; bool h = horsEcran; horsEcran = true; zones = new List<Zone>(); clip = new RectangleF(0, 0, L, H);
+            var b = new Bitmap(taille.Width, taille.Height, PixelFormat.Format32bppPArgb);
+            var z = zones; var c = clip; bool h = horsEcran; horsEcran = true; zones = new List<Zone>(); clip = new RectangleF(-ox / e, -oy / e, LC, HC);
             using (var g = Graphics.FromImage(b)) { Regler(g); if (avecFond) verre.Fond(g, clip); Page(g); }
             zones = z; clip = c; horsEcran = h;
             return b;
@@ -320,11 +326,11 @@ namespace Mcie
         }
 
         // ------------------------------------------------------------------ Souris et clavier
-        Zone Sous(Point p) { var q = new PointF(p.X / e, p.Y / e); return zones.LastOrDefault(z => z.R.Contains(q)); }
+        Zone Sous(Point p) { var q = new PointF((p.X - ox) / e, (p.Y - oy) / e); return zones.LastOrDefault(z => z.R.Contains(q)); }
         protected override void OnMouseMove(MouseEventArgs a)
         {
             base.OnMouseMove(a);
-            cibleX = (a.X / e / L - 0.5f) * 20; cibleY = (a.Y / e / H - 0.5f) * 14;
+            cibleX = ((float)a.X / taille.Width - 0.5f) * 20; cibleY = ((float)a.Y / taille.Height - 0.5f) * 14;
             if (feuille != null || !FondMobile) { cibleX = verre.DecalX; cibleY = verre.DecalY; }
             var z = Sous(a.Location); var id = z == null ? "" : z.Id;
             if (id != survol) { if (!Rafraichir(survol) | !Rafraichir(id)) Invalidate(); survol = id; Cursor = z == null ? Cursors.Default : Cursors.Hand; }
@@ -339,7 +345,9 @@ namespace Mcie
             if (focus != "") { focus = ""; Invalidate(); }
             LacherChamp();
             if (z != null) { appui = z.Id; Invalidate(); return; }
-            if (a.Y / e < 118) { try { ReleaseCapture(); SendMessage(Handle, 0xA1, (IntPtr)2, IntPtr.Zero); } catch { } }   // deplacer la fenetre par le haut
+            if ((a.Y - oy) / e >= 118) return;
+            if (a.Clicks == 2) Basculer();                    // double-clic en haut : agrandir, comme sur Windows
+            else { try { ReleaseCapture(); SendMessage(Handle, 0xA1, (IntPtr)2, IntPtr.Zero); } catch { } }   // deplacer la fenetre par le haut
         }
         protected override void OnMouseUp(MouseEventArgs a)
         {
@@ -370,21 +378,86 @@ namespace Mcie
             }
             return base.ProcessCmdKey(ref m, k);
         }
-        protected override void OnResize(EventArgs a) { base.OnResize(a); if (WindowState != FormWindowState.Minimized) Animer(); }
+        // ------------------------------------------------------------------ Reduire, agrandir, fermer : comme sur Windows, en haut a droite
+        void Commandes(Graphics g)
+        {
+            bool grand = WindowState == FormWindowState.Maximized;
+            var l = new[] { new { Id = "reduire", A = (Action)(() => WindowState = FormWindowState.Minimized) }, new { Id = "agrandir", A = (Action)Basculer }, new { Id = "fermer", A = (Action)Close } };
+            for (int i = 0; i < 3; i++)
+            {
+                var id = l[i].Id; var r = new RectangleF((taille.Width - ox) / e - 46 * (3 - i), -oy / e, 46, 34);
+                zones.Add(new Zone { Id = id, R = r, Clic = l[i].A });
+                float s = (float)Math.Max(0, Math.Min(1, Vers("s:" + id, survol == id ? 1 : 0, 420, 40)));
+                if (!Vu(r)) continue;
+                var f = new RectangleF(r.X + 3, r.Y + 4, r.Width - 6, r.Height - 6);
+                using (var p = Verre.Forme(f, 9))
+                {
+                    if (s > 0.01f) { using (var b = new SolidBrush(id == "fermer" ? Color.FromArgb((int)(235 * s), 226, 48, 52) : Color.FromArgb((int)(46 * s), 255, 255, 255))) g.FillPath(b, p); verre.Bord(g, f, 9, 0.5f * s); }
+                    if (focus == id) using (var t = new Pen(Color.FromArgb(230, 120, 190, 255), 2)) g.DrawPath(t, p);
+                }
+                float x = f.X + f.Width / 2, y = f.Y + f.Height / 2;
+                using (var t = new Pen(Color.FromArgb(235, 255, 255, 255), 1.3f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+                {
+                    if (id == "reduire") g.DrawLine(t, x - 5, y, x + 5, y);
+                    else if (id == "fermer") { g.DrawLine(t, x - 4.8f, y - 4.8f, x + 4.8f, y + 4.8f); g.DrawLine(t, x + 4.8f, y - 4.8f, x - 4.8f, y + 4.8f); }
+                    else if (!grand) using (var c = Verre.Forme(new RectangleF(x - 5, y - 5, 10, 10), 2)) g.DrawPath(t, c);
+                    else { using (var c = Verre.Forme(new RectangleF(x - 5.5f, y - 2.5f, 8, 8), 2)) g.DrawPath(t, c); g.DrawLines(t, new[] { new PointF(x - 2.5f, y - 5.5f), new PointF(x + 5.5f, y - 5.5f), new PointF(x + 5.5f, y + 2.5f) }); }
+                }
+            }
+        }
+        protected void Basculer() { ZoneAgrandie(); WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized; }
+        // Agrandie, la fenetre laisse la barre des taches visible
+        void ZoneAgrandie() { if (!IsHandleCreated) return; var s = Screen.FromHandle(Handle); MaximizedBounds = new Rectangle(s.WorkingArea.X - s.Bounds.X, s.WorkingArea.Y - s.Bounds.Y, s.WorkingArea.Width, s.WorkingArea.Height); }
+        protected override void OnMove(EventArgs a) { base.OnMove(a); if (WindowState == FormWindowState.Normal) ZoneAgrandie(); }
+        protected override void OnShown(EventArgs a) { base.OnShown(a); ZoneAgrandie(); }
 
-        // Pastilles facon macOS et logo
+        // La page garde ses proportions et remplit la fenetre au mieux. Pendant que le bord est tire, une image de la fenetre est etiree ;
+        // tout est redessine net une fois la souris relachee.
+        bool enDeplacement; Bitmap apercu;
+        protected override void OnResize(EventArgs a)
+        {
+            base.OnResize(a);
+            if (verre == null || WindowState == FormWindowState.Minimized || ClientSize.Width <= 1) return;
+            if (ClientSize == taille) { Animer(); return; }
+            if (!enDeplacement) { Adapter(); return; }
+            if (apercu == null) { apercu = new Bitmap(taille.Width, taille.Height, PixelFormat.Format32bppPArgb); horsEcran = true; clip = new RectangleF(-ox / e, -oy / e, LC, HC); using (var g = Graphics.FromImage(apercu)) { Regler(g); Peindre(g); Commandes(g); } horsEcran = false; CacherChamps(); }
+            Invalidate();
+        }
+        void Adapter()
+        {
+            Liberer(ref apercu);
+            if (ClientSize != taille)
+            {
+                taille = ClientSize; float avant = e, dx = verre.DecalX, dy = verre.DecalY;
+                e = Math.Min(taille.Width / (float)L, taille.Height / (float)H);
+                ox = (int)Math.Round((taille.Width - L * e) / 2); oy = (int)Math.Round((taille.Height - H * e) / 2);
+                verre.Dispose(); verre = new Verre(e, (int)Math.Ceiling(LC), (int)Math.Ceiling(HC)) { OX = ox, OY = oy, DecalX = dx, DecalY = dy };
+                if (e != avant) foreach (var c in champs.Values) { var f = c.Font; c.Font = new Font("Segoe UI", 15f * e, GraphicsUnit.Pixel); f.Dispose(); }
+                Liberer(ref coucheAvant); Liberer(ref coucheApres); passage.X = passage.Cible = 1; passage.V = 0;
+                if (feuille != null) { Liberer(ref pageNette); Liberer(ref pageFloue); pageNette = Couche(true); pageFloue = Verre.Flouter(pageNette, P(15), 1f, 0f); }
+                Arrondir();
+            }
+            Animer(); Invalidate();
+        }
+        void Arrondir() { try { int rond = WindowState == FormWindowState.Maximized ? 1 : 2; DwmSetWindowAttribute(Handle, 33, ref rond, 4); } catch { } }
+        protected override void WndProc(ref System.Windows.Forms.Message m)
+        {
+            if (m.Msg == 0x231) enDeplacement = true;
+            base.WndProc(ref m);
+            if (m.Msg == 0x232) { enDeplacement = false; if (verre != null && WindowState != FormWindowState.Minimized) Adapter(); }
+            if (m.Msg == 0x84 && m.Result == (IntPtr)1 && WindowState == FormWindowState.Normal)      // bords et coins : la fenetre se redimensionne
+            {
+                long k = m.LParam.ToInt64(); var p = PointToClient(new Point((short)(k & 0xFFFF), (short)((k >> 16) & 0xFFFF))); int b = Math.Max(5, P(5));
+                bool g = p.X < b, d = p.X >= ClientSize.Width - b, h = p.Y < b, s = p.Y >= ClientSize.Height - b;
+                int z = h ? (g ? 13 : d ? 14 : 12) : s ? (g ? 16 : d ? 17 : 15) : g ? 10 : d ? 11 : 0;
+                if (z != 0) m.Result = (IntPtr)z;
+            }
+        }
+
+        // Logo
         protected void Cadre(Graphics g)
         {
-            // pastilles facon macOS
-            var ronds = new[] { new { Id = "fermer", X = 28f, C = Color.FromArgb(255, 95, 87), S = "croix", A = (Action)Close }, new { Id = "reduire", X = 50f, C = Color.FromArgb(254, 188, 46), S = "moins", A = (Action)(() => WindowState = FormWindowState.Minimized) } };
-            foreach (var o in ronds)
-            {
-                var r = new RectangleF(o.X, 20, 13, 13);
-                zones.Add(new Zone { Id = o.Id, R = Verre.Reduit(r, -4), Clic = o.A });
-                using (var b = new SolidBrush(o.C)) g.FillEllipse(b, r);
-                if (survol == "fermer" || survol == "reduire" || focus == o.Id) Verre.Symbole(g, o.S, Verre.Reduit(r, 2.4f), Color.FromArgb(170, 40, 10, 0), 1.5f);
-            }
-            if (logo != null && Vu(new RectangleF(28, 44, 150, 66))) g.DrawImage(logo, new RectangleF(24, 44, 66f * logo.Width / logo.Height, 66));
+            if (logo != null && Vu(new RectangleF(24, 38, 156, 66))) g.DrawImage(logo, new RectangleF(24, 38, 66f * logo.Width / logo.Height, 66));
         }
 
         protected void Badge(Graphics g, string t, Color c, float droite, float y)
@@ -442,7 +515,7 @@ namespace Mcie
             }
             if (!c.Visible || horsEcran) verre.Texte(g, texte, verre.Police("normal", 15), Color.White, dedans, -1, -1, c.Multiline);
         }
-        Rectangle Place(TextBox c, RectangleF r) { return new Rectangle(P(r.X), P(r.Y), P(r.Width), c.Multiline ? P(r.Height) : c.PreferredHeight); }
+        Rectangle Place(TextBox c, RectangleF r) { return new Rectangle(ox + P(r.X), oy + P(r.Y), P(r.Width), c.Multiline ? P(r.Height) : c.PreferredHeight); }
         bool ChampsAPlacer()
         {
             if (champVoulu != "") return true;
@@ -478,7 +551,7 @@ namespace Mcie
 
         // ------------------------------------------------------------------ Liste deroulante
         class Liste { public string Id; public RectangleF R; public string[] Choix; public int Index; public Action<int> Clic; }
-        Liste liste;
+        Liste liste; protected bool ListeOuverte { get { return liste != null; } }
         protected void Deroulant(Graphics g, string id, RectangleF r, string invite, string[] choix, int index, Action<int> clic, bool erreur = false)
         {
             zones.Add(new Zone { Id = id, R = r, Clic = () => { LacherChamp(); liste = new Liste { Id = id, R = r, Choix = choix, Index = index, Clic = clic }; focus = index >= 0 ? "choix-" + index : ""; R("liste:").X = 0; Vers("liste:", 1); Invalidate(); } });
@@ -496,12 +569,12 @@ namespace Mcie
         }
         void DessinerListe(Graphics g)
         {
-            var l = liste; const float h = 40;
+            var l = liste; float h = l.Choix.Length > 8 ? 36 : 40;
             zones.Clear();
-            zones.Add(new Zone { Id = "liste-fond", R = new RectangleF(0, 0, L, H), Clic = () => { liste = null; Invalidate(); } });
+            zones.Add(new Zone { Id = "liste-fond", R = new RectangleF(-ox / e, -oy / e, LC, HC), Clic = () => { liste = null; Invalidate(); } });
             float t = (float)Math.Max(0, Math.Min(1, Vers("liste:", 1)));
             var r = new RectangleF(l.R.X, l.R.Bottom + 6, l.R.Width, l.Choix.Length * h + 16);
-            if (r.Bottom > H - 12) r.Y = l.R.Y - 6 - r.Height;
+            if (r.Bottom > H - 12) r.Y = l.R.Y - 6 - r.Height >= 12 ? l.R.Y - 6 - r.Height : H - 12 - r.Height;
             var m = g.Transform; g.TranslateTransform(0, -8 * (1 - t));
             verre.Plaque(g, r, 18, Teintes.A(26, Color.White), 205, true);
             for (int i = 0; i < l.Choix.Length; i++)
@@ -511,7 +584,7 @@ namespace Mcie
                 float s = (float)Math.Max(0, Math.Min(1, Vers("s:" + id, survol == id || focus == id ? 1 : 0, 260, 30)));
                 if (s > 0.01f) using (var p = Verre.Forme(c, 12)) using (var b = new SolidBrush(Color.FromArgb((int)(210 * s), 40, 130, 255))) g.FillPath(b, p);
                 verre.Texte(g, l.Choix[i], verre.Police(i == l.Index ? "gras" : "normal", 15), Color.White, new RectangleF(c.X + 12, c.Y - 1, c.Width - 50, c.Height), -1, 0);
-                if (i == l.Index) Verre.Symbole(g, "ok", new RectangleF(c.Right - 30, c.Y + 12, 16, 16), Color.White, 2);
+                if (i == l.Index) Verre.Symbole(g, "ok", new RectangleF(c.Right - 30, c.Y + h / 2 - 8, 16, 16), Color.White, 2);
             }
             g.Transform = m; m.Dispose();
         }

@@ -469,7 +469,10 @@ function Set-Reglage([string]$Nom, [string]$Valeur) {
     $i = $contenu.FindIndex({ param($x) $x -match "^$Nom=" })
     if ($i -ge 0) { $contenu[$i] = "$Nom=$Valeur" } else { $contenu.Add("$Nom=$Valeur") }
 }
-foreach ($nomReglage in $secrets.Keys) { Set-Reglage $nomReglage $secrets[$nomReglage] }
+foreach ($nomReglage in $secrets.Keys) { if ($nomReglage -ne 'LIEN_BITDEFENDER_FAMILLE') { Set-Reglage $nomReglage $secrets[$nomReglage] } }
+# Bitdefender : un lien GravityZone par edition. La cle ne recoit que le sien, jamais celui de l'autre edition
+$nomLien = if ($Edition -eq 'Famille') { 'LIEN_BITDEFENDER_FAMILLE' } else { 'LIEN_BITDEFENDER' }
+Set-Reglage 'LIEN_BITDEFENDER' "$($secrets[$nomLien])"
 Set-Reglage 'EDITION' $Edition
 # Famille : pas d'outil d'aide non plus. Sans lui, Ask.cmd ne demande pas le type de client
 if ($Edition -eq 'Famille') { Remove-Item (Join-Path $config 'MCIE\Aide') -Recurse -Force -ErrorAction SilentlyContinue }
@@ -481,7 +484,7 @@ if ($Edition -eq 'Pro') {
 }
 if (-not ($contenu -match '^LIEN_BITDEFENDER=.')) {
     # Sans le lien, Bitdefender n'est pas propose dans la liste des logiciels de la cle
-    Write-Warning "Bitdefender : pas de lien (LIEN_BITDEFENDER) lu sur GitHub, il ne sera pas propose."
+    Write-Warning "Bitdefender : pas de lien ($nomLien) lu sur GitHub, il ne sera pas propose."
     $f = Join-Path $config 'MCIE\apps.txt'
     Set-Content $f @(Get-Content $f | Where-Object { $_ -notmatch '^\d+;[^;]*;bitdefender;' }) -Encoding ASCII
 }

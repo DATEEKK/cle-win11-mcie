@@ -423,11 +423,10 @@ function Install-McieListe([object[]]$Liste, [int]$De, [int]$Jusqua) {
     }
     return @{ Installees = $ok; Echecs = $echecs; Redemarrage = $redemarrage }
 }
-# Redemarre et reprend ce script tout seul : session ouverte automatiquement (jusqu'au nettoyage final) + tache planifiee
+# Save-McieReprise : apres un redemarrage, ce script reprend tout seul : session ouverte automatiquement (jusqu'au nettoyage final) + tache planifiee
 # -Attente : rien a installer mais Windows attend un redemarrage (fait une seule fois de suite, il reste parfois demande a tort)
-function Restart-McieInstallation([switch]$Attente) {
-    Set-McieProgression $script:pctMax $script:pctMax 'Redémarrage du PC pour terminer les mises à jour' 'redemarrage'
-    @("TOUR=$tour", "PCT=$script:pctMax", "ATTENTE=$([int][bool]$Attente)") | Set-Content $fichierEtat -Encoding ASCII
+function Save-McieReprise([int]$Attente, [string]$PowerShellFait) {
+    @("TOUR=$tour", "PCT=$script:pctMax", "ATTENTE=$Attente", "POWERSHELL=$PowerShellFait") | Set-Content $fichierEtat -Encoding ASCII
     $results | Export-Csv $actionsCsv -NoTypeInformation -Encoding UTF8
     $wl = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
     Set-McieReg $wl 'AutoAdminLogon' '1' String
@@ -440,6 +439,10 @@ function Restart-McieInstallation([switch]$Attente) {
     $principal = New-ScheduledTaskPrincipal -UserId $a.UTILISATEUR -LogonType Interactive -RunLevel Highest
     $reglages = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 8)
     Register-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Action $action -Trigger $declencheur -Principal $principal -Settings $reglages -Force | Out-Null
+}
+function Restart-McieInstallation([switch]$Attente) {
+    Set-McieProgression $script:pctMax $script:pctMax 'Redémarrage du PC pour terminer les mises à jour' 'redemarrage'
+    Save-McieReprise ([int][bool]$Attente) "$($etat.POWERSHELL)"
     Write-McieLog "Redemarrage pour les mises a jour (tour $tour)"
     Start-Sleep 3
     try { Stop-Transcript | Out-Null } catch { }
@@ -537,7 +540,22 @@ try {
     Add-Action 'Point de restauration' $true $cfg.POINT_RESTAURATION
 } catch { Add-Action 'Point de restauration' $false "$_" }
 
-# ---------------------------------------------------------------- 10. Nettoyage
+# ---------------------------------------------------------------- 10. Fenetre PowerShell administrateur pour le technicien
+# Vide, sur toutes les editions. L'installation attend qu'elle soit fermee, puis fait la verification et le rapport.
+# Si le PC est redemarre depuis cette fenetre, l'installation se termine toute seule ensuite, sans la rouvrir.
+if ($etat.POWERSHELL -ne 'fait') {
+    Write-McieLog 'Fenetre PowerShell administrateur : attente de sa fermeture' ETAPE
+    try {
+        Save-McieReprise 1 'fait'
+        Set-McieProgression 96 96 'Fermez la fenêtre PowerShell quand vous avez terminé.' 'powershell'
+        Start-Sleep 2   # l'ecran de progression se reduit en un bandeau
+        $fenetre = Start-Process powershell.exe -Verb RunAs -WorkingDirectory "$env:SystemRoot\System32" -PassThru -ErrorAction Stop
+        $fenetre.WaitForExit()
+        Add-Action 'Fenetre PowerShell' $true 'Ouverte en administrateur, puis fermee'
+    } catch { Add-Action 'Fenetre PowerShell' $false "$_" }
+}
+
+# ---------------------------------------------------------------- 11. Nettoyage
 Set-McieProgression 96 97 'Finalisation'
 Unregister-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Confirm:$false -ErrorAction SilentlyContinue
 Remove-Item $fichierEtat -Force -ErrorAction SilentlyContinue
@@ -555,7 +573,7 @@ Remove-Item (Join-Path $McieRoot 'Installeurs'), $McieEssaisMaj, (Join-Path $Mci
 Remove-Item 'C:\Users\Public\Desktop\Microsoft Edge.lnk', (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Microsoft Edge.lnk') -Force -ErrorAction SilentlyContinue
 $results | Export-Csv $actionsCsv -NoTypeInformation -Encoding UTF8
 
-# ---------------------------------------------------------------- 11. Verification + rapport (a la toute fin)
+# ---------------------------------------------------------------- 12. Verification + rapport (a la toute fin)
 Write-McieLog 'Verification finale' ETAPE
 if ($enLigne) { Set-McieProgression 97 98 'Lecture de l''identifiant AnyDesk'; [void](Get-McieAnyDesk 90) }
 Set-McieProgression 98 99 'Vérification finale'

@@ -1,6 +1,6 @@
 ﻿// Ecran plein ecran affiche pendant PostInstall.ps1 (installation du bureau), dans le meme style que le logiciel MCIE-CLE.
 // Compile sur le PC par Progression.ps1 avec Verre.cs (C# 5). Lit :
-//   Logs\progression.txt : "pourcentage|cible de l'etape|texte|mode" (mode : vide, cable ou redemarrage), ecrit par Set-McieProgression
+//   Logs\progression.txt : "pourcentage|cible de l'etape|texte|mode" (mode : vide, cable, redemarrage ou powershell), ecrit par Set-McieProgression
 //   Logs\etapes.txt : une etape par ligne, "pourcentage de debut|nom|reporte" (reporte : vide ou 1), ecrit par Set-McieEtapes
 using System;
 using System.Collections.Generic;
@@ -69,13 +69,31 @@ namespace Mcie
         }
         protected override void OnFormClosing(FormClosingEventArgs a) { if (a.CloseReason == CloseReason.UserClosing && fin == double.MaxValue) a.Cancel = true; base.OnFormClosing(a); }
 
+        // Pendant que le technicien utilise la fenetre PowerShell : simple bandeau en bas de l'ecran, le bureau est libre
+        bool Bandeau { get { return mode == "powershell" && fin == double.MaxValue; } }
+        static Rectangle Place(bool bandeau)
+        {
+            if (!bandeau) return Screen.PrimaryScreen.Bounds;
+            var z = Screen.PrimaryScreen.WorkingArea; float k = Math.Max(1, Screen.PrimaryScreen.Bounds.Height / 1080f); int w = (int)Math.Min(z.Width, 700 * k), h = (int)(88 * k);
+            return new Rectangle(z.X + (z.Width - w) / 2, z.Bottom - h - (int)(20 * k), w, h);
+        }
+        void DessinerBandeau(Graphics g)
+        {
+            float l = ClientSize.Width / e;
+            verre.Plaque(g, new RectangleF(0, 0, l, 88), 0, Color.Transparent, 104, false);
+            var rond = new RectangleF(24, 22, 44, 44); using (var b = new SolidBrush(Teintes.Bleu)) g.FillEllipse(b, rond); verre.Bord(g, rond, 22, 0.8f);
+            Verre.Symbole(g, "fleche", new RectangleF(32, 33, 18, 22), Color.White, 3f); using (var s = new Pen(Color.White, 3f)) g.DrawLine(s, 47, 53, 57, 53);
+            verre.Texte(g, texte, verre.Police("gras", 18), Color.White, new RectangleF(88, 17, l - 100, 28), -1, 0);
+            verre.Texte(g, "L'installation se terminera ensuite et le rapport s'ouvrira.", verre.Police("normal", 14), Teintes.Second, new RectangleF(88, 45, l - 100, 24), -1, 0);
+        }
+
         // ------------------------------------------------------------------ Souris (bouton « Continuer sans Internet »)
         bool SurBouton(Point p) { return mode == "cable" && bouton.Contains(p.X / e, p.Y / e); }
         protected override void OnMouseMove(MouseEventArgs a)
         {
             base.OnMouseMove(a);
             survol = SurBouton(a.Location);
-            var c = survol ? Cursors.Hand : mode == "cable" ? Cursors.Default : Cursors.WaitCursor;
+            var c = survol ? Cursors.Hand : mode == "cable" || Bandeau ? Cursors.Default : Cursors.WaitCursor;
             if (Cursor != c) Cursor = c;
         }
         protected override void OnMouseDown(MouseEventArgs a) { base.OnMouseDown(a); appui = a.Button == MouseButtons.Left && SurBouton(a.Location); }
@@ -138,6 +156,7 @@ namespace Mcie
             survolBouton += ((survol ? 1 : 0) - survolBouton) * 0.25f; appuiBouton += ((appui ? 1 : 0) - appuiBouton) * 0.4f;
             if (t > fin) { Opacity -= 0.06; if (Opacity <= 0.05) { minuteur.Stop(); Close(); return; } }
             if (tout) Invalidate();
+            else if (Bandeau) return;
             else if (mode == "cable") { Invalidate(Px(zoneAnneaux)); Invalidate(Px(Verre.Reduit(bouton, -10))); Invalidate(Px(zoneRoue)); }
             else if (fin == double.MaxValue) { Invalidate(Px(zoneBarre)); Invalidate(Px(zoneRoue)); }
         }
@@ -152,10 +171,12 @@ namespace Mcie
             try
             {
                 if (WindowState != FormWindowState.Normal) WindowState = FormWindowState.Normal;
-                if (Bounds != Screen.PrimaryScreen.Bounds) Bounds = Screen.PrimaryScreen.Bounds;
+                var place = Place(Bandeau);
+                if (Bounds != place) { Bounds = place; Invalidate(); }
+                foreach (Form f in autresEcrans) if (f.Visible == Bandeau) f.Visible = !Bandeau;
                 if (!IsWindowVisible(Handle)) { ShowWindow(Handle, 5); SetForegroundWindow(Handle); }
                 SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0013);
-                foreach (Form f in autresEcrans) if (f.IsHandleCreated) { if (f.WindowState != FormWindowState.Normal) f.WindowState = FormWindowState.Normal; SetWindowPos(f.Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0013); }
+                foreach (Form f in autresEcrans) if (f.IsHandleCreated && f.Visible) { if (f.WindowState != FormWindowState.Normal) f.WindowState = FormWindowState.Normal; SetWindowPos(f.Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0013); }
             }
             catch { }
         }
@@ -169,6 +190,7 @@ namespace Mcie
             if (verre != null && taillePrete == ClientSize) return;
             if (verre != null) verre.Dispose();
             taillePrete = ClientSize;
+            if (Bandeau) { e = ClientSize.Height / 88f; verre = new Verre(e, (int)Math.Ceiling(ClientSize.Width / e), 88); return; }
             e = Math.Min(ClientSize.Width / 1180f, ClientSize.Height / 780f);
             float l = ClientSize.Width / e, h = ClientSize.Height / e, x = (l - 924) / 2, y = (h - 610) / 2;
             verre = new Verre(e, (int)Math.Ceiling(l), (int)Math.Ceiling(h));
@@ -180,13 +202,14 @@ namespace Mcie
 
         protected override void OnPaint(PaintEventArgs a)
         {
-            if (ClientSize.Width < 200 || ClientSize.Height < 150) return;
+            if (ClientSize.Width < 200 || ClientSize.Height < (Bandeau ? 40 : 150) || (Bandeau && ClientSize.Height > ClientSize.Width / 4)) return;
             Preparer();
             var g = a.Graphics; double t = temps.Elapsed.TotalSeconds;
             g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = TextRenderingHint.AntiAlias;
             g.InterpolationMode = InterpolationMode.HighQualityBilinear; g.PixelOffsetMode = PixelOffsetMode.HighQuality;
             g.ScaleTransform(e, e);
             verre.Fond(g, new RectangleF(a.ClipRectangle.X / e, a.ClipRectangle.Y / e, a.ClipRectangle.Width / e, a.ClipRectangle.Height / e));
+            if (Bandeau) { DessinerBandeau(g); return; }
             if (logo != null) g.DrawImage(logo, new RectangleF(carte.X - 2, carte.Y - 98, 76f * logo.Width / logo.Height, 76));
             verre.Plaque(g, carte, 32, Color.Transparent, 104, true);
 

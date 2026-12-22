@@ -71,7 +71,13 @@ namespace Mcie
                     { int i = l.IndexOf('='); if (i > 0 && !l.StartsWith("#")) v[l.Substring(0, i).Trim()] = l.Substring(i + 1).Trim(); }
                 }
                 catch { }
+                finally { if (f != Fichier) { installe = Lire("PROFIL"); v.Remove("PROFIL_INSTALLE"); foreach (var c in Destination) depart[c] = Lire(c); } }
+            // Reinstalle avec l'autre type de client : l'ancien choix fait dans les reglages ne compte plus
+            if (Lire("PROFIL_INSTALLE") != installe) foreach (var c in Destination) v[c] = depart[c];
         }
+        static readonly string[] Destination = { "PROFIL", "MAIL_CONTRAT", "MAIL_PRO" };
+        static readonly Dictionary<string, string> depart = new Dictionary<string, string>(); static string installe = "";
+        public static string Installe { get { return installe; } }
         public static string Lire(string cle, string defaut = "") { string s; return v.TryGetValue(cle, out s) && s != "" ? s : defaut; }
         // Seules les valeurs choisies par l'utilisateur sont ecrites : un changement de aide.ini garde son effet
         public static void Ecrire(params string[] clesValeurs)

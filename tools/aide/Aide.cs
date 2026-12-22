@@ -1,4 +1,5 @@
-﻿// Fenetre « Aide MCIE » : le formulaire, les captures, le choix de la messagerie et la confirmation.
+﻿// Fenetre « Aide MCIE » : le formulaire (support ticket), les captures, le choix de la messagerie et la confirmation.
+// L'accueil est dans Accueil.cs, le guide d'aide rapide dans Guide.cs.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -10,9 +11,9 @@ using System.Windows.Forms;
 
 namespace Mcie
 {
-    class Aide : FenetreVerre
+    partial class Aide : FenetreVerre
     {
-        static readonly string[] Categories = { "Problème mail", "Problème performance", "Problème serveur / NAS", "Outlook", "Autre" };
+        static readonly string[] Categories = { "Problème mail", "Outlook", "Problème performance", "Problème réseau", "Problème serveur / NAS", "Logiciel bloqué", "Écran", "Imprimante", "Son / micro", "Téléphonie", "Autre" };
         readonly TextBox entreprise, nom, contact, description, mailContrat, mailPro;
         int categorie = -1;
         readonly List<Bitmap> captures = new List<Bitmap>();
@@ -25,6 +26,8 @@ namespace Mcie
         public Aide(string titre) : base(980, 680, titre)
         {
             Reglages.Charger();
+            ordre = new[] { "accueil", "guide", "fiche", "formulaire" };
+            using (var s = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("devanture.jpg")) if (s != null) using (var i = Image.FromStream(s)) devanture = new Bitmap(i);
             entreprise = NouveauChamp("entreprise", 80, false, false, "Ex. : Dupont SARL");
             nom = NouveauChamp("nom", 60, false, false, "Ex. : Jean Dupont");
             contact = NouveauChamp("contact", 60, false, false, "Ex. : 06 12 34 56 78");
@@ -34,11 +37,11 @@ namespace Mcie
             foreach (var c in new[] { "entreprise", "nom", "contact" }) { var id = c; LireChamp(id).TextChanged += delegate { if (manque.Remove(id)) Invalidate(); }; }
             AllowDrop = true;
             DragEnter += (o, a) => { if (a.Data.GetDataPresent(DataFormats.FileDrop)) a.Effect = DragDropEffects.Copy; };
-            DragDrop += (o, a) => AjouterFichiers(a.Data.GetData(DataFormats.FileDrop) as string[]);
+            DragDrop += (o, a) => { if (feuille != null) return; if (page != "formulaire") Formulaire(null); AjouterFichiers(a.Data.GetData(DataFormats.FileDrop) as string[]); };
             Load += delegate
             {
                 messageries = Messagerie.Detecter(); messagerie = Messagerie.Proposer(messageries, Reglages.Lire("MESSAGERIE"));
-                ChampActif(entreprise.Text == "" ? "entreprise" : nom.Text == "" ? "nom" : contact.Text == "" ? "contact" : "description");
+                Invalidate();
                 Fil(() => { var c = InfosPc.AnyDesk(); Ici(() => { anydesk = c; Invalidate(); }); Captures.Nettoyer(); });
             };
         }
@@ -61,18 +64,47 @@ namespace Mcie
             });
         }
 
-        // ================================================================== Page
+        // ================================================================== Pages
         protected override void Page(Graphics g)
         {
             Cadre(g);
-            verre.Texte(g, "Besoin d'aide ?", verre.Police("gras", 27), Teintes.Texte, new RectangleF(224, 44, 600, 36));
-            verre.Texte(g, "Remplissez ces cases : le mail se prépare tout seul, vous n'aurez plus qu'à l'envoyer.", verre.Police("normal", 14.5f), Teintes.Second, new RectangleF(225, 82, 720, 24));
+            if (page == "accueil") PageAccueil(g);
+            else if (page == "guide") PageGuide(g);
+            else if (page == "fiche") PageFiche(g);
+            else PageFormulaire(g);
+        }
+        // Titre de la page, avec le bouton rond qui revient a la page d'avant
+        void EnTete(Graphics g, string titre, string detail, Action retour)
+        {
+            float x = 224;
+            if (retour != null)
+            {
+                var r = new RectangleF(x, 49, 44, 44); Bouton(g, "retour", r, "", "verre", retour);
+                if (Vu(r)) using (var s = new Pen(Color.White, 2.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round }) g.DrawLines(s, new[] { new PointF(r.X + 25, r.Y + 14), new PointF(r.X + 17, r.Y + 22), new PointF(r.X + 25, r.Y + 30) });
+                x += 62;
+            }
+            verre.Texte(g, titre, verre.Police("gras", 27), Teintes.Texte, new RectangleF(x, 40, 940 - x, 36));
+            verre.Texte(g, detail, verre.Police("normal", 14.5f), Teintes.Second, new RectangleF(x + 1, 78, 950 - x, 24));
+        }
+        // Ouvre le formulaire, avec la categorie de la fiche de depannage si on en vient
+        string avantFormulaire = "accueil";
+        void Formulaire(string cat)
+        {
+            avantFormulaire = page == "fiche" ? "fiche" : "accueil";
+            if (cat != null) { categorie = Array.IndexOf(Categories, cat); manque.Remove("categorie"); }
+            Aller("formulaire");
+            ChampActif(entreprise.Text == "" ? "entreprise" : nom.Text == "" ? "nom" : contact.Text == "" ? "contact" : "description");
+        }
+
+        void PageFormulaire(Graphics g)
+        {
+            EnTete(g, "Support ticket", "Remplissez ces cases : le mail se prépare tout seul, vous n'aurez plus qu'à l'envoyer.", () => Aller(avantFormulaire));
 
             var f = new RectangleF(28, 124, 560, 466); float x = f.X + 28, l = f.Width - 56, d = (l - 16) / 2;
             verre.Plaque(g, f, 30, Color.Transparent, 104, true);
             Titre(g, "Nom de l'entreprise", x, 142, "entreprise"); Champ(g, "entreprise", new RectangleF(x, 166, l, 44), manque.Contains("entreprise"));
             Titre(g, "Votre nom", x, 220, "nom"); Champ(g, "nom", new RectangleF(x, 244, d, 44), manque.Contains("nom"));
-            Titre(g, "Téléphone ou contact", x + d + 16, 220, "contact"); Champ(g, "contact", new RectangleF(x + d + 16, 244, d, 44), manque.Contains("contact"));
+            Titre(g, "Votre téléphone", x + d + 16, 220, "contact"); Champ(g, "contact", new RectangleF(x + d + 16, 244, d, 44), manque.Contains("contact"));
             Titre(g, "Quel est le problème ?", x, 298, "categorie");
             Deroulant(g, "categorie", new RectangleF(x, 322, l, 44), "Choisissez dans la liste", Categories, categorie, i => { categorie = i; manque.Remove("categorie"); if (description.TextLength == 0) ChampActif("description"); }, manque.Contains("categorie"));
             Titre(g, "Décrivez-le en quelques mots", x, 376, null); Champ(g, "description", new RectangleF(x, 400, l, 168));
@@ -82,7 +114,6 @@ namespace Mcie
             CarteInfos(g, new RectangleF(604, 460, 348, 130));
 
             if (manque.Count > 0) verre.Texte(g, "Remplissez les cases entourées en rouge.", verre.Police("gras", 14), Color.FromArgb(255, 150, 144), new RectangleF(170, 610, 410, 44), 1, 0);
-            Lien(g, "reglages", new RectangleF(30, 621, 110, 24), "Réglages", Teintes.Tiers, FeuilleReglages, -1, 12.5f);
             Bouton(g, "envoyer", new RectangleF(604, 606, 348, 52), occupe ? "Ouverture du mail…" : "Envoyer la demande", "accent", Envoyer, !occupe, 17);
         }
         void Titre(Graphics g, string t, float x, float y, string id)
@@ -156,7 +187,13 @@ namespace Mcie
         // ================================================================== Captures
         protected override bool Touche(Keys k)
         {
-            if (k != (Keys.Control | Keys.V) || feuille != null) return false;
+            if (feuille == null && !ListeOuverte && page != "accueil")
+            {
+                bool saisie = page == "formulaire";
+                if (k == Keys.Escape || (k == Keys.Back && !saisie)) { Aller(page == "fiche" ? "guide" : saisie ? avantFormulaire : "accueil"); return true; }
+                if (page == "fiche" && (k == Keys.Right || k == Keys.Left)) { Etape(etape + (k == Keys.Right ? 1 : -1)); return true; }
+            }
+            if (k != (Keys.Control | Keys.V) || feuille != null || page != "formulaire") return false;
             try
             {
                 if (Clipboard.ContainsImage()) { using (var i = Clipboard.GetImage()) if (i != null) { Ajouter(Captures.Preparer(i)); return true; } }
@@ -277,7 +314,7 @@ namespace Mcie
             Action valider = () =>
             {
                 if (!Adresse(contrat ? mailContrat.Text : mailPro.Text)) { erreur = contrat ? "mail-contrat" : "mail-pro"; ChampActif(erreur); return; }
-                Reglages.Ecrire("PROFIL", contrat ? "CONTRAT" : "PRO", "MAIL_CONTRAT", mailContrat.Text, "MAIL_PRO", mailPro.Text); Fermer();
+                Reglages.Ecrire("PROFIL_INSTALLE", Reglages.Installe, "PROFIL", contrat ? "CONTRAT" : "PRO", "MAIL_CONTRAT", mailContrat.Text, "MAIL_PRO", mailPro.Text); Fermer();
             };
             Ouvrir(new Feuille
             {
@@ -330,7 +367,7 @@ namespace Mcie
         {
             return new Demande
             {
-                Entreprise = Ligne(entreprise.Text), Nom = Ligne(nom.Text), Contact = Ligne(contact.Text), Categorie = Categories[categorie], Description = description.Text.Trim(),
+                Entreprise = Ligne(entreprise.Text), Nom = Ligne(nom.Text), Contact = Ligne(contact.Text), Categorie = Categories[categorie], Description = description.Text.Trim(), NbCaptures = captures.Count,
                 A = Reglages.Destinataire, NomPc = InfosPc.NomPc, Session = InfosPc.Session, AnyDesk = anydesk ?? "non trouvé"
             };
         }

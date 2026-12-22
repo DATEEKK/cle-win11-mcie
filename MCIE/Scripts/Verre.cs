@@ -42,6 +42,7 @@ namespace Mcie
         public readonly int Marge = 18;   // le fond deborde pour pouvoir glisser avec la souris
         Bitmap fond, flou;
         public float DecalX, DecalY;      // glissement du fond, en unites logiques
+        public int OX, OY;                // place de la page dans la fenetre, en pixels (fenetre agrandie : la page est centree)
         readonly Dictionary<string, Bitmap> ombres = new Dictionary<string, Bitmap>();
         readonly Dictionary<string, Font> polices = new Dictionary<string, Font>();
 
@@ -187,7 +188,7 @@ namespace Mcie
             var im = g.InterpolationMode; g.InterpolationMode = InterpolationMode.NearestNeighbor;
             int x = (int)Math.Floor(zone.X * e) - 1, y = (int)Math.Floor(zone.Y * e) - 1, w = P(zone.Width) + 3, h = P(zone.Height) + 3;
             int dx = (int)Math.Round((Marge + DecalX) * e), dy = (int)Math.Round((Marge + DecalY) * e);
-            g.DrawImage(fond, new Rectangle(x, y, w, h), new Rectangle(x + dx, y + dy, w, h), GraphicsUnit.Pixel);
+            g.DrawImage(fond, new Rectangle(x + OX, y + OY, w, h), new Rectangle(x + OX + dx, y + OY + dy, w, h), GraphicsUnit.Pixel);
             g.InterpolationMode = im; g.Transform = m; m.Dispose();
         }
 
@@ -215,7 +216,7 @@ namespace Mcie
             }
             var t = g.Transform; var im = g.InterpolationMode; var pm = g.PixelOffsetMode;
             g.ResetTransform(); g.InterpolationMode = InterpolationMode.NearestNeighbor; g.PixelOffsetMode = PixelOffsetMode.Half;
-            g.DrawImage(b, new Rectangle(x, y, b.Width, b.Height), 0, 0, b.Width, b.Height, GraphicsUnit.Pixel);
+            g.DrawImage(b, new Rectangle(x + OX, y + OY, b.Width, b.Height), 0, 0, b.Width, b.Height, GraphicsUnit.Pixel);
             g.InterpolationMode = im; g.PixelOffsetMode = pm; g.Transform = t; t.Dispose();
         }
         readonly Dictionary<string, Bitmap> plaques = new Dictionary<string, Bitmap>();
@@ -231,7 +232,7 @@ namespace Mcie
                     const float loupe = 1.06f;
                     float cx = r.X + r.Width / 2, cy = r.Y + r.Height / 2;
                     b.TranslateTransform(cx, cy); b.ScaleTransform(loupe / e, loupe / e);
-                    b.TranslateTransform(-(cx + Marge) * e, -(cy + Marge) * e);
+                    b.TranslateTransform(-(cx + Marge) * e - OX, -(cy + Marge) * e - OY);
                     g.FillPath(b, p);
                 }
                 if (fonce > 0) using (var b = new SolidBrush(Color.FromArgb(fonce, 9, 14, 32))) g.FillPath(b, p);

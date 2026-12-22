@@ -4,11 +4,13 @@ using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 
 namespace Mcie
@@ -16,22 +18,42 @@ namespace Mcie
     class Demande
     {
         public string Entreprise, Nom, Contact, Categorie, Description;
-        public string A, NomPc, Session, AnyDesk;
+        public string A, NomPc, Session, AnyDesk; public int NbCaptures;
         public List<string> Captures = new List<string>();   // fichiers image
 
-        public string Objet { get { return "[" + Categorie + "] Demande d'aide - " + Entreprise + " - " + Nom; } }
+        // Objet voulu par MCIE : telephone / nom / categorie, en majuscules sans accents (ex. 06 38 81 73 66 / PHILIPPE / TELEPHONIE)
+        public string Objet { get { return Telephone(Contact) + " / " + Majuscules(Nom) + " / " + Majuscules(Categorie.Replace(" / ", "-")); } }
+        // 0638817366, 06.38.81.73.66 ou +33 6 38 81 73 66 -> 06 38 81 73 66 ; autre chose (adresse mail, poste interne) reste tel quel
+        public static string Telephone(string t)
+        {
+            var c = Regex.Replace(t, @"[\s.\-/()]", ""); var m = Regex.Match(c, @"^(?:0|(?:\+|00)33(?:0)?)([1-9]\d{8})$");
+            return m.Success ? Regex.Replace("0" + m.Groups[1].Value, @"(?<=^(\d\d)+)(?=\d)", " ") : t;
+        }
+        static string Majuscules(string t)
+        {
+            var s = new StringBuilder();
+            foreach (var c in t.Replace("œ", "oe").Replace("Œ", "OE").Normalize(NormalizationForm.FormD)) if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark) s.Append(c);
+            return s.ToString().Normalize(NormalizationForm.FormC).ToUpperInvariant();
+        }
+        // Le probleme, dit comme le client le dirait
+        static readonly Dictionary<string, string> phrases = new Dictionary<string, string>
+        {
+            { "Problème mail", "J'ai un problème avec mes mails." }, { "Outlook", "J'ai un problème avec Outlook." }, { "Problème performance", "Mon ordinateur est lent ou se bloque." },
+            { "Problème réseau", "J'ai un problème de réseau ou d'Internet." }, { "Problème serveur / NAS", "J'ai un problème d'accès au serveur ou au NAS." }, { "Logiciel bloqué", "J'ai un logiciel qui se bloque." },
+            { "Écran", "J'ai un problème d'écran." }, { "Imprimante", "J'ai un problème d'imprimante." }, { "Son / micro", "J'ai un problème de son ou de micro." }, { "Téléphonie", "J'ai un problème de téléphonie." }
+        };
         public string Corps
         {
             get
             {
-                const string trait = "----------------------------------------";
-                return string.Join("\r\n", new[]
-                {
-                    "Bonjour,", "", "Voici une demande d'aide.", "",
-                    "Entreprise : " + Entreprise, "Nom : " + Nom, "Contact : " + Contact, "Catégorie : " + Categorie, "",
-                    "Description du problème :", Description == "" ? "(non précisée)" : Description.Replace("\r\n", "\n").Replace("\n", "\r\n"), "",
-                    trait, "Informations techniques", "Nom NetBIOS : " + NomPc, "Code AnyDesk : " + AnyDesk, "Session Windows : " + Session, trait
-                });
+                string p; if (!phrases.TryGetValue(Categorie, out p)) p = "J'ai besoin de votre aide sur mon ordinateur.";
+                var l = new List<string> { "Bonjour,", "", p };
+                if (Description != "") { l.Add(""); l.Add(Description.Replace("\r\n", "\n").Replace("\n", "\r\n")); }
+                if (NbCaptures > 0) { l.Add(""); l.Add(NbCaptures == 1 ? "Je vous joins une capture d'écran." : "Je vous joins " + NbCaptures + " captures d'écran."); }
+                var tel = Telephone(Contact);
+                l.AddRange(new[] { "", (Regex.IsMatch(tel, @"^[\d+]") ? "Vous pouvez me joindre au " : "Vous pouvez me joindre ici : ") + tel + ".", "", "Merci d'avance,", "", Nom, Entreprise, "", "",
+                    "Pour vous connecter à mon PC", "Nom NetBIOS : " + NomPc, "Code AnyDesk : " + AnyDesk, "Session Windows : " + Session, "" });
+                return string.Join("\r\n", l.ToArray());
             }
         }
     }
@@ -154,7 +176,7 @@ namespace Mcie
                 s.Append("--" + sep + "\r\nContent-Type: image/" + (nom.EndsWith(".png") ? "png" : "jpeg") + "; name=\"" + nom + "\"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=\"" + nom + "\"\r\n\r\n" + Base64(File.ReadAllBytes(c)) + "\r\n");
             }
             s.Append("--" + sep + "--\r\n");
-            var f = Path.Combine(Captures.NouveauDossier(), "demande-aide.eml");
+            var f = Path.Combine(Captures.NouveauDossier(), "mail.eml");
             File.WriteAllText(f, s.ToString(), new ASCIIEncoding());
             return f;
         }

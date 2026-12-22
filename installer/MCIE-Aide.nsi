@@ -12,7 +12,7 @@ SetCompressor /SOLID lzma
 !define NOM "Aide MCIE"
 !define EDITEUR "Micro Concept Informatique"
 !ifndef VERSION
-  !define VERSION "1.1.0"
+  !define VERSION "1.2.0"
 !endif
 !define CLE_DESINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\MCIE-Aide"
 
@@ -38,7 +38,7 @@ VIAddVersionKey "LegalCopyright" "${EDITEUR}"
 !define MUI_HEADERIMAGE_BITMAP "entete.bmp"
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "Installation de ${NOM}"
-!define MUI_WELCOMEPAGE_TEXT "Ce logiciel permet au client de demander de l'aide à ${EDITEUR} : il remplit un court formulaire et le mail se prépare tout seul dans sa messagerie.$\r$\n$\r$\nCliquez sur Suivant pour continuer."
+!define MUI_WELCOMEPAGE_TEXT "Ce logiciel aide le client en cas de panne : un guide rapide en images, et un support ticket dont le mail se prépare tout seul dans sa messagerie.$\r$\n$\r$\nCliquez sur Suivant pour continuer."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\MCIE-Aide.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Lancer ${NOM}"
 
@@ -47,6 +47,11 @@ Var MailContrat
 Var MailPro
 Var ChoixPro
 Var ChoixContrat
+Var CasePro
+Var CaseContrat
+Var ImagePro
+Var ImageContrat
+Var TexteClient
 
 !insertmacro MUI_PAGE_WELCOME
 Page custom PageClient FinPageClient
@@ -95,28 +100,86 @@ Function .onInit
   ClearErrors
 FunctionEnd
 
+; Deux grandes cases : cliquer sur l'une choisit son bouton rond, et Windows decoche l'autre. Jamais les deux.
 Function PageClient
-  !insertmacro MUI_HEADER_TEXT "Type de client" "Il choisit l'adresse qui reçoit les demandes d'aide de ce PC."
+  !insertmacro MUI_HEADER_TEXT "Pro ou Contrat ?" "Un seul choix possible. Il règle l'adresse qui reçoit les demandes d'aide de ce PC."
+  InitPluginsDir
+  File "/oname=$PLUGINSDIR\pro-1.bmp" "choix-pro-1.bmp"
+  File "/oname=$PLUGINSDIR\pro-0.bmp" "choix-pro-0.bmp"
+  File "/oname=$PLUGINSDIR\contrat-1.bmp" "choix-contrat-1.bmp"
+  File "/oname=$PLUGINSDIR\contrat-0.bmp" "choix-contrat-0.bmp"
   nsDialogs::Create 1018
   Pop $0
-  ${NSD_CreateRadioButton} 0 20u 100% 14u "Pro ($MailPro)"
+  ${NSD_CreateBitmap} 0 2u 48% 84u ""
+  Pop $CasePro
+  ${NSD_OnClick} $CasePro ClicPro
+  ${NSD_CreateBitmap} 52% 2u 48% 84u ""
+  Pop $CaseContrat
+  ${NSD_OnClick} $CaseContrat ClicContrat
+  ${NSD_CreateRadioButton} 2u 92u 46% 14u "Pro"
   Pop $ChoixPro
-  ${NSD_CreateRadioButton} 0 40u 100% 14u "Contrat ($MailContrat)"
+  ${NSD_OnClick} $ChoixPro Montrer
+  ${NSD_CreateRadioButton} 53% 92u 46% 14u "Contrat"
   Pop $ChoixContrat
+  ${NSD_OnClick} $ChoixContrat Montrer
+  ${NSD_CreateLabel} 2u 118u 98% 14u ""
+  Pop $TexteClient
+  CreateFont $1 "Segoe UI" 11 600
+  SendMessage $ChoixPro ${WM_SETFONT} $1 0
+  SendMessage $ChoixContrat ${WM_SETFONT} $1 0
+  CreateFont $1 "Segoe UI" 10 400
+  SendMessage $TexteClient ${WM_SETFONT} $1 0
+  StrCpy $ImagePro ""
+  StrCpy $ImageContrat ""
   ${If} $Client == "CONTRAT"
     ${NSD_Check} $ChoixContrat
   ${Else}
     ${NSD_Check} $ChoixPro
   ${EndIf}
+  Call Afficher
   nsDialogs::Show
+  ${NSD_FreeImage} $ImagePro
+  ${NSD_FreeImage} $ImageContrat
 FunctionEnd
-Function FinPageClient
+Function ClicPro
+  Pop $0
+  ${NSD_Uncheck} $ChoixContrat
+  ${NSD_Check} $ChoixPro
+  Call Afficher
+FunctionEnd
+Function ClicContrat
+  Pop $0
+  ${NSD_Uncheck} $ChoixPro
+  ${NSD_Check} $ChoixContrat
+  Call Afficher
+FunctionEnd
+Function Montrer
+  Pop $0
+  Call Afficher
+FunctionEnd
+; Lit le bouton choisi, colore la case correspondante et affiche l'adresse
+Function Afficher
   ${NSD_GetState} $ChoixContrat $0
   ${If} $0 == ${BST_CHECKED}
     StrCpy $Client "CONTRAT"
+    StrCpy $1 "0"
+    StrCpy $2 "1"
+    ${NSD_SetText} $TexteClient "Les demandes d'aide partiront à : $MailContrat"
   ${Else}
     StrCpy $Client "PRO"
+    StrCpy $1 "1"
+    StrCpy $2 "0"
+    ${NSD_SetText} $TexteClient "Les demandes d'aide partiront à : $MailPro"
   ${EndIf}
+  ${If} $ImagePro != ""
+    ${NSD_FreeImage} $ImagePro
+    ${NSD_FreeImage} $ImageContrat
+  ${EndIf}
+  ${NSD_SetStretchedImage} $CasePro "$PLUGINSDIR\pro-$1.bmp" $ImagePro
+  ${NSD_SetStretchedImage} $CaseContrat "$PLUGINSDIR\contrat-$2.bmp" $ImageContrat
+FunctionEnd
+Function FinPageClient
+  Call Afficher
 FunctionEnd
 
 Section "Installation"
