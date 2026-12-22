@@ -303,7 +303,7 @@ static void feuilleDisque(void)
         texte(disques[i].nom, r4(c.x + 50, c.y - 1, w - 160, 54), 'g', 15.5f, TEXTE, -1, 0); texte(disques[i].taille, r4(c.x + w - 116, c.y - 1, 100, 54), 'n', 14.5f, SECOND, 1, 0);
     }
     y += 12; trait(x, y, x + w, y, COUL(110, 120, 150), 1); y += 14;
-    b[0] = 0; for (int i = 0; i < nbApps; i++) if (apps[i].oui) { if (b[0]) lstrcatW(b, L", "); wcsncat(b, apps[i].nom, 199 - lstrlenW(b) - 3); }
+    b[0] = 0; for (int i = 0; i < nbApps; i++) if (apps[i].oui && lstrlenW(b) < 145) { if (b[0]) lstrcatW(b, L", "); lstrcatW(b, apps[i].nom); }
     const WCHAR *noms[4] = { L"Nom NetBIOS", L"Compte", L"Logiciels", L"GLPI" };
     for (int k = 0; k < 3 + avecGlpi; k++)
     {
@@ -528,7 +528,7 @@ static void suivi(const WCHAR *fichier)
             if (c >= '1' && c <= '5' && c - '1' != etape) { etape = c - '1'; debut = t; }
             if (c == '9' && etape != 5) { etape = 5; debut = t; }
         }
-        float f = (float)(.9 * (1 - exp(-(t - debut) / (etape == 1 ? 260.0 : etape == 4 ? 60.0 : 15.0))));
+        float f = (float)(.9 * (1 - exp(-(t - debut) / (etape == 1 ? 260.0 : etape == 2 ? 70.0 : etape == 4 ? 60.0 : 15.0))));
         if (etape == 1)
         {   // avancement reel : celui de dism, sinon la place deja prise sur le disque (Windows installe : environ 17 Go)
             // si dism n'ecrit rien ou ecrit en retard, la place prise fait quand meme avancer la barre
@@ -591,7 +591,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE a, LPWSTR b, int c)
         decor(); plaque(r4(28, 100, 456, 430), 30, 0, 0, .41f, 1); plaque(r4(500, 100, 452, 430), 30, 0, 0, .41f, 1); GdiFlush(); copier(&base, &toile); focus = F_USER;
     }
     copier(&vue, &fond);
-    fen = CreateWindowExW(q ? WS_EX_TOPMOST : WS_EX_TOPMOST, k.lpszClassName, L"MCIE - Installation de Windows", WS_POPUP | WS_VISIBLE, 0, 0, w, h, 0, 0, inst, 0); if (!fen) return 3;
+    fen = CreateWindowExW(WS_EX_TOPMOST, k.lpszClassName, L"MCIE - Installation de Windows", WS_POPUP | WS_VISIBLE, 0, 0, w, h, 0, 0, inst, 0); if (!fen) return 3;
     SetForegroundWindow(fen); SetFocus(fen);
     if (s) { suivi(arg[2]); return 0; }
     dessiner(260); SetTimer(fen, 1, 530, 0);

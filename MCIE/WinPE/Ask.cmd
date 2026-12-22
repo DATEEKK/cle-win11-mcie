@@ -433,14 +433,11 @@ if defined GUI >X:\suivi.txt echo 4
 echo   Demarrage du disque...
 W:\Windows\System32\bcdboot.exe W:\Windows /l fr-fr /s S: /f %FW% >> "%LOG%" 2>&1
 if errorlevel 1 call :ECHEC "Echec de bcdboot"
-rem Aucun pilote de la cle pour la carte graphique de ce PC : Windows demarre quand meme dans la plus haute resolution que le PC
-rem propose sans pilote, au lieu de 1024x768, en attendant celui de Windows Update (non bloquant)
-set "BCD=S:\Boot\BCD"
-if "%FW%"=="UEFI" set "BCD=S:\EFI\Microsoft\Boot\BCD"
-if not defined VIDEO_CLE (
-  echo Pas de pilote graphique sur la cle pour ce PC : resolution maximale au demarrage >> "%LOG%"
-  bcdedit /store "%BCD%" /set {globalsettings} highestmode on >> "%LOG%" 2>&1
-)
+rem Aucun pilote de la cle pour la carte graphique de ce PC : Windows demarre quand meme dans la plus haute resolution que l'ecran
+rem annonce, au lieu de 1024x768, en attendant le pilote de Windows Update (non bloquant). Seulement en UEFI : un ancien BIOS peut
+rem annoncer une resolution que l'ecran n'affiche pas.
+if defined VIDEO_CLE (echo Pilote graphique de la cle ajoute >> "%LOG%") else echo Pas de pilote graphique sur la cle pour ce PC >> "%LOG%"
+if not defined VIDEO_CLE if "%FW%"=="UEFI" bcdedit /store S:\EFI\Microsoft\Boot\BCD /set {globalsettings} highestmode on >> "%LOG%" 2>&1
 
 rem Environnement de recuperation (non bloquant)
 mkdir R:\Recovery\WindowsRE 2>nul

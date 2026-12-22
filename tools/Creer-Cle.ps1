@@ -239,7 +239,7 @@ function Confirm-Place([double]$Besoin, [string]$FichierWindows = '') {
     $video = @(Get-Content (Join-Path $repo 'MCIE\pilotes.txt') | Where-Object { $_ -like 'Video;*' } | ForEach-Object { $_.Split(';')[1] -replace '[^\w\-]', '_' })
     $inutiles = @(
         # Restes d'une creation precedente
-        { Get-Item (Join-Path $travail 'iso'), (Join-Path $travail 'config'), (Join-Path $cache 'office-neuf'), (Join-Path $cache '*.esd.neuf'), (Join-Path $cache 'pilotes\telechargement*'), (Join-Path $cache 'pilotes\*\*.tmp*') -ErrorAction SilentlyContinue }
+        { Get-Item (Join-Path $travail 'iso'), (Join-Path $travail 'config'), (Join-Path $cache 'office-neuf'), (Join-Path $cache '*.esd.neuf'), (Join-Path $cache 'pilotes\telechargement*'), (Join-Path $cache 'pilotes\partiel-*'), (Join-Path $cache 'pilotes\*\*.tmp*') -ErrorAction SilentlyContinue }
         # Pilotes graphiques qui ne sont plus dans pilotes.txt
         { if ($video) { Get-ChildItem (Join-Path $cache 'pilotes\Video') -Directory -ErrorAction SilentlyContinue | Where-Object { $video -notcontains $_.Name } } }
         # Ancien Windows, remplace par celui qui est en preparation
@@ -277,6 +277,7 @@ function Clear-Restes {
             -not (Test-Path (Join-Path $cache "windows-$((Get-Content $reprise -Raw).Trim())\pret.txt"))
         if (-not $utile) { $restes += $media }
     }
+    $restes += @(Get-Item (Join-Path $cache 'pilotes\partiel-*') -ErrorAction SilentlyContinue | Where-Object { ((Get-Date) - $_.LastWriteTime).TotalDays -gt 14 })
     foreach ($x in $restes) {
         Write-Host "Menage : $($x.FullName) efface (reste d'une creation precedente)"
         try { Remove-Dossier $x.FullName } catch { Write-Host "$_" }
@@ -1175,18 +1176,22 @@ function Complete-Pilote($t) {
     Remove-Item $t.P.Dossier -Recurse -Force -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force -Path (Split-Path $t.P.Dossier) | Out-Null
     Move-Item $t.Neuf $t.P.Dossier
-    Remove-Item "$($t.Neuf).extrait", "$($t.Neuf).log" -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item "$($t.Neuf).extrait", "$($t.Neuf).log", "$($t.Fichier).7z" -Recurse -Force -ErrorAction SilentlyContinue
     $t.P.Pret = $true; $t.P.Guid = $t.Guid; $t.Etat = 'fini'; $t.Proc = $null
     Write-Host "$($t.P.Nom) : $($t.Titre)"
 }
 # Le programme en cours pour ce pilote est termine : etape suivante
 function Step-Pilote($t) {
     $code = $t.Proc.ExitCode; $officiel = $t.P.Officiel; $bloque = $t.Bloque; $t.Bloque = $false
-    if ($bloque -and $t.Etat -eq 'telecharge') { throw 'téléchargement bloqué' }
+    if ($bloque -and $t.Etat -eq 'telecharge') { Save-Partiel $t; throw 'téléchargement bloqué' }
     if ($bloque -and $t.Etat -in 'lit', 'ouvre') { throw 'ouverture du fichier bloquée' }
     if ($t.Etat -eq 'telecharge') {
         if ($code -ne 0) {
-            if ($officiel) { throw "téléchargement impossible (curl code $code)" }
+            if ($officiel) {
+                if ($code -notin 22, 33) { Save-Partiel $t }   # connexion coupee
+                elseif ($t.Reprise) { Write-Host "$($t.P.Nom) : reprise refusee par le site, telechargement refait"; Remove-Item $t.Fichier -Force; $t.Etat = 'attente'; $t.Proc = $null; return }
+                throw "téléchargement impossible (curl code $code)"
+            }
             if ((Get-Libre) -lt 500MB) { $script:pilotesSansPlace = $true; throw 'disque de ce PC presque plein' }   # un autre essai resterait bloque
             Write-Host "$($t.P.Nom) : curl code $code, nouvel essai"
             Save-ArchivePilote $t.Url $t.Fichier $t.P.Nom $t.Octets
@@ -1213,7 +1218,6 @@ function Step-Pilote($t) {
     }
     elseif ($t.Etat -eq 'extrait') {
         if ($code -ne 0 -or -not (Test-Path $t.Racine) -or -not (Get-ChildItem $t.Racine -Recurse -Filter *.inf)) { Write-Host "$($t.P.Nom) : archive non ouverte (code $code)"; Start-Extraction $t; return }
-        Remove-Item "$($t.Fichier).7z" -Force
         # Une seule archive : un seul fichier a ecrire sur la cle. Ask.cmd la decompresse avec dism, comme Windows lui-meme
         $t.Proc = Start-Fond "$sys32\dism.exe" "/Capture-Image /ImageFile:`"$($t.Neuf)\paquet.wim`" /CaptureDir:`"$($t.Racine)`" /Name:Pilote /Compress:fast /LogPath:`"$($t.Neuf).log`""; $t.Etat = 'compresse'
     }
@@ -1229,12 +1233,32 @@ function Step-Pilote($t) {
         Complete-Pilote $t
     }
 }
+# NVIDIA ou AMD coupe avant la fin (temps ecoule, annulation) : le telechargement, ou l'archive si elle etait complete, est garde. La
+# prochaine fois continue ou il en etait.
+function Get-Partiel($t) { Join-Path $cachePil ('partiel-' + (Split-Path $t.P.Dossier -Leaf)) }
+function Save-Partiel($t) {
+    if (-not $t.P.Officiel) { return }
+    $f = Get-Partiel $t
+    $de, $vers = if ($t.Etat -eq 'telecharge') { $t.Fichier, "$f.exe" } else { "$($t.Fichier).7z", "$f.7z" }
+    if (-not (Test-Path $de)) { return }
+    try { Move-Item $de $vers -Force -ErrorAction Stop; Set-Content "$f.txt" $t.Url -Encoding ASCII } catch { }
+}
+function Restore-Partiel($t) {
+    $f = Get-Partiel $t; $t.Reprise = $false; $t.Complet = $false
+    if (-not $t.P.Officiel -or -not (Test-Path "$f.txt")) { return }
+    if ((Get-Content "$f.txt" -Raw).Trim() -eq $t.Url) {
+        if (Test-Path "$f.7z") { Move-Item "$f.7z" "$($t.Fichier).7z" -Force; $t.Complet = $true }
+        elseif ((Test-Path "$f.exe") -and (Get-Item "$f.exe").Length -lt $t.Octets) { Move-Item "$f.exe" $t.Fichier -Force; $t.Reprise = $true }
+    }
+    Remove-Item "$f.*" -Force -ErrorAction SilentlyContinue
+}
 function Remove-RestesPilote($t) { Remove-Item $t.Fichier, "$($t.Fichier).7z", $t.Neuf, "$($t.Neuf).extrait", "$($t.Neuf).log" -Recurse -Force -ErrorAction SilentlyContinue }
 # Place prise sur le disque pendant la preparation d'un pilote : le fichier et ce qui en est extrait. NVIDIA et AMD : installateur,
 # archive, fichiers sortis puis paquet refait, environ 5 fois le telechargement.
 function Get-PlacePilote($t) { [math]::Max($t.Octets, 1MB) * $(if ($t.P.Officiel) { 5 } elseif ($t.P.Cat -eq 'Stockage') { 4 } else { 1.2 }) }
 # Telecharge et prepare tous ces pilotes, plusieurs a la fois
-# $MinutesOfficiels : temps donne a NVIDIA et AMD (0 = pas de limite). Ceux qui ne sont pas prets a temps sont laisses de cote.
+# $MinutesOfficiels : temps donne a NVIDIA et AMD (0 = pas de limite), dont les quatre premiers cinquiemes pour telecharger. Ceux qui ne
+# sont pas prets a temps sont laisses de cote.
 function Invoke-Pilotes([object[]]$Taches, [double]$De, [double]$A, [double]$MinutesOfficiels = 0) {
     # Disque presque plein : le fichier Windows de Microsoft (7 Go, l'image de la cle est deja faite avec) et les restes sont effaces d'abord
     $marge = 2GB
@@ -1255,17 +1279,18 @@ function Invoke-Pilotes([object[]]$Taches, [double]$De, [double]$A, [double]$Min
     if ((Get-Libre) -lt $besoin) { $ordre = @($Taches | Sort-Object { $_.P.Cat -eq 'Video' }, { $_.Octets }) }
     try {
         while ($true) {
-            if ($MinutesOfficiels -and $chrono.Elapsed.TotalMinutes -ge $MinutesOfficiels) {
+            if ($MinutesOfficiels -and $chrono.Elapsed.TotalMinutes -ge 0.8 * $MinutesOfficiels) {
                 foreach ($t in $ordre) {
                     if (-not $t.P.Officiel -or $t.Etat -in 'fini', 'echec') { continue }
+                    if ($t.Etat -notin 'attente', 'telecharge' -and $chrono.Elapsed.TotalMinutes -lt $MinutesOfficiels) { continue }
                     Write-Host ('{0:HH:mm:ss} {1} : pas pret en {2:N0} minutes ({3}), laisse de cote' -f (Get-Date), $t.P.Nom, $MinutesOfficiels, $t.Etat)
-                    Stop-Fond @($t); $t.Proc = $null; $t.Etat = 'echec'; $t.P.APreparer = $true; Remove-RestesPilote $t
+                    Stop-Fond @($t); Save-Partiel $t; $t.Proc = $null; $t.Etat = 'echec'; $t.P.APreparer = $true; Remove-RestesPilote $t
                 }
             }
             foreach ($t in $ordre) {
                 Watch-Pilote $t
                 if ($t.Proc -and $t.Proc.HasExited) {
-                    try { Step-Pilote $t } catch { if ("$_" -eq 'ANNULE') { throw }; $t.Etat = 'echec'; $t.Proc = $null; $t.P.Erreur = "$_"; if ("$_" -match '^signature') { $t.P.Definitif = $true }; Write-Host "$($t.P.Nom) : $_"; Remove-RestesPilote $t }
+                    try { Step-Pilote $t } catch { if ("$_" -eq 'ANNULE') { throw }; $t.Etat = 'echec'; $t.Proc = $null; $t.P.Erreur = "$_"; if ("$_" -match '^signature' -and -not $t.Reprise) { $t.P.Definitif = $true }; Write-Host "$($t.P.Nom) : $_"; Remove-RestesPilote $t }
                 }
             }
             foreach ($t in $ordre) {
@@ -1279,9 +1304,16 @@ function Invoke-Pilotes([object[]]$Taches, [double]$De, [double]$A, [double]$Min
                     if (-not $actifs) { $t.Etat = 'echec'; $t.P.Erreur = 'disque de ce PC presque plein'; $script:pilotesSansPlace = $true; Write-Host "$($t.P.Nom) : pas assez de place sur le disque" }
                     continue
                 }
-                Remove-RestesPilote $t
+                Remove-RestesPilote $t; Restore-Partiel $t
+                if ($t.Complet) {   # deja telecharge et verifie la derniere fois
+                    $t.Lu = [math]::Max($t.Octets, 1.0)
+                    New-Item -ItemType Directory -Force -Path $t.Neuf | Out-Null
+                    try { Start-Extraction $t } catch { $t.Etat = 'echec'; $t.P.Erreur = "$_"; Remove-RestesPilote $t }
+                    continue
+                }
                 $options = "--fail --location --silent --retry 3 --connect-timeout 30 --speed-limit 1000 --speed-time 120 $navigateur"
                 if ($t.Origine) { $options += " --referer $($t.Origine)" }
+                if ($t.Reprise) { $options += ' --continue-at -'; Write-Host "$($t.P.Nom) : telechargement continue ou il s'etait arrete" }
                 $t.Etat = 'telecharge'
                 try { $t.Proc = Start-Fond $curl "$options --output `"$($t.Fichier)`" `"$($t.Url)`"" }
                 catch { $t.Proc = [pscustomobject]@{ HasExited = $true; ExitCode = -1 } }   # pas de curl sur ce PC : Step-Pilote prend l'autre methode
@@ -1303,7 +1335,7 @@ function Invoke-Pilotes([object[]]$Taches, [double]$De, [double]$A, [double]$Min
             Set-Detail $detail ($De + ($A - $De) * (0.8 * $lu / $total + 0.2 * $prets / $ordre.Count))
             Start-Sleep -Milliseconds 400
         }
-    } finally { Stop-Fond $ordre; foreach ($t in $ordre) { if ($t.Etat -ne 'fini') { Remove-RestesPilote $t } } }
+    } finally { Stop-Fond $ordre; foreach ($t in $ordre) { if ($t.Etat -ne 'fini') { Save-Partiel $t; Remove-RestesPilote $t } } }
 }
 
 $indexPilotes = New-Object Collections.Generic.List[string]     # lu par Ask.cmd : seuls les pilotes du PC sont ajoutes a Windows
@@ -1500,7 +1532,7 @@ foreach ($p in $pilotes) {
 if (-not $refaire.pilotes) { $dates = @($pilotes | Where-Object { $_.Pret } | ForEach-Object { (Get-Item (Join-Path $_.Dossier 'guid.txt')).LastWriteTime }); if ($dates) { Add-Ancien 'pilotes' ((Get-Date) - ($dates | Sort-Object)[-1]).TotalDays 180 } }
 foreach ($m in $avertis.Keys) { Write-Warning "Pilotes $($avertis[$m] -join ', ') : $m." }
 if ($script:pilotesSansPlace) { Write-Warning ("Disque {0} presque plein ({1:N0} Go libres) : la clé est bonne, mais il lui manque des pilotes. Libérez une vingtaine de Go sur ce PC, puis recréez la clé pour les avoir." -f (Split-Path $cache -Qualifier), ((Get-Libre) / 1GB)) }
-if ($aPreparer) { Write-Warning "La clé est bonne, sans les gros pilotes graphiques $(@($aPreparer | Select-Object -Unique) -join ' et ') : pas prêts en $minutesOfficiels minutes. Windows Update les installera sur les PC. Pour les mettre sur les prochaines clés : « Fichiers du PC », Pilotes, Rafraîchir." }
+if ($aPreparer) { Write-Warning "La clé est bonne, sans les gros pilotes graphiques $(@($aPreparer | Select-Object -Unique) -join ' et ') : pas prêts en $minutesOfficiels minutes. Windows Update les installera sur les PC. La prochaine clé reprendra leur préparation là où elle en est ; pour tout préparer d'un coup : « Fichiers du PC », Pilotes, Rafraîchir." }
 if ($absents) { Write-Warning "Pilotes absents de la clé, déjà essayés sans succès ce mois-ci : $($absents -join ', '). Windows Update s'en occupera sur les PC. Pour réessayer : « Fichiers du PC », Pilotes, Rafraîchir." }
 if ($indexPilotes.Count -and -not $Preparer) { Set-Content (Join-Path $config 'Pilotes\index.txt') $indexPilotes -Encoding ASCII }
 # Office 365 / 2021 : fichiers d'installation telecharges ici (Office Deployment Tool de Microsoft), pour que
