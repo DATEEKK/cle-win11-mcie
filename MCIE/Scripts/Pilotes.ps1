@@ -28,7 +28,10 @@ function Get-McieCandidats([string]$Page) {
         if (-not $res[$g]) { $res[$g] = @{ Guid = $g } }
         $res[$g][[int]$m.Groups[2].Value] = ([regex]::Replace($m.Groups[3].Value, '<[^>]+>', ' ') -replace '\s+', ' ').Trim()
     }
-    $bons = @($res.Values | Where-Object { "$($_[1]) $($_[2])" -notmatch 'ARM64' -and $_[2] -match 'Windows 11' })
+    # Pilote fait seulement pour la version 26H1 (28000, quelques nouveaux PC) : refuse par les autres versions
+    $build = [Environment]::OSVersion.Version.Build
+    $autre = { param($t) $v = @([regex]::Matches($t, 'version\s+(\d\dH\d)', 'IgnoreCase') | ForEach-Object { $_.Groups[1].Value.ToUpper() }); $v -and $build -lt 28000 -and -not @($v | Where-Object { $_ -ne '26H1' -and $_ -le '26H2' }) }
+    $bons = @($res.Values | Where-Object { "$($_[1]) $($_[2])" -notmatch 'ARM64' -and $_[2] -match 'Windows 11' -and -not (& $autre $_[2]) })
     $bons += @($res.Values | Where-Object { "$($_[1]) $($_[2])" -notmatch 'ARM64|Server' -and $_[2] -match 'Windows 10' -and $_[2] -notmatch 'Windows 11' })
     $tous = @($bons | ForEach-Object {
         $d = [datetime]::MinValue; [void][datetime]::TryParseExact("$($_[4])", 'M/d/yyyy', [Globalization.CultureInfo]::InvariantCulture, 'None', [ref]$d)

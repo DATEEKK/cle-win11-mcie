@@ -16,7 +16,7 @@
          LOGS        eteint la VM et copie C:\MCIE\Logs de la VM dans VM-HYPERV\Logs
          FIN         arrete le pilotage
      Ce fichier ne peut agir que sur la VM de test.
-  Le plus simple : double-cliquer sur TESTER-HYPERV.bat a la racine du depot.
+  Le plus simple : double-cliquer sur TESTER-HYPERV.bat dans le dossier tests du depot.
 #>
 param(
     [switch]$Reconstruire,
@@ -42,7 +42,7 @@ $requis = 'autounattend.xml', 'MCIE\WinPE\Ask.cmd', 'sources\boot.wim', 'efi\boo
 $incomplet = @($requis | Where-Object { -not (Test-Path (Join-Path $cle $_)) })
 if ($Reconstruire -or $incomplet) {
     Step 'Preparation du dossier CLE'
-    & (Join-Path $PSScriptRoot 'Creer-Cle.ps1') -Dossier $cle
+    & (Join-Path $repo 'tools\Creer-Cle.ps1') -Dossier $cle
 } else {
     Write-Host "Dossier CLE deja present ($cle). Utiliser -Reconstruire pour le refaire."
 }

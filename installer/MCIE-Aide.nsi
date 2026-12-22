@@ -35,11 +35,11 @@ VIAddVersionKey "LegalCopyright" "${EDITEUR}"
 !define IMAGES "-aide"
 !define MUI_ICON "..\tools\aide\aide.ico"
 !define MUI_UNICON "..\tools\aide\aide.ico"
-!define MUI_WELCOMEFINISHPAGE_BITMAP "cote${IMAGES}.bmp"
-!define MUI_UNWELCOMEFINISHPAGE_BITMAP "cote${IMAGES}.bmp"
+!define MUI_WELCOMEFINISHPAGE_BITMAP "images\cote${IMAGES}.bmp"
+!define MUI_UNWELCOMEFINISHPAGE_BITMAP "images\cote${IMAGES}.bmp"
 !define MUI_HEADERIMAGE
 !define MUI_HEADERIMAGE_RIGHT
-!define MUI_HEADERIMAGE_BITMAP "entete${IMAGES}.bmp"
+!define MUI_HEADERIMAGE_BITMAP "images\entete${IMAGES}.bmp"
 !define MUI_ABORTWARNING
 !include "images.nsh"
 !define MUI_WELCOMEPAGE_TITLE "Installation de ${NOM}"

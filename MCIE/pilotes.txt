@@ -5,8 +5,11 @@
 # Video = pilotes graphiques, pour avoir la bonne resolution des le premier affichage. Un pilote sert a beaucoup de puces :
 # une puce deja prise par un pilote precedent n'est pas retelechargee. Seul le pilote de la carte du PC est ajoute a Windows.
 # Une puce absente du catalogue donne juste un avertissement dans CREER-CLE.
-# AMD PSP = "Controleur de codage/decodage PCI", AMD audio = "Controleur multimedia" (&REV_ : un pilote par generation de Ryzen).
-# Intel MEI = "Controleur de communications PCI simplifie" ; SMBus, thermique, PMT et GNA = "Peripherique PCI". Les memes sur toutes les marques.
+# AMD PSP = "Controleur de codage/decodage PCI" : un seul pilote pour tous les Ryzen, Athlon et A. AMD audio = "Controleur multimedia"
+# (&REV_ : un pilote par generation de Ryzen). AMD SMBus = "Controleur de bus SM", capteurs et NPU = "Peripherique PCI".
+# Intel MEI (6e generation a Core Ultra 300) et TXE (Celeron, Pentium, Atom : "Controleur de codage/decodage PCI" sur les anciens)
+# = "Controleur de communications PCI simplifie" ; SMBus, thermique, PMT, GNA et NPU = "Peripherique PCI". Les memes sur toutes les marques.
+# Mot "Intel" pour les SMBus : le catalogue y melange des pilotes de pave tactile Synaptics et ELAN.
 # Ce qui manque encore une fois Windows installe est cherche sur le PC par MCIE\Scripts\Pilotes.ps1.
 # NVIDIA et AMD : pilotes generalistes du fabricant, le moins possible (environ 1 Go chacun). Windows Update les met a jour sur les PC.
 #   NVIDIA;adresse du fichier. 581.80 est la derniere version qui prend toutes les cartes, des GTX 750 aux RTX 50, PC portables compris
@@ -18,6 +21,7 @@ Stockage;Intel RST VMD 12e gen;PCI\VEN_8086&DEV_467F;SCSIAdapter|HDC|Storage
 Stockage;Intel RST VMD 13e-14e gen;PCI\VEN_8086&DEV_A77F;SCSIAdapter|HDC|Storage
 Stockage;Intel RST VMD Core Ultra;PCI\VEN_8086&DEV_7D0B;SCSIAdapter|HDC|Storage
 Stockage;Intel RST VMD Core Ultra 200;PCI\VEN_8086&DEV_AD0B;SCSIAdapter|HDC|Storage
+Stockage;Intel RST VMD Core Ultra 300;PCI\VEN_8086&DEV_B06F;SCSIAdapter|HDC|Storage
 Stockage;AMD RAID;PCI\VEN_1022&DEV_7916;SCSIAdapter|HDC|Storage|RAID
 Wifi;Intel AX200;PCI\VEN_8086&DEV_2723;Net
 Wifi;Intel AX210-AX211;PCI\VEN_8086&DEV_2725;Net
@@ -26,6 +30,7 @@ Wifi;Intel AX201 11e gen;PCI\VEN_8086&DEV_A0F0;Net
 Wifi;Intel AX211 12e gen;PCI\VEN_8086&DEV_51F0;Net
 Wifi;Intel AX211 13e gen;PCI\VEN_8086&DEV_7AF0;Net
 Wifi;Intel Core Ultra;PCI\VEN_8086&DEV_7E40;Net
+Wifi;Intel BE201 Core Ultra 200;PCI\VEN_8086&DEV_A840;Net
 Wifi;MediaTek MT7921 (AMD RZ608-RZ616);PCI\VEN_14C3&DEV_7961;Net
 Wifi;MediaTek MT7922 (AMD RZ616);PCI\VEN_14C3&DEV_0616;Net
 Wifi;MediaTek MT7925 (AMD RZ717);PCI\VEN_14C3&DEV_7925;Net
@@ -36,6 +41,7 @@ Wifi;Realtek RTL8852BE;PCI\VEN_10EC&DEV_B852;Net
 Wifi;Qualcomm WCN685x;PCI\VEN_17CB&DEV_1103;Net
 Reseau;Intel I225-V 2.5G;PCI\VEN_8086&DEV_15F3;Net
 Reseau;Intel I226-V 2.5G;PCI\VEN_8086&DEV_125C;Net
+Reseau;Intel I219 Core Ultra;PCI\VEN_8086&DEV_550A;Net
 Reseau;Realtek RTL8125 2.5G;PCI\VEN_10EC&DEV_8125;Net
 Reseau;Realtek RTL8168-8111;PCI\VEN_10EC&DEV_8168;Net
 Reseau;Realtek RTL8111 (variante 8161);PCI\VEN_10EC&DEV_8161;Net
@@ -48,23 +54,37 @@ Divers;Intel Serial IO I2C 12e-13e gen (pave tactile);PCI\VEN_8086&DEV_51E8;Syst
 Divers;Intel Serial IO I2C 12e-14e gen bureau;PCI\VEN_8086&DEV_7ACC;System
 Divers;Intel Serial IO I2C Core Ultra (pave tactile);PCI\VEN_8086&DEV_7E78;System
 Divers;AMD PSP;PCI\VEN_1022&DEV_15DF;SecurityDevices|PSP|System
+Divers;AMD SMBus;PCI\VEN_1022&DEV_790B;System
+Divers;AMD capteurs (portables Ryzen);PCI\VEN_1022&DEV_15E4;Advanced Micro|AMD
 Divers;AMD audio Ryzen 2000-3000;PCI\VEN_1022&DEV_15E2&REV_00;System
 Divers;AMD audio Ryzen 4000-5000;PCI\VEN_1022&DEV_15E2&REV_01;System
 Divers;AMD audio Ryzen 6000-7035;PCI\VEN_1022&DEV_15E2&REV_60;System
 Divers;AMD audio Ryzen 7040-8040;PCI\VEN_1022&DEV_15E2&REV_63;System
 Divers;AMD audio Ryzen AI;PCI\VEN_1022&DEV_15E2&REV_70;System
+Divers;AMD NPU Ryzen 7040-8040;PCI\VEN_1022&DEV_1502;ComputeAccelerator
+Divers;AMD NPU Ryzen AI;PCI\VEN_1022&DEV_17F0;ComputeAccelerator
 Divers;Intel MEI;PCI\VEN_8086&DEV_A0E0;System
+Divers;Intel TXE Celeron-Pentium J4000-N4000;PCI\VEN_8086&DEV_319A;System
+Divers;Intel TXE Celeron-Pentium N3300-N4200;PCI\VEN_8086&DEV_5A9A;System
+Divers;Intel TXE Celeron-Pentium N3000-N3700 et Atom x5;PCI\VEN_8086&DEV_2298;System|Trusted
+Divers;Intel TXE Celeron-Pentium N2800-J1900;PCI\VEN_8086&DEV_0F18;Trusted
+Divers;Intel thermique 6e-9e gen;PCI\VEN_8086&DEV_1903;System
 Divers;Intel thermique 11e gen;PCI\VEN_8086&DEV_9A03;System
 Divers;Intel thermique 12e gen et plus;PCI\VEN_8086&DEV_461D;System
-Divers;Intel SMBus 11e gen;PCI\VEN_8086&DEV_A0A3;System
-Divers;Intel SMBus 12e-13e gen;PCI\VEN_8086&DEV_51A3;System
-Divers;Intel SMBus 12e-13e gen bureau;PCI\VEN_8086&DEV_7AA3;System
-Divers;Intel SMBus 13e-14e gen bureau;PCI\VEN_8086&DEV_7A23;System
-Divers;Intel SMBus N95-N305;PCI\VEN_8086&DEV_54A3;System
-Divers;Intel SMBus Core Ultra;PCI\VEN_8086&DEV_7E22;System
+Divers;Intel SMBus 8e-9e gen bureau;PCI\VEN_8086&DEV_A323;Intel
+Divers;Intel SMBus 10e gen;PCI\VEN_8086&DEV_02A3;Intel
+Divers;Intel SMBus 10e gen bureau;PCI\VEN_8086&DEV_06A3;Intel
+Divers;Intel SMBus N4500-N6005;PCI\VEN_8086&DEV_4DA3;Intel
+Divers;Intel SMBus 11e gen;PCI\VEN_8086&DEV_A0A3;Intel
+Divers;Intel SMBus 12e-13e gen;PCI\VEN_8086&DEV_51A3;Intel
+Divers;Intel SMBus 12e-13e gen bureau;PCI\VEN_8086&DEV_7AA3;Intel
+Divers;Intel SMBus 13e-14e gen bureau;PCI\VEN_8086&DEV_7A23;Intel
+Divers;Intel SMBus N95-N305;PCI\VEN_8086&DEV_54A3;Intel
+Divers;Intel SMBus Core Ultra;PCI\VEN_8086&DEV_7E22;Intel
 Divers;Intel PMT 12e gen;PCI\VEN_8086&DEV_467D;System
 Divers;Intel PMT Core Ultra;PCI\VEN_8086&DEV_7D0D;System
 Divers;Intel GNA;PCI\VEN_8086&DEV_464F;System
+Divers;Intel NPU Core Ultra;PCI\VEN_8086&DEV_7D1D;ComputeAccelerator
 Video;Intel Iris Xe 12e-13e gen;PCI\VEN_8086&DEV_46A6;Display
 Video;Intel UHD 12e-14e gen bureau;PCI\VEN_8086&DEV_4680;Display
 Video;Intel UHD N95-N100-N305;PCI\VEN_8086&DEV_46D1;Display

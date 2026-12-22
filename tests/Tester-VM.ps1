@@ -10,7 +10,7 @@
      et la demarre. Il suffit ensuite de repondre aux questions dans la fenetre de la VM.
   Le rapport final s'affiche sur le bureau de la VM.
 
-  Le plus simple : double-cliquer sur TESTER-VM.bat a la racine du depot.
+  Le plus simple : double-cliquer sur TESTER-VM.bat dans le dossier tests du depot.
 #>
 param(
     [switch]$Reconstruire,   # refait le dossier CLE meme s'il existe
@@ -33,7 +33,7 @@ $requis = 'autounattend.xml', 'MCIE\WinPE\Ask.cmd', 'sources\boot.wim', 'efi\boo
 $incomplet = @($requis | Where-Object { -not (Test-Path (Join-Path $cle $_)) })
 if ($Reconstruire -or $incomplet) {
     Step 'Preparation du dossier CLE (telechargement de Windows 11 si besoin)'
-    & (Join-Path $PSScriptRoot 'Creer-Cle.ps1') -Dossier $cle
+    & (Join-Path $repo 'tools\Creer-Cle.ps1') -Dossier $cle
 } else {
     Write-Host "Dossier CLE deja present ($cle). Utiliser -Reconstruire pour le refaire."
 }

@@ -1,0 +1,17 @@
+# A chaque envoi : verifie les scripts, les listes et la compilation des logiciels sur un vrai Windows, avec le meme PowerShell que les PC.
+name: Verifications
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scripts, listes et compilation
+        shell: powershell
+        run: .\tests\Verifier.ps1

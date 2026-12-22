@@ -10,13 +10,13 @@ Var Echelle
 
 !macro ImageNette NOM CIBLE
   ${If} $Echelle > 168
-    File "/oname=$PLUGINSDIR\${CIBLE}.bmp" "${NOM}-200.bmp"
+    File "/oname=$PLUGINSDIR\${CIBLE}.bmp" "images\${NOM}-200.bmp"
   ${ElseIf} $Echelle > 132
-    File "/oname=$PLUGINSDIR\${CIBLE}.bmp" "${NOM}-150.bmp"
+    File "/oname=$PLUGINSDIR\${CIBLE}.bmp" "images\${NOM}-150.bmp"
   ${ElseIf} $Echelle > 108
-    File "/oname=$PLUGINSDIR\${CIBLE}.bmp" "${NOM}-125.bmp"
+    File "/oname=$PLUGINSDIR\${CIBLE}.bmp" "images\${NOM}-125.bmp"
   ${Else}
-    File "/oname=$PLUGINSDIR\${CIBLE}.bmp" "${NOM}.bmp"
+    File "/oname=$PLUGINSDIR\${CIBLE}.bmp" "images\${NOM}.bmp"
   ${EndIf}
 !macroend
 

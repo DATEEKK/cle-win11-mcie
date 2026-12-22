@@ -1232,6 +1232,22 @@ function Watch-Pilote($t) {
 $delaiSilence = 120; $delaiEtape = 600
 # Resultats d'une recherche dans le catalogue, du plus recent au plus ancien.
 # Une ligne de resultat = cellules id="<guid>_C<colonne>_R<ligne>" : 1 titre, 2 produits, 4 date, 5 version, 6 taille
+# La version 26H1 (28000) est reservee a quelques nouveaux PC : un pilote fait seulement pour elle est refuse par la 26H2 (26300), de numero
+# plus petit. Le catalogue le presente pourtant en premier. $Produits : "Windows 11 Client, version 25H2 and later, Servicing Drivers..."
+function Test-BonWindows([string]$Produits) {
+    $v = @([regex]::Matches($Produits, 'version\s+(\d\dH\d)', 'IgnoreCase') | ForEach-Object { $_.Groups[1].Value.ToUpper() })
+    return (-not $v -or [bool]@($v | Where-Object { $_ -ne '26H1' -and $_ -le '26H2' }))
+}
+# Meme question pour un pilote deja en cache : versions de Windows acceptees par ses .inf ([Manufacturer] ... NTamd64.10.0...22000)
+function Test-InfWindows([string]$Dossier) {
+    foreach ($inf in Get-ChildItem -LiteralPath $Dossier -Recurse -Filter *.inf -ErrorAction SilentlyContinue) {
+        $m = [regex]::Match((Get-Content -LiteralPath $inf.FullName -Raw), '(?ims)^\s*\[Manufacturer\](.*?)(?=^\s*\[|\z)')
+        $v = @([regex]::Matches($m.Groups[1].Value, '(?i)NTamd64[\d.]*?(?:\.\.\.(\d+))?(?=[\s,;]|\z)') | ForEach-Object { [int]('0' + $_.Groups[1].Value) })
+        if (-not $v -or @($v | Where-Object { $_ -le $buildMax })) { return $true }
+        $vu = $true
+    }
+    return -not $vu
+}
 function Get-Candidats([string]$Page, [string]$MotTitre) {
     $res = @{}
     foreach ($m in [regex]::Matches($Page, 'id="([0-9a-fA-F-]{36})_C(\d)_R\d+"[^>]*>(.*?)</td>', 'Singleline')) {
@@ -1240,7 +1256,7 @@ function Get-Candidats([string]$Page, [string]$MotTitre) {
         $res[$g][[int]$m.Groups[2].Value] = ([regex]::Replace($m.Groups[3].Value, '<[^>]+>', ' ') -replace '\s+', ' ').Trim()
     }
     # Pilote Windows 11 de preference ; sinon pilote "Windows 10 et ulterieur" (beaucoup de puces Ethernet Realtek n'ont que ca)
-    $bons = @($res.Values | Where-Object { $_[2] -match 'Windows 11' -and $_[1] -match $MotTitre -and "$($_[1]) $($_[2])" -notmatch 'ARM64' })
+    $bons = @($res.Values | Where-Object { $_[2] -match 'Windows 11' -and $_[1] -match $MotTitre -and "$($_[1]) $($_[2])" -notmatch 'ARM64' -and (Test-BonWindows $_[2]) })
     if (-not $bons) { $bons = @($res.Values | Where-Object { $_[2] -match 'Windows 10' -and $_[2] -notmatch 'Server' -and $_[1] -match $MotTitre -and "$($_[1]) $($_[2])" -notmatch 'ARM64' }) }
     $bons | ForEach-Object {
         $d = [datetime]::MinValue; [void][datetime]::TryParseExact($_[4], 'M/d/yyyy', [Globalization.CultureInfo]::InvariantCulture, 'None', [ref]$d)
@@ -1486,6 +1502,7 @@ $pilotes = @(foreach ($ligne in $lignesPilotes) {
     $g = if (Test-Path $marque) { (Get-Content $marque -Raw).Trim() } else { '' }
     # Pilote deja en cache mais decompresse (ancienne methode) : retelecharge une fois pour avoir l'archive. Stockage : charge depuis la cle.
     $bon = $cat -eq 'Stockage' -or (Get-PaquetPilote $d) -or (Test-Path (Join-Path $d 'complet.txt'))
+    if ($bon -and $g -and $hwid -notin 'NVIDIA', 'AMD' -and -not (Test-InfWindows $d)) { Write-Host "$nom : pilote d'une autre version de Windows, repris"; $bon = $false }
     @{ Cat = $cat; Nom = $nom; Hwid = $hwid; Mot = $motTitre; Dossier = $d; Officiel = $hwid -in 'NVIDIA', 'AMD'; Guid = $g; Pret = $bon -and $g -ne ''; Erreur = ''; Definitif = $false
        Puce = $(if ($hwid -like 'PCI\*' -and $hwid -notlike '*&REV_*') { $hwid.Substring(4) } elseif ($hwid -in 'NVIDIA', 'AMD') { $hwid } else { '' }) }
 })
@@ -1796,7 +1813,7 @@ if (-not $Preparer -and -not (Test-Path (Join-Path $config 'MCIE\Office\Office\D
 $ProgressPreference = 'Continue'
 if (-not $Preparer) {   # ===== ISO, dossier ou cle
 if (-not $MiseANiveau) { try { Set-Demarrage $base } catch { Write-Warning "Secure Boot : $_" } }
-$commit = try { $ErrorActionPreference = 'Continue'; (git -C $repo rev-parse --short HEAD 2>&1) -join '' } catch { 'inconnu' } finally { $ErrorActionPreference = 'Stop' }
+$commit = try { $ErrorActionPreference = 'Continue'; $h = (git -c 'safe.directory=*' -C $repo rev-parse --short HEAD 2>&1) -join ''; if ($h -match '^[0-9a-f]{7,40}$') { $h } else { 'inconnu' } } catch { 'inconnu' } finally { $ErrorActionPreference = 'Stop' }
 "Cle creee le $(Get-Date -Format 'dd/MM/yyyy HH:mm') - Edition : $(if ($MiseANiveau) { 'MiseANiveau' } else { $Edition }) - Windows : $sourceTxt - config : commit $commit" |
     Set-Content (Join-Path $config 'MCIE\version.txt') -Encoding UTF8
 function Copy-Config([string]$Cible) {

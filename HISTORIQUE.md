@@ -9,7 +9,7 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 - Vérification complète : une installation coupée (panne de courant, redémarrage) reprend toute seule là où elle en était
 - Démarrage sur la clé : la clé et les disques lents à répondre sont attendus et recherchés à nouveau, au lieu d'un écran d'erreur
 - Fichiers de démarrage relus sur la clé après la copie, et refaits s'ils sont abîmés
-- Pilotes : AMD, Intel et NVIDIA pour toutes les marques, puis recherche automatique de ceux qui manquent encore
+- Pilotes AMD, Intel et NVIDIA pour toutes les marques, dont le « Contrôleur de codage/décodage PCI » ; ceux qui manquent encore sont cherchés tout seuls
 - Création plus rapide : simple copie des fichiers déjà sur ce PC, clé formatée sur toute sa capacité
 - Agent GLPI pour les clients sous contrat, avec le choix de l'entreprise
 - Google par défaut dans Chrome, AdBlock visible, Adobe Reader pour les PDF, plus de messages de sécurité inutiles
@@ -38,7 +38,7 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 - Vérification complète : une installation coupée (panne de courant, redémarrage) reprend toute seule là où elle en était
 - Démarrage sur la clé : la clé et les disques lents à répondre sont attendus et recherchés à nouveau, au lieu d'un écran d'erreur
 - Fichiers de démarrage relus sur la clé après la copie, et refaits s'ils sont abîmés
-- Pilotes : AMD, Intel et NVIDIA pour toutes les marques, puis recherche automatique de ceux qui manquent encore
+- Pilotes AMD, Intel et NVIDIA pour toutes les marques, dont le « Contrôleur de codage/décodage PCI » ; ceux qui manquent encore sont cherchés tout seuls
 - Wi-Fi de l'atelier utilisé si aucun câble n'est branché
 - Bureau rangé pour les particuliers : icônes en colonnes, AnyDesk et Sécurité Windows visibles près de l'heure
 - Google par défaut dans Chrome, AdBlock visible, Adobe Reader pour les PDF, plus de messages de sécurité inutiles
