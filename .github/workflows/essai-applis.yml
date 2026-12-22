@@ -1,0 +1,16 @@
+name: Essai des logiciels
+on:
+  push:
+    branches: [essai-appli]
+permissions:
+  contents: write
+jobs:
+  applis:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        env:
+          JETON: ${{ github.token }}
+        run: .\tests\essai-reel\Applis.ps1
