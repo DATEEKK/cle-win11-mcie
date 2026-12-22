@@ -1,14 +1,16 @@
-# Vraie mise a jour automatique de l'Aide : installer la version precedente, lancer la tache planifiee, attendre la nouvelle
-$c = [Diagnostics.Stopwatch]::StartNew(); $t = "$env:RUNNER_TEMP\avant.exe"
-Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/f9a67af3cd601495a9b297168630f09261bf22c2/MCIE/Aide/MCIE-Aide-Setup.exe' -OutFile $t
-$p = Start-Process $t '/S /CLIENT=PRO' -PassThru; $p.WaitForExit(60000) | Out-Null; "installation : code $($p.ExitCode)"
-function V { (Get-ChildItem "$env:ProgramFiles\MCIE*\MCIE-Aide.exe" -ErrorAction SilentlyContinue | Select-Object -First 1).VersionInfo.FileVersion }
-"avant : $(V)"
-schtasks /run /tn '\MCIE\Mise a jour Aide MCIE' | Out-String
-for ($i = 0; $i -lt 90; $i++) { Start-Sleep 2; if ((V) -like '1.7.1*') { break } }
-Start-Sleep 8
-"apres : $(V) en $([int]$c.Elapsed.TotalSeconds) s"
-schtasks /query /tn '\MCIE\Mise a jour Aide MCIE' /v /fo LIST | Out-String
-Get-ChildItem "$env:ProgramData\MCIE*", "$env:ProgramFiles\MCIE*" -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Length) $($_.FullName)" }
-Get-ChildItem "$env:ProgramData\MCIE*", "$env:ProgramFiles\MCIE*" -Recurse -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object { "--- $($_.Name)"; Get-Content $_.FullName -Tail 20 }
-if ((V) -notlike '1.7.1*') { exit 1 }
+# Diagnostic : reponse du service d'Adobe et miroirs de LibreOffice
+$ProgressPreference = 'SilentlyContinue'
+$h = @{ 'x-api-key' = 'dc-get-adobereader-cdn' }
+foreach ($q in 'lang=fr&site=enterprise&os=Windows%2011&country=FR&nativeOs=Windows%2010&api_key=dc-get-adobereader-cdn',
+  'lang=fr&site=enterprise&os=Windows%2011&api_key=dc-get-adobereader-cdn', 'lang=fr&site=enterprise&os=Windows%2010&country=FR&nativeOs=Windows%2010&api_key=dc-get-adobereader-cdn',
+  'lang=fr&site=enterprise&os=Windows%2011&country=US&nativeOs=Windows%2010&api_key=dc-get-adobereader-cdn', 'lang=fr&site=otherversions&os=Windows%2011&country=FR&api_key=dc-get-adobereader-cdn', 'lang=en&site=enterprise&os=Windows%2011&country=FR&nativeOs=Windows%2010&api_key=dc-get-adobereader-cdn') {
+  "=== $q"
+  try { $r = Invoke-WebRequest "https://rdc.adobe.io/reader/products?$q" -Headers $h -UseBasicParsing -TimeoutSec 60; "$($r.StatusCode)"; $r.Content.Substring(0, [Math]::Min(1500, $r.Content.Length)) } catch { "erreur : $_" }
+}
+'=== winget'; winget.exe show --id Adobe.Acrobat.Reader.64-bit --exact --source winget --accept-source-agreements --disable-interactivity 2>&1 | Out-String
+'=== LibreOffice'
+$racine = 'https://download.documentfoundation.org/libreoffice/stable/'
+$v = [regex]::Matches((Invoke-WebRequest $racine -UseBasicParsing -TimeoutSec 60).Content, 'href="(\d+(?:\.\d+)+)/"') | ForEach-Object { [version]$_.Groups[1].Value } | Sort-Object -Descending | Select-Object -First 1
+$u = "$racine$v/win/x86_64/LibreOffice_${v}_Win_x86-64.msi"; $u
+1..6 | ForEach-Object { curl.exe -sSL -r 0-20000000 --max-time 25 -o NUL -w '%{http_code} %{url_effective} %{speed_download} %{time_total}\n' $u }
+exit 0
