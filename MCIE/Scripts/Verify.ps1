@@ -94,6 +94,7 @@ Check-Eq 'Windows' 'Applis liees au materiel bloquees' 1 (Get-McieReg 'HKLM:\SOF
 Check-Eq 'Windows' 'Recherche en grand dans la barre des taches' 2 (Get-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' 'SearchboxTaskbarMode')
 $np = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel'
 Check-Eq 'Windows' 'Icone Ce PC' 0 (Get-McieReg $np '{20D04FE0-3AEA-1069-A2D8-08002B30309D}')
+Check-Eq 'Windows' 'Menu Demarrer ferme a l''arrivee sur le bureau' 1 (Get-McieReg $adv 'StartShownOnUpgrade')
 Check-Eq 'Windows' 'Icone Corbeille' 0 (Get-McieReg $np '{645FF040-5081-101B-9F08-00AA002F954E}')
 $veille = Get-McieVeille
 Check 'Windows' 'Mise en veille' ($(if ($veille) { 'ATTENTION' } else { 'OK' })) 'Jamais, secteur et batterie' ($(if ($veille) { $veille } else { 'Jamais, secteur et batterie' }))

@@ -21,6 +21,7 @@ Installation de Windows 11 Pro entièrement automatique pour Micro Concept Infor
 3. **Première ouverture de session** (automatique) :
    - le fond d'écran LOGO MCIE 07 est appliqué en mode centré, ainsi que sur l'écran de verrouillage,
    - le mode sombre est activé pour Windows et pour les applications,
+   - le menu Démarrer ne s'ouvre plus tout seul à l'arrivée sur le bureau,
    - les effets visuels sont réglés en mode personnalisé comme sur les captures, et l'assistance à distance est désactivée,
    - la protection du système est activée sur C: (10 % maximum),
    - le chiffrement automatique du disque (BitLocker) est désactivé : le disque reste lisible sur un autre PC en cas de panne, mais aussi en cas de vol,

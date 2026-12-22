@@ -69,6 +69,17 @@ Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsAI' 'DisableAIData
 # Demarrage rapide desactive : vrai redemarrage a chaque arret, evite des soucis de pilotes et de mises a jour
 Set-McieReg 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power' 'HiberbootEnabled' 0
 
+# Windows ouvre tout seul le menu Demarrer a l'arrivee sur le bureau tant qu'il ne l'a pas note comme deja montre :
+# note dans le profil par defaut, donc pour tous les comptes crees ensuite (PostInstall.ps1 le refait pour l'utilisateur).
+$profilDefaut = Join-Path $env:SystemDrive 'Users\Default\NTUSER.DAT'
+reg.exe load 'HKLM\MCIE-Defaut' $profilDefaut 2>&1 | Out-Null
+if ($LASTEXITCODE -eq 0) {
+    reg.exe add 'HKLM\MCIE-Defaut\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' /v StartShownOnUpgrade /t REG_DWORD /d 1 /f 2>&1 | Out-Null
+    $noteDemarrer = $LASTEXITCODE
+    foreach ($essai in 1..5) { reg.exe unload 'HKLM\MCIE-Defaut' 2>&1 | Out-Null; if ($LASTEXITCODE -eq 0) { break }; Start-Sleep 1 }
+    Write-McieLog "Menu Demarrer : pas d'ouverture automatique (code $noteDemarrer, profil par defaut referme : $($LASTEXITCODE -eq 0))"
+} else { Write-McieLog "Menu Demarrer : profil par defaut non lu, code $LASTEXITCODE" ERREUR }
+
 # --- Applications Windows retirees ---
 $appx = 'MicrosoftCorporationII.MicrosoftFamily', 'Microsoft.WindowsFeedbackHub', 'Microsoft.GetHelp',
         'Microsoft.BingNews', 'Microsoft.OutlookForWindows', 'MicrosoftCorporationII.QuickAssist',

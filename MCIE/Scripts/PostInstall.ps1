@@ -107,6 +107,9 @@ if ($a.ADMIN_SECOURS -eq 'NON') {   # decoche au debut de l'installation
     Add-Action 'Compte administrateur MCIE07' $false 'Mot de passe absent de la cle : verifier le token GitHub dans CREER-CLE puis refaire la cle'
 }
 
+# Le menu Demarrer ne s'ouvre plus tout seul a l'arrivee sur le bureau (voir Specialize.ps1)
+Set-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'StartShownOnUpgrade' 1
+
 if (-not $Reprise) {   # ===== Premiere ouverture de session (pas apres un redemarrage des mises a jour)
 
 # Telechargement des mises a jour en arriere-plan pendant les installations depuis la cle
