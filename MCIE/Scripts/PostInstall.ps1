@@ -238,7 +238,7 @@ Start-McieEtape 'Applications'
 $numApp = 0
 $dejaInstalles = @(Get-McieInstalles)
 foreach ($app in $apps) {
-    if ($dejaInstalles | Where-Object { $_ -match $app.Detection }) { Add-Action $app.Nom $true 'deja installe'; $numApp++; continue }   # Chrome : fait par Specialize.ps1
+    if ($dejaInstalles | Where-Object { $_ -match $app.Detection }) { Add-Action $app.Nom $true 'deja installe'; $numApp++; continue }   # Chrome et Adobe : faits par Specialize.ps1
     Write-McieLog "Installation de $($app.Nom)"
     $deApp = 4 + [int](7 * $numApp / [Math]::Max(1, @($apps).Count)); $numApp++
     Set-McieProgression $deApp (4 + [int](7 * $numApp / [Math]::Max(1, @($apps).Count))) "Installation de $($app.Nom) ($numApp/$(@($apps).Count))"
@@ -546,7 +546,7 @@ if ($enLigne) {
         }
         if (-not $majVerifiees) { Add-Action 'Mises a jour Windows et pilotes' $false 'Encore des mises a jour apres 15 tours : terminer dans Parametres > Windows Update' }
         elseif ($majRestantes) { Add-Action 'Mises a jour Windows et pilotes' $false ('Refusees par Windows apres 3 essais : ' + ($majRestantes -join ' / ')) }
-        else { Add-Action 'Mises a jour Windows et pilotes' $true "Derniere recherche a $(Get-Date -Format 'HH:mm') : plus rien a installer" }
+        else { Add-Action 'Mises a jour Windows et pilotes' $true "Derniere recherche a $(Get-Date -Format 'HH:mm') : plus rien a installer$(if ($McieFacultatifs -eq 'oui') { ', pilotes facultatifs compris' })" }
     } catch { Add-Action 'Mises a jour Windows et pilotes' $false "Erreur : $_ (Parametres > Windows Update pour terminer)" }
     if (-not $bitdefenderFait) { Install-McieBitdefender }
 } else {
@@ -557,7 +557,7 @@ if ($enLigne) {
     if ($avecBitdefender) { Add-Action 'Bitdefender' $false 'Pas d''Internet : non installe' }
 }
 # Lu par Verify.ps1 : sans feu vert, le rapport est marque "provisoire"
-@("VERIFIEES=$(if ($majVerifiees) { 'oui' } else { 'non' })", "RESTANTES=$($majRestantes -join ' / ')", "DATE=$(Get-Date -Format 'dd/MM/yyyy HH:mm')") |
+@("VERIFIEES=$(if ($majVerifiees) { 'oui' } else { 'non' })", "RESTANTES=$($majRestantes -join ' / ')", "FACULTATIFS=$McieFacultatifs", "DATE=$(Get-Date -Format 'dd/MM/yyyy HH:mm')") |
     Set-Content (Join-Path $McieLogs 'maj-etat.txt') -Encoding UTF8
 
 # ---------------------------------------------------------------- 8 bis. Agent GLPI (client "Contrat", s'il a ete coche)
@@ -648,8 +648,14 @@ Set-McieProgression 100 100 'Terminé'
 Start-Sleep 4   # l'ecran de progression se ferme, puis le rapport s'ouvre
 $rapport = Get-ChildItem $McieLogs -Filter 'Rapport-MCIE-*.html' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
 if ($rapport) { Start-Process $rapport.FullName }
-# Windows n'a pas pris Chrome par defaut : page des parametres ouverte, il reste un clic a faire
-if ((Test-McieInstalle 'Google Chrome') -and (Get-McieReg 'HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice' 'ProgId') -ne 'ChromeHTML') {
-    Start-Process 'ms-settings:defaultapps?registeredAppMachine=Google%20Chrome' -ErrorAction SilentlyContinue
+# Windows n'a pas pris Chrome ou Adobe par defaut : page des parametres ouverte, il reste un clic a faire
+$aChoisir = @()
+if ((Test-McieInstalle 'Google Chrome') -and (Get-McieReg 'HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice' 'ProgId') -ne 'ChromeHTML') { $aChoisir += 'Google Chrome' }
+if ((Get-McieProgIdAdobe) -and (Get-McieProgId '.pdf') -ne (Get-McieProgIdAdobe)) {
+    $aChoisir += @((Get-Item 'HKLM:\SOFTWARE\RegisteredApplications' -ErrorAction SilentlyContinue).Property | Where-Object { $_ -match 'Acrobat' }) + 'Adobe Acrobat' | Select-Object -First 1
+}
+if ($aChoisir) {
+    $page = if ($aChoisir.Count -eq 1) { "?registeredAppMachine=$([Uri]::EscapeDataString($aChoisir[0]))" } else { '' }   # les deux : page generale
+    Start-Process "ms-settings:defaultapps$page" -ErrorAction SilentlyContinue
 }
 Stop-Transcript | Out-Null

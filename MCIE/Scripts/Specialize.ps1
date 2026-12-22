@@ -117,30 +117,38 @@ Set-McieReg $strat 'StartLayoutFile' (Join-Path $oem 'TaskbarLayoutModification.
 Set-McieReg $strat 'LockedStartLayout' 1
 Write-McieLog "Barre des taches : Explorateur$(if ($avecAide) { ' et Aide MCIE' })"
 
-# --- Chrome : installe avant la creation du compte pour devenir le navigateur par defaut ---
-# Windows protege ce choix : la seule methode officielle est un fichier d'associations, applique a chaque NOUVEAU compte.
-# Chrome doit donc etre deja la a la premiere ouverture de session (PostInstall.ps1 l'installe s'il a manque ici).
-$chrome = Get-McieApps | Where-Object { $_.Nom -match 'Chrome' -and @("$($a.APPS)" -split '\s+') -contains $_.Num } | Select-Object -First 1
-if ($chrome) {
-    $msi = Join-Path $McieRoot $chrome.Valeur
-    if (Test-Path $msi) {
-        $p = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" $($chrome.Args)" -PassThru -WindowStyle Hidden
-        $null = $p.Handle
-        [void]$p.WaitForExit(600000)   # jamais plus de 10 minutes : l'installation de Windows attend ici
-        Write-McieLog "Chrome : installeur code $($p.ExitCode)" $(if ($p.HasExited -and $p.ExitCode -in 0, 3010) { 'OK' } else { 'ERREUR' })
+# --- Chrome et Adobe Reader : installes avant la creation du compte pour devenir le navigateur et le lecteur PDF par defaut ---
+# Windows protege ces choix : la seule methode officielle est un fichier d'associations, applique a chaque NOUVEAU compte.
+# Les logiciels doivent donc etre deja la a la premiere ouverture de session (PostInstall.ps1 les installe s'ils ont manque ici).
+function Install-McieAvantCompte([string]$Motif) {
+    $app = Get-McieApps | Where-Object { $_.Nom -match $Motif -and @("$($a.APPS)" -split '\s+') -contains $_.Num } | Select-Object -First 1
+    if (-not $app) { return $false }
+    $fichier = Join-Path $McieRoot $app.Valeur
+    if (Test-Path $fichier) {
+        try {
+            # jamais plus de 10 minutes : l'installation de Windows attend ici
+            $p = if ($fichier -match '\.msi$') { Start-McieInstalleur msiexec.exe "/i `"$fichier`" $($app.Args)" 10 } else { Start-McieInstalleur $fichier $app.Args 10 }
+            Write-McieLog "$($app.Nom) : installeur code $($p.ExitCode)" $(if ($p.ExitCode -in 0, 3010) { 'OK' } else { 'ERREUR' })
+        } catch { Write-McieLog "$($app.Nom) : $_" ERREUR }
     }
+    return $true
+}
+$chrome = Install-McieAvantCompte 'Chrome'
+$adobe = Install-McieAvantCompte 'Adobe'
+$lignes = @()
+if ($chrome) { $lignes += '.htm', '.html', 'http', 'https' | ForEach-Object { "  <Association Identifier=`"$_`" ProgId=`"ChromeHTML`" ApplicationName=`"Google Chrome`" />" } }
+if ($adobe) {
+    $pdf = Get-McieProgIdAdobe
+    if ($pdf) { $lignes += "  <Association Identifier=`".pdf`" ProgId=`"$pdf`" ApplicationName=`"Adobe Acrobat`" />" }
+    else { Write-McieLog 'Adobe Reader : type de document PDF introuvable, pas d''association' ERREUR }
+}
+if ($lignes) {
     $assoc = Join-Path $McieRoot 'associations.xml'
-    @'
-<?xml version="1.0" encoding="UTF-8"?>
-<DefaultAssociations>
-  <Association Identifier=".htm" ProgId="ChromeHTML" ApplicationName="Google Chrome" />
-  <Association Identifier=".html" ProgId="ChromeHTML" ApplicationName="Google Chrome" />
-  <Association Identifier="http" ProgId="ChromeHTML" ApplicationName="Google Chrome" />
-  <Association Identifier="https" ProgId="ChromeHTML" ApplicationName="Google Chrome" />
-</DefaultAssociations>
-'@ | Set-Content $assoc -Encoding UTF8
+    @('<?xml version="1.0" encoding="UTF-8"?>', '<DefaultAssociations>') + $lignes + '</DefaultAssociations>' | Set-Content $assoc -Encoding UTF8
     dism.exe /Online "/Import-DefaultAppAssociations:$assoc" | Out-Null
-    Write-McieLog "Chrome navigateur par defaut : associations importees (code $LASTEXITCODE)" $(if ($LASTEXITCODE -eq 0) { 'OK' } else { 'ERREUR' })
+    Write-McieLog "Applications par defaut : $($lignes.Count) association(s) importee(s) (code $LASTEXITCODE)" $(if ($LASTEXITCODE -eq 0) { 'OK' } else { 'ERREUR' })
+}
+if ($chrome) {
     # AdBlock (Chrome Web Store) : installe au premier lancement de Chrome et epingle a droite de la barre d'adresse.
     # normal_installed : l'utilisateur peut le desactiver.
     Set-McieReg 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'ExtensionSettings' '{"gighmmpiobklfepjocnamgkkbiglidom":{"installation_mode":"normal_installed","update_url":"https://clients2.google.com/service/update2/crx","toolbar_pin":"force_pinned"}}' String

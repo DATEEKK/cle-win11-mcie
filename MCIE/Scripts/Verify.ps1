@@ -170,11 +170,20 @@ if ($installed | Where-Object { $_ -match 'Google Chrome' }) {
     Check 'Applications' 'AdBlock dans Chrome' ($(if ($adb) { 'OK' } else { 'ERREUR' })) 'Installe au premier lancement de Chrome' ($(if ($adb) { 'Regle en place' } else { 'Regle absente' }))
 }
 
+if (Get-McieProgIdAdobe) {
+    $pdf = Get-McieProgId '.pdf'
+    Check 'Applications' 'Adobe lecteur PDF par defaut' ($(if ($pdf -eq (Get-McieProgIdAdobe)) { 'OK' } else { 'ATTENTION' })) (Get-McieProgIdAdobe) $pdf
+}
+
 # ------------------------------------------------------------ Mises a jour et ecran
 $majEtat = Read-McieIni (Join-Path $McieLogs 'maj-etat.txt')
 $majOk = $majEtat.VERIFIEES -eq 'oui'
 Check 'Mises a jour' 'Windows et pilotes' ($(if ($majOk -and -not $majEtat.RESTANTES) { 'OK' } else { 'ERREUR' })) 'Plus rien a installer' `
     ($(if (-not $majOk) { 'Non verifie jusqu''au bout' } elseif ($majEtat.RESTANTES) { "Refusees par Windows : $($majEtat.RESTANTES)" } else { "Aucune restante (recherche du $($majEtat.DATE))" }))
+$facultatifs = $majOk -and $majEtat.FACULTATIFS -eq 'oui'
+Check 'Mises a jour' 'Pilotes facultatifs' ($(if ($facultatifs) { 'OK' } else { 'ATTENTION' })) 'Tous installes' ($(if ($facultatifs) { 'Verifies par la derniere recherche' } else { 'Non verifies : Parametres > Windows Update > Options avancees > Mises a jour facultatives' }))
+$sansPilote = @(Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode=28' -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Name) ($($_.DeviceID))" })
+Check 'Mises a jour' 'Materiel sans pilote' ($(if ($sansPilote) { 'ATTENTION' } else { 'OK' })) 'Aucun' ($(if ($sansPilote) { $sansPilote -join ', ' } else { 'Aucun' }))
 $cartes = @(Get-CimInstance Win32_VideoController)
 $base = @($cartes | Where-Object { $_.Name -match 'Microsoft Basic Display|Carte vid.o de base|Affichage de base' })
 $res = $cartes | Where-Object CurrentHorizontalResolution | Select-Object -First 1

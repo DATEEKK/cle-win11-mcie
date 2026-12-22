@@ -363,19 +363,51 @@ function Get-McieAnyDesk([int]$Secondes = 0) {
     }
 }
 
+# Lecteur PDF. Type de document d'Adobe Reader ('' s'il n'est pas installe) : version 64 bits, puis 32 bits.
+function Get-McieProgIdAdobe { foreach ($p in 'Acrobat.Document.DC', 'AcroExch.Document.DC') { if (Test-Path "HKLM:\SOFTWARE\Classes\$p") { return $p } }; return '' }
+# Type de document que Windows ouvre vraiment pour une extension dans la session en cours
+function Get-McieProgId([string]$Extension) {
+    if (-not ('McieAssoc' -as [type])) {
+        Add-Type -TypeDefinition @'
+using System.Runtime.InteropServices;
+using System.Text;
+public static class McieAssoc {
+    [DllImport("shlwapi.dll", CharSet = CharSet.Unicode)] static extern int AssocQueryString(int options, int quoi, string ext, string verbe, StringBuilder sortie, ref uint taille);
+    public static string ProgId(string ext) { uint n = 260; var s = new StringBuilder(260); return AssocQueryString(0, 20, ext, null, s, ref n) == 0 ? s.ToString() : ""; }
+}
+'@
+    }
+    return [McieAssoc]::ProgId($Extension)
+}
+
 # Mises a jour a faire : logiciels Windows (cumulatives, securite, .NET, nouvelle version de Windows) et tous les pilotes,
-# meme "facultatifs". Pas les preversions (BrowseOnly). Les pilotes graphiques passent en premier (resolution de l'ecran).
+# meme "facultatifs" (page Mises a jour facultatives de Windows Update). Pas les preversions (BrowseOnly). Les pilotes graphiques passent en premier (resolution de l'ecran).
 # Importante = compte pour le feu vert du rapport ; les definitions antivirus et l'outil de suppression de logiciels
 # malveillants reviennent chaque jour, ils sont installes mais ne bloquent pas le rapport.
 # Bloquee = deja essayee 3 fois sans disparaitre de la liste : signalee dans le rapport au lieu de tourner en boucle.
 $Global:McieEssaisMaj = Join-Path $McieLogs 'maj-essais.txt'
 function Get-McieMisesAJour($Session) {
     $essais = Read-McieIni $McieEssaisMaj
-    $resultat = $Session.CreateUpdateSearcher().Search('IsInstalled=0 and IsHidden=0')
+    $chercheur = $Session.CreateUpdateSearcher()
+    $resultat = $chercheur.Search('IsInstalled=0 and IsHidden=0')
     if ($resultat.ResultCode -notin 2, 3) { throw "recherche Windows Update incomplete (code $($resultat.ResultCode))" }
-    $liste = @(foreach ($u in $resultat.Updates) {
+    $trouvees = @(foreach ($u in $resultat.Updates) { if ($u.Type -eq 2 -or -not $u.BrowseOnly) { $u } })
+    # Sans precision, Windows Update ne rend que ce qui est "a installer" : les pilotes proposes en option se demandent a part
+    # Un echec ici n'arrete pas les autres mises a jour : il est signale dans le rapport.
+    $Global:McieFacultatifs = 'non'
+    for ($i = 1; $i -le 3 -and $McieFacultatifs -eq 'non'; $i++) {
+        try {
+            $option = $chercheur.Search("IsInstalled=0 and IsHidden=0 and DeploymentAction='OptionalInstallation'")
+            if ($option.ResultCode -notin 2, 3) { throw "code $($option.ResultCode)" }
+            $trouvees += @(foreach ($u in $option.Updates) { if ($u.Type -eq 2) { $u } })
+            $Global:McieFacultatifs = 'oui'
+        } catch { Write-McieLog "Recherche des pilotes facultatifs (essai $i) : $_" ERREUR; if ($i -lt 3) { Start-Sleep 20 } }
+    }
+    $vues = @{}
+    $liste = @(foreach ($u in $trouvees) {
+        if ($vues["$($u.Identity.UpdateID)"]) { continue }
+        $vues["$($u.Identity.UpdateID)"] = $true
         $pilote = $u.Type -eq 2
-        if (-not $pilote -and $u.BrowseOnly) { continue }
         $cats = @($u.Categories | ForEach-Object { "$($_.CategoryID)".ToLower() })
         $quotidienne = $cats -contains 'e0789628-ce08-4437-be74-2495b842f43b' -or "$($u.Title)" -match 'KB890830'
         $classe = if ($pilote) { "$($u.DriverClass)" } else { '' }
