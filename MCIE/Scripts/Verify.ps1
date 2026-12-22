@@ -5,6 +5,7 @@ param([switch]$Open)
 
 $a   = Get-McieAnswers
 $cfg = Get-McieConfig
+$surPlace = $a.MODE -eq 'MISEANIVEAU'   # mise a niveau d'un PC client : ses comptes, son bureau et ses logiciels ne sont pas juges
 $checks = [System.Collections.Generic.List[object]]::new()
 function Check($Categorie, $Nom, $Etat, $Attendu, $Constate) {
     # Etat : OK, ATTENTION ou ERREUR
@@ -17,8 +18,10 @@ function Check-Eq($Categorie, $Nom, $Attendu, $Constate) {
 # ------------------------------------------------------------ Systeme
 $os = Get-CimInstance Win32_OperatingSystem
 $edition = if ($cfg.EDITION -eq 'Famille') { 'Famille' } else { 'Pro' }
-$motif = if ($edition -eq 'Famille') { 'Famille|Home' } else { 'Pro' }
-Check 'Systeme' 'Edition' ($(if ($os.Caption -match $motif) { 'OK' } else { 'ERREUR' })) "Windows 11 $edition" $os.Caption
+# Mise a niveau : l'edition de Windows reste celle du PC, quel que soit le profil (Pro, Contrat ou Particulier)
+$editionWin = if (-not $surPlace) { $edition } elseif ($a.EDITION_WINDOWS -eq 'Core') { 'Famille' } else { 'Pro' }
+$motif = if ($editionWin -eq 'Famille') { 'Windows 11 (Famille|Home)' } else { 'Windows 11 Pro' }
+Check 'Systeme' 'Edition' ($(if ($os.Caption -match $motif) { 'OK' } else { 'ERREUR' })) "Windows 11 $editionWin" $os.Caption
 Check 'Systeme' 'Version' 'OK' '' "$($os.Version) (build $($os.BuildNumber))"
 $lic = Get-CimInstance SoftwareLicensingProduct -Filter "PartialProductKey IS NOT NULL AND Name LIKE 'Windows%'" | Select-Object -First 1
 $licTxt = @{ 0 = 'Sans licence'; 1 = 'Active'; 2 = 'Periode de grace'; 3 = 'Grace supplementaire'; 4 = 'Non authentique'; 5 = 'Notification'; 6 = 'Grace etendue' }[[int]$lic.LicenseStatus]
@@ -29,33 +32,67 @@ if ($env:COMPUTERNAME -eq $expectedPc) { Check 'Systeme' 'Nom NetBIOS' 'OK' $exp
 elseif ($pendingPc -eq $expectedPc) { Check 'Systeme' 'Nom NetBIOS' 'ATTENTION' $expectedPc "$env:COMPUTERNAME (devient $pendingPc apres redemarrage)" }
 else { Check 'Systeme' 'Nom NetBIOS' 'ERREUR' $expectedPc $env:COMPUTERNAME }
 
+if (-not $surPlace) {
 $u = Get-LocalUser -Name $a.UTILISATEUR -ErrorAction SilentlyContinue
 Check 'Systeme' 'Compte utilisateur' ($(if ($u -and $u.Enabled) { 'OK' } else { 'ERREUR' })) $a.UTILISATEUR ($(if ($u) { "$($u.Name) (actif : $($u.Enabled))" } else { 'introuvable' }))
 $isAdmin = [bool](Get-LocalGroupMember -SID 'S-1-5-32-544' -ErrorAction SilentlyContinue | Where-Object { $_.Name -match "\\$([regex]::Escape($a.UTILISATEUR))$" })
 Check 'Systeme' 'Compte administrateur' ($(if ($isAdmin) { 'OK' } else { 'ERREUR' })) 'Membre des Administrateurs' ($(if ($isAdmin) { 'Oui' } else { 'Non' }))
+}
 if ($a.ADMIN_SECOURS -eq 'NON') { Check 'Systeme' "Compte admin de secours ($($cfg.COMPTE_ADMIN2))" 'OK' 'Non demande' 'Non demande' }
 elseif ($cfg.COMPTE_ADMIN2) {
     $u2 = Get-LocalUser -Name $cfg.COMPTE_ADMIN2 -ErrorAction SilentlyContinue
     $u2Admin = [bool](Get-LocalGroupMember -SID 'S-1-5-32-544' -ErrorAction SilentlyContinue | Where-Object { $_.Name -match "\\$([regex]::Escape($cfg.COMPTE_ADMIN2))$" })
     Check 'Systeme' "Compte admin de secours ($($cfg.COMPTE_ADMIN2))" ($(if ($u2 -and $u2.Enabled -and $u2Admin) { 'OK' } else { 'ERREUR' })) 'Cree et administrateur' ($(if ($u2) { "actif : $($u2.Enabled), admin : $u2Admin" } else { 'introuvable' }))
 }
-elseif ($edition -eq 'Pro') { Check 'Systeme' 'Compte admin de secours (MCIE07)' 'ERREUR' 'Cree et administrateur' 'Absent de la cle : refaire la cle avec son mot de passe' }
+elseif ($edition -eq 'Pro' -and -not $surPlace) { Check 'Systeme' 'Compte admin de secours (MCIE07)' 'ERREUR' 'Cree et administrateur' 'Absent de la cle : refaire la cle avec son mot de passe' }
+if (-not $surPlace) {
 $kb = (Get-WinUserLanguageList).InputMethodTips -join ', '
 Check 'Systeme' 'Clavier' ($(if ($kb -match '040C:0000040C') { 'OK' } else { 'ERREUR' })) 'Francais AZERTY (040C:0000040C)' $kb
 Check-Eq 'Systeme' 'Fuseau horaire' 'Romance Standard Time' (Get-TimeZone).Id
 $autologon = Get-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon' 'DefaultPassword'
 Check 'Systeme' 'Mot de passe auto-logon efface' ($(if ($null -eq $autologon) { 'OK' } else { 'ERREUR' })) 'Absent' ($(if ($null -eq $autologon) { 'Absent' } else { 'Encore present' }))
+}
+
+# ------------------------------------------------------------ Mise a niveau : ce que le client avait doit etre reste
+if ($surPlace) {
+    $avant = try { Get-Content -LiteralPath $McieEtatAvant -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json } catch { $null }
+    if (-not $avant) { Check 'Conserve' 'Comparaison avant / apres' 'ATTENTION' 'Releve fait avant la migration' 'Releve absent : verifier le reseau et les logiciels a la main' }
+    else {
+        $apres = Get-McieEtatClient
+        foreach ($c in @($avant.Reseau)) {
+            $n = @($apres.Reseau | Where-Object Mac -eq $c.Mac)[0]
+            $voulu = "adresse $($c.Adresse) ; DNS $($c.Dns)"
+            $fixe = $c.Adresse -ne 'automatique' -or $c.Dns -ne 'automatique'
+            $vu = if ($n) { "adresse $($n.Adresse) ; DNS $($n.Dns)" } else { 'carte absente' }
+            # Carte absente sans reglage particulier (adaptateur USB, station d'accueil debranchee) : rien de perdu
+            if ($n -or $fixe) { Check 'Conserve' "Reseau : $($c.Nom)" ($(if ($vu -eq $voulu) { 'OK' } else { 'ERREUR' })) $voulu $vu }
+        }
+        $perdus = @($avant.Lecteurs | Where-Object { $_ -and @($apres.Lecteurs) -notcontains $_ })
+        Check 'Conserve' 'Lecteurs reseau' ($(if ($perdus) { 'ERREUR' } else { 'OK' })) $(if (@($avant.Lecteurs)) { @($avant.Lecteurs) -join ' / ' } else { 'Aucun' }) ($(if ($perdus) { "Absents : $($perdus -join ' / ')" } elseif (@($avant.Lecteurs)) { 'Tous presents' } else { 'Aucun' }))
+        $sansNumero = { param($x) ("$x" -replace '[\d.]+', '').Trim() }   # un logiciel mis a jour entre-temps compte comme present
+        $noms = @($apres.Logiciels | ForEach-Object { & $sansNumero $_ })
+        $perdus = @($avant.Logiciels | Where-Object { $_ -and $noms -notcontains (& $sansNumero $_) })
+        Check 'Conserve' 'Logiciels du client' ($(if ($perdus) { 'ATTENTION' } else { 'OK' })) "$(@($avant.Logiciels).Count) avant la migration" ($(if ($perdus) { "Absents : $($perdus -join ', ')" } else { 'Tous presents' }))
+        if ($a.FOND -eq 'CLIENT') { Check-Eq 'Conserve' 'Fond d''ecran du client' $avant.Fond (Get-McieReg 'HKCU:\Control Panel\Desktop' 'WallPaper') }
+    }
+    $retour = Test-Path "$env:SystemDrive\Windows.old"
+    Check 'Conserve' 'Retour possible a Windows 10' ($(if ($retour) { 'OK' } else { 'ATTENTION' })) 'Pendant 10 jours' ($(if ($retour) { 'Parametres > Systeme > Recuperation, pendant 10 jours' } else { 'Windows.old absent' }))
+}
 
 # ------------------------------------------------------------ Apparence
 $logo = 'C:\Windows\Web\Wallpaper\MCIE\logo-mcie-07.jpg'
+if ($a.FOND -ne 'CLIENT') {
 Check-Eq 'Apparence' 'Fond d''ecran' $logo (Get-McieReg 'HKCU:\Control Panel\Desktop' 'WallPaper')
 Check-Eq 'Apparence' 'Fond d''ecran centre' '0' (Get-McieReg 'HKCU:\Control Panel\Desktop' 'WallpaperStyle')
+}
 $pers = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
 Check-Eq 'Apparence' 'Mode Windows sombre' 0 (Get-McieReg $pers 'SystemUsesLightTheme')
 Check-Eq 'Apparence' 'Mode applications sombre' 0 (Get-McieReg $pers 'AppsUseLightTheme')
+if ($a.VERROU -ne 'CLIENT') {
 $csp = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\PersonalizationCSP'
 Check-Eq 'Apparence' 'Ecran de verrouillage' 'C:\Windows\Web\Wallpaper\MCIE\verrouillage-mcie.jpg' (Get-McieReg $csp 'LockScreenImagePath')
 Check-Eq 'Apparence' 'Ecran de verrouillage actif' 1 (Get-McieReg $csp 'LockScreenImageStatus')
+}
 
 # ------------------------------------------------------------ Effets visuels
 Check-Eq 'Effets visuels' 'Mode Parametres personnalises' 3 (Get-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects' 'VisualFXSetting')
@@ -79,12 +116,14 @@ Check-Eq 'Securite' 'Assistance a distance desactivee' 0 (Get-McieReg 'HKLM:\SYS
 Check-Eq 'Securite' 'Smart App Control desactive' 0 (Get-McieReg 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy' 'VerifiedAndReputablePolicyState')
 Check-Eq 'Securite' 'Chiffrement automatique du disque desactive' 1 (Get-McieReg 'HKLM:\SYSTEM\CurrentControlSet\Control\BitLocker' 'PreventDeviceEncryption')
 $volume = Get-CimInstance -Namespace 'root\cimv2\Security\MicrosoftVolumeEncryption' -ClassName Win32_EncryptableVolume -Filter "DriveLetter='C:'" -ErrorAction SilentlyContinue
-if ($volume) { Check 'Securite' 'Disque C: non chiffre' ($(if ([int]$volume.ConversionStatus -eq 0) { 'OK' } else { 'ATTENTION' })) 'Non chiffre' ($(if ([int]$volume.ConversionStatus -eq 0) { 'Non chiffre' } else { 'Chiffre par BitLocker (a la main ou par Windows)' })) }
+if ($volume -and -not $surPlace) { Check 'Securite' 'Disque C: non chiffre' ($(if ([int]$volume.ConversionStatus -eq 0) { 'OK' } else { 'ATTENTION' })) 'Non chiffre' ($(if ([int]$volume.ConversionStatus -eq 0) { 'Non chiffre' } else { 'Chiffre par BitLocker (a la main ou par Windows)' })) }
 Check-Eq 'Securite' 'SmartScreen Windows desactive' 0 (Get-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' 'EnableSmartScreen')
 Check-Eq 'Securite' 'SmartScreen Edge desactive' 0 (Get-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'SmartScreenEnabled')
+if (-not $surPlace) {
 Check-Eq 'Securite' 'Scripts PowerShell autorises' 'RemoteSigned' (Get-ExecutionPolicy -Scope LocalMachine)
 $maxAge = (net.exe accounts | Select-String 'maxim' | Select-Object -First 1)
 Check 'Securite' 'Mots de passe sans expiration' ($(if ("$maxAge" -match 'Illimit|Unlimited|Jamais|Never') { 'OK' } else { 'ATTENTION' })) 'Illimite' ("$maxAge".Trim())
+}
 Check-Eq 'Windows' 'Edge : demarrage anticipe (non)' 0 (Get-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'StartupBoostEnabled')
 Check-Eq 'Windows' 'Edge : arriere-plan (non)' 0 (Get-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'BackgroundModeEnabled')
 Check-Eq 'Windows' 'Applis suggerees desactivees' 1 (Get-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\CloudContent' 'DisableWindowsConsumerFeatures')
@@ -100,12 +139,14 @@ $veille = Get-McieVeille
 Check 'Windows' 'Mise en veille' ($(if ($veille) { 'ATTENTION' } else { 'OK' })) 'Jamais, secteur et batterie' ($(if ($veille) { $veille } else { 'Jamais, secteur et batterie' }))
 $bureau = [Environment]::GetFolderPath('Desktop')
 foreach ($n in 'Documents', 'Téléchargements') { $ok = Test-Path (Join-Path $bureau "$n.lnk"); Check 'Windows' "Raccourci $n sur le bureau" ($(if ($ok) { 'OK' } else { 'ATTENTION' })) 'Present' ($(if ($ok) { 'Present' } else { 'Absent' })) }
+if (-not $surPlace) {
 Check-Eq 'Windows' 'Barre des taches : programmes par defaut retires (fichier OEM)' 'C:\Windows\OEM\TaskbarLayoutModification.xml' (Get-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer' 'LayoutXMLPath')
 $epingles = @(Get-ChildItem (Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar') -Filter *.lnk -ErrorAction SilentlyContinue | ForEach-Object BaseName)
 $epEdge = @($epingles | Where-Object { $_ -match 'Edge' })
 Check 'Windows' 'Edge epingle dans la barre des taches' ($(if ($epEdge) { 'ATTENTION' } else { 'OK' })) 'Non' ($(if ($epEdge) { 'Oui' } else { 'Non' }))
 $epAide = $epingles -contains 'Aide MCIE'
 if ($edition -eq 'Pro') { Check 'Windows' 'Aide MCIE epingle dans la barre des taches' ($(if ($epAide) { 'OK' } else { 'ATTENTION' })) 'Oui' ($(if ($epAide) { 'Oui' } else { 'Non' })) }
+}
 $heure = @(Get-McieIconesHeure); $vues = @(Show-McieIconesHeure $heure -Lire)
 foreach ($i in $heure) { $ok = $vues -contains $i.Nom; Check 'Windows' "Icone $($i.Nom) a cote de l'heure" ($(if ($ok) { 'OK' } else { 'ATTENTION' })) 'Toujours visible' ($(if ($ok) { 'Toujours visible' } else { 'Derriere la fleche' })) }
 if ($edition -eq 'Famille') {
@@ -114,12 +155,14 @@ if ($edition -eq 'Famille') {
     Check-Eq 'Windows' 'Redemarrage automatique apres un ecran bleu (non)' 0 (Get-McieReg $cc 'AutoReboot')
     Check-Eq 'Windows' 'Fichier de vidage (aucun)' 0 (Get-McieReg $cc 'CrashDumpEnabled')
     $delai = ([regex]::Match("$(& "$env:SystemRoot\System32\bcdedit.exe" /enum '{bootmgr}' | Out-String)", '(?m)^timeout\s+(\d+)')).Groups[1].Value
-    Check-Eq 'Windows' 'Liste des systemes au demarrage (non)' '0' $delai
+    if (-not $surPlace) { Check-Eq 'Windows' 'Liste des systemes au demarrage (non)' '0' $delai }
 }
+if (-not $surPlace) {
 $edgeLnk = Test-Path 'C:\Users\Public\Desktop\Microsoft Edge.lnk'
 Check 'Windows' 'Raccourci Edge sur le bureau' ($(if ($edgeLnk) { 'ATTENTION' } else { 'OK' })) 'Absent' ($(if ($edgeLnk) { 'Present' } else { 'Absent' }))
 $restantes = @(Get-AppxPackage -AllUsers -ErrorAction SilentlyContinue | Where-Object { $_.Name -in 'MicrosoftCorporationII.MicrosoftFamily', 'Microsoft.WindowsFeedbackHub', 'Microsoft.GetHelp', 'Microsoft.BingNews', 'Microsoft.OutlookForWindows', 'MicrosoftCorporationII.QuickAssist', 'Microsoft.SkypeApp', 'Microsoft.MicrosoftSolitaireCollection', 'Microsoft.Wallet' } | ForEach-Object Name | Sort-Object -Unique)
 Check 'Windows' 'Applications Windows retirees' ($(if ($restantes.Count -eq 0) { 'OK' } else { 'ATTENTION' })) 'Aucune restante' ($(if ($restantes.Count -eq 0) { 'Aucune restante' } else { $restantes -join ', ' }))
+}
 
 # ------------------------------------------------------------ Sauvegarde
 $rp = Get-ComputerRestorePoint -ErrorAction SilentlyContinue | Where-Object Description -eq $cfg.POINT_RESTAURATION | Select-Object -Last 1
@@ -171,7 +214,7 @@ if ($tagGlpi) {
     $serviceGlpi = Get-Service glpi-agent -ErrorAction SilentlyContinue
     Check 'Applications' 'GLPI : service de l''agent' ($(if ($serviceGlpi.Status -eq 'Running') { 'OK' } else { 'ERREUR' })) 'Running' ($(if ($serviceGlpi) { "$($serviceGlpi.Status)" } else { 'Absent' }))
 }
-if ($installed | Where-Object { $_ -match 'Google Chrome' }) {
+if (-not $surPlace -and ($installed | Where-Object { $_ -match 'Google Chrome' })) {
     $nav = Get-McieReg 'HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice' 'ProgId'
     Check 'Applications' 'Chrome navigateur par defaut' ($(if ($nav -eq 'ChromeHTML') { 'OK' } else { 'ATTENTION' })) 'ChromeHTML' $nav
     Check-Eq 'Applications' 'Chrome : barre de favoris toujours visible' 1 (Get-McieReg 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'BookmarkBarEnabled')
@@ -179,7 +222,7 @@ if ($installed | Where-Object { $_ -match 'Google Chrome' }) {
     Check 'Applications' 'AdBlock dans Chrome' ($(if ($adb) { 'OK' } else { 'ERREUR' })) 'Installe au premier lancement de Chrome' ($(if ($adb) { 'Regle en place' } else { 'Regle absente' }))
 }
 
-if (Get-McieProgIdAdobe) {
+if (-not $surPlace -and (Get-McieProgIdAdobe)) {
     $pdf = Get-McieProgId '.pdf'
     Check 'Applications' 'Adobe lecteur PDF par defaut' ($(if ($pdf -eq (Get-McieProgIdAdobe)) { 'OK' } else { 'ATTENTION' })) (Get-McieProgIdAdobe) $pdf
 }
@@ -202,7 +245,7 @@ Check 'Mises a jour' 'Pilote graphique' ($(if ($base) { 'ERREUR' } else { 'OK' }
 $ok  = @($checks | Where-Object Etat -eq 'OK').Count
 $warn = @($checks | Where-Object Etat -eq 'ATTENTION').Count
 $err = @($checks | Where-Object Etat -eq 'ERREUR').Count
-$verdict = if (-not $majOk) { 'RAPPORT PROVISOIRE : mises a jour Windows et pilotes non verifiees' } elseif ($err -eq 0) { 'Installation conforme' } else { "$err point(s) a corriger" }
+$verdict = if (-not $majOk) { 'RAPPORT PROVISOIRE : mises a jour Windows et pilotes non verifiees' } elseif ($err -eq 0) { if ($surPlace) { 'Mise a niveau conforme' } else { 'Installation conforme' } } else { "$err point(s) a corriger" }
 $logoB64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $McieRoot 'Assets\logo-mcie-07.jpg')))
 $enc = { param($s) [System.Net.WebUtility]::HtmlEncode("$s") }
 $rows = foreach ($c in $checks) {
@@ -238,9 +281,9 @@ tr.OK .etat{color:#5fd38a} tr.ATTENTION .etat{color:#f2c14e} tr.ERREUR .etat{col
 li.OK{color:#bbb} li.ERREUR{color:#ff6b6b}
 </style></head><body>
 <header><img src="data:image/jpeg;base64,$logoB64" alt="MCIE"><div>
-<h1>Rapport d'installation Windows 11 $edition</h1>
+<h1>$(if ($surPlace) { "Rapport de mise &agrave; niveau vers Windows 11 $editionWin" } else { "Rapport d'installation Windows 11 $edition" })</h1>
 <div class="meta">PC : <b>$env:COMPUTERNAME</b> &middot; Utilisateur : <b>$(& $enc $a.UTILISATEUR)</b> $(if ($edition -eq 'Pro') { "&middot; Client : <b>$($nomClient[$clientVoulu])</b>" }) &middot; $($date.ToString('dd/MM/yyyy HH:mm'))<br>
-$(& $enc $os.Caption) $($os.Version) &middot; N&deg; de serie : $((Get-CimInstance Win32_BIOS).SerialNumber) &middot; $((Get-CimInstance Win32_ComputerSystem).Manufacturer) $((Get-CimInstance Win32_ComputerSystem).Model)</div>
+$(& $enc $os.Caption) $($os.Version) $(if ($surPlace) { "&middot; Avant : $(& $enc $a.WINDOWS_AVANT)" }) &middot; N&deg; de serie : $((Get-CimInstance Win32_BIOS).SerialNumber) &middot; $((Get-CimInstance Win32_ComputerSystem).Manufacturer) $((Get-CimInstance Win32_ComputerSystem).Model)</div>
 </div></header>
 <div class="verdict $(if ($err -eq 0) {'v-ok'} else {'v-ko'})">$verdict &mdash; $ok OK, $warn attention, $err erreur(s)</div>
 <div class="anydesk">$(& $enc $ligneAnyDesk)</div>

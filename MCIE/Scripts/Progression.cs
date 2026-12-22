@@ -253,7 +253,7 @@ namespace Mcie
             var gras = verre.Police("gras", 20);
             verre.Texte(g, titre, gras, Teintes.Texte, new RectangleF(x, carte.Y + 262, w, 56), -1, -1, true);
             float bas = carte.Y + 270 + Math.Min(56, verre.Mesure(g, titre, gras, w).Height);
-            verre.Texte(g, mode == "redemarrage" ? "L'installation reprendra toute seule." : detail, verre.Police("normal", 14.5f), Teintes.Second, new RectangleF(x, bas, w, 42), -1, -1, true);
+            verre.Texte(g, mode == "redemarrage" && detail == "" ? "L'installation reprendra toute seule." : detail, verre.Police("normal", 14.5f), Teintes.Second, new RectangleF(x, bas, w, 42), -1, -1, true);
             if (pct < 88) verre.Texte(g, "Le PC peut redémarrer tout seul plusieurs fois pendant les mises à jour.", verre.Police("normal", 13), Teintes.Tiers, new RectangleF(x, carte.Bottom - 104, w, 22));
             verre.Texte(g, "Ne pas éteindre l'ordinateur.", verre.Police("normal", 13), Teintes.Orange, new RectangleF(x, carte.Bottom - 78, w, 22));
         }

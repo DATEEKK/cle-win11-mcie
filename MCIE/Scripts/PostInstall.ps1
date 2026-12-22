@@ -2,6 +2,8 @@
 # puis reseau rallume, TOUTES les mises a jour Windows et pilotes installees (avec redemarrages si besoin),
 # point de restauration, nettoyage, et rapport de verification a la toute fin.
 # -Reprise : relance apres un redemarrage des mises a jour (tache planifiee MCIE-Suite-Installation).
+# Sert aussi apres la mise a niveau d'un PC client ($surPlace, lance par MiseANiveau.ps1) : le reseau, les comptes, les logiciels
+# deja presents et le bureau du client ne sont alors pas touches.
 param([switch]$Reprise)
 . "$PSScriptRoot\Common.ps1"
 $Host.UI.RawUI.WindowTitle = 'MCIE - Finalisation de l''installation (ne pas fermer)'
@@ -14,6 +16,7 @@ try { [void][McieSpi]::SetThreadExecutionState([uint32]2147483649) } catch { }  
 $a   = Get-McieAnswers
 $cfg = Get-McieConfig
 $pc  = "$($a.NOMPC)".ToUpper()
+$surPlace = $a.MODE -eq 'MISEANIVEAU'
 # Etat entre deux redemarrages : numero du tour de mises a jour et pourcentage atteint
 $fichierEtat = Join-Path $McieLogs 'etat-maj.txt'
 if (Test-Path $fichierEtat) { $Reprise = $true }
@@ -61,6 +64,7 @@ $ecranProgression = Start-Process powershell.exe -WindowStyle Hidden -PassThru -
 # Reseau rallume des l'arrivee sur le bureau (coupe par Specialize.ps1 pendant l'installation) : meme si
 # la suite echoue, le PC ne reste pas sans reseau. Les mises a jour sont lancees a la fin.
 function Enable-McieReseau {
+    if ($surPlace) { return }   # reseau du client : jamais touche
     Set-NetFirewallProfile -All -DefaultOutboundAction NotConfigured -ErrorAction SilentlyContinue
     $fichier = Join-Path $McieRoot 'hors-ligne.txt'
     $noms = @(if (Test-Path $fichier) { Get-Content $fichier | Where-Object { $_ -and -not $_.StartsWith('#') } })
@@ -100,6 +104,8 @@ function Set-McieCompteSecours([string]$Nom, [string]$MotDePasse) {
 }
 if ($a.ADMIN_SECOURS -eq 'NON') {   # decoche au debut de l'installation
     if (-not $Reprise) { Add-Action "Compte administrateur $($cfg.COMPTE_ADMIN2)" $true 'Non cree : decoche au debut de l''installation' }
+} elseif ($surPlace -and -not $Reprise -and $cfg.COMPTE_ADMIN2 -and (Get-LocalUser -Name $cfg.COMPTE_ADMIN2 -ErrorAction SilentlyContinue)) {
+    Add-Action "Compte administrateur $($cfg.COMPTE_ADMIN2)" $true 'Deja present sur ce PC, laisse tel quel'
 } elseif ($cfg.COMPTE_ADMIN2 -and $cfg.MDP_ADMIN2 -and (-not $Reprise -or -not (Get-LocalUser -Name $cfg.COMPTE_ADMIN2 -ErrorAction SilentlyContinue))) {
     try { Set-McieCompteSecours $cfg.COMPTE_ADMIN2 $cfg.MDP_ADMIN2; Add-Action "Compte administrateur $($cfg.COMPTE_ADMIN2)" $true 'Cree, membre des Administrateurs' }
     catch { Add-Action "Compte administrateur $($cfg.COMPTE_ADMIN2)" $false "$_" }
@@ -115,6 +121,7 @@ if (-not $Reprise) {   # ===== Premiere ouverture de session (pas apres un redem
 # Telechargement des mises a jour en arriere-plan pendant les installations depuis la cle
 $precharge = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSScriptRoot\Precharger-Maj.ps1`""
 
+if (-not $surPlace) {
 # ---------------------------------------------------------------- 0 bis. Compte de l'utilisateur (cree sans mot de passe par unattend.xml)
 try {
     $user = $a.UTILISATEUR
@@ -126,6 +133,7 @@ $pc = $a.NOMPC.ToUpper()
 if ($env:COMPUTERNAME -ne $pc) {
     Rename-Computer -NewName $pc -Force -ErrorAction SilentlyContinue
     Add-Action 'Nom NetBIOS' $true "Renomme en $pc (effectif apres redemarrage)"
+}
 }
 
 # ---------------------------------------------------------------- 1. Apparence
@@ -141,6 +149,7 @@ Copy-Item (Join-Path $McieRoot 'Assets\verrouillage-mcie.jpg') $imageVerrou -For
 # Applique aussi a la fin du script : a la premiere ouverture de session, Windows applique son theme
 # en meme temps que ce script et remet le fond en "Remplir" (WallpaperStyle 10).
 function Set-McieWallpaper {
+    if ($a.FOND -eq 'CLIENT') { return }   # mise a niveau : fond personnalise du client garde
     Set-McieReg 'HKCU:\Control Panel\Desktop' 'WallpaperStyle' '0' String
     Set-McieReg 'HKCU:\Control Panel\Desktop' 'TileWallpaper' '0' String
     Set-McieReg 'HKCU:\Control Panel\Colors' 'Background' '0 0 0' String
@@ -157,18 +166,20 @@ $pers = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
 Set-McieReg $pers 'SystemUsesLightTheme' 0
 Set-McieReg $pers 'AppsUseLightTheme' 0
 
-# Ecran de verrouillage : image MCIE (reflet en verre), sans Windows a la une
+# Ecran de verrouillage : image MCIE (reflet en verre), sans Windows a la une. Mise a niveau : celui du client reste s'il est personnalise
+$cdm = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
+if ($a.VERROU -ne 'CLIENT') {
 $csp = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\PersonalizationCSP'
 Set-McieReg $csp 'LockScreenImagePath' $imageVerrou String
 Set-McieReg $csp 'LockScreenImageUrl' $imageVerrou String
 Set-McieReg $csp 'LockScreenImageStatus' 1
-$cdm = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
 Set-McieReg $cdm 'RotatingLockScreenEnabled' 0
 Set-McieReg $cdm 'RotatingLockScreenOverlayEnabled' 0
+}
 # Pas d'ecran "Finissons de configurer votre appareil" ni de bienvenue apres les mises a jour et redemarrages
 Set-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement' 'ScoobeSystemSettingEnabled' 0
 Set-McieReg $cdm 'SubscribedContent-310093Enabled' 0
-Add-Action 'Apparence' $true 'Fond d''ecran centre, mode sombre, ecran de verrouillage'
+Add-Action 'Apparence' $true $(if ($a.FOND -eq 'CLIENT') { "Fond d'ecran du client garde, mode sombre" } else { 'Fond d''ecran centre, mode sombre, ecran de verrouillage' })
 
 # Effets visuels : appliques maintenant, puis une seconde fois a la fin (mises a jour et redemarrages peuvent en defaire)
 Set-McieEffets
@@ -193,10 +204,12 @@ $icones = @{
     '{f874310e-b6b7-47dc-bc84-b9e6b38f5903}' = 1   # Accueil
     '{2cc5ca98-6485-489a-920e-b3e88a6ccce3}' = 1   # "En savoir plus sur cette image"
 }
-foreach ($k in $icones.Keys) { Set-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel' $k $icones[$k] }
+# Mise a niveau : les icones que le client affiche restent, seules Ce PC et Corbeille sont ajoutees
+foreach ($k in $icones.Keys) { if ($surPlace -and $icones[$k]) { continue }; Set-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel' $k $icones[$k] }
 Add-Action 'Bureau et barre des taches' $true 'Recherche en grand, icones Ce PC / Documents / Telechargements'
 
 # Barre des taches : seulement l'Explorateur, et Aide MCIE sur Pro (epingles par defaut retirees, Taskview / Copilot / Chat masques)
+$adv = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
 Set-McieReg $adv 'ShowTaskViewButton' 0
 Set-McieReg $adv 'ShowCopilotButton' 0
 Set-McieReg $adv 'TaskbarMn' 0
@@ -207,6 +220,7 @@ try {
     $bureau = [Environment]::GetFolderPath('Desktop')
     foreach ($r in @(@{ Nom = 'Téléchargements'; Cible = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path; Icone = 'imageres.dll,175' },
                      @{ Nom = 'Documents'; Cible = [Environment]::GetFolderPath('MyDocuments'); Icone = 'imageres.dll,107' })) {
+        if ($surPlace -and (Test-Path (Join-Path $bureau "$($r.Nom).lnk"))) { continue }
         $l = $wsh.CreateShortcut((Join-Path $bureau "$($r.Nom).lnk"))
         $l.TargetPath = $r.Cible; $l.IconLocation = "%SystemRoot%\System32\$($r.Icone)"; $l.Save()
     }
@@ -218,7 +232,8 @@ Set-McieProgression 2 4 'Protection du système'
 Write-McieLog 'Protection du systeme' ETAPE
 try {
     Enable-ComputerRestore -Drive 'C:\' -ErrorAction Stop
-    vssadmin Resize ShadowStorage /For=C: /On=C: /MaxSize=$($cfg.PROTECTION_MAX) | Out-Null
+    # Mise a niveau : une reserve deja reglee reste (la reduire effacerait des points de restauration ou des sauvegardes)
+    if (-not $surPlace -or -not (Get-CimInstance Win32_ShadowStorage -ErrorAction SilentlyContinue)) { vssadmin Resize ShadowStorage /For=C: /On=C: /MaxSize=$($cfg.PROTECTION_MAX) | Out-Null }
     Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore' 'SystemRestorePointCreationFrequency' 0
     Add-Action 'Protection du systeme' $true "Activee sur C: (max $($cfg.PROTECTION_MAX))"
 } catch { Add-Action 'Protection du systeme' $false "$_" }
@@ -244,7 +259,7 @@ Start-McieEtape 'Applications'
 $numApp = 0
 $dejaInstalles = @(Get-McieInstalles)
 foreach ($app in $apps) {
-    if ($dejaInstalles | Where-Object { $_ -match $app.Detection }) { Add-Action $app.Nom $true 'deja installe'; $numApp++; continue }   # Chrome et Adobe : faits par Specialize.ps1
+    if ($dejaInstalles | Where-Object { $_ -match $app.Detection }) { Add-Action $app.Nom $true $(if ($surPlace) { 'deja present sur ce PC, laisse tel quel' } else { 'deja installe' }); $numApp++; continue }   # Chrome et Adobe : faits par Specialize.ps1
     Write-McieLog "Installation de $($app.Nom)"
     $deApp = 4 + [int](7 * $numApp / [Math]::Max(1, @($apps).Count)); $numApp++
     Set-McieProgression $deApp (4 + [int](7 * $numApp / [Math]::Max(1, @($apps).Count))) "Installation de $($app.Nom) ($numApp/$(@($apps).Count))"
@@ -256,11 +271,14 @@ foreach ($app in $apps) {
         $p = Start-McieInstalleur $exe $app.Args
     } else { $p = Start-McieInstalleur $exe -Visible }
     Add-Action $app.Nom ($p.ExitCode -in 0, 3010) "installeur de la cle ($(Split-Path $exe -Leaf)) code $($p.ExitCode)"
+    if ($surPlace -and $app.Nom -match 'Chrome' -and $p.ExitCode -in 0, 3010) { Set-McieChrome }   # pas si le client avait deja Chrome
 }
 
 # AnyDesk : sur tous les PC. L'identifiant est lu a la fin (il est attribue par Internet) et ecrit dans le rapport.
 $exeAny = Join-Path $McieRoot 'Installeurs\AnyDesk.exe'
-if (Test-Path $exeAny) {
+if ($surPlace -and ((Get-Service 'AnyDesk*' -ErrorAction SilentlyContinue) -or (Test-McieInstalle '^AnyDesk'))) {
+    Add-Action 'AnyDesk' $true 'deja present sur ce PC, laisse tel quel'
+} elseif (Test-Path $exeAny) {
     Set-McieProgression 11 12 "Installation d'AnyDesk"
     try {
         $p = Start-Process $exeAny -ArgumentList "--install `"${env:ProgramFiles(x86)}\AnyDesk`" --start-with-win --create-shortcuts --create-desktop-icon --silent" -PassThru -WindowStyle Hidden
@@ -276,6 +294,11 @@ if (Test-Path $exeAny) {
 if ($cfg.EDITION -ne 'Famille') { try { Add-Action 'Aide MCIE' $true (Install-McieAide) } catch { Add-Action 'Aide MCIE' $false "$_" } }
 
 # ---------------------------------------------------------------- 5. Office ou LibreOffice (depuis la cle, sans Internet)
+# Mise a niveau : une suite bureautique deja presente n'est jamais remplacee
+if ($surPlace -and (($a.OFFICE -in '365', '2021' -and (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Winword.exe')) -or ($a.OFFICE -eq 'LIBRE' -and (Test-McieInstalle 'LibreOffice \d')))) {
+    Add-Action 'Bureautique' $true 'deja presente sur ce PC, laissee telle quelle'
+    $a.OFFICE = 'AUCUNE'
+}
 if ($a.OFFICE -eq 'LIBRE') {
     Write-McieLog 'LibreOffice' ETAPE
     Set-McieProgression 12 38 'Installation de LibreOffice'
@@ -323,6 +346,7 @@ if ($a.OFFICE -in '365', '2021') {
 # Raccourcis des applications bureautiques sur le bureau (Office n'en cree pas)
 $menu = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs'
 $voulus = if ($a.OFFICE -eq 'LIBRE') { 'LibreOffice Writer', 'LibreOffice Calc', 'LibreOffice Impress' } else { 'Word', 'Excel', 'PowerPoint', 'Outlook', 'Outlook (classic)' }
+if ($surPlace -and $a.OFFICE -notin '365', '2021', 'LIBRE') { $voulus = @() }
 Get-ChildItem $menu -Recurse -Filter *.lnk -ErrorAction SilentlyContinue | Where-Object { $voulus -contains $_.BaseName } |
     ForEach-Object { Copy-Item -LiteralPath $_.FullName 'C:\Users\Public\Desktop' -Force -ErrorAction SilentlyContinue }
 # Fichiers d'installation supprimes du disque (plusieurs Go)
@@ -333,13 +357,13 @@ Set-McieProgression 40 42 'Préparation du bureau'
 Start-McieEtape 'Bureau'
 # Redemarrage de l'explorateur pour appliquer l'apparence, puis fond d'ecran remis (voir plus haut)
 # Raccourci Edge supprime du bureau (recree par Edge a sa premiere mise a jour)
-Remove-Item 'C:\Users\Public\Desktop\Microsoft Edge.lnk', (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Microsoft Edge.lnk') -Force -ErrorAction SilentlyContinue
+if (-not $surPlace) { Remove-Item 'C:\Users\Public\Desktop\Microsoft Edge.lnk', (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Microsoft Edge.lnk') -Force -ErrorAction SilentlyContinue }
 Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
 Start-Sleep 10
 Set-McieWallpaper
 # Epingles appliquees (Explorateur, et Aide MCIE sur Pro) : verrou de la barre des taches leve, l'utilisateur peut epingler ensuite.
 # Les nouveaux comptes gardent la disposition OEM (LayoutXMLPath).
-Remove-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Explorer' -Name 'LockedStartLayout', 'StartLayoutFile' -ErrorAction SilentlyContinue
+if (-not $surPlace) { Remove-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Explorer' -Name 'LockedStartLayout', 'StartLayoutFile' -ErrorAction SilentlyContinue }
 $results | Export-Csv $actionsCsv -NoTypeInformation -Encoding UTF8
 
 }   # ===== fin de la premiere ouverture de session
@@ -349,7 +373,7 @@ Write-McieLog 'Reseau et mises a jour' ETAPE
 Set-McieProgression 42 43 'Connexion au réseau'
 Start-McieEtape 'Connexion à Internet (attente du câble comprise)'
 Enable-McieReseau
-if (-not $Reprise) {
+if (-not $Reprise -and -not $surPlace) {
     $desactivees = @(Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object { $_.HardwareInterface -and $_.Status -eq 'Disabled' })
     Add-Action 'Reseau' ($desactivees.Count -eq 0) $(if ($desactivees) { 'Carte(s) encore desactivee(s) : ' + ($desactivees.Name -join ', ') } else { 'Rallume apres l''installation hors ligne' })
 }
@@ -359,7 +383,8 @@ $pctReseau = if ($Reprise) { [int]$etat.PCT } else { 43 }
 # le Wi-Fi de l'atelier suffit s'il est connecte.
 # Sans cable branche : l'ecran de progression met l'installation en pause et le demande ;
 # elle reprend toute seule des que le cable est branche, ou avec "Continuer sans Internet".
-function Get-ReseauBranche { @(Get-EthernetBranche) + @(if ($wifi) { Get-McieWifi | Where-Object Status -eq 'Up' }) }
+# Mise a niveau : n'importe quelle connexion du client convient (cable, Wi-Fi, 4G), elle est utilisee telle quelle.
+function Get-ReseauBranche { if ($surPlace) { return @(Get-NetConnectionProfile -ErrorAction SilentlyContinue) }; @(Get-EthernetBranche) + @(if ($wifi) { Get-McieWifi | Where-Object Status -eq 'Up' }) }
 $sansReseau = Join-Path $McieLogs 'sans-reseau.txt'
 Remove-Item $sansReseau -Force -ErrorAction SilentlyContinue
 $limite = (Get-Date).AddSeconds(20)
@@ -383,6 +408,7 @@ while (-not (Get-ReseauBranche) -and -not (Test-Path $sansReseau) -and $ecranPro
     $cartesEth = @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object MediaType -eq '802.3')
     $consigne = if ($cartesEth) { "L'installation reprendra automatiquement dès que le câble sera branché." }
                 else { "Aucune carte Ethernet n'est reconnue sur ce PC (pilote manquant). Branchez un adaptateur USB-Ethernet, ou continuez sans Internet." }
+    if ($surPlace) { $consigne = "Ce PC n'est pas connecté. L'installation reprendra dès que le câble sera branché ou le Wi-Fi revenu." }
     if ($wifi) { $consigne = "Le Wi-Fi « $($cfg.WIFI_SSID) » ne répond pas. " + $consigne; if ($essai++ % 10 -eq 0) { Connect-McieWifi $cfg } }
     Set-McieProgression $pctReseau $pctReseau $consigne 'cable'
     Start-Sleep 2
@@ -396,7 +422,7 @@ if (Get-ReseauBranche) {
         if (-not $enLigne) { Start-Sleep 3 }
     }
 }
-if ($enLigne) { Set-McieHeure }
+if ($enLigne -and -not $surPlace) { Set-McieHeure }
 if ($wifi -and -not $Reprise) { Add-Action 'Wi-Fi de l''atelier' $true $(if (Get-McieWifi | Where-Object Status -eq 'Up') { 'Connecte, efface du PC a la fin' } else { 'Non connecte (hors de portee ou cable branche ensuite), efface du PC a la fin' }) }
 # Cle Office 2021 saisie au debut, sinon celle de config.ini (il faut Internet pour l'activer)
 $cleOffice = if ($a.CLE_OFFICE2021) { $a.CLE_OFFICE2021 } else { $cfg.CLE_OFFICE2021 }
@@ -464,26 +490,25 @@ function Install-McieListe([object[]]$Liste, [int]$De, [int]$Jusqua) {
 function Save-McieReprise([int]$Attente, [string]$PowerShellFait) {
     @("TOUR=$tour", "PCT=$script:pctMax", "ATTENTE=$Attente", "POWERSHELL=$PowerShellFait") | Set-Content $fichierEtat -Encoding ASCII
     $results | Export-Csv $actionsCsv -NoTypeInformation -Encoding UTF8
+    # Mise a niveau : le compte du client peut avoir un mot de passe, sa session se rouvre a la main (ou toute seule, verrouillee : shutdown /g)
+    if ($surPlace) { Register-McieSuite $PSCommandPath '-Reprise' $a.COMPTE_SID; return }
     $wl = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
     Set-McieReg $wl 'AutoAdminLogon' '1' String
     Set-McieReg $wl 'DefaultUserName' $a.UTILISATEUR String
     Set-McieReg $wl 'DefaultDomainName' $pc String
     Set-McieReg $wl 'DefaultPassword' '' String   # le compte n'a pas de mot de passe
     Remove-ItemProperty -Path $wl -Name 'AutoLogonCount' -ErrorAction SilentlyContinue
-    $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PSCommandPath`" -Reprise"
-    $declencheur = New-ScheduledTaskTrigger -AtLogOn -User $a.UTILISATEUR
-    $principal = New-ScheduledTaskPrincipal -UserId $a.UTILISATEUR -LogonType Interactive -RunLevel Highest
-    $reglages = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 8)
-    Register-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Action $action -Trigger $declencheur -Principal $principal -Settings $reglages -Force | Out-Null
+    Register-McieSuite $PSCommandPath '-Reprise' $a.UTILISATEUR
 }
 function Restart-McieInstallation([switch]$Attente) {
-    Set-McieProgression $script:pctMax $script:pctMax 'Redémarrage du PC pour terminer les mises à jour' 'redemarrage'
+    $suite = if ($surPlace) { " : ouvrez ensuite la session « $($a.UTILISATEUR) », l'installation reprendra toute seule." } else { '' }
+    Set-McieProgression $script:pctMax $script:pctMax "Redémarrage du PC pour terminer les mises à jour$suite" 'redemarrage'
     Save-McieReprise ([int][bool]$Attente) "$($etat.POWERSHELL)"
     Start-McieEtape 'Redémarrages pour les mises à jour'
     Write-McieLog "Redemarrage pour les mises a jour (tour $tour)"
     Start-Sleep 3
     try { Stop-Transcript | Out-Null } catch { }
-    Restart-Computer -Force
+    if ($surPlace) { shutdown.exe /g /f /t 0 } else { Restart-Computer -Force }
     exit
 }
 # Bitdefender (console GravityZone de l'entreprise) : installe apres les mises a jour, qu'il ralentirait
@@ -532,6 +557,10 @@ if ($enLigne) {
         if (-not $precharge.HasExited) { Stop-Process -Id $precharge.Id -Force -ErrorAction SilentlyContinue }
     }
     $bitdefenderFait = -not $avecBitdefender -or (Test-McieInstalle $motifBitdefender)
+    if (-not $bitdefenderFait -and $surPlace) {
+        $autre = Get-McieAutreAntivirus
+        if ($autre) { $bitdefenderFait = $true; Add-Action 'Bitdefender' $false "non installe : $autre est deja sur ce PC (le retirer d'abord)" }
+    }
     $premier = $tour -eq 0
     try {
         while ($tour -lt 15) {
@@ -621,9 +650,11 @@ Set-McieProgression 96 97 'Finalisation'
 Start-McieEtape 'Finalisation'
 Unregister-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Confirm:$false -ErrorAction SilentlyContinue
 Remove-Item $fichierEtat -Force -ErrorAction SilentlyContinue
-$wl = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
-Set-McieReg $wl 'AutoAdminLogon' '0' String
-Remove-ItemProperty -Path $wl -Name 'DefaultPassword', 'AutoLogonCount' -ErrorAction SilentlyContinue
+if (-not $surPlace) {   # mise a niveau : une ouverture de session automatique reglee par le client reste
+    $wl = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
+    Set-McieReg $wl 'AutoAdminLogon' '0' String
+    Remove-ItemProperty -Path $wl -Name 'DefaultPassword', 'AutoLogonCount' -ErrorAction SilentlyContinue
+}
 Remove-Item (Join-Path $McieRoot 'answers.ini') -Force -ErrorAction SilentlyContinue
 # Le mot de passe du compte de secours ne reste pas en clair sur le PC
 $cfgPc = Join-Path $McieRoot 'config.ini'
@@ -631,8 +662,12 @@ if (Test-Path $cfgPc) { (Get-Content $cfgPc) -replace '^MDP_ADMIN2=.*', 'MDP_ADM
 # Lanceur de la cle inutile sur le PC (et il pourrait etre pris pour la cle lors d'une reinstallation)
 Remove-Item (Join-Path $McieRoot 'WinPE') -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item (Join-Path $McieRoot 'Installeurs'), (Join-Path $McieRoot 'GLPI'), $McieEssaisMaj, (Join-Path $McieLogs 'precharge.txt') -Recurse -Force -ErrorAction SilentlyContinue
+if ($surPlace) {
+    icacls.exe $McieRoot /reset /T /C /Q 2>&1 | Out-Null   # dossier reserve aux administrateurs pendant la migration
+    Remove-Item (Join-Path $McieRoot 'MISE-A-NIVEAU-WIN11.exe'), (Join-Path $McieRoot 'MiseANiveau') -Recurse -Force -ErrorAction SilentlyContinue
+}
 # Raccourci Edge recree par une mise a jour d'Edge pendant les mises a jour
-Remove-Item 'C:\Users\Public\Desktop\Microsoft Edge.lnk', (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Microsoft Edge.lnk') -Force -ErrorAction SilentlyContinue
+if (-not $surPlace) { Remove-Item 'C:\Users\Public\Desktop\Microsoft Edge.lnk', (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Microsoft Edge.lnk') -Force -ErrorAction SilentlyContinue }
 # Options de performances et mise en veille (toutes les editions), puis reglages propres aux cles Famille
 Set-McieEffets
 Set-McieVeille
@@ -656,9 +691,11 @@ Set-McieProgression 98 99 'Vérification finale'
 Start-McieEtape '#FIN'
 & "$PSScriptRoot\Verify.ps1"
 if ($cfg.EDITION -eq 'Famille') { Remove-McieWifi $cfg.WIFI_SSID }   # plus besoin d'Internet : le PC part chez le client sans le Wi-Fi de l'atelier
-# Icones rangees en dernier : la resolution de l'ecran est definitive
-$p = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList "-NoProfile -ExecutionPolicy Bypass -STA -File `"$PSScriptRoot\Icones.ps1`""
-[void]$p.WaitForExit(60000)
+# Icones rangees en dernier : la resolution de l'ecran est definitive. Mise a niveau : le bureau du client garde son rangement
+if (-not $surPlace) {
+    $p = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList "-NoProfile -ExecutionPolicy Bypass -STA -File `"$PSScriptRoot\Icones.ps1`""
+    [void]$p.WaitForExit(60000)
+}
 Set-McieProgression 100 100 'Terminé'
 Start-Sleep 4   # l'ecran de progression se ferme, puis le rapport s'ouvre
 $rapport = Get-ChildItem $McieLogs -Filter 'Rapport-MCIE-*.html' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
@@ -669,7 +706,7 @@ if ((Test-McieInstalle 'Google Chrome') -and (Get-McieReg 'HKCU:\Software\Micros
 if ((Get-McieProgIdAdobe) -and (Get-McieProgId '.pdf') -ne (Get-McieProgIdAdobe)) {
     $aChoisir += @((Get-Item 'HKLM:\SOFTWARE\RegisteredApplications' -ErrorAction SilentlyContinue).Property | Where-Object { $_ -match 'Acrobat' }) + 'Adobe Acrobat' | Select-Object -First 1
 }
-if ($aChoisir) {
+if ($aChoisir -and -not $surPlace) {   # mise a niveau : les programmes par defaut du client restent
     $page = if ($aChoisir.Count -eq 1) { "?registeredAppMachine=$([Uri]::EscapeDataString($aChoisir[0]))" } else { '' }   # les deux : page generale
     Start-Process "ms-settings:defaultapps$page" -ErrorAction SilentlyContinue
 }

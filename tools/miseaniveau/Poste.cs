@@ -1,0 +1,251 @@
+﻿// Ce que l'on sait du PC du client avant de le toucher : version et edition de Windows, place, droits, logiciels deja la, fond d'ecran.
+// Lecture seule. Tout ce qui empecherait la migration est dans Bloquants (rien n'est lance), ce qu'il faut savoir est dans ASavoir.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Management;
+using System.Runtime.InteropServices;
+using System.Security.AccessControl;
+using System.Security.Principal;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Windows.Forms;
+using Microsoft.Win32;
+
+namespace Mcie
+{
+    class Logiciel { public string Num, Nom, Type, Fichier; public Regex Detection; public bool Present, SurCle; }
+
+    class Poste
+    {
+        public string Nom, Windows, Edition, Session, Compte, Sid, AutreAntivirus = "", Bureautique = "";
+        public int Build; public double Libre = double.MaxValue;             // Go libres sur C:
+        public bool Bitdefender, Glpi, AnyDesk, SessionSecours;
+        public readonly List<string> Bloquants = new List<string>(), ASavoir = new List<string>();
+        public bool FondClient, VerrouClient; public string Fond = "";
+        public const double Place = 21;     // Go demandes par l'installateur de Microsoft, en plus des fichiers copies
+        public string NomEdition { get { return Edition == "Core" ? "Famille" : "Pro"; } }
+
+        // ------------------------------------------------------------------ Registre (toujours la vue 64 bits). MCIE_POSTE_TEST : fichier « cle=valeur » lu a la place du PC, pour les essais
+        static readonly Dictionary<string, string> essai = Cle.Lire(Environment.GetEnvironmentVariable("MCIE_POSTE_TEST"));
+        public static bool Essai { get { return essai.Count > 0; } }
+        static string Lire(string id, Func<string> reel)
+        {
+            string v; if (Essai) return essai.TryGetValue(id, out v) ? v : "";
+            try { return reel() ?? ""; } catch { return ""; }
+        }
+        static object Registre(RegistryHive ruche, string chemin, string nom)
+        {
+            using (var r = RegistryKey.OpenBaseKey(ruche, RegistryView.Registry64)) using (var k = r.OpenSubKey(chemin)) return k == null ? null : k.GetValue(nom);
+        }
+        static string Machine(string chemin, string nom) { return Convert.ToString(Registre(RegistryHive.LocalMachine, chemin, nom)); }
+        static string Utilisateur(string chemin, string nom) { return Convert.ToString(Registre(RegistryHive.CurrentUser, chemin, nom)); }
+        static bool CleLa(string chemin) { using (var r = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64)) using (var k = r.OpenSubKey(chemin)) return k != null; }
+
+        [DllImport("kernel32.dll")] static extern ushort GetSystemDefaultUILanguage();
+        [DllImport("kernel32.dll")] static extern bool IsProcessorFeaturePresent(uint f);
+        [DllImport("wtsapi32.dll", CharSet = CharSet.Unicode)] static extern bool WTSQuerySessionInformation(IntPtr serveur, int session, int quoi, out IntPtr texte, out int octets);
+        [DllImport("wtsapi32.dll")] static extern void WTSFreeMemory(IntPtr p);
+        static string InfoSession(int quoi)
+        {
+            IntPtr p; int n; if (!WTSQuerySessionInformation(IntPtr.Zero, -1, quoi, out p, out n)) return "";
+            try { return Marshal.PtrToStringUni(p) ?? ""; } finally { WTSFreeMemory(p); }
+        }
+        static IEnumerable<ManagementBaseObject> Wmi(string espace, string requete)
+        {
+            using (var s = new ManagementObjectSearcher(new ManagementScope(@"\\.\" + espace), new ObjectQuery(requete), new EnumerationOptions { Timeout = TimeSpan.FromSeconds(20), ReturnImmediately = false }))
+                return s.Get().Cast<ManagementBaseObject>().ToList();
+        }
+
+        // Verification complete, relancable (« Verifier a nouveau »)
+        public static Poste Examiner(Cle cle)
+        {
+            var p = new Poste(); const string cv = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
+            p.Nom = Lire("NOM", () => Environment.MachineName);
+            p.Edition = Lire("EDITION", () => Machine(cv, "EditionID"));
+            int.TryParse(Lire("BUILD", () => Machine(cv, "CurrentBuildNumber")), out p.Build);
+            var version = Lire("VERSION", () => { var v = Machine(cv, "DisplayVersion"); return v != "" ? v : Machine(cv, "ReleaseId"); });
+            p.Windows = (Lire("PRODUIT", () => Machine(cv, "ProductName")) + " " + version).Trim();
+            p.Compte = Lire("COMPTE", () => WindowsIdentity.GetCurrent().Name); p.Sid = Lire("SID", () => WindowsIdentity.GetCurrent().User.Value);
+            p.Session = p.Compte.Substring(p.Compte.LastIndexOf('\\') + 1);
+
+            // ---- ce qui empeche la migration
+            var non = p.Bloquants;
+            var client = Lire("TYPE", () => Machine(cv, "InstallationType"));
+            if (p.Build >= 22000) non.Add("Ce PC est déjà sous Windows 11 : il n'y a rien à mettre à niveau.");
+            else if (p.Build < 10240 || (client != "" && client != "Client")) non.Add("Ce mode est prévu pour Windows 10. Ce PC a : " + (p.Windows != "" ? p.Windows : "un autre système") + ".");
+            else
+            {
+                if (Lire("PROCESSEUR", () => Machine(@"SYSTEM\CurrentControlSet\Control\Session Manager\Environment", "PROCESSOR_ARCHITECTURE")) != "AMD64") non.Add("Ce Windows 10 n'est pas en 64 bits. Il faut une installation complète avec la clé.");
+                else if (cle.Index(p.Edition) == 0)
+                    non.Add(p.Edition == "Core" || p.Edition == "Professional" ? "Cette clé ne contient pas Windows 11 " + p.NomEdition + ". Dans MCIE-CLE : « Fichiers du PC », cochez Windows, Rafraîchir, puis recréez la clé."
+                        : "L'édition de ce Windows (" + p.Edition + ") n'est pas prise en charge : seulement Pro et Famille.");
+                if (Lire("LANGUE", () => GetSystemDefaultUILanguage().ToString("X4")) != "040C") non.Add("Windows n'a pas été installé en français sur ce PC : Microsoft refuse alors de garder les logiciels avec une clé en français.");
+                var session = Lire("OUVERTE", () => InfoSession(7) + "\\" + InfoSession(5));
+                if (session.Length > 1 && !session.Equals(p.Compte, StringComparison.OrdinalIgnoreCase))
+                    non.Add("La session « " + session.Substring(session.LastIndexOf('\\') + 1) + " » n'est pas administrateur. Passez ce compte en administrateur le temps de la migration, fermez puis rouvrez sa session, et relancez.");
+                if (Lire("REDEMARRAGE", () => CleLa(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending") || CleLa(@"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired") ? "oui" : "") == "oui")
+                    non.Add("Windows attend un redémarrage pour finir une mise à jour. Redémarrez le PC, puis relancez.");
+                if (Lire("SECTEUR", () => SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline ? "non" : "oui") == "non") non.Add("Le PC est sur batterie. Branchez-le sur le secteur.");
+                double besoin = cle.Octets / 1e9 + Place, libre;
+                if (double.TryParse(Lire("LIBRE", () => ((long)(new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory)).AvailableFreeSpace / 1e9)).ToString()), out libre) && (p.Libre = libre) < besoin)
+                    non.Add(string.Format("Pas assez de place sur le disque C : {0:0} Go libres, il en faut {1:0}. Libérez encore {2:0} Go (Paramètres > Stockage).", libre, Math.Ceiling(besoin), Math.Ceiling(besoin - libre)));
+            }
+            non.AddRange(cle.Manques);
+
+            // ---- ce qu'il faut savoir
+            // Processeur hors liste : accepte (reglage documente par Microsoft). Sans TPM ou en mode BIOS, l'installateur de Microsoft peut refuser.
+            var materiel = new List<string>();
+            var tpm = Lire("TPM", () => { var t = Wmi(@"root\cimv2\Security\MicrosoftTpm", "SELECT SpecVersion FROM Win32_Tpm").FirstOrDefault(); return t == null ? "aucun" : Convert.ToString(t["SpecVersion"]); });
+            if (tpm == "aucun" || tpm == "") materiel.Add("pas de puce TPM active");
+            if (Lire("UEFI", () => CleLa(@"SYSTEM\CurrentControlSet\Control\SecureBoot\State") ? "oui" : "non") == "non") materiel.Add("démarrage en mode BIOS");
+            double ram; if (double.TryParse(Lire("RAM", () => { var o = Wmi(@"root\cimv2", "SELECT TotalVisibleMemorySize FROM Win32_OperatingSystem").First(); return (Convert.ToInt64(o["TotalVisibleMemorySize"]) / 1048576).ToString(); }), out ram) && ram < 3) materiel.Add("moins de 4 Go de mémoire");
+            if (p.Build >= 19041 && Lire("SSE42", () => IsProcessorFeaturePresent(38) ? "oui" : "non") == "non") materiel.Add("processeur trop ancien");
+            if (materiel.Count > 0) p.ASavoir.Add("Ce PC ne remplit pas tout ce que demande Windows 11 (" + string.Join(", ", materiel) + ") : l'installateur de Microsoft peut le refuser. Rien n'est alors modifié.");
+            if (Lire("BITLOCKER", () => Wmi(@"root\cimv2\Security\MicrosoftVolumeEncryption", "SELECT ProtectionStatus FROM Win32_EncryptableVolume WHERE DriveLetter='C:'").Any(v => Convert.ToInt32(v["ProtectionStatus"]) == 1) ? "oui" : "") == "oui")
+                p.ASavoir.Add("Le disque est chiffré par BitLocker : ayez la clé de récupération sous la main.");
+            if (Lire("ANYDESK", () => CleLa(@"SYSTEM\CurrentControlSet\Services\AnyDesk") ? "oui" : "") == "oui") p.AnyDesk = true;
+
+            // ---- logiciels deja presents : jamais reinstalles ni modifies
+            var programmes = Programmes();
+            foreach (var l in cle.Logiciels) l.Present = programmes.Any(x => l.Detection.IsMatch(x));
+            p.Glpi = programmes.Any(x => x.StartsWith("GLPI Agent", StringComparison.OrdinalIgnoreCase));
+            p.Bitdefender = programmes.Any(x => x.IndexOf("Bitdefender", StringComparison.OrdinalIgnoreCase) >= 0);
+            if (Lire("WORD", () => Machine(@"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Winword.exe", "")) != "") p.Bureautique = "Office";
+            else if (programmes.Any(x => Regex.IsMatch(x, @"^LibreOffice \d"))) p.Bureautique = "LibreOffice";
+            var antivirus = Lire("ANTIVIRUS", () => string.Join(", ", Wmi(@"root\SecurityCenter2", "SELECT displayName FROM AntiVirusProduct").Select(x => Convert.ToString(x["displayName"])).Where(x => !Regex.IsMatch(x, "Windows Defender|Microsoft Defender|Bitdefender", RegexOptions.IgnoreCase)).Distinct()));
+            p.AutreAntivirus = antivirus;
+            if (cle.CompteSecours != "") p.SessionSecours = Lire("SECOURS", () => { try { new NTAccount(Environment.MachineName, cle.CompteSecours).Translate(typeof(SecurityIdentifier)); return "oui"; } catch (IdentityNotMappedException) { return ""; } }) == "oui";
+            AnalyserFond(p);
+            return p;
+        }
+        static List<string> Programmes()
+        {
+            var l = new List<string>(); const string u = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
+            if (Essai) { l.AddRange(Lire("LOGICIELS", null).Split('|')); return l; }
+            foreach (var x in new[] { Tuple.Create(RegistryHive.LocalMachine, u), Tuple.Create(RegistryHive.LocalMachine, u.Replace("SOFTWARE", @"SOFTWARE\WOW6432Node")), Tuple.Create(RegistryHive.CurrentUser, u) })
+                try
+                {
+                    using (var r = RegistryKey.OpenBaseKey(x.Item1, RegistryView.Registry64)) using (var k = r.OpenSubKey(x.Item2))
+                        if (k != null) foreach (var n in k.GetSubKeyNames()) using (var e = k.OpenSubKey(n)) { var nom = e == null ? "" : Convert.ToString(e.GetValue("DisplayName")); if (nom != "") l.Add(nom); }
+                }
+                catch { }
+            return l;
+        }
+
+        // ------------------------------------------------------------------ Fond d'ecran
+        // Remplace par celui de MCIE seulement si c'est, a coup sur, un fond livre avec Windows (ou par le fabricant du PC), ou deja celui de
+        // MCIE. Photo, image de l'entreprise, couleur unie, diaporama, fond impose par une strategie, moindre doute : il est garde.
+        static void AnalyserFond(Poste p)
+        {
+            const string bureau = @"Control Panel\Desktop", perso = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Wallpapers";
+            var chemin = Lire("FOND", () => Utilisateur(bureau, "WallPaper")).Trim();
+            var type = Lire("FOND_TYPE", () => Utilisateur(perso, "BackgroundType"));          // 0 image, 1 couleur unie, 2 diaporama, 3 Windows a la une
+            var strategie = Lire("FOND_IMPOSE", () => Utilisateur(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System", "Wallpaper") + Machine(@"SOFTWARE\Microsoft\Windows\CurrentVersion\PersonalizationCSP", "DesktopImagePath"));
+            var images = new List<string>();
+            if (chemin != "" && !chemin.EndsWith("TranscodedWallpaper", StringComparison.OrdinalIgnoreCase)) images.Add(chemin);
+            if (Essai) images.AddRange(Lire("FOND_SOURCES", null).Split('|').Where(x => x != ""));
+            else try
+            {
+                // Windows garde ici le vrai chemin de l'image d'origine, un par ecran quand ils sont differents
+                using (var k = Registry.CurrentUser.OpenSubKey(bureau)) foreach (var n in k.GetValueNames().Where(x => x.StartsWith("TranscodedImageCache") && !x.EndsWith("Count")))
+                { var o = k.GetValue(n) as byte[]; if (o != null && o.Length > 26) { var t = Encoding.Unicode.GetString(o, 24, (o.Length - 24) & ~1); int z = t.IndexOf('\0'); if (z >= 0) t = t.Substring(0, z); if (t != "") images.Add(t); } }
+            }
+            catch { }
+            var differents = images.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            if (strategie != "" && !DeMcie(strategie)) { p.FondClient = true; p.Fond = "imposé par l'entreprise"; }
+            else if (type == "1" || differents.Count == 0) { p.FondClient = true; p.Fond = "couleur unie"; }
+            else if (type == "2") { p.FondClient = true; p.Fond = "diaporama"; }
+            else if (type == "3") { p.FondClient = true; p.Fond = "Windows à la une"; }
+            else if (differents.All(x => DeMcie(x) || DeWindows(x))) { p.FondClient = false; p.Fond = differents.All(DeMcie) ? "MCIE" : "Windows"; }
+            else { p.FondClient = true; p.Fond = "image personnelle"; }
+            // Ecran de verrouillage : change seulement avec le fond, et jamais s'il a ete choisi par le client ou impose
+            var verrou = Lire("VERROU", () => VerrouChoisi());
+            p.VerrouClient = p.FondClient || (verrou != "" && !DeMcie(verrou));
+        }
+        static string VerrouChoisi()
+        {
+            var s = Machine(@"SOFTWARE\Policies\Microsoft\Windows\Personalization", "LockScreenImage"); if (s != "") return s;
+            s = Machine(@"SOFTWARE\Microsoft\Windows\CurrentVersion\PersonalizationCSP", "LockScreenImagePath"); if (s != "") return s;
+            // Image choisie dans Parametres : Windows en garde une copie pour ce compte (LockScreen_Z est celle d'origine). Illisible : dans le doute, elle est gardee
+            var d = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), @"Microsoft\Windows\SystemData", WindowsIdentity.GetCurrent().User.Value, "ReadOnly");
+            try { return Directory.GetDirectories(d, "LockScreen_*").Any(x => !x.EndsWith("_Z", StringComparison.OrdinalIgnoreCase)) ? "choisi" : ""; }
+            catch (DirectoryNotFoundException) { return ""; } catch { return "illisible"; }
+        }
+        static bool DeMcie(string f) { return Regex.IsMatch(f, @"\\Windows\\Web\\Wallpaper\\MCIE\\|logo-mcie", RegexOptions.IgnoreCase); }
+        static bool DeWindows(string f)
+        {
+            // Dossiers des fabricants, remplis a l'usine
+            if (Regex.IsMatch(f, @"^[A-Z]:\\Windows\\Web\\(Wallpaper\\)?(Acer|Asus|Dell|Dynabook|Fujitsu|Gigabyte|HP|Huawei|Lenovo|LG|Medion|Microsoft|MSI|Packard Bell|Samsung|Sony|Surface|Terra|Thomson|Toshiba|VAIO)[^\\]*\\", RegexOptions.IgnoreCase)) return true;
+            if (!Regex.IsMatch(f, @"^[A-Z]:\\Windows\\Web\\(Wallpaper|4K|Screen)\\", RegexOptions.IgnoreCase)) return false;
+            if (!Regex.IsMatch(Path.GetFileName(f.Replace('\\', '/')), @"^img\d+\w*\.(jpg|png)$", RegexOptions.IgnoreCase)) return false;
+            // Une entreprise remplace parfois img0.jpg par son image : le fichier n'appartient alors plus a Windows (TrustedInstaller)
+            return Lire("FOND_PROPRIETAIRE", () => File.GetAccessControl(f, AccessControlSections.Owner).GetOwner(typeof(SecurityIdentifier)).Value) == "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464";
+        }
+    }
+
+    // ------------------------------------------------------------------ Contenu de la cle
+    class Cle
+    {
+        public readonly string Racine, Mcie; public string Edition = "Pro", CompteSecours = "", MotSecours = "", LienPro = "", LienFamille = "", ServeurGlpi = "", CleOffice = "";
+        public readonly List<string> Manques = new List<string>();
+        public readonly List<Logiciel> Logiciels = new List<Logiciel>();
+        public readonly List<string[]> Entreprises = new List<string[]>();     // TAG, nom, texte cherche
+        public double Octets;                                                  // Windows et logiciels courants, sans bureautique
+        public bool OfficeLa, LibreLa, GlpiLa;
+        readonly Dictionary<string, int> editions = new Dictionary<string, int>();
+        public bool Famille { get { return Edition == "Famille"; } }
+        public int Index(string edition) { int i; return editions.TryGetValue(edition ?? "", out i) ? i : 0; }
+        public string ImageWindows { get { return new[] { "install.swm", "install.wim" }.Select(x => Path.Combine(Racine, "sources", x)).FirstOrDefault(File.Exists); } }
+
+        public Cle(string racine)
+        {
+            Racine = racine; Mcie = Path.Combine(racine, "MCIE");
+            if (!File.Exists(Path.Combine(Mcie, "config.ini")) || !File.Exists(Path.Combine(Mcie, "Scripts", "MiseANiveau.ps1")) || !File.Exists(Path.Combine(racine, "setup.exe")) || ImageWindows == null)
+            { Manques.Add("Ce programme se lance depuis une clé d'installation MCIE, à la racine de la clé. Des fichiers manquent ici : recréez la clé avec MCIE-CLE."); return; }
+            var c = Lire(Path.Combine(Mcie, "config.ini"));
+            Edition = Val(c, "EDITION") == "Famille" ? "Famille" : "Pro"; CompteSecours = Val(c, "COMPTE_ADMIN2"); MotSecours = Val(c, "MDP_ADMIN2"); ServeurGlpi = Val(c, "GLPI_SERVEUR"); CleOffice = Val(c, "CLE_OFFICE2021");
+            // Fichier fait par CREER-CLE, jamais copie sur les PC : editions de Windows de la cle, lien Bitdefender des particuliers
+            var m = Lire(Path.Combine(Mcie, "WinPE", "mise-a-niveau.ini"));
+            foreach (var x in Val(m, "EDITIONS").Split('|').Select(x => x.Split(';')).Where(x => x.Length == 2)) editions[x[1]] = int.Parse(x[0]);
+            if (editions.Count == 0) editions[Famille ? "Core" : "Professional"] = 1;
+            LienPro = Famille ? "" : Val(c, "LIEN_BITDEFENDER"); LienFamille = Famille ? Val(c, "LIEN_BITDEFENDER") : Val(m, "LIEN_BITDEFENDER_FAMILLE");
+            if (File.Exists(Path.Combine(Mcie, "apps.txt")))
+                foreach (var f in File.ReadAllLines(Path.Combine(Mcie, "apps.txt")).Where(l => l.Trim() != "" && !l.TrimStart().StartsWith("#")).Select(l => l.Split(';')).Where(f => f.Length > 5))
+                    Logiciels.Add(new Logiciel { Num = f[0].Trim(), Nom = f[1], Type = f[2], Fichier = f[3], Detection = new Regex(f[5], RegexOptions.IgnoreCase), SurCle = f[2] == "bitdefender" || File.Exists(Path.Combine(Mcie, f[3].Replace('\\', Path.DirectorySeparatorChar))) });
+            OfficeLa = Directory.Exists(Path.Combine(Mcie, "Office", "Office", "Data")); LibreLa = File.Exists(Path.Combine(Mcie, "LibreOffice", "LibreOffice.msi"));
+            var tags = Path.Combine(Mcie, "GLPI", "tags.txt");
+            if (File.Exists(tags) && ServeurGlpi != "" && File.Exists(Path.Combine(Mcie, "GLPI", "GLPI-Agent.msi")))
+                foreach (var l in File.ReadAllLines(tags).Where(l => l.Trim() != "" && l[0] != '#'))
+                {
+                    var f = l.Split(new[] { ';' }, 2); var tag = f[0].Trim(); var nom = f.Length > 1 && f[1].Trim() != "" ? f[1].Trim() : tag;
+                    if (tag != "") Entreprises.Add(new[] { tag, nom, Simplifier(nom + (nom == tag ? "" : " " + tag)) });
+                }
+            Entreprises.Sort((a, b) => string.Compare(a[1], b[1], StringComparison.CurrentCultureIgnoreCase));
+            GlpiLa = Entreprises.Count > 0;
+            Octets = Copie.Lister(this, new Reponses { Glpi = true, ToutesApps = true }).Sum(f => (double)f.Octets);
+        }
+        // Tous les mots tapes doivent s'y trouver ; les noms qui commencent par la recherche passent devant
+        public List<string[]> Chercher(string texte)
+        {
+            var q = Simplifier(texte).Trim(); var mots = q.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            return Entreprises.Where(e => mots.All(e[2].Contains)).OrderBy(e => q != "" && e[2].StartsWith(q) ? 0 : 1).ToList();
+        }
+        static string Simplifier(string s)
+        {
+            var b = new StringBuilder();
+            foreach (var x in s.Replace("œ", "oe").Replace("Œ", "OE").ToLowerInvariant().Normalize(NormalizationForm.FormD))
+                if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(x) != System.Globalization.UnicodeCategory.NonSpacingMark) b.Append(char.IsLetterOrDigit(x) ? x : ' ');
+            return b.ToString();
+        }
+        public static Dictionary<string, string> Lire(string fichier)
+        {
+            var d = new Dictionary<string, string>();
+            if (!string.IsNullOrEmpty(fichier) && File.Exists(fichier))
+                foreach (var l in File.ReadAllLines(fichier)) { int i = l.IndexOf('='); if (i > 0 && !l.TrimStart().StartsWith("#")) d[l.Substring(0, i).Trim()] = l.Substring(i + 1).Trim(); }
+            return d;
+        }
+        public static string Val(Dictionary<string, string> d, string k) { string v; return d.TryGetValue(k, out v) ? v : ""; }
+    }
+}

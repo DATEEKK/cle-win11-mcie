@@ -52,6 +52,100 @@ function Get-McieReg([string]$Path, [string]$Name) {
     try { (Get-ItemProperty -Path $Path -Name $Name -ErrorAction Stop).$Name } catch { $null }
 }
 
+# Reglages de Windows pour toute la machine : installation neuve (Specialize.ps1) et mise a niveau d'un PC client (-SurPlace, MiseANiveau.ps1)
+function Set-McieReglagesMachine([switch]$SurPlace) {
+    # --- Reglages Windows demandes par Val (2026-12-07) ---
+    # Exigences Windows 11 (TPM, Secure Boot...) : deja ignorees a l'installation (DISM), et aussi
+    # pour les futures mises a jour de version.
+    Set-McieReg 'HKLM:\SYSTEM\Setup\MoSetup' 'AllowUpgradesWithUnsupportedTPMOrCPU' 1
+
+    # Pas de chiffrement automatique du disque (choix MCIE) : Windows 11 l'active seul a l'installation sur les PC recents.
+    # BitLocker peut toujours etre active a la main.
+    Set-McieReg 'HKLM:\SYSTEM\CurrentControlSet\Control\BitLocker' 'PreventDeviceEncryption' 1
+
+    # Smart App Control desactive (on ne peut plus le reactiver ensuite)
+    Set-McieReg 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy' 'VerifiedAndReputablePolicyState' 0
+    # SmartScreen desactive dans Windows et Edge
+    Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer' 'SmartScreenEnabled' 'Off' String
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' 'EnableSmartScreen' 0
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'SmartScreenEnabled' 0
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'SmartScreenPuaEnabled' 0
+    # Edge : pas de demarrage anticipe ni de fonctionnement en arriere-plan, pas de raccourci bureau
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'StartupBoostEnabled' 0
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'BackgroundModeEnabled' 0
+    # Pas d'ecrans de bienvenue d'Edge (le rapport final s'ouvre directement)
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'HideFirstRunExperience' 1
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\EdgeUpdate' 'CreateDesktopShortcutDefault' 0
+    # Widgets (actualites et meteo en bas a gauche) desactives
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Dsh' 'AllowNewsAndInterests' 0
+    # Pas de telechargement d'applications liees au materiel
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Device Metadata' 'PreventDeviceMetadataFromNetwork' 1
+    Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Device Metadata' 'PreventDeviceMetadataFromNetwork' 1
+    # Scripts PowerShell autorises (RemoteSigned)
+    # (ecrit directement : Set-ExecutionPolicy leve une fausse erreur quand ce script tourne en Bypass)
+    # Mise a niveau d'un PC client : un reglage deja choisi reste, et l'expiration des mots de passe n'est pas touchee
+    $ps = 'HKLM:\SOFTWARE\Microsoft\PowerShell\1\ShellIds\Microsoft.PowerShell'
+    if (-not $SurPlace -or -not (Get-McieReg $ps 'ExecutionPolicy')) { Set-McieReg $ps 'ExecutionPolicy' 'RemoteSigned' String }
+    # Mots de passe sans expiration
+    if (-not $SurPlace) { net.exe accounts /maxpwage:UNLIMITED | Out-Null }
+
+    # --- Reglages repris d'Atlas OS, gardes seulement s'ils sont surs pour des PC de bureau et portables ---
+    # Pas d'applis "suggerees" (jeux, pubs) installees en arriere-plan a la premiere session : plus rapide
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\CloudContent' 'DisableWindowsConsumerFeatures' 1
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\CloudContent' 'DisableCloudOptimizedContent' 1
+    # Recherche du menu Demarrer sans resultats web Bing
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Explorer' 'DisableSearchBoxSuggestions' 1
+    # Telemetrie au minimum possible sur Pro (niveau "requis")
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection' 'AllowTelemetry' 1
+    # Recall (captures d'ecran IA) desactive
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsAI' 'DisableAIDataAnalysis' 1
+    # Demarrage rapide desactive : vrai redemarrage a chaque arret, evite des soucis de pilotes et de mises a jour
+    Set-McieReg 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power' 'HiberbootEnabled' 0
+}
+
+# Reglages de Chrome quand c'est MCIE qui l'installe
+function Set-McieChrome {
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'BookmarkBarEnabled' 1   # barre de favoris toujours visible
+    # AdBlock (Chrome Web Store) : installe au premier lancement de Chrome et epingle a droite de la barre d'adresse.
+    # normal_installed : l'utilisateur peut le desactiver.
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'ExtensionSettings' '{"gighmmpiobklfepjocnamgkkbiglidom":{"installation_mode":"normal_installed","update_url":"https://clients2.google.com/service/update2/crx","toolbar_pin":"force_pinned"}}' String
+}
+
+# Mise a niveau d'un PC client (reponse MODE=MISEANIVEAU) : ce qui existait avant, releve avant la migration (MiseANiveau.ps1) puis
+# compare a la fin (Verify.ps1). Rien n'est modifie : lecture seule.
+$Global:McieEtatAvant = Join-Path $McieLogs 'avant.json'
+function Get-McieEtatClient {
+    $reseau = @(foreach ($c in @(Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object HardwareInterface)) {
+        $r = Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\$($c.InterfaceGuid)" -ErrorAction SilentlyContinue
+        $dns = "$($r.NameServer)" -replace '[,\s]+', ', '
+        [pscustomobject]@{
+            Mac = "$($c.MacAddress)"; Nom = "$($c.Name)"
+            Adresse = $(if ($r -and $r.EnableDHCP -eq 0) { "fixe $(@($r.IPAddress) -join ', ') / $(@($r.SubnetMask) -join ', '), passerelle $(@($r.DefaultGateway) -join ', ')" } else { 'automatique' })
+            Dns = $(if ($dns) { $dns } else { 'automatique' })
+        }
+    })
+    $lecteurs = @(Get-ChildItem 'HKCU:\Network' -ErrorAction SilentlyContinue | ForEach-Object { "$($_.PSChildName.ToUpper()): $((Get-ItemProperty $_.PSPath).RemotePath)" })
+    # Sans les elements que Windows remplace ou retire lui-meme pendant une mise a niveau
+    $logiciels = @(foreach ($k in 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*',
+                                 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*') {
+        Get-ItemProperty $k -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -and $_.SystemComponent -ne 1 -and -not $_.ParentKeyName } | ForEach-Object { "$($_.DisplayName)" }
+    }) | Where-Object { $_ -notmatch '^Microsoft (Edge|Update Health)|OneDrive|\bKB\d{6}|Assistant .*Windows 1|Windows 1\d .*Assistant|PC Health Check|int.grit. du PC' } | Sort-Object -Unique
+    [pscustomobject]@{ Reseau = $reseau; Lecteurs = $lecteurs; Logiciels = @($logiciels); Fond = "$(Get-McieReg 'HKCU:\Control Panel\Desktop' 'WallPaper')" }
+}
+# Tache planifiee qui lance la suite de l'installation a l'ouverture de session, avec les droits administrateur. $Compte : nom ou SID.
+function Register-McieSuite([string]$Script, [string]$Options, [string]$Compte) {
+    $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$Script`" $Options"
+    $declencheur = New-ScheduledTaskTrigger -AtLogOn -User $Compte
+    $principal = New-ScheduledTaskPrincipal -UserId $Compte -LogonType Interactive -RunLevel Highest
+    $reglages = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 8)
+    Register-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Action $action -Trigger $declencheur -Principal $principal -Settings $reglages -Force -ErrorAction Stop | Out-Null
+}
+# Autre antivirus que celui de Windows et que Bitdefender, d'apres le Centre de securite ('' s'il n'y en a pas) : deux antivirus se genent
+function Get-McieAutreAntivirus {
+    @(Get-CimInstance -Namespace 'root\SecurityCenter2' -ClassName AntiVirusProduct -ErrorAction SilentlyContinue | ForEach-Object { "$($_.displayName)" } |
+        Where-Object { $_ -and $_ -notmatch 'Windows Defender|Microsoft Defender|Bitdefender' } | Select-Object -Unique) -join ', '
+}
+
 # Acces a SystemParametersInfo (effets visuels).
 if (-not ('McieSpi' -as [type])) {
     try { Add-Type -ErrorAction Stop @'
@@ -152,6 +246,8 @@ function Set-McieDemarrage {
     Set-McieReg $cc 'AutoReboot' 0
     Set-McieReg $cc 'CrashDumpEnabled' 0
     Set-McieReg $cc 'Overwrite' 1
+    # Plusieurs Windows sur le PC (mise a niveau d'un PC client) : la liste reste, sinon l'autre ne serait plus accessible
+    if (@(& "$env:SystemRoot\System32\bcdedit.exe" /enum | Select-String 'winload').Count -gt 1) { return }
     & "$env:SystemRoot\System32\bcdedit.exe" /timeout 0 | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "bcdedit : code $LASTEXITCODE" }
 }

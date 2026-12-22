@@ -14,6 +14,10 @@ if not exist MCIE\Aide mkdir MCIE\Aide
 "%CSC%" /nologo /target:winexe /optimize+ /out:MCIE\Aide\MCIE-Aide.exe /win32icon:tools\app\mcie.ico /resource:MCIE\Assets\logo.png,logo.png /resource:MCIE\Assets\devanture.jpg,devanture.jpg /resource:tools\aide\barre.ico,barre.ico /r:System.Windows.Forms.dll /r:System.Drawing.dll tools\aide\*.cs tools\app\Socle.cs MCIE\Scripts\Verre.cs
 if errorlevel 1 ( echo Echec de la compilation de l'outil d'aide. & pause & exit /b 1 )
 echo MCIE\Aide\MCIE-Aide.exe recompile.
+rem Mise a niveau de Windows 10 vers 11, copiee par CREER-CLE a la racine de la cle
+"%CSC%" /nologo /target:winexe /optimize+ /out:appli\MISE-A-NIVEAU-WIN11.exe /win32icon:tools\app\mcie.ico /resource:MCIE\Assets\logo.png,logo.png /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Management.dll /r:System.Xml.dll tools\miseaniveau\*.cs tools\app\Socle.cs MCIE\Scripts\Verre.cs
+if errorlevel 1 ( echo Echec de la compilation de la mise a niveau. & pause & exit /b 1 )
+echo appli\MISE-A-NIVEAU-WIN11.exe recompile.
 set "NSIS=%ProgramFiles(x86)%\NSIS\makensis.exe"
 if exist "%NSIS%" ( "%NSIS%" /V2 installer\MCIE-Aide.nsi && "%NSIS%" /V2 installer\MCIE-CLE.nsi && echo appli\MCIE-CLE-Setup.exe et MCIE\Aide\MCIE-Aide-Setup.exe recrees. ) else ( echo NSIS absent : installateurs non recrees. )
 pause

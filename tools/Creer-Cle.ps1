@@ -453,6 +453,20 @@ function Get-ProIndex([string]$Image) {
     }
     throw "Edition $Edition introuvable dans $Image"
 }
+# Image 1 de la cle : son edition, celle des installations. Image 2 : l'autre, seulement pour la mise a niveau sur place (elle garde
+# l'edition du PC). Presque tout est commun aux deux : quelques centaines de Mo en plus.
+function Export-Editions([string]$Source, [string]$Cible, [double]$De, [double]$A, [double]$Octets) {
+    $pro = Get-ProIndex $Source
+    Write-Host "Edition : $($pro.ImageName) - version $($pro.Version)"
+    Step "Préparation de $nomEdition, l'étape la plus longue" image $De ($De + 0.8 * ($A - $De)) $Cible $Octets
+    Export-WindowsImage -SourceImagePath $Source -SourceIndex $pro.ImageIndex -DestinationImagePath $Cible -CompressionType max | Out-Null
+    $autre = if ($editionId -eq 'Core') { 'Professional' } else { 'Core' }
+    try {
+        Step "Ajout de l'édition $(if ($autre -eq 'Core') { 'Famille' } else { 'Pro' }) pour les mises à niveau" image ($De + 0.8 * ($A - $De)) $A
+        $i = Get-WindowsImage -ImagePath $Source | ForEach-Object { Get-WindowsImage -ImagePath $Source -Index $_.ImageIndex } | Where-Object EditionId -eq $autre | Select-Object -First 1
+        if ($i) { Export-WindowsImage -SourceImagePath $Source -SourceIndex $i.ImageIndex -DestinationImagePath $Cible -CompressionType max | Out-Null }
+    } catch { if ("$_" -eq 'ANNULE') { throw }; Write-Host "Autre edition non ajoutee : $_" -ForegroundColor Yellow }
+}
 
 # "26300.9711.261011-1601.26h2..." : version et date d'un fichier de Microsoft, ou de l'image construite avec lui
 function Get-VersionFichier([string]$Nom) {
@@ -621,10 +635,7 @@ if ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.image) {
             $drive = ($img | Get-Volume).DriveLetter + ':\'
             robocopy $drive $media /E /XF install.wim install.esd /NFL /NDL /NJH /NJS /R:1 /W:1 | Out-Null
             $src = @("${drive}sources\install.wim", "${drive}sources\install.esd") | Where-Object { Test-Path $_ } | Select-Object -First 1
-            $pro = Get-ProIndex $src
-            Write-Host "Edition : $($pro.ImageName) - version $($pro.Version)"
-            Step "Extraction de l'édition $Edition" image 0.1 0.8 "$media\sources\install.wim" ([double](Get-Item $src).Length)
-            Export-WindowsImage -SourceImagePath $src -SourceIndex $pro.ImageIndex -DestinationImagePath "$media\sources\install.wim" -CompressionType max | Out-Null
+            Export-Editions $src "$media\sources\install.wim" 0.1 0.8 ([double](Get-Item $src).Length)
         } finally { Dismount-DiskImage -ImagePath $isoItem.FullName | Out-Null }
     } else {
         $esd = Join-Path $cache $file.FileName
@@ -661,15 +672,12 @@ if ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.image) {
         '{0}|{1}|{2}' -f $expected, $i.Length, $i.LastWriteTimeUtc.Ticks | Set-Content $marque -Encoding ASCII
 
         # Le fichier ESD contient : 1 = fichiers du support, 2 = WinPE, 3 = Setup, puis les editions
-        Step "Préparation des fichiers d'installation (1/3)" image 0 0.08
+        Step "Préparation des fichiers d'installation (1/2)" image 0 0.08
         Expand-WindowsImage -ImagePath $esd -Index 1 -ApplyPath $media | Out-Null
-        Step "Préparation des fichiers d'installation (2/3)" image 0.08 0.2
+        Step "Préparation des fichiers d'installation (2/2)" image 0.08 0.2
         Export-WindowsImage -SourceImagePath $esd -SourceIndex 2 -DestinationImagePath "$media\sources\boot.wim" -CompressionType max | Out-Null
         Export-WindowsImage -SourceImagePath $esd -SourceIndex 3 -DestinationImagePath "$media\sources\boot.wim" -CompressionType max -Setbootable | Out-Null
-        $pro = Get-ProIndex $esd
-        Write-Host "Edition : $($pro.ImageName) - version $($pro.Version)"
-        Step "Préparation de $nomEdition (3/3), l'étape la plus longue" image 0.2 0.82 "$media\sources\install.wim" ([double]$file.Size)
-        Export-WindowsImage -SourceImagePath $esd -SourceIndex $pro.ImageIndex -DestinationImagePath "$media\sources\install.wim" -CompressionType max | Out-Null
+        Export-Editions $esd "$media\sources\install.wim" 0.2 0.82 ([double]$file.Size)
     }
 
     # L'installeur 24H2 lance les commandes de autounattend.xml sans fenetre : on remplace son demarrage
@@ -694,6 +702,7 @@ if ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.image) {
     Set-Content $reprise $cle -Encoding ASCII
     }   # ===== fin de la preparation complete
 
+    $contenuImage = @(foreach ($x in Get-WindowsImage -ImagePath $wim) { "$($x.ImageIndex);$((Get-WindowsImage -ImagePath $wim -Index $x.ImageIndex).EditionId)" }) -join '|'
     # FAT32 obligatoire pour demarrer en UEFI sur tous les PC : fichiers de 4 Go max, d'ou le decoupage.
     # Ask.cmd et l'installeur savent installer depuis install.swm, y compris dans une ISO.
     if ((Get-Item $wim).Length -ge 4GB - 1MB) {
@@ -709,7 +718,7 @@ if ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.image) {
         Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
     Move-Item $media $base
     Remove-Item $reprise -Force -ErrorAction SilentlyContinue
-    "Windows : $sourceTxt - construit le $(Get-Date -Format 'dd/MM/yyyy HH:mm')" | Set-Content (Join-Path $base 'pret.txt') -Encoding UTF8
+    "Windows : $sourceTxt - construit le $(Get-Date -Format 'dd/MM/yyyy HH:mm')", "Editions : $contenuImage" | Set-Content (Join-Path $base 'pret.txt') -Encoding UTF8
 }
 Write-Progress -Id 1 -ParentId 0 -Activity 'DISM' -Completed
 
@@ -742,12 +751,20 @@ function Set-Reglage([string]$Nom, [string]$Valeur) {
     if ($i -ge 0) { $contenu[$i] = "$Nom=$Valeur" } else { $contenu.Add("$Nom=$Valeur") }
 }
 foreach ($nomReglage in $secrets.Keys) { if ($nomReglage -ne 'LIEN_BITDEFENDER_FAMILLE') { Set-Reglage $nomReglage $secrets[$nomReglage] } }
-# Bitdefender : un lien GravityZone par edition. La cle ne recoit que le sien, jamais celui de l'autre edition
+# Bitdefender : un lien GravityZone par edition. config.ini ne recoit que celui de la cle
 $nomLien = if ($Edition -eq 'Famille') { 'LIEN_BITDEFENDER_FAMILLE' } else { 'LIEN_BITDEFENDER' }
 Set-Reglage 'LIEN_BITDEFENDER' "$($secrets[$nomLien])"
 Set-Reglage 'EDITION' $Edition
 # Famille : pas d'outil d'aide non plus. Sans lui, Ask.cmd ne demande pas le type de client
 if ($Edition -eq 'Famille') { Remove-Item (Join-Path $config 'MCIE\Aide') -Recurse -Force -ErrorAction SilentlyContinue }
+# Mise a niveau sur place d'un PC sous Windows 10 : logiciel a la racine de la cle, et ce qu'il doit savoir d'elle. Le dossier WinPE n'est
+# jamais copie sur les PC. Lien Bitdefender des particuliers : une cle Pro sert aussi a mettre a niveau leurs PC
+Copy-Item (Join-Path $repo 'appli\MISE-A-NIVEAU-WIN11.exe') $config -Force
+$editionsCle = "$(Get-Content (Join-Path $base 'pret.txt') -Encoding UTF8 | Where-Object { $_ -match '^Editions : (.+)$' } | ForEach-Object { $Matches[1] })"
+if (-not $editionsCle) { $editionsCle = "1;$editionId" }
+if ($editionsCle -notmatch '\|') { Write-Warning "Mise à niveau de Windows 10 : cette clé ne prend que les PC sous Windows $Edition. Pour avoir les deux éditions : « Fichiers du PC », Windows 11, Rafraîchir, puis recréez la clé." }
+$miseNiveau = @("EDITIONS=$editionsCle"); if ($Edition -eq 'Pro') { $miseNiveau += "LIEN_BITDEFENDER_FAMILLE=$($secrets.LIEN_BITDEFENDER_FAMILLE)" }
+Set-Content (Join-Path $config 'MCIE\WinPE\mise-a-niveau.ini') $miseNiveau -Encoding ASCII
 if ($Edition -eq 'Famille') { Set-Reglage 'COMPTE_ADMIN2' ''; Set-Reglage 'MDP_ADMIN2' ''; Set-Reglage 'CLE_WINDOWS' '' }
 # Wi-Fi de l'atelier : cles Famille seulement
 if ($Edition -ne 'Famille') { Set-Reglage 'WIFI_SSID' ''; Set-Reglage 'WIFI_MDP' '' }

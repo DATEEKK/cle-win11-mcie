@@ -94,6 +94,18 @@ Options, en PowerShell administrateur :
 - `.\tools\Creer-Cle.ps1 -Reconstruire` refait les fichiers Windows même s'ils sont déjà dans `cache\`.
 - `.\tools\Creer-Cle.ps1 -Dossier .\CLE` prépare le dossier `CLE` avec Windows et la config MCIE déjà dedans. Il suffit ensuite de copier tout son contenu à la racine d'une clé formatée en FAT32.
 
+## Passer un PC client de Windows 10 à Windows 11 sans rien effacer
+
+La clé contient aussi `MISE-A-NIVEAU-WIN11.exe`, à lancer depuis la session Windows 10 du client (compte administrateur).
+
+1. Il vérifie le PC (langue, place, secteur, mises à jour en attente, édition présente sur la clé), puis pose les mêmes questions que la clé : Pro, Contrat ou Particulier, GLPI, bureautique, logiciels. Ceux qui sont déjà là sont grisés.
+2. Il copie ce qu'il faut sur le PC, demande de retirer la clé, puis lance l'installateur de Microsoft en mise à niveau, sans mise à jour en ligne (`/dynamicupdate disable`). Fichiers, logiciels et réglages sont gardés.
+3. À la première ouverture de session sous Windows 11 : écran de progression, réglages MCIE, logiciels cochés, mises à jour et pilotes, puis rapport.
+
+Jamais touchés : le réseau (adresse IP, DNS, lecteurs), les comptes, les logiciels présents, le nom du PC, un fond d'écran ou un écran de verrouillage personnalisé, les programmes par défaut. Le rapport compare le réseau, les lecteurs et les logiciels avant et après. Pendant 10 jours, Windows peut revenir à Windows 10 (Paramètres > Système > Récupération).
+
+L'image Windows de la clé contient les deux éditions, car une mise à niveau garde celle du PC. Si elle a été préparée avant cette fonction : « Fichiers du PC », Windows 11, Rafraîchir. Sources : `tools\miseaniveau\`, `MCIE\Scripts\MiseANiveau.ps1`, et les passages `$surPlace` de `PostInstall.ps1` et `Verify.ps1`.
+
 ## Tester dans une machine virtuelle
 
 Double-cliquer sur **`TESTER-VM.bat`** :
