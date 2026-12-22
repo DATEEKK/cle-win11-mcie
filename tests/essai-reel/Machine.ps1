@@ -1,6 +1,7 @@
 ﻿# Machine virtuelle de l'essai : reseau, creation, captures et commandes
 Add-Type -AssemblyName System.Drawing
 $ns = 'root\virtualization\v2'
+$compte = 'MCIE07'; $motDePasse = 'Essai-Mcie-2026!'
 function New-Reseau {
     New-VMSwitch -Name MCIE-NAT -SwitchType Internal | Out-Null
     $carte = Get-NetAdapter | Where-Object Name -like '*MCIE-NAT*'
@@ -11,8 +12,9 @@ function New-Reseau {
     Set-DhcpServerv4OptionValue -Router 192.168.77.1 -DnsServer 8.8.8.8, 1.1.1.1 -Force
     Restart-Service DHCPServer
 }
-function New-Machine([string]$Cle) {
-    New-VM -Name $vm -Generation 2 -MemoryStartupBytes 6GB -Path D:\vm -NewVHDPath D:\vm\disque.vhdx -NewVHDSizeBytes 100GB -SwitchName MCIE-NAT | Out-Null
+function New-Machine([string]$Cle, [string]$Disque) {
+    $d = if ($Disque) { @{ VHDPath = $Disque } } else { @{ NewVHDPath = 'D:\vm\disque.vhdx'; NewVHDSizeBytes = 100GB } }
+    New-VM -Name $vm -Generation 2 -MemoryStartupBytes 6GB -Path D:\vm -SwitchName MCIE-NAT @d | Out-Null
     Set-VMMemory $vm -DynamicMemoryEnabled $false; Set-VMProcessor $vm -Count 4
     Set-VM $vm -CheckpointType Disabled -AutomaticCheckpointsEnabled $false
     try { Set-VMKeyProtector -VMName $vm -NewLocalKeyProtector; Enable-VMTPM -VMName $vm } catch { Dire "TPM : $_" }
@@ -38,7 +40,7 @@ function Touche([int]$Code, [int]$Fois = 1) { for ($i = 0; $i -lt $Fois; $i++) {
 function Texte([string]$T) { Invoke-CimMethod (Clavier) -MethodName TypeText -Arguments @{ asciiText = $T } | Out-Null; Start-Sleep -Milliseconds 500 }
 # Commande executee dans le Windows installe, avec le compte de secours de l'essai
 function Dans-Vm([scriptblock]$Bloc) {
-    $id = New-Object Management.Automation.PSCredential 'MCIE07', (ConvertTo-SecureString 'Essai-Mcie-2026!' -AsPlainText -Force)
+    $id = New-Object Management.Automation.PSCredential $compte, (ConvertTo-SecureString $motDePasse -AsPlainText -Force)
     Invoke-Command -VMName $vm -Credential $id -ScriptBlock $Bloc
 }
 # Commandes numerotees, une par ligne : "12|Texte 'Paul'". Chacune n'est executee qu'une fois. Une capture par changement d'ecran.

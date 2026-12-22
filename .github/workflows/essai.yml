@@ -1,11 +1,11 @@
-name: Essai reel Famille
+name: Essai reel mise a niveau
 on:
   push:
-    branches: [essai-famille]
+    branches: [essai-niveau]
 permissions:
   contents: write
 concurrency:
-  group: essai-famille
+  group: essai-niveau
   cancel-in-progress: true
 jobs:
   essai:
@@ -17,4 +17,4 @@ jobs:
         shell: powershell
         env:
           JETON: ${{ github.token }}
-        run: .\tests\essai-reel\Essai.ps1 -Edition Famille
+        run: .\tests\essai-reel\Essai-Niveau.ps1
