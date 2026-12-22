@@ -395,9 +395,10 @@ if (Get-ReseauBranche) {
 }
 if ($enLigne) { Set-McieHeure }
 if ($wifi -and -not $Reprise) { Add-Action 'Wi-Fi de l''atelier' $true $(if (Get-McieWifi | Where-Object Status -eq 'Up') { 'Connecte, efface du PC a la fin' } else { 'Non connecte (hors de portee ou cable branche ensuite), efface du PC a la fin' }) }
-# Cle Office 2021 saisie au debut (il faut Internet pour l'activer)
-if ($a.OFFICE -eq '2021' -and $a.CLE_OFFICE2021 -and -not $Reprise) {
-    $raison = if ($enLigne) { Set-McieCleOffice $a.CLE_OFFICE2021 } else { 'pas d''Internet : entrer la cle dans Word, Fichier > Compte' }
+# Cle Office 2021 saisie au debut, sinon celle de config.ini (il faut Internet pour l'activer)
+$cleOffice = if ($a.CLE_OFFICE2021) { $a.CLE_OFFICE2021 } else { $cfg.CLE_OFFICE2021 }
+if ($a.OFFICE -eq '2021' -and $cleOffice -and -not $Reprise) {
+    $raison = if ($enLigne) { Set-McieCleOffice $cleOffice } else { 'pas d''Internet : entrer la cle dans Word, Fichier > Compte' }
     Add-Action 'Cle Office 2021' (-not $raison) $(if ($raison) { $raison } else { 'Entree et activee' })
 }
 if ($enLigne -and $cfg.CLE_WINDOWS -and -not $Reprise) { cscript //nologo C:\Windows\System32\slmgr.vbs /ato | Out-Null }
@@ -659,16 +660,6 @@ Set-McieProgression 100 100 'Terminé'
 Start-Sleep 4   # l'ecran de progression se ferme, puis le rapport s'ouvre
 $rapport = Get-ChildItem $McieLogs -Filter 'Rapport-MCIE-*.html' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
 if ($rapport) { Start-Process $rapport.FullName }
-# Compte Microsoft 365 saisi au debut : l'adresse est prete a coller et Word s'ouvre. Le mot de passe se tape toujours a la main dans
-# la fenetre de Microsoft : il n'est jamais demande ni garde par l'installation.
-if ($a.OFFICE -eq '365' -and $a.COMPTE_365) {
-    $word = Join-Path $env:ProgramFiles 'Microsoft Office\root\Office16\WINWORD.EXE'
-    if (Test-Path $word) {
-        Set-Clipboard -Value $a.COMPTE_365 -ErrorAction SilentlyContinue
-        [void](New-Object -ComObject WScript.Shell).Popup("Word va s'ouvrir pour connecter le compte :`n$($a.COMPTE_365)`n`nL'adresse est copiée. Dans la fenêtre de connexion, faites Ctrl+V, puis tapez le mot de passe.", 600, 'Compte Microsoft 365', 64 + 4096)
-        Start-Process $word -ErrorAction SilentlyContinue
-    }
-}
 # Windows n'a pas pris Chrome ou Adobe par defaut : page des parametres ouverte, il reste un clic a faire
 $aChoisir = @()
 if ((Test-McieInstalle 'Google Chrome') -and (Get-McieReg 'HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice' 'ProgId') -ne 'ChromeHTML') { $aChoisir += 'Google Chrome' }
@@ -678,5 +669,15 @@ if ((Get-McieProgIdAdobe) -and (Get-McieProgId '.pdf') -ne (Get-McieProgIdAdobe)
 if ($aChoisir) {
     $page = if ($aChoisir.Count -eq 1) { "?registeredAppMachine=$([Uri]::EscapeDataString($aChoisir[0]))" } else { '' }   # les deux : page generale
     Start-Process "ms-settings:defaultapps$page" -ErrorAction SilentlyContinue
+}
+# En tout dernier (le message attend un clic, 10 min au plus). Compte Microsoft 365 saisi au debut : l'adresse est prete a coller et Word s'ouvre. Le mot de passe se tape toujours a la main dans
+# la fenetre de Microsoft : il n'est jamais demande ni garde par l'installation.
+if ($a.OFFICE -eq '365' -and $a.COMPTE_365) {
+    $word = Join-Path $env:ProgramFiles 'Microsoft Office\root\Office16\WINWORD.EXE'
+    if (Test-Path $word) {
+        try { Set-Clipboard -Value $a.COMPTE_365 -ErrorAction Stop } catch { Write-McieLog "Adresse du compte 365 non copiee : $_" }
+        [void](New-Object -ComObject WScript.Shell).Popup("Word va s'ouvrir pour connecter le compte :`n$($a.COMPTE_365)`n`nL'adresse est copiée. Dans la fenêtre de connexion, faites Ctrl+V, puis tapez le mot de passe.", 600, 'Compte Microsoft 365', 64 + 4096)
+        Start-Process $word -ErrorAction SilentlyContinue
+    }
 }
 Stop-Transcript | Out-Null

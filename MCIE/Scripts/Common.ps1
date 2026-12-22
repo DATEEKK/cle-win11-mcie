@@ -183,15 +183,22 @@ function Get-McieVeille {
 
 # Cle Office 2021 saisie au debut : entree puis activee avec l'outil d'Office (ospp.vbs). Renvoie '' si Office est active, sinon la raison.
 function Get-McieOspp { "$env:ProgramFiles\Microsoft Office\Office16\OSPP.VBS", "$env:ProgramFiles\Microsoft Office\root\Office16\OSPP.VBS" | Where-Object { Test-Path $_ } | Select-Object -First 1 }
-function Test-McieOfficeActive {
-    $ospp = Get-McieOspp; if (-not $ospp) { return $false }
-    return "$(cscript.exe //nologo $ospp /dstatus 2>&1 | Out-String)" -match 'LICENSE STATUS:\s*---LICENSED---'
+# Une option d'ospp.vbs, arretee au bout de 2 minutes si elle ne repond pas : l'installation n'attend jamais Office
+function Invoke-McieOspp([string]$Option) {
+    $ospp = Get-McieOspp; if (-not $ospp) { return '' }
+    $sortie = Join-Path $env:TEMP "mcie-ospp-$PID.txt"
+    try {
+        $p = Start-Process cscript.exe -ArgumentList "//nologo `"$ospp`" $Option" -WindowStyle Hidden -RedirectStandardOutput $sortie -PassThru -ErrorAction Stop
+        if (-not $p.WaitForExit(120000)) { $p.Kill(); return 'pas de reponse' }
+        return "$(Get-Content -LiteralPath $sortie -Raw -ErrorAction SilentlyContinue)"
+    } catch { return "$_" } finally { Remove-Item -LiteralPath $sortie -Force -ErrorAction SilentlyContinue }
 }
+function Test-McieOfficeActive { (Invoke-McieOspp '/dstatus') -match 'LICENSE STATUS:\s*---LICENSED---' }
 function Set-McieCleOffice([string]$Cle) {
-    $ospp = Get-McieOspp; if (-not $ospp) { return 'outil d''activation d''Office introuvable' }
-    $r = "$(cscript.exe //nologo $ospp "/inpkey:$Cle" 2>&1 | Out-String)"
+    if (-not (Get-McieOspp)) { return 'outil d''activation d''Office introuvable' }
+    $r = Invoke-McieOspp "/inpkey:$Cle"
     if ($r -notmatch 'successful') { return "cle refusee par Office$(if ($r -match '0x[0-9A-Fa-f]{8}') { " ($($Matches[0]))" })" }
-    $r = "$(cscript.exe //nologo $ospp /act 2>&1 | Out-String)"
+    $r = Invoke-McieOspp '/act'
     if (Test-McieOfficeActive) { return '' }
     return "cle acceptee, activation a terminer dans Word$(if ($r -match '0x[0-9A-Fa-f]{8}') { " ($($Matches[0]))" })"
 }
