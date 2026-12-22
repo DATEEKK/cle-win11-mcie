@@ -109,7 +109,7 @@ Il suffit ensuite de répondre aux questions dans la fenêtre de la VM. Le rappo
 ## Mises à jour de l'Aide MCIE
 
 - Sur chaque PC client, une tâche planifiée lit `MCIE/Aide/maj.txt` sur ce dépôt, à l'ouverture de session puis toutes les 4 heures. Une version plus récente est téléchargée et installée sans fenêtre ni question, en gardant le choix Pro ou Contrat. Si l'outil est ouvert, il reste ouvert : la nouvelle version sert à la prochaine ouverture. Le détail est dans `C:\Program Files\MCIE Aide\maj.log`.
-- Un PC n'accepte qu'une version **signée** avec la clé privée de MCIE et plus récente que la sienne. Cette clé (`cle-signature-aide.pem`) n'est jamais dans ce dépôt : la garder dans le dépôt privé. Sans elle, plus aucune mise à jour automatique n'est possible.
+- Un PC n'accepte qu'une version **signée** avec la clé privée de MCIE et plus récente que la sienne. Cette clé (`cle-signature-aide.pem`) n'est jamais dans ce dépôt, ni dans le dépôt privé que les techniciens lisent avec leur token : la garder dans un coffre-fort de mots de passe. Sans elle, plus aucune mise à jour automatique n'est possible.
 - Pour envoyer une version aux clients : changer la version dans `tools/aide/Programme.cs`, `construire.sh`, commit et push, puis `tools/app/publier-aide.sh cle-signature-aide.pem`, commit et push de `maj.txt`. Tant que `maj.txt` n'a pas changé, les clients ne reçoivent rien.
 - Les PC qui ont une version 1.2 ou plus ancienne doivent recevoir une fois `MCIE-Aide-Setup.exe` à la main.
 
