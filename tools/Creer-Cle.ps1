@@ -94,11 +94,14 @@ trap {
 $titre = 'Création de la clé Windows 11 MCIE'
 $poids = [ordered]@{ recherche = 2; windows = 25; image = 30; logiciels = 5; pilotes = 12; office = 15; cle = 35 }
 if ($PasDeCle -and -not $Dossier) { $poids.cle = 0 }
-# Deja recent en cache et pas a refaire : presque rien a faire
-function Test-Recent([string]$Motif, [int]$Jours) { [bool](Get-Item (Join-Path $cache $Motif) -ErrorAction SilentlyContinue | Where-Object { ((Get-Date) - $_.LastWriteTime).TotalDays -lt $Jours }) }
-if (-not $refaire.logiciels -and (Test-Recent 'installeurs\*.msi' 14)) { $poids.logiciels = 1 }
-if (-not $refaire.pilotes -and (Test-Recent 'pilotes\*\*\guid.txt' 30)) { $poids.pilotes = 2 }
-if (-not $refaire.office -and (Test-Recent 'office\Office\Data\[0-9]*' 60)) { $poids.office = 2 }
+# Creer une cle = copier ce qui est deja sur ce PC : rien n'est recherche ni retelecharge, quel que soit son age. Seul ce qui manque
+# est telecharge. Les nouvelles versions se prennent avec "Fichiers du PC" (-Preparer) ; un message le rappelle quand ils sont anciens.
+function Test-EnCache([string]$Motif) { Test-Path (Join-Path $cache $Motif) }
+if (-not $refaire.logiciels -and (Test-EnCache 'installeurs\*.msi')) { $poids.logiciels = 1 }
+if (-not $refaire.pilotes -and (Test-EnCache 'pilotes\*\*\guid.txt')) { $poids.pilotes = 1 }
+if (-not $refaire.office -and (Test-EnCache 'office\Office\Data\[0-9]*')) { $poids.office = 1 }
+$anciens = @()                                                  # fichiers a rafraichir quand on aura le temps, dit a la fin
+function Add-Ancien([string]$Nom, [double]$Age, [int]$Limite) { if ($Age -ge $Limite) { $script:anciens += '{0} ({1:N0} jours)' -f $Nom, $Age } }
 foreach ($x in 'image', 'logiciels', 'pilotes', 'office') { if (-not (Test-Etape $x)) { $poids[$x] = 0; if ($x -eq 'image') { $poids.windows = 0 } } }
 $script:pct = 0.0
 $etatSuivi = @{ ETAT = 'encours'; PHASE = 'recherche'; ETAPE = 'Préparation'; DETAIL = ''; PCT = 0.0; CIBLE = 1.0; FICHIER = ''; OCTETS = 0; MESSAGE = '' }
@@ -249,18 +252,18 @@ if (-not ('McieLien' -as [type])) {
     Add-Type 'using System; using System.Runtime.InteropServices; public static class McieLien { [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern bool CreateHardLink(string lien, string fichier, IntPtr zero); [DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint etat); }'
 }
 try { [void][McieLien]::SetThreadExecutionState([uint32]2147483649) } catch { }   # pas de mise en veille pendant la creation
-function Copy-Lien([string]$Source, [string]$Cible, [string]$Sauf = '') {
+function Copy-Lien([string]$Source, [string]$Cible, [string[]]$Sauf = @()) {
     try {
         $racine = (Resolve-Path -LiteralPath $Source).ProviderPath.TrimEnd('\')
         foreach ($f in Get-ChildItem -LiteralPath $racine -Recurse -File -Force) {
-            if ($f.Name -eq $Sauf) { continue }
+            if ($Sauf -contains $f.Name) { continue }
             $dest = $Cible.TrimEnd('\') + $f.FullName.Substring($racine.Length)
             [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($dest))
             if (-not [McieLien]::CreateHardLink($dest, $f.FullName, [IntPtr]::Zero)) { [IO.File]::Copy($f.FullName, $dest, $true) }
         }
     } catch {
         Write-Host "Copie simple de $Source ($_)"
-        $options = @('/E', '/MT:8', '/NFL', '/NDL', '/NJH', '/NJS'); if ($Sauf) { $options += '/XF', $Sauf }
+        $options = @('/E', '/MT:8', '/NFL', '/NDL', '/NJH', '/NJS'); if ($Sauf) { $options += @('/XF') + $Sauf }
         robocopy $Source $Cible @options | Out-Null
         if ($LASTEXITCODE -ge 8) { throw "Erreur de copie de $Source (robocopy code $LASTEXITCODE)" }
     }
@@ -487,26 +490,30 @@ if ($SourceIso) {
     $sourceTxt = $isoItem.Name
     $cle = 'iso-{0}-{1}' -f $isoItem.Length, $isoItem.LastWriteTimeUtc.Ticks
 } else {
-    Step 'Recherche de la dernière version de Windows 11' recherche 0.3 1
-    $ProgressPreference = 'SilentlyContinue'   # Invoke-WebRequest est tres lent avec sa barre de progression
-    $file = Get-FichierWindows
-    $ProgressPreference = 'Continue'
+    # L'image deja prete sur ce PC est copiee telle quelle, sans interroger Microsoft (tout refaire est long, et les PC ont de toute facon
+    # les dernieres mises a jour a installer). Au-dela de 6 mois, elles seraient trop longues : la derniere version est recherchee.
+    $prete = if ($refaire.image) { $null } else { Get-ImagePrete | Sort-Object Version | Select-Object -Last 1 }
+    $file = $null
+    if (-not $prete -or ((Get-Date) - $prete.Date).TotalDays -gt 180) {
+        Step 'Recherche de la dernière version de Windows 11' recherche 0.3 1
+        $ProgressPreference = 'SilentlyContinue'   # Invoke-WebRequest est tres lent avec sa barre de progression
+        $file = Get-FichierWindows
+        $ProgressPreference = 'Continue'
+    }
     if ($file) {
         $trouve = Get-VersionFichier $file.FileName
         Write-Host "Version trouvee : $($file.FileName) ($([math]::Round([int64]$file.Size / 1GB, 2)) Go)"
         $sourceTxt = $file.FileName
         $cle = [IO.Path]::GetFileNameWithoutExtension($file.FileName)
     }
-    # Microsoft publie un nouveau Windows chaque mois : l'image deja prete ressert tant qu'elle a moins de 45 jours de retard sur lui
-    # (tout refaire est long, et les PC ont de toute facon les dernieres mises a jour a installer).
-    $prete = if ($refaire.image) { $null } else { Get-ImagePrete | Sort-Object Version | Select-Object -Last 1 }
-    if ($prete -and $file -and $trouve.Version -gt $prete.Version -and ($trouve.Date - $prete.Date).TotalDays -ge 45) { $prete = $null }
+    if ($prete -and $file -and $trouve.Version -gt $prete.Version) { $prete = $null }
     if (-not $file -and -not $prete) { throw 'Microsoft ne donne pas de fichier Windows 11 utilisable pour le moment. Vérifiez la connexion Internet, puis réessayez.' }
     # Seul l'ancien catalogue a repondu : les PC auront beaucoup plus de mises a jour a faire
     if (-not $prete -and ((Get-Date) - $trouve.Date).TotalDays -gt 150) { Write-Warning "Windows de la clé : version du $($trouve.Date.ToString('dd/MM/yyyy')) seulement, les mises à jour seront longues sur les PC. Recréez la clé plus tard pour avoir la version récente." }
 }
 if ($prete) {
     $base = $prete.Dossier
+    Add-Ancien 'Windows' ((Get-Date) - $prete.Date).TotalDays 75
     $sourceTxt = (Get-Content (Join-Path $base 'pret.txt') -Encoding UTF8 | Select-Object -First 1) -replace '^Windows : ' -replace ' - construit le .*$'
 } else {
     $cle = ($cle -replace '[^A-Za-z0-9._-]', '_') + "-$empreinteLanceurs"
@@ -705,10 +712,10 @@ if ($Edition -ne 'Pro') {
 # Meme lecture de apps.txt que MCIE\Scripts\Common.ps1 (Get-McieApps)
 $applis = Get-Content (Join-Path $repo 'MCIE\apps.txt') | Where-Object { $_ -and $_ -notmatch '^\s*#' } | ForEach-Object {
     $f = $_.Split(';')
-    [pscustomobject]@{ Nom = $f[1]; Type = $f[2]; Valeur = $f[3]; Source = $f[6]; Winget = $f[7]; Jours = 14 }
+    [pscustomobject]@{ Nom = $f[1]; Type = $f[2]; Valeur = $f[3]; Source = $f[6]; Winget = $f[7] }
 }
-# LibreOffice : propose avec Office au debut de l'installation, meme principe (sur la cle, garde 60 jours en cache)
-$applis = @($applis) + [pscustomobject]@{ Nom = 'LibreOffice'; Type = 'fichier'; Valeur = 'LibreOffice\LibreOffice.msi'; Source = 'libreoffice'; Winget = 'TheDocumentFoundation.LibreOffice'; Jours = 60 }
+# LibreOffice : propose avec Office au debut de l'installation, meme principe
+$applis = @($applis) + [pscustomobject]@{ Nom = 'LibreOffice'; Type = 'fichier'; Valeur = 'LibreOffice\LibreOffice.msi'; Source = 'libreoffice'; Winget = 'TheDocumentFoundation.LibreOffice' }
 if (-not (Test-Etape logiciels)) { $applis = @() }
 $cacheApps = Join-Path $cache 'installeurs'
 New-Item -ItemType Directory -Force -Path $cacheApps, (Join-Path $config 'MCIE\Installeurs'), (Join-Path $config 'MCIE\LibreOffice') | Out-Null
@@ -752,7 +759,8 @@ foreach ($app in $aPrendre) {
     $tmp = Join-Path $cacheApps ('neuf-' + (Split-Path $app.Valeur -Leaf))
     $age = if (Test-Path $enCache) { ((Get-Date) - (Get-Item $enCache).LastWriteTime).TotalDays } else { 9999 }
     Step "$($app.Nom)" logiciels ($numero / ($aPrendre.Count + 1)) (($numero + 1) / ($aPrendre.Count + 1)) $tmp; $numero++
-    if ($age -lt $app.Jours -and -not $refaire.logiciels) {
+    if ((Test-Path $enCache) -and -not $refaire.logiciels) {
+        Add-Ancien $app.Nom $age 90
         Write-Host ("{0} : en cache ({1:N0} jours), pas de telechargement" -f $app.Nom, $age)
     } else {
         try {
@@ -864,231 +872,433 @@ if (-not $Preparer -and $Edition -eq 'Pro') { try {
 $cachePil = Join-Path $cache 'pilotes'
 New-Item -ItemType Directory -Force -Path $cachePil | Out-Null
 $catalogue = 'https://www.catalog.update.microsoft.com'
-$dejaPris = @{}
-# Identifiants PCI geres par un pilote (lus dans ses .inf). Un identifiant avec SUBSYS n'est garde que si le pilote
-# ne prend pas la puce de facon generale.
-function Get-IdsPilote([string]$Chemin) {
-    $ids = @{}
-    foreach ($inf in Get-ChildItem $Chemin -Recurse -Filter *.inf) {
-        foreach ($m in [regex]::Matches((Get-Content -LiteralPath $inf.FullName -Raw), 'PCI\\(VEN_[0-9A-F]{4}&DEV_[0-9A-F]{4})(&SUBSYS_[0-9A-F]{8})?', 'IgnoreCase')) { $ids[$m.Value.Substring(4).ToUpper()] = $true }
+# Puces prises en charge par un pilote (lues dans ses .inf) : "VEN_xxxx&DEV_xxxx[&SUBSYS_xxxxxxxx]" -> premier .inf qui la contient.
+# Lire tous les .inf est long : le resultat est garde dans puces.txt, a cote du pilote (jamais modifie ensuite, le dossier est remplace en entier).
+function Get-PucesPilote([string]$Chemin) {
+    $garde = Join-Path $Chemin 'puces.txt'; $infDe = @{}
+    if (Test-Path -LiteralPath $garde) {
+        foreach ($l in [IO.File]::ReadAllLines($garde)) { $id, $inf = $l.Split(';'); if ($inf) { $infDe[$id] = $inf } }
+        return $infDe
     }
+    foreach ($inf in Get-ChildItem -LiteralPath $Chemin -Recurse -Filter *.inf | Sort-Object { $_.Name -ne 'nv_dispi.inf' }, Name) {
+        foreach ($m in [regex]::Matches((Get-Content -LiteralPath $inf.FullName -Raw), 'PCI\\(VEN_[0-9A-F]{4}&DEV_[0-9A-F]{4})(&SUBSYS_[0-9A-F]{8})?', 'IgnoreCase')) {
+            $id = $m.Value.Substring(4).ToUpper()
+            if (-not $infDe[$id]) { $infDe[$id] = $inf.Name }
+        }
+    }
+    try { [IO.File]::WriteAllLines($garde, [string[]]@($infDe.Keys | Sort-Object | ForEach-Object { "$_;$($infDe[$_])" })) } catch { }
+    return $infDe
+}
+# Un identifiant avec SUBSYS n'est garde que si le pilote ne prend pas la puce de facon generale.
+function Get-IdsPilote([string]$Chemin) {
+    $ids = Get-PucesPilote $Chemin
     return @($ids.Keys | Where-Object { $_.Length -le 17 -or -not $ids[$_.Substring(0, 17)] })
 }
 # Un pilote graphique decompresse fait plusieurs milliers de petits fichiers, tres lents a ecrire sur une cle USB : l'archive .cab de
 # Microsoft va telle quelle sur la cle (un seul fichier, environ deux fois plus petit) et Ask.cmd la decompresse sur le disque du PC.
 # En cache : paquet.cab, ses .inf (puces prises en charge) et guid.txt. complet.txt : archive d'un autre format, decompressee entierement.
-function Save-ArchivePilote([string]$Url, [string]$Fichier, [string]$Nom, [double]$De, [double]$A, [string]$Origine = '') {
-    $octets = 0.0
-    try { $q = [Net.WebRequest]::Create($Url); $q.Method = 'HEAD'; $q.Timeout = 30000; if ($Origine) { $q.Referer = $Origine }; $r = $q.GetResponse(); $octets = [double]$r.ContentLength; $r.Close() } catch { }
-    if ($Origine) {   # drivers.amd.com ne donne le fichier que depuis une page d'amd.com, ce que BITS ne sait pas indiquer
-        Remove-Item $Fichier -Force -ErrorAction SilentlyContinue
-        $chrono = [Diagnostics.Stopwatch]::StartNew()
-        $code = Invoke-Cache "$env:SystemRoot\System32\curl.exe" "--fail --location --silent --retry 3 --connect-timeout 30 --speed-limit 1000 --speed-time 120 --referer $Origine --output `"$Fichier`" $Url" {
-            $fait = 0.0
-            try { $f = [IO.File]::Open($Fichier, 'Open', 'Read', 'ReadWrite'); $fait = [double]$f.Length; $f.Close() } catch { }
-            $vitesse = $fait / [math]::Max($chrono.Elapsed.TotalSeconds, 1.0)
-            Set-Detail ('{0:N2} Go sur {1:N2} Go - {2:N0} Mo/s' -f ($fait / 1GB), ($octets / 1GB), ($vitesse / 1MB)) ($De + ($A - $De) * [math]::Min(1.0, $fait / [math]::Max($octets, 1GB)))
+
+# Les telechargements et la preparation des pilotes se font plusieurs a la fois : chaque travail est un programme lance sans fenetre
+# (curl, expand, tar, makecab), sans attendre sa fin. Le script surveille, passe chaque pilote a l'etape suivante et affiche l'avancement.
+function Start-Fond([string]$Programme, [string]$Arguments) {
+    $i = New-Object Diagnostics.ProcessStartInfo $Programme, $Arguments
+    $i.UseShellExecute = $false; $i.CreateNoWindow = $true; $i.WorkingDirectory = $cachePil
+    return [Diagnostics.Process]::Start($i)
+}
+function Stop-Fond([object[]]$Travaux) {
+    foreach ($t in $Travaux) { if ($t.Proc -and -not $t.Proc.HasExited) { try { $t.Proc.Kill(); [void]$t.Proc.WaitForExit(3000) } catch { } } }
+}
+$sys32 = "$env:SystemRoot\System32"
+$curl = "$sys32\curl.exe"
+$navigateur = '--user-agent "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"'
+# Pages lues huit a la fois (catalogue Microsoft, NVIDIA, AMD). Une demande : Url, et au besoin Corps (envoye en POST), Origine (page
+# d'ou l'on vient) ou Tete (en-tetes seulement). Le texte recu est mis dans Texte ('' si le site n'a pas repondu).
+function Read-Pages([object[]]$Demandes, [string]$Libelle) {
+    $dossier = Join-Path $cachePil 'telechargement-pages'
+    Remove-Item $dossier -Recurse -Force -ErrorAction SilentlyContinue
+    New-Item -ItemType Directory -Force -Path $dossier | Out-Null
+    $file = New-Object Collections.Queue; $actifs = @(); $lues = 0
+    foreach ($d in $Demandes) { $d.Texte = ''; $d.Proc = $null; $d.Fichier = Join-Path $dossier "$($file.Count).txt"; $file.Enqueue($d) }
+    try {
+        while ($file.Count -or $actifs) {
+            while ($file.Count -and $actifs.Count -lt 8) {
+                $d = $file.Dequeue()
+                $options = "--fail --location --silent --retry 2 --connect-timeout 20 --max-time 60 $navigateur"
+                if ($d.Origine) { $options += " --referer $($d.Origine)" }
+                if ($d.Tete) { $options += ' --head' }
+                if ($d.Corps) { [IO.File]::WriteAllText("$($d.Fichier).post", $d.Corps); $options += " --data-urlencode `"$($d.Champ)@$($d.Fichier).post`"" }
+                try { $d.Proc = Start-Fond $curl "$options --output `"$($d.Fichier)`" `"$($d.Url)`""; $actifs += $d } catch { $lues++ }
+            }
+            Start-Sleep -Milliseconds 150
+            foreach ($d in @($actifs | Where-Object { $_.Proc.HasExited })) {
+                if ($d.Proc.ExitCode -eq 0 -and (Test-Path -LiteralPath $d.Fichier)) { $d.Texte = [IO.File]::ReadAllText($d.Fichier) }
+                $lues++
+            }
+            $actifs = @($actifs | Where-Object { -not $_.Proc.HasExited })
+            Set-Detail "$Libelle ($lues sur $($Demandes.Count))" $script:pct
         }
-        if ($code -ne 0) { throw "téléchargement impossible (curl code $code)" }
-        return
-    }
-    if ($octets -gt 50MB) {   # gros fichier : BITS, avec la vitesse affichee
-        try { Get-GrosFichier $Url $Fichier $octets $Nom $De $A; return }
+    } finally { Stop-Fond $actifs; Remove-Item $dossier -Recurse -Force -ErrorAction SilentlyContinue }
+}
+# Lit le catalogue de Microsoft d'une autre facon si curl n'a pas pu (proxy...). Abandonne vite si Internet est coupe.
+$script:pannes = 0
+function Get-PageSecours([string]$Url, [string]$Corps = '') {
+    if ($script:pannes -ge 3) { return '' }
+    Test-Annulation
+    try {
+        $r = if ($Corps) { Invoke-WebRequest $Url -Method Post -Body @{ updateIDs = $Corps } -UseBasicParsing -TimeoutSec 60 } else { Invoke-WebRequest $Url -UseBasicParsing -TimeoutSec 60 }
+        $script:pannes = 0
+        return "$($r.Content)"
+    } catch { $script:pannes++; Write-Host "Catalogue Microsoft : $($_.Exception.Message)"; return '' }
+}
+# Telechargement d'un seul fichier, si curl n'a pas pu : BITS, puis Invoke-WebRequest
+function Save-ArchivePilote([string]$Url, [string]$Fichier, [string]$Nom, [double]$Octets) {
+    Remove-Item $Fichier -Force -ErrorAction SilentlyContinue
+    if ($Octets -gt 50MB) {
+        try { Get-GrosFichier $Url $Fichier $Octets $Nom $script:pct $script:pct; return }
         catch { if ("$_" -eq 'ANNULE') { throw }; Write-Host "$Nom : $_, nouvel essai"; Remove-Item $Fichier -Force -ErrorAction SilentlyContinue }
     }
     Invoke-WebRequest $Url -OutFile $Fichier -UseBasicParsing
 }
-# Lance un programme sans fenetre ; $Suivre est appele toutes les secondes (annulation comprise). Renvoie son code de sortie.
-function Invoke-Cache([string]$Programme, [string]$Arguments, [scriptblock]$Suivre = { Test-Annulation }) {
-    $p = Start-Process -FilePath $Programme -ArgumentList $Arguments -WindowStyle Hidden -PassThru
-    $null = $p.Handle                                           # sans cela, ExitCode reste vide
-    try { while (-not $p.WaitForExit(1000)) { & $Suivre } } finally { if (-not $p.HasExited) { try { $p.Kill() } catch { } } }
-    return $p.ExitCode
+# Resultats d'une recherche dans le catalogue, du plus recent au plus ancien.
+# Une ligne de resultat = cellules id="<guid>_C<colonne>_R<ligne>" : 1 titre, 2 produits, 4 date, 5 version, 6 taille
+function Get-Candidats([string]$Page, [string]$MotTitre) {
+    $res = @{}
+    foreach ($m in [regex]::Matches($Page, 'id="([0-9a-fA-F-]{36})_C(\d)_R\d+"[^>]*>(.*?)</td>', 'Singleline')) {
+        $g = $m.Groups[1].Value
+        if (-not $res[$g]) { $res[$g] = @{ Guid = $g } }
+        $res[$g][[int]$m.Groups[2].Value] = ([regex]::Replace($m.Groups[3].Value, '<[^>]+>', ' ') -replace '\s+', ' ').Trim()
+    }
+    # Pilote Windows 11 de preference ; sinon pilote "Windows 10 et ulterieur" (beaucoup de puces Ethernet Realtek n'ont que ca)
+    $bons = @($res.Values | Where-Object { $_[2] -match 'Windows 11' -and $_[1] -match $MotTitre -and "$($_[1]) $($_[2])" -notmatch 'ARM64' })
+    if (-not $bons) { $bons = @($res.Values | Where-Object { $_[2] -match 'Windows 10' -and $_[2] -notmatch 'Server' -and $_[1] -match $MotTitre -and "$($_[1]) $($_[2])" -notmatch 'ARM64' }) }
+    $bons | ForEach-Object {
+        $d = [datetime]::MinValue; [void][datetime]::TryParseExact($_[4], 'M/d/yyyy', [Globalization.CultureInfo]::InvariantCulture, 'None', [ref]$d)
+        $v = [version]'0.0'; [void][version]::TryParse($_[5], [ref]$v)
+        [pscustomobject]@{ Guid = $_.Guid; Titre = $_[1]; Date = $d; Version = $v; Octets = $(if ("$($_[6])" -match '(\d{5,})\s*$') { [double]$Matches[1] } else { 0.0 }) }
+    } | Sort-Object Date, Version -Descending
 }
 # Pilotes generalistes de NVIDIA et d'AMD (lignes NVIDIA et AMD de pilotes.txt) : un seul fichier pour toute une generation de
-# cartes, au lieu d'un pilote du catalogue Microsoft par modele. Renvoie l'adresse de la derniere version.
-function Get-LienOfficiel([string]$Marque, [string]$Reglage) {
+# cartes, au lieu d'un pilote du catalogue Microsoft par modele. Page a lire, puis adresse de la derniere version trouvee dedans.
+function Get-PageOfficielle([string]$Marque, [string]$Reglage) {
+    if ($Marque -ne 'NVIDIA') { return ($Reglage -split '\|')[0] }
+    $serie, $modele = $Reglage -split '/'
+    return "https://gfwsl.geforce.com/services_toolkit/services/com/nvidia/services/AjaxDriverService.php?func=DriverManualLookup&psfid=$serie&pfid=$modele&osID=135&languageCode=1033&dch=1&isWHQL=1&numberOfResults=5"
+}
+function Get-LienOfficiel([string]$Marque, [string]$Reglage, [string]$Texte) {
     if ($Marque -eq 'NVIDIA') {
-        $serie, $modele = $Reglage -split '/'
-        $r = Invoke-RestMethod "https://gfwsl.geforce.com/services_toolkit/services/com/nvidia/services/AjaxDriverService.php?func=DriverManualLookup&psfid=$serie&pfid=$modele&osID=135&languageCode=1033&dch=1&isWHQL=1&numberOfResults=5" -UseBasicParsing -TimeoutSec 60
-        $lien = @($r.IDS | ForEach-Object { [Uri]::UnescapeDataString("$($_.downloadInfo.DownloadURL)") } | Where-Object { $_ -match '^https://[\w.]+\.nvidia\.com/\S+-dch-whql\.exe$' })[0]
-        if (-not $lien) { throw 'lien absent de la reponse de NVIDIA' }
-        return $lien
+        if (-not $Texte) { return '' }
+        return "$(@(($Texte | ConvertFrom-Json).IDS | ForEach-Object { [Uri]::UnescapeDataString("$($_.downloadInfo.DownloadURL)") } | Where-Object { $_ -match '^https://[\w.]+\.nvidia\.com/\S+-dch-whql\.exe$' })[0])"
     }
     # AMD : page du pilote | fin du nom du fichier | adresse utilisee si la page ne repond pas ou a change
     $page, $fin, $secours = $Reglage -split '\|'
-    try {
-        $html = (Invoke-WebRequest $page -UseBasicParsing -TimeoutSec 60).Content
-        $lien = [regex]::Match($html, "https://drivers\.amd\.com/drivers/whql-amd-software-adrenalin-edition-[\w.\-]*$fin\.exe").Value
-        if ($lien) { return $lien }
-        Write-Host "Page d'AMD sans lien $fin : version connue utilisee"
-    } catch { Write-Host "Page d'AMD indisponible ($_) : version connue utilisee" }
+    $lien = [regex]::Match($Texte, "https://drivers\.amd\.com/drivers/whql-amd-software-adrenalin-edition-[\w.\-]*$fin\.exe").Value
+    if ($lien) { return $lien }
+    Write-Host "Page d'AMD sans lien $fin : version connue utilisee"
     return $secours
 }
-# Sort le seul pilote d'affichage ($Partie) de l'installateur officiel et le range dans $Cible : paquet.cab + ses .inf
-function Convert-PiloteOfficiel([string]$Fichier, [string]$Partie, [string]$Cible) {
-    # L'installateur est une archive 7z precedee d'un petit programme : seule l'archive est gardee
-    $archive = "$Fichier.7z"; $sortie = "$Cible.extrait"
+# L'installateur officiel est une archive 7z precedee d'un petit programme : seule l'archive est gardee
+function Convert-Archive7z([string]$Fichier, [string]$Archive) {
+    $lu = [IO.File]::OpenRead($Fichier)
     try {
-        $lu = [IO.File]::OpenRead($Fichier)
-        try {
-            $octets = New-Object byte[] ([int][math]::Min($lu.Length, 32MB)); $n = 0
-            while ($n -lt $octets.Length) { $k = $lu.Read($octets, $n, $octets.Length - $n); if ($k -le 0) { break }; $n += $k }
-            $texte = [Text.Encoding]::GetEncoding(28591).GetString($octets)
-            $marque = '7z' + [char]0xBC + [char]0xAF + [char]0x27 + [char]0x1C
-            $pos = $texte.IndexOf($marque, [StringComparison]::Ordinal)
-            # Le programme peut contenir la meme suite d'octets : l'archive est celle dont l'en-tete tombe juste
-            while ($pos -ge 0) {
-                if ($pos + 32 -le $octets.Length -and $octets[$pos + 6] -eq 0) {
-                    $fin = [double]$pos + 32 + [BitConverter]::ToUInt64($octets, $pos + 12) + [BitConverter]::ToUInt64($octets, $pos + 20)
-                    if ($fin -le $lu.Length -and $fin -gt $lu.Length / 2) { break }
-                }
-                $pos = $texte.IndexOf($marque, $pos + 1, [StringComparison]::Ordinal)
+        $octets = New-Object byte[] ([int][math]::Min($lu.Length, 32MB)); $n = 0
+        while ($n -lt $octets.Length) { $k = $lu.Read($octets, $n, $octets.Length - $n); if ($k -le 0) { break }; $n += $k }
+        $texte = [Text.Encoding]::GetEncoding(28591).GetString($octets)
+        $marque = '7z' + [char]0xBC + [char]0xAF + [char]0x27 + [char]0x1C
+        $pos = $texte.IndexOf($marque, [StringComparison]::Ordinal)
+        # Le programme peut contenir la meme suite d'octets : l'archive est celle dont l'en-tete tombe juste
+        while ($pos -ge 0) {
+            if ($pos + 32 -le $octets.Length -and $octets[$pos + 6] -eq 0) {
+                $fin = [double]$pos + 32 + [BitConverter]::ToUInt64($octets, $pos + 12) + [BitConverter]::ToUInt64($octets, $pos + 20)
+                if ($fin -le $lu.Length -and $fin -gt $lu.Length / 2) { break }
             }
-            if ($pos -lt 0) { throw 'installateur de format inconnu' }
-            [void]$lu.Seek($pos, 'Begin')
-            $ecrit = [IO.File]::Create($archive); try { $lu.CopyTo($ecrit, 4MB) } finally { $ecrit.Close() }
-        } finally { $lu.Close() }
-        # tar de Windows 11 lit le 7z ; sinon 7-Zip ou WinRAR s'ils sont sur ce PC
-        $outils = @(
-            @("$env:SystemRoot\System32\tar.exe", "-xf `"$archive`" -C `"$sortie`" $($Partie -replace '\\', '/')"),
-            @("$env:ProgramFiles\7-Zip\7z.exe", "x -y -o`"$sortie`" `"$archive`" $Partie"),
-            @("$env:ProgramFiles\WinRAR\WinRAR.exe", "x -ibck -inul -y `"$archive`" $Partie\* `"$sortie\\`"")
-        )
-        $racine = Join-Path $sortie $Partie; $bon = $false
-        foreach ($o in $outils) {
-            if (-not (Test-Path $o[0])) { continue }
-            Remove-Item $sortie -Recurse -Force -ErrorAction SilentlyContinue
-            New-Item -ItemType Directory -Force -Path $sortie | Out-Null
-            $code = Invoke-Cache $o[0] $o[1]
-            if ($code -eq 0 -and (Test-Path $racine) -and (Get-ChildItem $racine -Recurse -Filter *.inf)) { $bon = $true; break }
-            Write-Host "$(Split-Path $o[0] -Leaf) n'a pas pu ouvrir l'archive (code $code)"
+            $pos = $texte.IndexOf($marque, $pos + 1, [StringComparison]::Ordinal)
         }
-        if (-not $bon) { throw 'archive illisible sur ce PC : installer 7-Zip, puis recommencer' }
-        Remove-Item $archive -Force
+        if ($pos -lt 0) { throw 'installateur de format inconnu' }
+        [void]$lu.Seek($pos, 'Begin')
+        $ecrit = [IO.File]::Create($Archive); try { $lu.CopyTo($ecrit, 4MB) } finally { $ecrit.Close() }
+    } finally { $lu.Close() }
+    Remove-Item $Fichier -Force
+}
+# Travail de fond pour un pilote : Etat = attente, telecharge, lit, ouvre, extrait, compresse, fini ou echec
+function Start-Extraction($t) {
+    # tar de Windows 11 lit le 7z ; sinon 7-Zip ou WinRAR s'ils sont sur ce PC. Seul le pilote d'affichage est sorti.
+    $archive = "$($t.Fichier).7z"; $sortie = "$($t.Neuf).extrait"
+    $partie = if ($t.P.Puce -eq 'AMD') { 'Packages\Drivers\Display' } else { 'Display.Driver' }
+    $t.Racine = Join-Path $sortie $partie
+    $outils = @(
+        @("$sys32\tar.exe", "-xf `"$archive`" -C `"$sortie`" $($partie -replace '\\', '/')"),
+        @("$env:ProgramFiles\7-Zip\7z.exe", "x -y -o`"$sortie`" `"$archive`" $partie"),
+        @("$env:ProgramFiles\WinRAR\WinRAR.exe", "x -ibck -inul -y `"$archive`" $partie\* `"$sortie\\`"")
+    )
+    while ($t.Outil -lt $outils.Count) {
+        $programme, $arguments = $outils[$t.Outil]; $t.Outil++
+        if (-not (Test-Path $programme)) { continue }
+        Remove-Item $sortie -Recurse -Force -ErrorAction SilentlyContinue
+        New-Item -ItemType Directory -Force -Path $sortie | Out-Null
+        $t.Proc = Start-Fond $programme $arguments; $t.Etat = 'extrait'
+        return
+    }
+    $t.P.Definitif = $true
+    throw 'archive illisible sur ce PC (installez 7-Zip, puis rafraîchissez les pilotes)'
+}
+function Complete-Pilote($t) {
+    if (-not (Get-ChildItem $t.Neuf -Recurse -Filter *.inf)) { $t.P.Definitif = $true; throw 'archive sans fichier .inf' }
+    Set-Content (Join-Path $t.Neuf 'guid.txt') $t.Guid
+    Remove-Item $t.P.Dossier -Recurse -Force -ErrorAction SilentlyContinue
+    New-Item -ItemType Directory -Force -Path (Split-Path $t.P.Dossier) | Out-Null
+    Move-Item $t.Neuf $t.P.Dossier
+    Remove-Item "$($t.Neuf).extrait", "$($t.Neuf).ddf" -Recurse -Force -ErrorAction SilentlyContinue
+    $t.P.Pret = $true; $t.P.Guid = $t.Guid; $t.Etat = 'fini'; $t.Proc = $null
+    Write-Host "$($t.P.Nom) : $($t.Titre)"
+}
+# Le programme en cours pour ce pilote est termine : etape suivante
+function Step-Pilote($t) {
+    $code = $t.Proc.ExitCode; $officiel = $t.P.Officiel; $paquet = Join-Path $t.Neuf 'paquet.cab'
+    if ($t.Etat -eq 'telecharge') {
+        if ($code -ne 0) {
+            if ($officiel -and $t.P.Puce -eq 'AMD') { throw "téléchargement impossible (curl code $code)" }
+            Write-Host "$($t.P.Nom) : curl code $code, nouvel essai"
+            Save-ArchivePilote $t.Url $t.Fichier $t.P.Nom $t.Octets
+        }
+        $t.Lu = [math]::Max($t.Octets, 1.0)
+        $editeur = if (-not $officiel) { 'Microsoft' } elseif ($t.P.Puce -eq 'AMD') { 'Advanced Micro Devices' } else { 'NVIDIA Corporation' }
+        $sig = Get-AuthenticodeSignature $t.Fichier
+        if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch $editeur) { throw "signature $editeur invalide ($($sig.Status))" }
+        Remove-Item $t.Neuf -Recurse -Force -ErrorAction SilentlyContinue
+        New-Item -ItemType Directory -Force -Path $t.Neuf | Out-Null
+        if ($officiel) { Convert-Archive7z $t.Fichier "$($t.Fichier).7z"; Start-Extraction $t }
+        elseif ($t.P.Cat -ne 'Stockage' -and $t.Fichier -like '*.cab') { $t.Proc = Start-Fond "$sys32\expand.exe" "`"$($t.Fichier)`" -F:*.inf `"$($t.Neuf)`""; $t.Etat = 'lit' }
+        else { $t.Proc = Start-Fond "$sys32\expand.exe" "`"$($t.Fichier)`" -F:* `"$($t.Neuf)`""; $t.Etat = 'ouvre' }
+    }
+    elseif ($t.Etat -eq 'lit') {
+        if (Get-ChildItem $t.Neuf -Recurse -Filter *.inf) { Move-Item $t.Fichier $paquet; Complete-Pilote $t }
+        else { $t.Proc = Start-Fond "$sys32\expand.exe" "`"$($t.Fichier)`" -F:* `"$($t.Neuf)`""; $t.Etat = 'ouvre' }
+    }
+    elseif ($t.Etat -eq 'ouvre') {
+        Remove-Item $t.Fichier -Force
+        Set-Content (Join-Path $t.Neuf 'complet.txt') 'archive decompressee'
+        Complete-Pilote $t
+    }
+    elseif ($t.Etat -eq 'extrait') {
+        if ($code -ne 0 -or -not (Test-Path $t.Racine) -or -not (Get-ChildItem $t.Racine -Recurse -Filter *.inf)) { Write-Host "$($t.P.Nom) : archive non ouverte (code $code)"; Start-Extraction $t; return }
+        Remove-Item "$($t.Fichier).7z" -Force
         # Une seule archive .cab : un seul fichier a ecrire sur la cle, et Ask.cmd sait deja l'ouvrir
-        $racine = (Get-Item $racine).FullName
-        $ddf = "$Cible.ddf"
-        $lignes = @('.OPTION EXPLICIT', '.Set CabinetNameTemplate=paquet.cab', ".Set DiskDirectory1=`"$Cible`"", '.Set MaxDiskSize=0', '.Set Cabinet=on', '.Set Compress=on',
+        $t.Racine = (Get-Item $t.Racine).FullName
+        $lignes = @('.OPTION EXPLICIT', '.Set CabinetNameTemplate=paquet.cab', ".Set DiskDirectory1=`"$($t.Neuf)`"", '.Set MaxDiskSize=0', '.Set Cabinet=on', '.Set Compress=on',
             '.Set CompressionType=MSZIP', '.Set FolderSizeThreshold=500000000', '.Set UniqueFiles=off', '.Set RptFileName=nul', '.Set InfFileName=nul')
-        $lignes += Get-ChildItem $racine -Recurse -File | ForEach-Object { "`"$($_.FullName)`" `"$($_.FullName.Substring($racine.Length + 1))`"" }
-        Set-Content $ddf $lignes -Encoding Default
-        $code = Invoke-Cache "$env:SystemRoot\System32\makecab.exe" "/F `"$ddf`""
-        $paquet = Join-Path $Cible 'paquet.cab'
-        if ($code -eq 0 -and (Test-Path $paquet)) { Get-ChildItem $racine -Recurse -Filter *.inf | Copy-Item -Destination $Cible }
+        $lignes += Get-ChildItem $t.Racine -Recurse -File | ForEach-Object { "`"$($_.FullName)`" `"$($_.FullName.Substring($t.Racine.Length + 1))`"" }
+        Set-Content "$($t.Neuf).ddf" $lignes -Encoding Default
+        $t.Proc = Start-Fond "$sys32\makecab.exe" "/F `"$($t.Neuf).ddf`""; $t.Etat = 'compresse'
+    }
+    elseif ($t.Etat -eq 'compresse') {
+        if ($code -eq 0 -and (Test-Path $paquet)) { Get-ChildItem $t.Racine -Recurse -Filter *.inf | Copy-Item -Destination $t.Neuf }
         else {   # pas d'archive : les fichiers vont tels quels sur la cle, plus lent mais complet
             Write-Host "makecab code $code : pilote garde en fichiers"
             Remove-Item $paquet -Force -ErrorAction SilentlyContinue
-            Get-ChildItem $racine | Move-Item -Destination $Cible
-            Set-Content (Join-Path $Cible 'complet.txt') 'fichiers'
+            Get-ChildItem $t.Racine | Move-Item -Destination $t.Neuf
+            Set-Content (Join-Path $t.Neuf 'complet.txt') 'fichiers'
         }
-    } finally { Remove-Item $archive, $sortie, "$Cible.ddf" -Recurse -Force -ErrorAction SilentlyContinue }
-}
-$videoCouvert = @{}                                             # puces graphiques deja prises par un pilote de la cle
-$indexPilotes = [Collections.Generic.List[string]]::new()       # lu par Ask.cmd : seuls les pilotes du PC sont ajoutes a Windows
-$lignesPilotes = @(if (Test-Etape pilotes) { Get-Content (Join-Path $repo 'MCIE\pilotes.txt') | Where-Object { $_ -and $_ -notmatch '^\s*#' } })
-$numero = 0; $petiteCle = $false
-foreach ($ligne in $lignesPilotes) {
-    $cat, $nom, $hwid, $motTitre = $ligne.Split(';')
-    Step 'Pilotes' pilotes ($numero / $lignesPilotes.Count) (($numero + 1) / $lignesPilotes.Count); $numero++
-    Set-Detail "$nom ($numero sur $($lignesPilotes.Count))" $script:pct
-    $dossierPilote = Join-Path $cachePil ($cat + '\' + ($nom -replace '[^\w\-]', '_'))
-    $officiel = $hwid -in 'NVIDIA', 'AMD'
-    if ($cat -eq 'Video' -and -not $officiel -and $videoCouvert[$hwid.Substring(4)]) { Write-Host "$nom : deja pris en charge par un autre pilote de la cle"; continue }
-    $marquePilote = Join-Path $dossierPilote 'guid.txt'
-    # Pilote deja en cache mais decompresse (ancienne methode) : retelecharge une fois pour avoir l'archive. Stockage : charge depuis la cle.
-    $enArchive = $cat -ne 'Stockage'
-    $bonFormat = -not $enArchive -or (Test-Path (Join-Path $dossierPilote 'paquet.cab')) -or (Test-Path (Join-Path $dossierPilote 'complet.txt'))
-    $recent = $bonFormat -and (Test-Path $marquePilote) -and ((Get-Date) - (Get-Item $marquePilote).LastWriteTime).TotalDays -lt $(if ($officiel) { 90 } else { 30 }) -and -not $refaire.pilotes
-    # Cle de 16 Go : Windows, Office et les logiciels la remplissent deja, ces gros pilotes seraient telecharges pour rien
-    if ($officiel -and $usb -and $usb.Size -lt 20GB) {
-        if (-not $petiteCle) { $petiteCle = $true; Write-Warning "Clé de 16 Go : sans les pilotes graphiques NVIDIA et AMD, trop gros. Windows Update les installera sur les PC. Prenez une clé de 32 Go pour les avoir dès l'installation." }
-        continue
+        Complete-Pilote $t
     }
-    if ($recent) { Write-Host "$nom : en cache" }
-    elseif ($officiel) { try {
-        $url = Get-LienOfficiel $hwid $motTitre
-        if ($bonFormat -and -not $refaire.pilotes -and (Test-Path $marquePilote) -and (Get-Content $marquePilote -Raw).Trim() -eq $url) {
-            (Get-Item $marquePilote).LastWriteTime = Get-Date
-            Write-Host "$nom : deja a jour (cache)"
-        } else {
-            $fichier = Join-Path $cachePil 'telechargement.exe'
-            $neuf = "$dossierPilote.tmp"
-            $etatSuivi.ETAPE = "Pilotes : $nom"
-            $arrivee = Get-Pct pilotes ($numero / $lignesPilotes.Count)
-            try {
-                Save-ArchivePilote $url $fichier $nom $script:pct $arrivee $(if ($hwid -eq 'AMD') { 'https://www.amd.com/' })
-                $sig = Get-AuthenticodeSignature $fichier
-                $editeur = @{ NVIDIA = 'NVIDIA Corporation'; AMD = 'Advanced Micro Devices' }[$hwid]
-                if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch $editeur) { throw "signature $hwid invalide ($($sig.Status))" }
-                Set-Detail 'Préparation du pilote pour la clé...' $arrivee
-                Remove-Item $neuf -Recurse -Force -ErrorAction SilentlyContinue
-                New-Item -ItemType Directory -Force -Path $neuf | Out-Null
-                Convert-PiloteOfficiel $fichier $(if ($hwid -eq 'AMD') { 'Packages\Drivers\Display' } else { 'Display.Driver' }) $neuf
-                Set-Content (Join-Path $neuf 'guid.txt') $url
-                Remove-Item $dossierPilote -Recurse -Force -ErrorAction SilentlyContinue
-                Move-Item $neuf $dossierPilote
-            } finally { Remove-Item $fichier, $neuf -Recurse -Force -ErrorAction SilentlyContinue }
-            Write-Host "$nom : $(($url -split '/')[-1])"
-        }
-    } catch {
-        if ("$_" -eq 'ANNULE') { throw }
-        if (Test-Path $marquePilote) { Write-Warning "$nom : site du fabricant indisponible ($_), version en cache utilisee." }
-        else { Write-Warning "$nom : pilote non telecharge ($_). Windows Update l'installera sur le PC." ; continue }
-    } }
-    else { try {
-        $page = (Invoke-WebRequest "$catalogue/Search.aspx?q=$([Uri]::EscapeDataString($hwid))" -UseBasicParsing -TimeoutSec 60).Content
-        # Une ligne de resultat = cellules id="<guid>_C<colonne>_R<ligne>" : 1 titre, 2 produits, 4 date, 5 version
-        $res = @{}
-        foreach ($m in [regex]::Matches($page, 'id="([0-9a-fA-F-]{36})_C(\d)_R\d+"[^>]*>(.*?)</td>', 'Singleline')) {
-            $g = $m.Groups[1].Value
-            if (-not $res[$g]) { $res[$g] = @{ Guid = $g } }
-            $res[$g][[int]$m.Groups[2].Value] = ([regex]::Replace($m.Groups[3].Value, '<[^>]+>', ' ') -replace '\s+', ' ').Trim()
-        }
-        # Pilote Windows 11 de preference ; sinon pilote "Windows 10 et ulterieur" (beaucoup de puces Ethernet Realtek n'ont que ca)
-        $candidats = @($res.Values | Where-Object { $_[2] -match 'Windows 11' -and $_[1] -match $motTitre -and "$($_[1]) $($_[2])" -notmatch 'ARM64' })
-        if (-not $candidats) { $candidats = @($res.Values | Where-Object { $_[2] -match 'Windows 10' -and $_[2] -notmatch 'Server' -and $_[1] -match $motTitre -and "$($_[1]) $($_[2])" -notmatch 'ARM64' }) }
-        $choix = $candidats | ForEach-Object {
-            $d = [datetime]::MinValue; [void][datetime]::TryParseExact($_[4], 'M/d/yyyy', [Globalization.CultureInfo]::InvariantCulture, 'None', [ref]$d)
-            $v = [version]'0.0'; [void][version]::TryParse($_[5], [ref]$v)
-            [pscustomobject]@{ Guid = $_.Guid; Titre = $_[1]; Date = $d; Version = $v }
-        } | Sort-Object Date, Version -Descending | Select-Object -First 1
-        if (-not $choix) { throw 'aucun pilote Windows 10/11 trouve dans le catalogue' }
-        $deja = Join-Path $dossierPilote 'guid.txt'
-        if ($bonFormat -and -not $refaire.pilotes -and (Test-Path $deja) -and (Get-Content $deja -Raw).Trim() -eq $choix.Guid) {
-            (Get-Item $deja).LastWriteTime = Get-Date
-            Write-Host "$nom : $($choix.Titre) (cache)"
-        } else {
-            $corps = @{ updateIDs = '[{"size":0,"languages":"","uidInfo":"' + $choix.Guid + '","updateID":"' + $choix.Guid + '"}]' }
-            $dl = (Invoke-WebRequest "$catalogue/DownloadDialog.aspx" -Method Post -Body $corps -UseBasicParsing -TimeoutSec 60).Content
-            $url = [regex]::Match($dl, "url\s*=\s*'(https?://[^']+)'").Groups[1].Value
-            if (-not $url) { throw 'lien de telechargement introuvable' }
-            $fichier = Join-Path $cachePil "telechargement$([IO.Path]::GetExtension(([Uri]$url).AbsolutePath))"
-            $etatSuivi.ETAPE = "Pilotes : $nom"
-            Save-ArchivePilote $url $fichier $nom $script:pct (Get-Pct pilotes ($numero / $lignesPilotes.Count))
-            $sig = Get-AuthenticodeSignature $fichier
-            if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'Microsoft') { Remove-Item $fichier -Force; throw "signature Microsoft invalide ($($sig.Status))" }
-            $neuf = "$dossierPilote.tmp"
-            Remove-Item $neuf -Recurse -Force -ErrorAction SilentlyContinue
-            New-Item -ItemType Directory -Force -Path $neuf | Out-Null
-            if ($enArchive -and $fichier -like '*.cab') { & expand.exe $fichier -F:*.inf $neuf | Out-Null }
-            if (Get-ChildItem $neuf -Recurse -Filter *.inf) { Move-Item $fichier (Join-Path $neuf 'paquet.cab') }
-            else {
-                & expand.exe $fichier -F:* $neuf | Out-Null
-                Remove-Item $fichier -Force
-                Set-Content (Join-Path $neuf 'complet.txt') 'archive decompressee'
+}
+function Remove-RestesPilote($t) { Remove-Item $t.Fichier, "$($t.Fichier).7z", $t.Neuf, "$($t.Neuf).extrait", "$($t.Neuf).ddf" -Recurse -Force -ErrorAction SilentlyContinue }
+# Telecharge et prepare tous ces pilotes, plusieurs a la fois
+function Invoke-Pilotes([object[]]$Taches, [double]$De, [double]$A) {
+    # Un pilote NVIDIA ou AMD prend plusieurs Go pendant sa preparation : moins a la fois si le disque est presque plein
+    $maxOfficiels = if ((Get-Libre) -gt 40GB) { 4 } elseif ((Get-Libre) -gt 22GB) { 2 } else { 1 }
+    $total = [math]::Max(1.0, ($Taches | ForEach-Object { [math]::Max($_.Octets, 1.0) } | Measure-Object -Sum).Sum)
+    $chrono = [Diagnostics.Stopwatch]::StartNew(); $mesures = New-Object Collections.Queue
+    # Les plus gros d'abord : ce sont eux qui font la duree totale
+    $ordre = @($Taches | Sort-Object { -not $_.P.Officiel }, { -$_.Octets })
+    try {
+        while ($true) {
+            foreach ($t in $ordre) {
+                if ($t.Proc -and $t.Proc.HasExited) {
+                    try { Step-Pilote $t } catch { if ("$_" -eq 'ANNULE') { throw }; $t.Etat = 'echec'; $t.Proc = $null; $t.P.Erreur = "$_"; if ("$_" -match '^signature') { $t.P.Definitif = $true }; Write-Host "$($t.P.Nom) : $_"; Remove-RestesPilote $t }
+                }
             }
-            if (-not (Get-ChildItem $neuf -Recurse -Filter *.inf)) { throw 'archive sans fichier .inf' }
-            Set-Content (Join-Path $neuf 'guid.txt') $choix.Guid
-            Remove-Item $dossierPilote -Recurse -Force -ErrorAction SilentlyContinue
-            Move-Item $neuf $dossierPilote
-            Write-Host "$nom : $($choix.Titre) du $($choix.Date.ToString('dd/MM/yyyy'))"
+            foreach ($t in $ordre) {
+                if ($t.Etat -ne 'attente') { continue }
+                if (@($ordre | Where-Object { $_.Etat -eq 'telecharge' }).Count -ge 6) { break }
+                if ($t.P.Officiel -and @($ordre | Where-Object { $_.P.Officiel -and $_.Etat -notin 'attente', 'fini', 'echec' }).Count -ge $maxOfficiels) { continue }
+                Remove-RestesPilote $t
+                $options = "--fail --location --silent --retry 3 --connect-timeout 30 --speed-limit 1000 --speed-time 120 $navigateur"
+                if ($t.Origine) { $options += " --referer $($t.Origine)" }
+                $t.Etat = 'telecharge'
+                try { $t.Proc = Start-Fond $curl "$options --output `"$($t.Fichier)`" `"$($t.Url)`"" }
+                catch { $t.Proc = [pscustomobject]@{ HasExited = $true; ExitCode = -1 } }   # pas de curl sur ce PC : Step-Pilote prend l'autre methode
+            }
+            $enCours = @($ordre | Where-Object { $_.Etat -notin 'fini', 'echec' })
+            if (-not $enCours) { break }
+            foreach ($t in $enCours) { if ($t.Etat -eq 'telecharge') { try { $f = [IO.File]::Open($t.Fichier, 'Open', 'Read', 'ReadWrite'); $t.Lu = [double]$f.Length; $f.Close() } catch { } } }
+            $lu = 0.0; foreach ($t in $ordre) { $lu += [math]::Min([math]::Max($t.Octets, 1.0), $(if ($t.Etat -in 'fini', 'echec') { [math]::Max($t.Octets, 1.0) } else { $t.Lu })) }
+            $prets = $ordre.Count - $enCours.Count
+            $mesures.Enqueue(@($chrono.Elapsed.TotalSeconds, $lu)); if ($mesures.Count -gt 40) { [void]$mesures.Dequeue() }
+            $ancien = $mesures.Peek(); $vitesse = [math]::Max(0.0, ($lu - $ancien[1]) / [math]::Max($chrono.Elapsed.TotalSeconds - $ancien[0], 1.0))
+            $detail = if (@($enCours | Where-Object { $_.Etat -in 'attente', 'telecharge' })) {
+                '{0} sur {1} prêts - {2:N2} Go sur {3:N2} Go - {4:N0} Mo/s{5}' -f $prets, $ordre.Count, ($lu / 1GB), ($total / 1GB), ($vitesse / 1MB), $(if ($vitesse -gt 100KB) { " - reste $(Format-Duree (($total - $lu) / $vitesse))" })
+            } else { '{0} sur {1} prêts - préparation pour la clé : {2}' -f $prets, $ordre.Count, (@($enCours | Select-Object -First 2 | ForEach-Object { $_.P.Nom }) -join ', ') }
+            Set-Detail $detail ($De + ($A - $De) * (0.8 * $lu / $total + 0.2 * $prets / $ordre.Count))
+            Start-Sleep -Milliseconds 400
         }
-    } catch {
-        if ("$_" -eq 'ANNULE') { throw }
-        if (Test-Path $marquePilote) { Write-Warning "$nom : catalogue Microsoft indisponible ($_), version en cache utilisee." }
-        else { Write-Warning "$nom : pilote non telecharge ($_)." ; continue }
-    } }
+    } finally { Stop-Fond $ordre; foreach ($t in $ordre) { if ($t.Etat -ne 'fini') { Remove-RestesPilote $t } } }
+}
+
+$indexPilotes = New-Object Collections.Generic.List[string]     # lu par Ask.cmd : seuls les pilotes du PC sont ajoutes a Windows
+$lignesPilotes = @(if (Test-Etape pilotes) { Get-Content (Join-Path $repo 'MCIE\pilotes.txt') | Where-Object { $_ -and $_ -notmatch '^\s*#' } })
+if ($lignesPilotes) { Step 'Pilotes' pilotes 0 1 }
+$pilotes = @(foreach ($ligne in $lignesPilotes) {
+    $cat, $nom, $hwid, $motTitre = $ligne.Split(';')
+    $d = Join-Path $cachePil ($cat + '\' + ($nom -replace '[^\w\-]', '_'))
+    $marque = Join-Path $d 'guid.txt'
+    $g = if (Test-Path $marque) { (Get-Content $marque -Raw).Trim() } else { '' }
+    # Pilote deja en cache mais decompresse (ancienne methode) : retelecharge une fois pour avoir l'archive. Stockage : charge depuis la cle.
+    $bon = $cat -eq 'Stockage' -or (Test-Path (Join-Path $d 'paquet.cab')) -or (Test-Path (Join-Path $d 'complet.txt'))
+    @{ Cat = $cat; Nom = $nom; Hwid = $hwid; Mot = $motTitre; Dossier = $d; Officiel = $hwid -in 'NVIDIA', 'AMD'; Guid = $g; Pret = $bon -and $g -ne ''; Erreur = ''; Definitif = $false
+       Puce = $(if ($hwid -like 'PCI\*') { $hwid.Substring(4) } elseif ($hwid -in 'NVIDIA', 'AMD') { $hwid } else { '' }) }
+})
+# Cle de 16 Go : Windows, Office et les logiciels la remplissent deja, ces gros pilotes seraient telecharges pour rien
+if ($usb -and $usb.Size -lt 20GB -and @($pilotes | Where-Object { $_.Officiel })) {
+    $pilotes = @($pilotes | Where-Object { -not $_.Officiel })
+    Write-Warning "Clé de 16 Go : sans les pilotes graphiques NVIDIA et AMD, trop gros. Windows Update les installera sur les PC. Prenez une clé de 32 Go pour les avoir dès l'installation."
+}
+# Puces deja prises en charge par un pilote du cache de la meme categorie
+function Get-PucesCouvertes([switch]$Generales) {
+    $c = @{}
+    foreach ($p in $pilotes) {
+        if (-not $p.Pret -or $p.Officiel) { continue }
+        foreach ($id in @((Get-PucesPilote $p.Dossier).Keys)) { if (-not $Generales -or $id.Length -le 17) { $c["$($p.Cat);$($id.Substring(0, 17))"] = $true } }
+    }
+    return $c
+}
+# Creation d'une cle : les pilotes deja sur le PC sont pris tels quels, sans rien verifier sur Internet ; seuls ceux qui manquent sont
+# telecharges. "Fichiers du PC" (-Preparer) cherche les nouvelles versions et ne prend qu'elles. Cle refaite de zero : tout est repris.
+$deZero = $refaire.pilotes -and -not $Preparer
+if ($deZero) { foreach ($p in $pilotes) { $p.Ancien = $p.Pret; $p.Pret = $false } }
+# Pilotes que ce PC n'a pas pu preparer (absent du catalogue, archive illisible...) : pas retentes a chaque cle, sinon plus d'un Go est repris pour rien
+$fichierEchecs = Join-Path $cachePil 'echecs.txt'; $echecs = @{}
+if (Test-Path $fichierEchecs) { foreach ($l in Get-Content $fichierEchecs) { $q, $jour, $motifEchec = $l.Split("`t"); if ($motifEchec) { $echecs[$q] = @($jour, $motifEchec) } } }
+$couvertes = if (@($pilotes | Where-Object { -not $_.Pret })) { Get-PucesCouvertes } else { @{} }
+$aChercher = @(foreach ($p in $pilotes) {
+    if ($refaire.pilotes) { $p; continue }
+    if ($p.Pret -or $couvertes["$($p.Cat);$($p.Puce)"]) { continue }
+    $e = $echecs["$($p.Hwid)|$($p.Mot)"]
+    if ($e -and ((Get-Date) - [datetime]::ParseExact($e[0], 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)).TotalDays -lt 30) { $p.Erreur = $e[1]; $p.DejaDit = $true; continue }
+    $p
+})
+if ($aChercher) {
+    $debutPilotes = [Diagnostics.Stopwatch]::StartNew()
+    foreach ($p in $aChercher) {
+        $p.Url = if ($p.Officiel) { Get-PageOfficielle $p.Hwid $p.Mot } else { "$catalogue/Search.aspx?q=$([Uri]::EscapeDataString($p.Hwid))" }
+        $p.Origine = $(if ($p.Hwid -eq 'AMD') { 'https://www.amd.com/' })
+    }
+    Read-Pages $aChercher 'Recherche des pilotes'
+    foreach ($p in $aChercher) {
+        try {
+            if ($p.Officiel) {
+                if (-not $p.Texte -and $p.Hwid -eq 'NVIDIA') { $p.Texte = Get-PageSecours $p.Url }
+                $lien = Get-LienOfficiel $p.Hwid $p.Mot $p.Texte
+                if (-not $lien) { throw "site de $($p.Hwid) indisponible" }
+                $p.Candidats = @([pscustomobject]@{ Guid = $lien; Titre = ($lien -split '/')[-1]; Date = Get-Date; Version = $null; Octets = 0.0 })
+            } else {
+                if ($p.Texte -notmatch '_C1_R\d|noResultText|did not find') { $s = Get-PageSecours $p.Url; if ($s) { $p.Texte = $s } }
+                $p.Candidats = @(Get-Candidats $p.Texte $p.Mot)
+                if (-not $p.Candidats) {
+                    $p.Definitif = $p.Texte -match '_C1_R\d|noResultText|did not find'
+                    throw $(if ($p.Definitif) { 'aucun pilote trouvé dans le catalogue Microsoft' } else { 'catalogue Microsoft indisponible' })
+                }
+            }
+            $p.Choix = $p.Candidats[0]
+        } catch { $p.Erreur = "$_"; $p.Candidats = @() }
+    }
+    # Pilotes graphiques du catalogue (plusieurs centaines de Mo chacun) : un meme pilote prend souvent toute une generation de puces.
+    # Le moins de pilotes possible, parmi ceux qui ont moins de 9 mois de retard sur le plus recent de chaque puce.
+    $reste = @($aChercher | Where-Object { $_.Cat -eq 'Video' -and -not $_.Officiel -and $_.Candidats })
+    while ($reste) {
+        $pour = @{}
+        foreach ($p in $reste) {
+            $limite = if ($p.Candidats[0].Date.Year -gt 2000) { $p.Candidats[0].Date.AddMonths(-9) } else { [datetime]::MinValue }
+            foreach ($c in $p.Candidats) { if ($c.Date -ge $limite) { if (-not $pour[$c.Guid]) { $pour[$c.Guid] = @{ Nombre = 0; C = $c } }; $pour[$c.Guid].Nombre++ } }
+        }
+        $meilleur = ($pour.Values | Sort-Object { $_.Nombre }, { $_.C.Date }, { $_.C.Version } -Descending | Select-Object -First 1).C
+        foreach ($p in $reste) { if (@($p.Candidats | Where-Object { $_.Guid -eq $meilleur.Guid })) { $p.Choix = $meilleur } }
+        $reste = @($reste | Where-Object { $_.Choix.Guid -ne $meilleur.Guid })
+    }
+    # Deuxieme tour : puces que le pilote commun ne prend finalement pas, avec leur propre pilote
+    foreach ($tour in 1, 2) {
+        $taches = [ordered]@{}; $dejaLa = @{}
+        foreach ($p in $pilotes) { if ($p.Pret) { $dejaLa[$p.Guid] = $p } }
+        if ($tour -eq 2) { $couvertes = Get-PucesCouvertes -Generales }
+        $prend = { param($p) $m = $dejaLa[$p.Choix.Guid]; $m -and (Get-PucesPilote $m.Dossier).ContainsKey($p.Puce) }   # le pilote choisi prend bien cette puce
+        foreach ($p in $aChercher) {
+            if (-not $p.Choix) { continue }
+            if ($tour -eq 2) {
+                if ($p.Cat -ne 'Video' -or $p.Officiel -or $p.Candidats[0].Guid -eq $p.Choix.Guid -or (& $prend $p) -or (-not $p.Pret -and $couvertes["Video;$($p.Puce)"])) { continue }
+                $p.Choix = $p.Candidats[0]
+            }
+            $g = $p.Choix.Guid
+            if ($dejaLa[$g] -and ($p.Puce -or $p.Guid -eq $g)) { (Get-Item (Join-Path $dejaLa[$g].Dossier 'guid.txt')).LastWriteTime = Get-Date; continue }
+            $q = if ($p.Puce) { $g } else { "$g $($p.Nom)" }   # puce USB : son pilote ne se reconnait pas a une puce PCI, il garde son dossier
+            if ($taches.Contains($q)) { continue }
+            $taches[$q] = @{ P = $p; Guid = $g; Titre = $p.Choix.Titre; Octets = $(if ($p.Choix.Octets) { $p.Choix.Octets } elseif ($p.Cat -eq 'Video') { 400MB } else { 15MB }); Etat = 'attente'; Proc = $null; Lu = 0.0; Outil = 0; Neuf = "$($p.Dossier).tmp"; Racine = ''
+                Origine = $p.Origine; Fichier = Join-Path $cachePil ("telechargement-$($p.Cat)-$(Split-Path $p.Dossier -Leaf)"); Texte = '' }
+        }
+        if (-not $taches.Count) { continue }
+        # Adresse du fichier (catalogue) ou sa taille (NVIDIA, AMD)
+        foreach ($t in $taches.Values) {
+            if ($t.P.Officiel) { $t.Demande = @{ Url = $t.Guid; Tete = $true; Origine = $t.Origine } }
+            else { $t.Demande = @{ Url = "$catalogue/DownloadDialog.aspx"; Champ = 'updateIDs'; Corps = '[{"size":0,"languages":"","uidInfo":"' + $t.Guid + '","updateID":"' + $t.Guid + '"}]' } }
+        }
+        Read-Pages @($taches.Values | ForEach-Object { $_.Demande }) 'Adresses des pilotes'
+        foreach ($t in $taches.Values) {
+            $texte = $t.Demande.Texte
+            if ($t.P.Officiel) {
+                $t.Url = $t.Guid; $t.Fichier += '.exe'
+                $taille = [regex]::Matches($texte, '(?im)^content-length:\s*(\d+)'); $t.Octets = if ($taille.Count) { [double]$taille[$taille.Count - 1].Groups[1].Value } else { 900MB }
+                continue
+            }
+            $motif = "url\s*=\s*'(https?://[^']+)'"
+            if ($texte -notmatch $motif) { $texte = Get-PageSecours $t.Demande.Url $t.Demande.Corps }
+            $t.Url = [regex]::Match($texte, $motif).Groups[1].Value
+            if ($t.Url) { $t.Fichier += [IO.Path]::GetExtension(([Uri]$t.Url).AbsolutePath) } else { $t.P.Erreur = 'lien de telechargement introuvable' }
+        }
+        $bonnes = @($taches.Values | Where-Object { $_.Url })
+        if ($bonnes) { Write-Host "Pilotes a telecharger : $($bonnes.Count)"; Invoke-Pilotes $bonnes (Get-Pct pilotes $(if ($tour -eq 1) { 0.03 } else { 0.9 })) (Get-Pct pilotes $(if ($tour -eq 1) { 0.9 } else { 0.98 })) }
+    }
+    # Refait de zero : ce qui n'a pas pu etre repris garde la version d'avant
+    foreach ($p in $pilotes) { if ($p.Ancien -and -not $p.Pret -and (Test-Path (Join-Path $p.Dossier 'guid.txt'))) { $p.Pret = $true } }
+    # Le nouveau pilote choisi est range avec une autre puce : l'ancien ne sert plus
+    $dejaLa = @{}; foreach ($p in $pilotes) { if ($p.Pret) { $dejaLa[$p.Guid] = $p } }
+    foreach ($p in $aChercher) {
+        if ($p.Choix -and $p.Pret -and $p.Puce -and $p.Guid -ne $p.Choix.Guid -and $dejaLa[$p.Choix.Guid] -and ($p.Cat -ne 'Video' -or (& $prend $p))) { Remove-Item $p.Dossier -Recurse -Force -ErrorAction SilentlyContinue; $p.Pret = $false }
+    }
+    foreach ($p in $aChercher) {
+        $q = "$($p.Hwid)|$($p.Mot)"
+        if ($p.Erreur -and $p.Definitif) { $echecs[$q] = @((Get-Date -Format 'yyyy-MM-dd'), $p.Erreur) } else { $echecs.Remove($q) }
+    }
+    if ($echecs.Count) { Set-Content $fichierEchecs @($echecs.Keys | Sort-Object | ForEach-Object { "$_`t$($echecs[$_][0])`t$($echecs[$_][1] -replace '\s+', ' ')" }) -Encoding UTF8 }
+    else { Remove-Item $fichierEchecs -Force -ErrorAction SilentlyContinue }
+    Write-Host "Pilotes : a jour en $(Format-Duree $debutPilotes.Elapsed.TotalSeconds)"
+} elseif ($pilotes) { Write-Host 'Pilotes : deja sur ce PC, aucune recherche sur Internet.' -ForegroundColor Green }
+
+# Ajout a la cle et index des puces
+$videoCouvert = @{}                                             # puces graphiques deja prises par un pilote de la cle
+$dejaPris = @{}
+$couvertes = if (@($pilotes | Where-Object { -not $_.Pret })) { Get-PucesCouvertes } else { @{} }
+$prisAilleurs = @{}; foreach ($p in $pilotes) { if ($p.Pret) { $prisAilleurs[$p.Guid] = $true } }
+$absents = @()
+$avertis = [ordered]@{}                                         # meme message pour plusieurs pilotes : une seule ligne
+function Add-Averti([string]$Message, [string]$Pilote) { if (-not $avertis.Contains($Message)) { $avertis[$Message] = @() }; $avertis[$Message] += $Pilote }
+foreach ($p in $pilotes) {
+    $cat = $p.Cat; $nom = $p.Nom; $dossierPilote = $p.Dossier; $officiel = $p.Officiel
+    if ($p.Pret -and $p.Erreur) { Add-Averti "$($p.Erreur), version déjà sur le PC utilisée" $nom }
+    if (-not $p.Pret) {
+        if ($couvertes["$cat;$($p.Puce)"] -or ($p.Choix -and $prisAilleurs[$p.Choix.Guid])) { Write-Host "$nom : pris en charge par un autre pilote de la cle"; continue }
+        if ($p.Guid -and (Test-Path (Join-Path $dossierPilote 'guid.txt'))) { Add-Averti "$($p.Erreur), version déjà sur le PC utilisée" $nom }   # ancien format, faute de mieux
+        elseif ($p.DejaDit) { $absents += $nom; continue }
+        else { Add-Averti "$($p.Erreur), pas sur la clé. Windows Update s'en occupera sur les PC" $nom; continue }
+    }
+    if ($cat -eq 'Video' -and -not $officiel -and $videoCouvert[$p.Puce]) { Write-Host "$nom : deja pris en charge par un autre pilote de la cle"; continue }
     # Plusieurs puces peuvent avoir le meme pilote : copie une seule fois
     $g = (Get-Content (Join-Path $dossierPilote 'guid.txt') -Raw).Trim()
     if ($dejaPris[$g]) { continue }
@@ -1102,21 +1312,15 @@ foreach ($ligne in $lignesPilotes) {
             New-Item -ItemType Directory -Force -Path (Split-Path $surCle) | Out-Null
             $lien = try { [McieLien]::CreateHardLink($surCle, $paquet, [IntPtr]::Zero) } catch { $false }
             if (-not $lien) { Copy-Item $paquet $surCle -Force }
-        } else { Copy-Lien $dossierPilote $surCle 'guid.txt' }
+        } else { Copy-Lien $dossierPilote $surCle 'guid.txt', 'puces.txt' }
     }
     if ($officiel) {
         # Pilote NVIDIA : un .inf par marque de PC. Le nom du bon .inf est mis en 3e colonne, sinon Windows prendrait les 40.
         # Les identifiants precis (SUBSYS) passent d'abord ; une puce deja prise par un pilote precedent est ignoree.
-        $infDe = @{}
-        foreach ($inf in Get-ChildItem $dossierPilote -Recurse -Filter *.inf | Sort-Object { $_.Name -ne 'nv_dispi.inf' }, Name) {
-            foreach ($m in [regex]::Matches((Get-Content -LiteralPath $inf.FullName -Raw), 'PCI\\(VEN_[0-9A-F]{4}&DEV_[0-9A-F]{4})(&SUBSYS_[0-9A-F]{8})?', 'IgnoreCase')) {
-                $id = $m.Value.Substring(4).ToUpper()
-                if (-not $infDe[$id]) { $infDe[$id] = $inf.Name }
-            }
-        }
+        $infDe = Get-PucesPilote $dossierPilote
         $ids = @($infDe.Keys | Where-Object { -not $videoCouvert[$_] -and -not $videoCouvert[$_.Substring(0, 17)] -and
             ($_.Length -le 17 -or $infDe[$_.Substring(0, 17)] -ne $infDe[$_]) } | Sort-Object @{ e = { $_.Length }; Descending = $true }, { $_ })
-        foreach ($id in $ids) { $indexPilotes.Add("$id;$relatif" + $(if ($hwid -eq 'NVIDIA') { ";$($infDe[$id])" })); $videoCouvert[$id] = $true }
+        foreach ($id in $ids) { $indexPilotes.Add("$id;$relatif" + $(if ($p.Hwid -eq 'NVIDIA') { ";$($infDe[$id])" })); $videoCouvert[$id] = $true }
         Write-Host "$nom : $(@($infDe.Keys | ForEach-Object { $_.Substring(0, 17) } | Sort-Object -Unique).Count) puces prises en charge"
         continue
     }
@@ -1126,6 +1330,9 @@ foreach ($ligne in $lignesPilotes) {
     else { foreach ($id in $ids) { $indexPilotes.Add("$id;$relatif") } }
     if ($cat -eq 'Video') { foreach ($id in $ids) { $videoCouvert[$id] = $true } }
 }
+if (-not $refaire.pilotes) { $dates = @($pilotes | Where-Object { $_.Pret } | ForEach-Object { (Get-Item (Join-Path $_.Dossier 'guid.txt')).LastWriteTime }); if ($dates) { Add-Ancien 'pilotes' ((Get-Date) - ($dates | Sort-Object)[-1]).TotalDays 180 } }
+foreach ($m in $avertis.Keys) { Write-Warning "Pilotes $($avertis[$m] -join ', ') : $m." }
+if ($absents) { Write-Warning "Pilotes absents de la clé, déjà essayés sans succès ce mois-ci : $($absents -join ', '). Windows Update s'en occupera sur les PC. Pour réessayer : « Fichiers du PC », Pilotes, Rafraîchir." }
 # Anciens pilotes graphiques du cache qui ne sont plus dans pilotes.txt (environ 1 Go chacun) : effaces une fois les nouveaux en place
 $dossiersVideo = @($lignesPilotes | Where-Object { $_ -like 'Video;*' } | ForEach-Object { $_.Split(';')[1] -replace '[^\w\-]', '_' })
 if ($dossiersVideo -and -not @($lignesPilotes | Where-Object { $_ -match '^Video;[^;]+;(NVIDIA|AMD);' } | Where-Object { -not (Test-Path (Join-Path $cachePil "Video\$($_.Split(';')[1] -replace '[^\w\-]', '_')\guid.txt")) })) {
@@ -1141,7 +1348,8 @@ Step 'Office' office 0
 $cacheOffice = Join-Path $cache 'office'
 New-Item -ItemType Directory -Force -Path $cacheOffice | Out-Null
 $odt = Join-Path $cacheOffice 'setup.exe'
-try {
+$dejaLa = @(Get-ChildItem "$cacheOffice\Office\Data" -Directory -ErrorAction SilentlyContinue | Where-Object Name -match '^\d+\.\d+')
+if ($refaire.office -or -not $dejaLa -or -not (Test-Path $odt)) { try {
     Invoke-WebRequest 'https://officecdn.microsoft.com/pr/wsus/setup.exe' -OutFile "$odt.tmp" -UseBasicParsing
     $sig = Get-AuthenticodeSignature "$odt.tmp"
     if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'Microsoft') { throw "signature Microsoft invalide ($($sig.Status))" }
@@ -1150,12 +1358,12 @@ try {
     Remove-Item "$odt.tmp" -Force -ErrorAction SilentlyContinue
     if (Test-Path $odt) { Write-Warning "Outil Office : telechargement impossible ($_), version en cache utilisee." }
     else { Write-Warning "Outil Office : telechargement impossible ($_)." }
-}
+} }
 # Office se met a jour tout seul sur chaque PC une fois au bureau : inutile de retelecharger
-# 3 Go a chaque cle. La version en cache est reutilisee tant qu'elle a moins de 60 jours.
-$dejaLa = @(Get-ChildItem "$cacheOffice\Office\Data" -Directory -ErrorAction SilentlyContinue | Where-Object Name -match '^\d+\.\d+')
+# 3 Go a chaque cle. La version en cache est reutilisee, quel que soit son age.
 $ageOffice = if ($dejaLa) { ((Get-Date) - ($dejaLa | Sort-Object LastWriteTime -Descending)[0].LastWriteTime).TotalDays } else { 9999 }
-if ($ageOffice -lt 60 -and -not $refaire.office) {
+if ($dejaLa -and -not $refaire.office) {
+    Add-Ancien 'Office' $ageOffice 120
     Write-Host ("Office en cache ({0}, {1:N0} jours) reutilise : pas de telechargement. Les PC le mettent a jour une fois au bureau." -f $dejaLa[0].Name, $ageOffice)
 } elseif (Test-Path $odt) {
     # Telecharge a part : la version en cache n'est remplacee qu'une fois la nouvelle complete
@@ -1317,6 +1525,7 @@ elseif ($usb) {
     Write-Host "`nCle $nomEdition prete ($letter`:). Version : $sourceTxt" -ForegroundColor Green
 }
 }   # ===== fin de l'ecriture
+if ($anciens -and -not $Preparer) { Write-Warning "La clé est bonne, mais ces fichiers du PC sont anciens : $($anciens -join ', '). Quand vous avez le temps : « Fichiers du PC », cochez-les, puis Rafraîchir." }
 try { Remove-Dossier $config } catch { Write-Warning "$_" }
 Write-Progress -Id 0 -Activity $titre -Completed
 $Host.UI.RawUI.WindowTitle = 'MCIE - termine'
