@@ -106,6 +106,8 @@ La clé contient aussi `MISE-A-NIVEAU-WIN11.exe`, à lancer depuis la session Wi
 
 Jamais touchés : le réseau (adresse IP, DNS, lecteurs), les comptes, les logiciels présents, le nom du PC, un fond d'écran ou un écran de verrouillage personnalisé, les programmes par défaut. Le rapport compare le réseau, les lecteurs et les logiciels avant et après. Pendant 10 jours, Windows peut revenir à Windows 10 (Paramètres > Système > Récupération).
 
+Les réglages ajoutés aux clés servent aussi ici : UAC sur « Ne jamais m'avertir », messages de sécurité décochés, compte Office (adresse et mot de passe demandés au début, mot de passe chiffré puis effacé), veille désactivée, écran de verrouillage, clé Office 2021. Restent ceux du client : fond d'écran et écran de verrouillage personnalisés, programmes par défaut, rangement du bureau, chiffrement du disque, pilotes (graphiques compris, donc la résolution), applications Windows.
+
 L'image Windows de la clé contient les deux éditions, car une mise à niveau garde celle du PC. Si elle a été préparée avant cette fonction : « Fichiers du PC », Windows 11, Rafraîchir. Sources : `tools\miseaniveau\`, `MCIE\Scripts\MiseANiveau.ps1`, et les passages `$surPlace` de `PostInstall.ps1` et `Verify.ps1`.
 
 ## Tester dans une machine virtuelle
