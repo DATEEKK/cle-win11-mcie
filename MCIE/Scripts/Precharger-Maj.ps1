@@ -3,7 +3,7 @@
 . "$PSScriptRoot\Common.ps1"
 $suivi = Join-Path $McieLogs 'precharge.txt'   # "numero;total;titre", lu par PostInstall.ps1 pour la barre
 $limite = (Get-Date).AddMinutes(15)
-while (-not (Get-NetConnectionProfile -ErrorAction SilentlyContinue | Where-Object IPv4Connectivity -eq 'Internet')) {
+while (-not (Test-McieInternet)) {
     if ((Get-Date) -gt $limite) { exit }
     Start-Sleep 5
 }

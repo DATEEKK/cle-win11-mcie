@@ -374,6 +374,25 @@ function Get-McieInstalles {
 }
 function Test-McieInstalle([string]$Motif) { [bool](Get-McieInstalles | Where-Object { $_ -match $Motif } | Select-Object -First 1) }
 
+# Internet joignable ? L'avis de Windows d'abord, puis un essai direct : sur certains reseaux (pare-feu d'entreprise, proxy, IPv6 seul), Windows
+# annonce "pas d'Internet" alors que les mises a jour passent.
+function Test-McieInternet {
+    if (Get-NetConnectionProfile -ErrorAction SilentlyContinue | Where-Object { $_.IPv4Connectivity -eq 'Internet' -or $_.IPv6Connectivity -eq 'Internet' }) { return $true }
+    foreach ($site in 'www.microsoft.com', 'catalog.update.microsoft.com') {
+        $c = New-Object Net.Sockets.TcpClient
+        try { if ($c.ConnectAsync($site, 443).Wait(3000) -and $c.Connected) { return $true } } catch { } finally { $c.Close() }
+    }
+    return $false
+}
+
+# Compte membre des Administrateurs ? Get-LocalGroupMember refuse tout le groupe des qu'un de ses membres n'existe plus ou vient d'un domaine
+# ou d'Azure AD (PC client mis a niveau) : la liste de "net localgroup" est lue alors.
+function Test-McieAdmin([string]$Nom) {
+    try { return [bool](Get-LocalGroupMember -SID 'S-1-5-32-544' -ErrorAction Stop | Where-Object { $_.Name -match "\\$([regex]::Escape($Nom))$" }) } catch { }
+    $groupe = (New-Object Security.Principal.SecurityIdentifier 'S-1-5-32-544').Translate([Security.Principal.NTAccount]).Value -replace '^.*\\'
+    return @(net.exe localgroup $groupe | ForEach-Object { "$_".Trim() }) -contains $Nom
+}
+
 # Agent GLPI choisi au debut de l'installation (client "Contrat") : TAG de l'entreprise, ou '' s'il n'est pas demande.
 function Get-McieTagGlpi($Reponses) { if ($Reponses.GLPI -eq 'OUI' -and $Reponses.CLIENT -eq 'CONTRAT') { "$($Reponses.GLPI_TAG)" } else { '' } }
 
