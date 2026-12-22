@@ -23,7 +23,7 @@ Get-ChildItem "$env:LOCALAPPDATA\MCIE" -Recurse -File -ErrorAction SilentlyConti
 # Aide MCIE, comme sur le PC d'un client
 $c.Restart(); $p = Start-Process "$repo\MCIE\Aide\MCIE-Aide-Setup.exe" '/S /CLIENT=PRO' -PassThru; $p.WaitForExit(60000) | Out-Null; "installateur Aide : code $($p.ExitCode) en $([int]$c.Elapsed.TotalSeconds) s"
 $aide = Get-ChildItem "$env:ProgramFiles\MCIE*\MCIE-Aide.exe" -ErrorAction SilentlyContinue | Select-Object -First 1; "aide : $($aide.FullName) $($aide.VersionInfo.FileVersion)"
-if ($aide) { $p = Start-Process $aide.FullName -PassThru; Start-Sleep 7; Etat $p 'Aide'; Vue 'aide'; Stop-Process $p -Force -ErrorAction SilentlyContinue }
+if ($aide) { $p = Start-Process $aide.FullName -PassThru; Start-Sleep 7; Etat $p 'Aide'; $r = New-Object S+R; [void][S]::GetWindowRect($p.MainWindowHandle, [ref]$r); "place aide : $($r.L),$($r.T) a $($r.Ri),$($r.B)"; Vue 'aide'; Clic $p 210 320; Start-Sleep 3; Vue 'aide-ticket'; [Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 1; Clic $p 700 320; Start-Sleep 3; Vue 'aide-guide'; Stop-Process $p -Force -ErrorAction SilentlyContinue }
 schtasks /query /tn '\MCIE\Mise a jour Aide MCIE' /fo LIST 2>&1 | Out-String
 # Programme de la mise a niveau (Windows Server : il doit refuser proprement)
 $p = Start-Process "$repo\appli\MISE-A-NIVEAU-WIN11.exe" -PassThru; Start-Sleep 9; Etat $p 'Mise a niveau'; Vue 'niveau'; Stop-Process $p -Force -ErrorAction SilentlyContinue
