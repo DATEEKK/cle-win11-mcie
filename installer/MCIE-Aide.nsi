@@ -12,7 +12,7 @@ SetCompressor /SOLID lzma
 !define NOM "Aide MCIE"
 !define EDITEUR "Micro Concept Informatique"
 !ifndef VERSION
-  !define VERSION "1.3.0"
+  !define VERSION "1.4.0"
 !endif
 !define TACHE "MCIE\Mise a jour Aide MCIE"
 !define CLE_DESINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\MCIE-Aide"

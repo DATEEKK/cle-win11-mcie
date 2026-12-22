@@ -18,7 +18,8 @@ namespace Mcie
     class Demande
     {
         public string Entreprise, Nom, Contact, Categorie, Description;
-        public string A, NomPc, Session, AnyDesk; public int NbCaptures;
+        public string Question = "", Reponse = "";           // petite question selon la categorie ; reponse vide si le client n'a rien mis
+        public string A, NomPc, Ip, Session, AnyDesk; public int NbCaptures;
         public List<string> Captures = new List<string>();   // fichiers image
 
         // Objet voulu par MCIE : telephone / nom / categorie, en majuscules sans accents (ex. 06 38 81 73 66 / PHILIPPE / TELEPHONIE)
@@ -48,11 +49,12 @@ namespace Mcie
             {
                 string p; if (!phrases.TryGetValue(Categorie, out p)) p = "J'ai besoin de votre aide sur mon ordinateur.";
                 var l = new List<string> { "Bonjour,", "", p };
+                if (Reponse != "") l.Add(Question + " : " + Reponse);
                 if (Description != "") { l.Add(""); l.Add(Description.Replace("\r\n", "\n").Replace("\n", "\r\n")); }
                 if (NbCaptures > 0) { l.Add(""); l.Add(NbCaptures == 1 ? "Je vous joins une capture d'écran." : "Je vous joins " + NbCaptures + " captures d'écran."); }
                 var tel = Telephone(Contact);
                 l.AddRange(new[] { "", (Regex.IsMatch(tel, @"^[\d+]") ? "Vous pouvez me joindre au " : "Vous pouvez me joindre ici : ") + tel + ".", "", "Merci d'avance,", "", Nom, Entreprise, "", "",
-                    "Pour vous connecter à mon PC", "Nom NetBIOS : " + NomPc, "Code AnyDesk : " + AnyDesk, "Session Windows : " + Session, "" });
+                    "Informations techniques :", "Nom NetBIOS : " + NomPc, "Adresse IP : " + Ip, "Code AnyDesk : " + AnyDesk, "Session Windows : " + Session, "" });
                 return string.Join("\r\n", l.ToArray());
             }
         }

@@ -14,11 +14,26 @@ namespace Mcie
     partial class Aide : FenetreVerre
     {
         static readonly string[] Categories = { "Problème mail", "Outlook", "Problème performance", "Problème réseau", "Problème serveur / NAS", "Logiciel bloqué", "Écran", "Imprimante", "Son / micro", "Téléphonie", "Autre" };
+        // Une petite question en plus, facultative, quand la reponse est simple pour le client. Rien pour les pannes plus complexes.
+        class Precision { public string Titre, Exemple; public string[] Pour; public string Id { get { return "precision-" + Pour[0]; } } }
+        static readonly Precision[] Precisions =
+        {
+            new Precision { Titre = "Adresse mail concernée", Exemple = "Ex. : contact@dupont.fr", Pour = new[] { "Problème mail", "Outlook" } },
+            new Precision { Titre = "Dossier ou lecteur concerné", Exemple = "Ex. : Comptabilité, lecteur Z", Pour = new[] { "Problème serveur / NAS" } },
+            new Precision { Titre = "Logiciel concerné", Exemple = "Ex. : Word, Chrome, Sage", Pour = new[] { "Logiciel bloqué" } },
+            new Precision { Titre = "Imprimante concernée", Exemple = "Ex. : HP de l'accueil", Pour = new[] { "Imprimante" } },
+            new Precision { Titre = "Logiciel de visio utilisé", Exemple = "Ex. : Teams, Zoom", Pour = new[] { "Son / micro" } },
+            new Precision { Titre = "Numéro ou poste concerné", Exemple = "Ex. : 04 75 00 00 00, poste 12", Pour = new[] { "Téléphonie" } }
+        };
+        Precision Question { get { return categorie < 0 ? null : Precisions.FirstOrDefault(q => q.Pour.Contains(Categories[categorie])); } }
+        // Case a remplir une fois la categorie choisie : la petite question si elle est vide, sinon la description
+        string CaseSuivante { get { var q = Question; return q != null && LireChamp(q.Id).TextLength == 0 ? q.Id : "description"; } }
+
         readonly TextBox entreprise, nom, contact, description;
         int categorie = -1;
         readonly List<Bitmap> captures = new List<Bitmap>();
         List<Messagerie> messageries = new List<Messagerie>(); Messagerie messagerie;
-        string anydesk = null;            // null : recherche en cours
+        string anydesk = null, ip = null;            // null : recherche en cours
         HashSet<string> manque = new HashSet<string>();
         bool occupe;
         System.Windows.Forms.Timer veille;         // attend que Chrome affiche l'adresse du client (verification de Gmail ou Outlook Web)
@@ -32,6 +47,7 @@ namespace Mcie
             nom = NouveauChamp("nom", 60, false, false, "Ex. : Jean Dupont");
             contact = NouveauChamp("contact", 60, false, false, "Ex. : 06 12 34 56 78");
             description = NouveauChamp("description", 1200, true, false);
+            foreach (var q in Precisions) NouveauChamp(q.Id, 100, false, false, q.Exemple);
             entreprise.Text = Reglages.Lire("ENTREPRISE"); nom.Text = Reglages.Lire("NOM"); contact.Text = Reglages.Lire("TELEPHONE");
             foreach (var c in new[] { "entreprise", "nom", "contact" }) { var id = c; LireChamp(id).TextChanged += delegate { if (manque.Remove(id)) Invalidate(); }; }
             AllowDrop = true;
@@ -41,7 +57,7 @@ namespace Mcie
             {
                 messageries = Messagerie.Detecter(); messagerie = Messagerie.Proposer(messageries, Reglages.Lire("MESSAGERIE"));
                 Invalidate();
-                Fil(() => { var c = InfosPc.AnyDesk(); Ici(() => { anydesk = c; Invalidate(); }); Captures.Nettoyer(); });
+                Fil(() => { var a = InfosPc.Ip(); Ici(() => { ip = a; Invalidate(); }); var c = InfosPc.AnyDesk(); Ici(() => { anydesk = c; Invalidate(); }); Captures.Nettoyer(); });
             };
         }
 
@@ -92,7 +108,7 @@ namespace Mcie
             avantFormulaire = page == "fiche" ? "fiche" : "accueil";
             if (cat != null) { categorie = Array.IndexOf(Categories, cat); manque.Remove("categorie"); }
             Aller("formulaire");
-            ChampActif(entreprise.Text == "" ? "entreprise" : nom.Text == "" ? "nom" : contact.Text == "" ? "contact" : "description");
+            ChampActif(entreprise.Text == "" ? "entreprise" : nom.Text == "" ? "nom" : contact.Text == "" ? "contact" : CaseSuivante);
         }
 
         void PageFormulaire(Graphics g)
@@ -105,12 +121,18 @@ namespace Mcie
             Titre(g, "Votre nom", x, 220, "nom"); Champ(g, "nom", new RectangleF(x, 244, d, 44), manque.Contains("nom"));
             Titre(g, "Votre téléphone", x + d + 16, 220, "contact"); Champ(g, "contact", new RectangleF(x + d + 16, 244, d, 44), manque.Contains("contact"));
             Titre(g, "Quel est le problème ?", x, 298, "categorie");
-            Deroulant(g, "categorie", new RectangleF(x, 322, l, 44), "Choisissez dans la liste", Categories, categorie, i => { categorie = i; manque.Remove("categorie"); if (description.TextLength == 0) ChampActif("description"); }, manque.Contains("categorie"));
-            Titre(g, "Décrivez-le en quelques mots", x, 376, null); Champ(g, "description", new RectangleF(x, 400, l, 168));
+            Deroulant(g, "categorie", new RectangleF(x, 322, l, 44), "Choisissez dans la liste", Categories, categorie, i => { categorie = i; manque.Remove("categorie"); if (description.TextLength == 0) ChampActif(CaseSuivante); }, manque.Contains("categorie"));
+            var q = Question; float y = q == null ? 376 : 454;
+            if (q != null)
+            {
+                Titre(g, q.Titre, x, 376, null); Champ(g, q.Id, new RectangleF(x, 400, l, 44));
+                verre.Texte(g, "facultatif", verre.Police("normal", 12.5f), Teintes.Tiers, new RectangleF(x + l - 102, 376, 100, 20), 1, 0);
+            }
+            Titre(g, "Décrivez-le en quelques mots", x, y, null); Champ(g, "description", new RectangleF(x, y + 24, l, 544 - y));
 
-            CarteCaptures(g, new RectangleF(604, 124, 348, 196));
-            CarteMessagerie(g, new RectangleF(604, 334, 348, 112));
-            CarteInfos(g, new RectangleF(604, 460, 348, 130));
+            CarteCaptures(g, new RectangleF(604, 124, 348, 186));
+            CarteMessagerie(g, new RectangleF(604, 322, 348, 112));
+            CarteInfos(g, new RectangleF(604, 446, 348, 144));
 
             if (manque.Count > 0) verre.Texte(g, "Remplissez les cases entourées en rouge.", verre.Police("gras", 14), Color.FromArgb(255, 150, 144), new RectangleF(170, 610, 410, 44), 1, 0);
             Bouton(g, "envoyer", new RectangleF(604, 606, 348, 52), occupe ? "Ouverture du mail…" : "Envoyer la demande", "accent", Envoyer, !occupe, 17);
@@ -175,11 +197,11 @@ namespace Mcie
         {
             verre.Plaque(g, r, 26, Color.Transparent, 104, true);
             TitreCarte(g, r, "pc", "Ajouté automatiquement");
-            var l = new[] { "Nom NetBIOS", InfosPc.NomPc, "AnyDesk", anydesk ?? "recherche…", "Session", InfosPc.Session };
-            for (int i = 0; i < 3; i++)
+            var l = new[] { "Nom NetBIOS", InfosPc.NomPc, "Adresse IP", ip ?? "recherche…", "AnyDesk", anydesk ?? "recherche…", "Session", InfosPc.Session };
+            for (int i = 0; i < l.Length / 2; i++)
             {
-                verre.Texte(g, l[2 * i], verre.Police("normal", 13), Teintes.Tiers, new RectangleF(r.X + 22, r.Y + 46 + 23 * i, 96, 22), -1, 0);
-                verre.Texte(g, l[2 * i + 1], verre.Police("gras", 13), Teintes.Texte, new RectangleF(r.X + 120, r.Y + 46 + 23 * i, r.Width - 142, 22), -1, 0);
+                verre.Texte(g, l[2 * i], verre.Police("normal", 13), Teintes.Tiers, new RectangleF(r.X + 22, r.Y + 45 + 22 * i, 96, 22), -1, 0);
+                verre.Texte(g, l[2 * i + 1], verre.Police("gras", 13), Teintes.Texte, new RectangleF(r.X + 120, r.Y + 45 + 22 * i, r.Width - 142, 22), -1, 0);
             }
         }
 
@@ -336,8 +358,10 @@ namespace Mcie
         }
         Demande Preparer()
         {
+            var q = Question;
             return new Demande
             {
+                Question = q == null ? "" : q.Titre, Reponse = q == null ? "" : Ligne(LireChamp(q.Id).Text), Ip = InfosPc.Ip(),      // relue maintenant : le PC a pu changer de reseau
                 Entreprise = Ligne(entreprise.Text), Nom = Ligne(nom.Text), Contact = Ligne(contact.Text), Categorie = Categories[categorie], Description = description.Text.Trim(), NbCaptures = captures.Count,
                 A = Reglages.Destinataire, NomPc = InfosPc.NomPc, Session = InfosPc.Session, AnyDesk = anydesk ?? "non trouvé"
             };

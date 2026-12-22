@@ -1,9 +1,12 @@
-﻿// Informations ajoutees au mail (nom du PC, session, code AnyDesk) et reglages gardes pour la prochaine demande.
+﻿// Informations ajoutees au mail (nom du PC, adresse IP, session, code AnyDesk) et reglages gardes pour la prochaine demande.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
 using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -20,6 +23,20 @@ namespace Mcie
                 string u = Environment.UserName, d = Environment.UserDomainName;
                 return string.IsNullOrEmpty(d) || d.Equals(Environment.MachineName, StringComparison.OrdinalIgnoreCase) ? u : d + "\\" + u;
             }
+        }
+
+        // Adresse IPv4 sur le reseau local : celle de la carte reliee a la box. Cable et Wi-Fi en meme temps : les deux
+        public static string Ip()
+        {
+            try
+            {
+                var cartes = NetworkInterface.GetAllNetworkInterfaces().Where(c => c.OperationalStatus == OperationalStatus.Up && c.NetworkInterfaceType != NetworkInterfaceType.Loopback && c.NetworkInterfaceType != NetworkInterfaceType.Tunnel).Select(c => c.GetIPProperties()).ToList();
+                var reliees = cartes.Where(c => c.GatewayAddresses.Any(p => p.Address != null && p.Address.AddressFamily == AddressFamily.InterNetwork && !p.Address.Equals(IPAddress.Any))).ToList();
+                var ips = (reliees.Count > 0 ? reliees : cartes).SelectMany(c => c.UnicastAddresses).Select(a => a.Address)
+                    .Where(a => a.AddressFamily == AddressFamily.InterNetwork && !a.ToString().StartsWith("169.254.")).Select(a => a.ToString()).Distinct().ToArray();      // 169.254 : aucune adresse recue de la box
+                return ips.Length > 0 ? string.Join(", ", ips) : "pas de réseau";
+            }
+            catch { return "non trouvée"; }
         }
 
         // Code AnyDesk : d'abord dans son fichier de configuration, sinon demande a AnyDesk lui-meme
