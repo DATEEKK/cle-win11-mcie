@@ -8,6 +8,7 @@ Installation de Windows 11 Pro entièrement automatique pour Micro Concept Infor
    - le nom d'utilisateur (la session est créée sans mot de passe),
    - le nom NetBIOS du PC (15 caractères maximum),
    - le type de client (Pro ou Contrat), sur les clés Pro seulement,
+   - pour un client Contrat, la case **Installer GLPI** (décochée au départ) et l'entreprise, à retrouver avec un champ de recherche,
    - la création de la session admin de secours MCIE07 (cochée au départ), si la clé a son mot de passe,
    - la bureautique (Microsoft 365, Office 2021, LibreOffice ou aucune),
    - les applications à installer (toutes cochées au départ),
@@ -25,6 +26,7 @@ Installation de Windows 11 Pro entièrement automatique pour Micro Concept Infor
    - Office ou LibreOffice est installé depuis la clé (sans Access), avec l'Office Deployment Tool de Microsoft,
    - le réseau, coupé pendant l'installation de Windows, est rallumé : toutes les mises à jour Windows et tous les pilotes sont installés, avec les redémarrages nécessaires, jusqu'à ce qu'une recherche ne trouve plus rien,
    - si Bitdefender a été coché au début, il est installé avec le lien GravityZone de l'entreprise (un lien pour les clés Pro, un autre pour les clés Famille),
+   - si GLPI a été coché, l'agent GLPI est installé avec le TAG de l'entreprise choisie : le PC arrive dans la bonne entité de GLPI,
    - à la fin, une fenêtre PowerShell administrateur vide s'ouvre pour le technicien : quand elle est fermée, l'installation se termine et le rapport s'ouvre,
    - un point de restauration est créé et les autres icônes du bureau sont rangées en bas à gauche.
 4. **Vérification** : un rapport HTML est créé sur le bureau, dans `C:\MCIE\Logs` et dans le dossier `Rapports` de la clé. Il liste chaque contrôle avec un état OK, ATTENTION ou ERREUR, et donne la ligne `Nom NetBIOS : Code AnyDesk`. Si les mises à jour n'ont pas pu être vérifiées (pas d'Internet par exemple), il est marqué PROVISOIRE.
@@ -92,8 +94,9 @@ Il suffit ensuite de répondre aux questions dans la fenêtre de la VM. Le rappo
 
 ## Avant la première utilisation
 
-- Les réglages secrets sont dans le dépôt GitHub **privé** `DATEEKK/cle-win11-mcie-prive` : `config-prive.ini` (`COMPTE_ADMIN2`, `MDP_ADMIN2`, `LIEN_BITDEFENDER` pour les clés Pro, `LIEN_BITDEFENDER_FAMILLE` pour les clés Famille, et si besoin `CLE_WINDOWS`, `CLE_OFFICE2021`) et `AnyDesk.exe`. CREER-CLE les lit avec un token GitHub, collé une seule fois par PC avec le bouton « Ajouter le token » du logiciel MCIE-CLE (ou demandé par CREER-CLE s'il manque). Token : GitHub > Settings > Developer settings > Fine-grained tokens, limité à ce dépôt, permission *Contents : Read-only*. Un token par personne : le supprimer sur GitHub coupe son accès.
+- Les réglages secrets sont dans le dépôt GitHub **privé** `DATEEKK/cle-win11-mcie-prive` : `config-prive.ini` (`COMPTE_ADMIN2`, `MDP_ADMIN2`, `LIEN_BITDEFENDER` pour les clés Pro, `LIEN_BITDEFENDER_FAMILLE` pour les clés Famille, `GLPI_SERVEUR`, et si besoin `CLE_WINDOWS`, `CLE_OFFICE2021`), `AnyDesk.exe` et `glpi-agent-tag.txt`. CREER-CLE les lit avec un token GitHub, collé une seule fois par PC avec le bouton « Ajouter le token » du logiciel MCIE-CLE (ou demandé par CREER-CLE s'il manque). Token : GitHub > Settings > Developer settings > Fine-grained tokens, limité à ce dépôt, permission *Contents : Read-only*. Un token par personne : le supprimer sur GitHub coupe son accès.
 - AnyDesk : sans `AnyDesk.exe` dans le dépôt privé, CREER-CLE prend un fichier `AnyDesk*.exe` trouvé dans Téléchargements, sur le Bureau ou dans Documents, sinon la version officielle du site.
+- GLPI : `glpi-agent-tag.txt` contient une entreprise par ligne, `TAG;Nom affiché` (ou `TAG` seul). Les lignes « Non utilisé » et les doublons sont ignorés. Pour ajouter une entreprise, modifier ce fichier dans le dépôt privé : les clés créées ensuite l'auront. La liste reste sur la clé et n'est jamais copiée sur les PC. L'agent officiel (version fixe, empreinte vérifiée, dans `Creer-Cle.ps1`) est téléchargé par CREER-CLE. Sans la liste ou sans `GLPI_SERVEUR`, la case GLPI n'apparaît pas.
 - Pour ajouter un logiciel, l'ajouter à `apps.txt` (type `fichier`) avec son option d'installation silencieuse, et soit son adresse de téléchargement (colonne Source), soit son installeur déposé dans `MCIE\Installeurs`. Si l'installeur manque sur la clé, l'identifiant winget de la dernière colonne sert de secours.
 - Renseigner, si besoin, `CLE_WINDOWS` et `CLE_OFFICE2021` dans `MCIE\config.ini`. Les PC professionnels ont en général leur licence Windows Pro dans le BIOS : l'activation se fait alors toute seule.
 - **Tester d'abord dans une machine virtuelle** (Hyper-V : génération 2, TPM activé, au moins 64 Go de disque), puis sur un PC de test.

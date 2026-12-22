@@ -140,7 +140,7 @@ if (-not $libre) { throw 'Une création de clé est déjà en cours sur ce PC.' 
 
 # Reglages secrets (mot de passe du compte de secours, lien Bitdefender, cles de licence) et AnyDesk de l'entreprise :
 # ils sont dans un depot GitHub PRIVE, lu avec le token de l'utilisateur (demande une seule fois par PC, garde chiffre
-# dans sa session Windows). Fichiers attendus a la racine de ce depot : config-prive.ini et AnyDesk.exe.
+# dans sa session Windows). Fichiers attendus a la racine de ce depot : config-prive.ini, AnyDesk.exe et glpi-agent-tag.txt.
 # Un config-prive.ini a la racine de ce dossier (jamais envoye sur GitHub) sert de secours.
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 $prive = Join-Path $repo 'config-prive.ini'
@@ -612,6 +612,47 @@ if (-not $Preparer) { try {
     Copy-Item $src (Join-Path $config 'MCIE\Installeurs\AnyDesk.exe') -Force
     Write-Host 'AnyDesk : sur la cle'
 } catch { if ("$_" -eq 'ANNULE') { throw }; Write-Warning "AnyDesk absent de la cle : $_" } }
+
+# GLPI Agent (cles Pro, propose au client "Contrat") : la liste des entreprises vient du depot prive, sinon de prive\glpi-agent-tag.txt.
+# Elle contient des noms de clients : jamais dans ce depot public, et Ask.cmd ne la copie pas sur les PC.
+# Agent officiel, version fixe et empreinte verifiee (pour changer de version : adresse et empreinte ci-dessous).
+$glpiVersion = '1.20'
+$glpiEmpreinte = '3767A04DE4267B7F67C2CDD6EF9AD383187143BCBD030CB4683D7D678E4970B4'
+# "TAG;Description" par ligne ; ecarte les lignes "Non utilise", les doublons et les tags avec un guillemet
+function Read-TagsGlpi([string]$Fichier) {
+    $octets = [IO.File]::ReadAllBytes($Fichier)
+    $texte = try { (New-Object Text.UTF8Encoding($false, $true)).GetString($octets) } catch { [Text.Encoding]::GetEncoding(1252).GetString($octets) }
+    $vus = @{}
+    foreach ($l in $texte.TrimStart([char]0xFEFF) -split '\r?\n') {
+        if (-not $l.Trim() -or $l -match '^\s*#') { continue }
+        $tag, $nom = @($l -split ';', 2 | ForEach-Object { $_.Trim() })
+        if (-not $tag -or $tag -match '["\p{Cc}]' -or $tag.Length -gt 100 -or "$tag;$nom" -match '(^|;)\s*non utilis' -or $vus[$tag]) { continue }
+        $vus[$tag] = $true
+        if ($nom) { "$tag;$nom" } else { $tag }
+    }
+}
+if (-not $Preparer -and $Edition -eq 'Pro') { try {
+    $listeGlpi = Join-Path $repo 'prive\glpi-agent-tag.txt'
+    New-Item -ItemType Directory -Force -Path (Split-Path $listeGlpi) | Out-Null
+    $neufGlpi = "$listeGlpi.tmp"
+    if ($token -and (Get-FichierPrive 'glpi-agent-tag.txt' $neufGlpi $token) -eq 200) { Move-Item $neufGlpi $listeGlpi -Force }
+    Remove-Item $neufGlpi -Force -ErrorAction SilentlyContinue
+    if (-not (Test-Path $listeGlpi)) { throw "glpi-agent-tag.txt absent de $depotPrive" }
+    if (-not $secrets.GLPI_SERVEUR) { throw 'GLPI_SERVEUR absent de config-prive.ini' }
+    $tagsGlpi = @(Read-TagsGlpi $listeGlpi)
+    if (-not $tagsGlpi) { throw 'glpi-agent-tag.txt ne contient aucun tag' }
+    $msiGlpi = Join-Path $cacheApps "GLPI-Agent-$glpiVersion-x64.msi"
+    if (-not (Test-Path $msiGlpi) -or (Get-FileHash $msiGlpi -Algorithm SHA256).Hash -ne $glpiEmpreinte) {
+        Set-Detail 'GLPI Agent' $script:pct
+        Invoke-WebRequest "https://github.com/glpi-project/glpi-agent/releases/download/$glpiVersion/GLPI-Agent-$glpiVersion-x64.msi" -OutFile $msiGlpi -UseBasicParsing
+        if ((Get-FileHash $msiGlpi -Algorithm SHA256).Hash -ne $glpiEmpreinte) { Remove-Item $msiGlpi -Force; throw 'fichier telecharge different de la version officielle attendue' }
+    }
+    $dossierGlpi = Join-Path $config 'MCIE\GLPI'
+    New-Item -ItemType Directory -Force -Path $dossierGlpi | Out-Null
+    Copy-Item $msiGlpi (Join-Path $dossierGlpi 'GLPI-Agent.msi') -Force
+    [IO.File]::WriteAllLines((Join-Path $dossierGlpi 'tags.txt'), [string[]]$tagsGlpi, (New-Object Text.UTF8Encoding($false)))   # en dernier : sa presence fait proposer GLPI
+    Write-Host "GLPI Agent $glpiVersion : sur la cle, $($tagsGlpi.Count) entreprises"
+} catch { if ("$_" -eq 'ANNULE') { throw }; Write-Warning "GLPI Agent : il ne sera pas propose sur cette cle ($_)." } }
 
 # Pilotes de MCIE\pilotes.txt (stockage Intel RST/VMD et AMD RAID, Wi-Fi, Ethernet, pave tactile) : dernier pilote du catalogue Microsoft Update pour chaque
 # puce de MCIE\pilotes.txt, verifie (signature Microsoft) et garde en cache si le catalogue ne repond pas.

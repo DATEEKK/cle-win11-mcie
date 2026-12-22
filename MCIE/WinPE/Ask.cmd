@@ -120,7 +120,7 @@ if "%CODE_ECRAN%"=="4" ( wpeutil shutdown & exit )
 if not "%CODE_ECRAN%"=="0" goto ENTETE
 if not exist X:\mcie-reponses.ini goto ENTETE
 set "CIBLE_DEFAUT=%CIBLE%"
-for %%v in (USERNAME_MCIE PC_MCIE CLIENT OFFICE APPS_MCIE CIBLE) do set "%%v="
+for %%v in (USERNAME_MCIE PC_MCIE CLIENT OFFICE APPS_MCIE CIBLE GLPI) do set "%%v="
 for /f "usebackq tokens=1* delims==" %%a in ("X:\mcie-choix.txt") do set "%%a=%%b"
 rem Seul un disque de la liste peut etre efface
 set "DSK_OK="
@@ -185,6 +185,9 @@ set "CLI_MCIE="
 set /p "CLI_MCIE=  Votre choix : "
 if "!CLI_MCIE!"=="1" ( set "CLIENT=PRO" ) else if "!CLI_MCIE!"=="2" ( set "CLIENT=CONTRAT" ) else goto CLIENT
 :FINCLIENT
+rem Agent GLPI : le choix de l'entreprise (TAG) demande la recherche de l'ecran graphique, pas de mode texte
+set "GLPI="
+if "%CLIENT%"=="CONTRAT" if exist "%MCIE%\GLPI\tags.txt" echo   GLPI : pas propose en mode texte, a installer plus tard sur le PC.
 
 rem ---------------- Compte administrateur de secours (seulement si la cle a son nom et son mot de passe) ----------------
 if not defined SECOURS goto FINSECOURS
@@ -353,6 +356,9 @@ rem Seulement ce qui a ete choisi : les fichiers d'Office (3 Go), LibreOffice et
 if defined GUI >X:\suivi.txt echo 5
 echo   Copie de la configuration et des logiciels choisis...
 > X:\exclure.txt echo \MCIE\WinPE\
+rem La liste des entreprises clientes ne doit jamais rester sur le PC d'un client. L'agent GLPI : seulement s'il est choisi
+>> X:\exclure.txt echo \MCIE\GLPI\tags.txt
+if not "%GLPI%"=="OUI" >> X:\exclure.txt echo \MCIE\GLPI\
 if not "%OFFICE%"=="365" if not "%OFFICE%"=="2021" >> X:\exclure.txt echo \MCIE\Office\Office\
 if not "%OFFICE%"=="LIBRE" >> X:\exclure.txt echo \MCIE\LibreOffice\
 for /f "usebackq eol=# tokens=1,4 delims=;" %%a in ("%MCIE%\apps.txt") do (

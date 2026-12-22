@@ -145,6 +145,9 @@ function Get-McieInstalles {
 }
 function Test-McieInstalle([string]$Motif) { [bool](Get-McieInstalles | Where-Object { $_ -match $Motif } | Select-Object -First 1) }
 
+# Agent GLPI choisi au debut de l'installation (client "Contrat") : TAG de l'entreprise, ou '' s'il n'est pas demande.
+function Get-McieTagGlpi($Reponses) { if ($Reponses.GLPI -eq 'OUI' -and $Reponses.CLIENT -eq 'CONTRAT') { "$($Reponses.GLPI_TAG)" } else { '' } }
+
 # Identifiant AnyDesk du PC ('' s'il n'est pas encore attribue : il faut Internet la premiere fois).
 # Outil "Aide MCIE" : formulaire de demande d'aide, sur les PC des cles Pro (pas Famille), avec ses raccourcis (bureau et menu Demarrer).
 # L'adresse qui recoit les demandes depend du type de client choisi au debut (Ask.cmd). Renvoie le texte du journal.

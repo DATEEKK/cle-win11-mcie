@@ -139,6 +139,15 @@ if ($edition -eq 'Pro') {
     $tacheAide = Get-ScheduledTask -TaskPath '\MCIE\' -TaskName 'Mise a jour Aide MCIE' -ErrorAction SilentlyContinue
     Check 'Applications' 'Mise a jour automatique de l''Aide MCIE' ($(if ($tacheAide -and $tacheAide.State -ne 'Disabled') { 'OK' } else { 'ATTENTION' })) 'Tache planifiee active' ($(if ($tacheAide) { "$($tacheAide.State)" } else { 'Absente' }))
 }
+# Agent GLPI (client "Contrat", s'il a ete coche) : installe, en marche, et relie a l'entreprise choisie
+$tagGlpi = Get-McieTagGlpi $a
+if ($tagGlpi) {
+    Check-App 'Agent GLPI' '^GLPI Agent'
+    $tagPose = Get-McieReg 'HKLM:\SOFTWARE\GLPI-Agent' 'tag'
+    Check 'Applications' 'GLPI : TAG de l''entreprise' ($(if ($tagPose -eq $tagGlpi) { 'OK' } else { 'ERREUR' })) $tagGlpi ($(if ($tagPose) { $tagPose } else { 'Aucun' }))
+    $serviceGlpi = Get-Service glpi-agent -ErrorAction SilentlyContinue
+    Check 'Applications' 'GLPI : service de l''agent' ($(if ($serviceGlpi.Status -eq 'Running') { 'OK' } else { 'ERREUR' })) 'Running' ($(if ($serviceGlpi) { "$($serviceGlpi.Status)" } else { 'Absent' }))
+}
 if ($installed | Where-Object { $_ -match 'Google Chrome' }) {
     $nav = Get-McieReg 'HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice' 'ProgId'
     Check 'Applications' 'Chrome navigateur par defaut' ($(if ($nav -eq 'ChromeHTML') { 'OK' } else { 'ATTENTION' })) 'ChromeHTML' $nav

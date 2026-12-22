@@ -25,7 +25,7 @@ if ($Reprise -and (Test-Path $actionsCsv)) {
 }
 # Ecran de progression plein ecran (Progression.ps1) : tout se termine avant que l'utilisateur ait la main.
 # Bareme : compte/apparence 0-2, protection 2-4, applications 4-12, Office ou LibreOffice 12-40, bureau 40-42,
-# reseau 42-45, mises a jour Windows et pilotes 45-88, Bitdefender 88-93, point de restauration 93-96, verification 96-100.
+# reseau 42-45, mises a jour Windows et pilotes 45-88, Bitdefender 88-92, GLPI 92-93, point de restauration 93-96, verification 96-100.
 $fichierProgression = Join-Path $McieLogs 'progression.txt'
 $script:pctMax = 0   # la barre ne recule jamais
 function Set-McieProgression([int]$Pct, [int]$Cible, [string]$Texte, [string]$Mode = '') {
@@ -38,6 +38,7 @@ $wanted = @(($a.APPS -split '\s+') | Where-Object { $_ })
 $apps = @(Get-McieApps | Where-Object { $wanted -contains $_.Num })
 $avecBitdefender = [bool]($cfg.LIEN_BITDEFENDER -and ($apps | Where-Object Type -eq 'bitdefender'))
 $apps = @($apps | Where-Object Type -ne 'bitdefender')
+$tagGlpi = Get-McieTagGlpi $a
 # Liste des etapes affichee a droite de l'ecran : "pourcentage de debut|nom|reporte". Seulement ce qui est prevu sur ce PC.
 function Set-McieEtapes([switch]$HorsLigne) {
     $non = [int][bool]$HorsLigne
@@ -46,6 +47,7 @@ function Set-McieEtapes([switch]$HorsLigne) {
     if ($bureautique) { $liste += "12|$bureautique|0" }
     $liste += '40|Bureau et Internet|0', "45|Mises à jour Windows|$non"
     if ($avecBitdefender) { $liste += "88|Bitdefender|$non" }
+    if ($tagGlpi) { $liste += '92|GLPI|0' }
     $liste += '93|Vérification finale|0'
     try { [IO.File]::WriteAllLines((Join-Path $McieLogs 'etapes.txt'), [string[]]$liste, [Text.Encoding]::UTF8) } catch { }
 }
@@ -532,6 +534,24 @@ if ($enLigne) {
 @("VERIFIEES=$(if ($majVerifiees) { 'oui' } else { 'non' })", "RESTANTES=$($majRestantes -join ' / ')", "DATE=$(Get-Date -Format 'dd/MM/yyyy HH:mm')") |
     Set-Content (Join-Path $McieLogs 'maj-etat.txt') -Encoding UTF8
 
+# ---------------------------------------------------------------- 8 bis. Agent GLPI (client "Contrat", s'il a ete coche)
+# Memes parametres que le script d'installation de MCIE, avec le TAG de l'entreprise choisi au debut : le PC arrive dans la bonne
+# entite de GLPI. Apres les mises a jour et les logiciels, pour que le premier inventaire (RUNNOW) soit complet.
+if ($tagGlpi -and -not (Test-McieInstalle '^GLPI Agent')) {
+    Write-McieLog 'Agent GLPI' ETAPE
+    Set-McieProgression 92 93 'Installation de l''agent GLPI'
+    try {
+        $msi = Join-Path $McieRoot 'GLPI\GLPI-Agent.msi'
+        if (-not (Test-Path $msi)) { throw 'installeur absent de la cle (refaire la cle)' }
+        if ($tagGlpi -match '"' -or $cfg.GLPI_SERVEUR -notmatch '^https?://[^\s"]+$') { throw 'TAG ou adresse du serveur GLPI invalide' }
+        $p = Install-McieMsi $msi ("/quiet /norestart /l*v `"$(Join-Path $McieLogs 'glpi-agent.log')`" SERVER=`"$($cfg.GLPI_SERVEUR)`" TAG=`"$tagGlpi`" " +
+            'ADDLOCAL="feat_AGENT,feat_NETINV,feat_DEPLOY,feat_COLLECT,feat_WOL" RUNNOW=1 EXECMODE=1 AGENTMONITOR=1 ADD_FIREWALL_EXCEPTION=1 NO_SSL_CHECK=0')
+        if ($p.ExitCode -notin 0, 3010) { throw "code $($p.ExitCode) (voir glpi-agent.log)" }
+        Start-Service glpi-agent -ErrorAction SilentlyContinue
+        Add-Action 'Agent GLPI' $true "installe, TAG $tagGlpi$(if (-not $enLigne) { ' ; pas d''Internet : le PC apparaitra dans GLPI une fois connecte' })"
+    } catch { Add-Action 'Agent GLPI' $false "$_" }
+}
+
 # ---------------------------------------------------------------- 9. Point de restauration (apres les mises a jour)
 Write-McieLog 'Point de restauration' ETAPE
 Set-McieProgression 93 96 'Création du point de restauration'
@@ -568,7 +588,7 @@ $cfgPc = Join-Path $McieRoot 'config.ini'
 if (Test-Path $cfgPc) { (Get-Content $cfgPc) -replace '^MDP_ADMIN2=.*', 'MDP_ADMIN2=' -replace '^LIEN_BITDEFENDER=.+', 'LIEN_BITDEFENDER=retire' | Set-Content $cfgPc -Encoding UTF8 }
 # Lanceur de la cle inutile sur le PC (et il pourrait etre pris pour la cle lors d'une reinstallation)
 Remove-Item (Join-Path $McieRoot 'WinPE') -Recurse -Force -ErrorAction SilentlyContinue
-Remove-Item (Join-Path $McieRoot 'Installeurs'), $McieEssaisMaj, (Join-Path $McieLogs 'precharge.txt') -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item (Join-Path $McieRoot 'Installeurs'), (Join-Path $McieRoot 'GLPI'), $McieEssaisMaj, (Join-Path $McieLogs 'precharge.txt') -Recurse -Force -ErrorAction SilentlyContinue
 # Raccourci Edge recree par une mise a jour d'Edge pendant les mises a jour
 Remove-Item 'C:\Users\Public\Desktop\Microsoft Edge.lnk', (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Microsoft Edge.lnk') -Force -ErrorAction SilentlyContinue
 $results | Export-Csv $actionsCsv -NoTypeInformation -Encoding UTF8
