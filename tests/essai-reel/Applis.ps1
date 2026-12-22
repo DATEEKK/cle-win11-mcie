@@ -13,16 +13,16 @@ Get-ChildItem "$env:USERPROFILE\Desktop\*.lnk", "$env:APPDATA\Microsoft\Windows\
 Get-Process MCIE-CLE -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
 git clone -q "https://github.com/$env:GITHUB_REPOSITORY.git" "$env:USERPROFILE\MCIE-CLE"
 $env:MCIE_DISQUES_TEST = '1|SanDisk Ultra|61530439680|E:;2|Samsung T7|1000204886016|F:'; $env:MCIE_TOKEN_TEST = ''
-$p = Start-Process $exe -PassThru; Start-Sleep 12; Etat $p 'MCIE-CLE'; Vue 'cle-accueil'
+$p = Start-Process $exe -PassThru; Start-Sleep 12; Etat $p 'MCIE-CLE'; $r = New-Object S+R; [void][S]::GetWindowRect($p.MainWindowHandle, [ref]$r); "place : $($r.L),$($r.T) a $($r.Ri),$($r.B)"; Vue 'cle-accueil'
 [void][S]::SetForegroundWindow($p.MainWindowHandle)
-Clic $p 317 151; Start-Sleep 1; Vue 'cle-historique'; [Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 1
+Clic $p 284 168; Start-Sleep 1; Vue 'cle-historique'; [Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 1
 Clic $p 580 77; Start-Sleep 2; Vue 'cle-fichiers'; Clic $p 420 77; Start-Sleep 1
 Clic $p 180 324; Start-Sleep 3; Vue 'cle-creer'; Etat $p 'MCIE-CLE'
 if (-not $p.HasExited) { $p.CloseMainWindow() | Out-Null; Start-Sleep 2; if (-not $p.HasExited) { Stop-Process $p -Force } }
 Get-ChildItem "$env:LOCALAPPDATA\MCIE" -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { "$($_.FullName) $($_.Length)" }
 # Aide MCIE, comme sur le PC d'un client
 $c.Restart(); $p = Start-Process "$repo\MCIE\Aide\MCIE-Aide-Setup.exe" '/S /CLIENT=PRO' -PassThru; $p.WaitForExit(60000) | Out-Null; "installateur Aide : code $($p.ExitCode) en $([int]$c.Elapsed.TotalSeconds) s"
-$aide = Get-ChildItem "$env:ProgramFiles\MCIE*\*.exe" -ErrorAction SilentlyContinue | Where-Object Name -notmatch 'ninst' | Select-Object -First 1; "aide : $($aide.FullName) $($aide.VersionInfo.FileVersion)"
+$aide = Get-ChildItem "$env:ProgramFiles\MCIE*\MCIE-Aide.exe" -ErrorAction SilentlyContinue | Select-Object -First 1; "aide : $($aide.FullName) $($aide.VersionInfo.FileVersion)"
 if ($aide) { $p = Start-Process $aide.FullName -PassThru; Start-Sleep 7; Etat $p 'Aide'; Vue 'aide'; Stop-Process $p -Force -ErrorAction SilentlyContinue }
 schtasks /query /tn '\MCIE\Mise a jour Aide MCIE' /fo LIST 2>&1 | Out-String
 # Programme de la mise a niveau (Windows Server : il doit refuser proprement)
