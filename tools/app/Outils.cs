@@ -28,7 +28,8 @@ namespace Mcie
     {
         public static string Repo;   // copie GitHub (depot) utilisee, null si introuvable
         public const string UrlDepot = "https://github.com/DATEEKK/cle-win11-mcie.git";
-        const string UrlBrut = "https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/main/appli/";
+        const string UrlBrut = "https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/{0}/appli/";
+        static volatile string revision = "main";      // dernier envoi sur GitHub : son adresse est toujours a jour, alors que « main » a jusqu'a 5 minutes de retard
 
         // Derniere version du logiciel publiee sur GitHub (appli/version.txt), null si injoignable
         public static Version VersionLogicielEnLigne()
@@ -36,11 +37,21 @@ namespace Mcie
             try
             {
                 ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+                try
+                {
+                    using (var w = new WebClient())
+                    {
+                        w.Headers[HttpRequestHeader.UserAgent] = "MCIE-CLE"; w.Headers[HttpRequestHeader.Accept] = "application/vnd.github.sha";
+                        var s = w.DownloadString("https://api.github.com/repos/DATEEKK/cle-win11-mcie/commits/main").Trim();
+                        revision = Regex.IsMatch(s, "^[0-9a-f]{40}$") ? s : "main";
+                    }
+                }
+                catch { revision = "main"; }
                 using (var w = new WebClient())
                 {
                     w.Headers[HttpRequestHeader.UserAgent] = "MCIE-CLE";
                     w.Headers[HttpRequestHeader.CacheControl] = "no-cache";
-                    return new Version(w.DownloadString(UrlBrut + "version.txt").Trim());
+                    return new Version(w.DownloadString(string.Format(UrlBrut, revision) + "version.txt").Trim());
                 }
             }
             catch { return null; }
@@ -89,7 +100,7 @@ namespace Mcie
         {
             var f = Path.Combine(Path.GetTempPath(), "MCIE-CLE-Setup.exe");
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-            using (var w = new WebClient()) { w.Headers[HttpRequestHeader.UserAgent] = "MCIE-CLE"; w.DownloadFile(UrlBrut + "MCIE-CLE-Setup.exe", f); }
+            using (var w = new WebClient()) { w.Headers[HttpRequestHeader.UserAgent] = "MCIE-CLE"; w.DownloadFile(string.Format(UrlBrut, revision) + "MCIE-CLE-Setup.exe", f); }
             return f;
         }
         static string Reglages { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"MCIE\MCIE-CLE.ini"); } }

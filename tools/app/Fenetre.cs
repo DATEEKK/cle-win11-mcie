@@ -107,7 +107,7 @@ namespace Mcie
         Color gitCouleur = Teintes.Tiers, cleCouleur = Teintes.Tiers, versionsCouleur = Teintes.Second;
         bool gitAction, gitOccupe;
         List<VersionWindows> versions; int buildCle;
-        Version versionEnLigne; bool majEnCours;
+        Version versionEnLigne; bool majEnCours, chercheMaj; string etatMaj = "Rechercher une mise à jour";
 
         void PageAccueil(Graphics g)
         {
@@ -144,7 +144,7 @@ namespace Mcie
 
             Lien(g, "dossier", new RectangleF(30, 634, 560, 24), Outils.Repo == null ? "Configuration pas encore téléchargée" : "Dossier : " + Outils.Repo, Teintes.Tiers, ChoisirDepot);
             if (versionEnLigne != null && versionEnLigne > version) Bouton(g, "logiciel", new RectangleF(L - 28 - 250, 630, 250, 34), majEnCours ? "Téléchargement…" : "Mettre à jour le logiciel (" + versionEnLigne.ToString(3) + ")", "accent", MettreAJourLogiciel, !majEnCours, 13);
-            else verre.Texte(g, "Version " + version.ToString(3), verre.Police("normal", 12), Teintes.Tiers, new RectangleF(L - 230, 634, 200, 24), 1, 0);
+            else Lien(g, "chercher", new RectangleF(L - 28 - 310, 634, 310, 24), "Version " + version.ToString(3) + "  ·  " + etatMaj, Teintes.Tiers, ForcerMiseAJour, 1);
         }
 
         void CarteEdition(Graphics g, string edition, string detail, RectangleF r, Color teinte)
@@ -594,6 +594,23 @@ namespace Mcie
 
         // ================================================================== Mise a jour du logiciel, versions de Windows
         void VerifierLogiciel() { Fil(() => { var v = Outils.VersionLogicielEnLigne(); Ici(() => { versionEnLigne = v; Invalidate(); }); }); }
+
+        // Clic sur le numero de version : recherche immediate, et installation tout de suite s'il y a plus recent
+        void ForcerMiseAJour()
+        {
+            if (chercheMaj || majEnCours) return;
+            chercheMaj = true; etatMaj = "Recherche…"; Invalidate();
+            Fil(() =>
+            {
+                var v = Outils.VersionLogicielEnLigne();
+                Ici(() =>
+                {
+                    chercheMaj = false; versionEnLigne = v;
+                    etatMaj = v == null ? "GitHub ne répond pas, réessayer" : "À jour, vérifier encore";
+                    if (v != null && v > version) MettreAJourLogiciel(); else Invalidate();
+                });
+            });
+        }
 
         // Telecharge l'installateur depuis GitHub et le lance en mode silencieux : il ferme l'outil, le remplace et le relance
         void MettreAJourLogiciel()
