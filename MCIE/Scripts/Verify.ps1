@@ -136,6 +136,8 @@ if ($edition -eq 'Pro') {
     $nomClient = @{ CONTRAT = 'Contrat'; PRO = 'Pro' }
     Check 'Applications' 'Aide MCIE' ($(if ($aideLa -and $aide.PROFIL -eq $clientVoulu -and $mailAide -and $mailAide -eq $mailVoulu) { 'OK' } else { 'ERREUR' })) "$($nomClient[$clientVoulu]) : $mailVoulu" `
         ($(if ($aideLa) { "$($nomClient["$($aide.PROFIL)"]) : $mailAide" } else { 'Non installe' }))
+    $tacheAide = Get-ScheduledTask -TaskPath '\MCIE\' -TaskName 'Mise a jour Aide MCIE' -ErrorAction SilentlyContinue
+    Check 'Applications' 'Mise a jour automatique de l''Aide MCIE' ($(if ($tacheAide -and $tacheAide.State -ne 'Disabled') { 'OK' } else { 'ATTENTION' })) 'Tache planifiee active' ($(if ($tacheAide) { "$($tacheAide.State)" } else { 'Absente' }))
 }
 if ($installed | Where-Object { $_ -match 'Google Chrome' }) {
     $nav = Get-McieReg 'HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice' 'ProgId'

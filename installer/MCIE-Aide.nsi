@@ -12,8 +12,9 @@ SetCompressor /SOLID lzma
 !define NOM "Aide MCIE"
 !define EDITEUR "Micro Concept Informatique"
 !ifndef VERSION
-  !define VERSION "1.2.0"
+  !define VERSION "1.3.0"
 !endif
+!define TACHE "MCIE\Mise a jour Aide MCIE"
 !define CLE_DESINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\MCIE-Aide"
 
 Name "${NOM}"
@@ -183,9 +184,36 @@ Function FinPageClient
 FunctionEnd
 
 Section "Installation"
-  !insertmacro FermerAide
+  ; Mise a jour automatique (/S) : le client garde sa fenetre ouverte, la nouvelle version servira a la prochaine ouverture
+  ${IfNot} ${Silent}
+    !insertmacro FermerAide
+  ${EndIf}
   SetOutPath "$INSTDIR"
+  Delete "$INSTDIR\ancien-*.exe"
+  ; Windows refuse d'ecraser un programme ouvert, mais accepte de le renommer. L'ancien est efface au passage suivant.
+  StrCpy $1 ""
+  ClearErrors
+  ${If} ${FileExists} "$INSTDIR\MCIE-Aide.exe"
+    System::Call 'kernel32::GetTickCount()i.r1'
+    StrCpy $1 "$INSTDIR\ancien-$1.exe"
+    Rename "$INSTDIR\MCIE-Aide.exe" $1
+    ClearErrors
+  ${EndIf}
+  SetOverwrite try
   File "..\MCIE\Aide\MCIE-Aide.exe"
+  SetOverwrite on
+  ${If} ${Errors}
+    Delete "$INSTDIR\MCIE-Aide.exe"
+    ${If} $1 != ""
+      Rename $1 "$INSTDIR\MCIE-Aide.exe"
+    ${EndIf}
+    SetErrorLevel 3
+    Abort "Impossible de remplacer MCIE-Aide.exe."
+  ${EndIf}
+  ${If} $1 != ""
+    Delete $1
+  ${EndIf}
+  ClearErrors
   FileOpen $0 "$INSTDIR\aide.ini" w
   FileWrite $0 "PROFIL=$Client$\r$\nMAIL_CONTRAT=$MailContrat$\r$\nMAIL_PRO=$MailPro$\r$\n"
   FileClose $0
@@ -204,6 +232,12 @@ Section "Installation"
   WriteRegDWORD HKLM "${CLE_DESINST}" "EstimatedSize" $0
   WriteRegDWORD HKLM "${CLE_DESINST}" "NoModify" 1
   WriteRegDWORD HKLM "${CLE_DESINST}" "NoRepair" 1
+
+  ; Tache planifiee de mise a jour automatique (tools\aide\MiseAJour.cs)
+  InitPluginsDir
+  File "/oname=$PLUGINSDIR\tache.xml" "maj-tache.xml"
+  nsExec::ExecToLog '"$SYSDIR\schtasks.exe" /Create /F /TN "${TACHE}" /XML "$PLUGINSDIR\tache.xml"'
+  Pop $0
 SectionEnd
 
 Function un.onInit
@@ -211,10 +245,15 @@ Function un.onInit
   SetShellVarContext all
 FunctionEnd
 Section "Uninstall"
+  nsExec::ExecToLog '"$SYSDIR\schtasks.exe" /Delete /F /TN "${TACHE}"'
+  Pop $0
   !insertmacro FermerAide
   Delete "$DESKTOP\${NOM}.lnk"
   Delete "$SMPROGRAMS\${NOM}.lnk"
   Delete "$INSTDIR\MCIE-Aide.exe"
+  Delete "$INSTDIR\ancien-*.exe"
+  Delete "$INSTDIR\maj.log"
+  RMDir /r "$INSTDIR\maj"
   Delete "$INSTDIR\aide.ini"
   Delete "$INSTDIR\Desinstaller.exe"
   RMDir "$INSTDIR"

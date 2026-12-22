@@ -16,7 +16,6 @@ namespace Mcie
             GrandeCase(g, "ticket", new RectangleF(28, 124, 454, 272), Color.FromArgb(190, 20, 104, 255), "SUPPORT TICKET", "Décrivez votre problème : un mail déjà rempli s'ouvre, il ne reste qu'à l'envoyer.", "Ouvrir un ticket", () => Formulaire(null));
             GrandeCase(g, "guide", new RectangleF(498, 124, 454, 272), Color.FromArgb(180, 130, 60, 235), "Guide d'aide rapide", "Les pannes les plus courantes, expliquées en images et étape par étape.", "Voir le guide", () => Aller("guide"));
             Contact(g, new RectangleF(28, 412, 924, 214));
-            Lien(g, "reglages", new RectangleF(30, 640, 110, 24), "Réglages", Teintes.Tiers, FeuilleReglages, -1, 12.5f);
             var v = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
             verre.Texte(g, "Version " + v.ToString(3), verre.Police("normal", 12), Teintes.Tiers, new RectangleF(L - 230, 640, 200, 24), 1, 0);
         }

@@ -7,3 +7,4 @@
 *.exe binary
 *.bat text eol=crlf
 *.gris binary
+installer/maj-tache.xml binary

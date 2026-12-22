@@ -12,3 +12,4 @@ VM-HYPERV/
 *.old.exe
 config-prive.ini
 prive/
+*.pem

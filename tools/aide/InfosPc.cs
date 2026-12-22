@@ -56,7 +56,7 @@ namespace Mcie
         static string[] Fichiers(string d, string filtre) { try { return Directory.GetFiles(d, filtre); } catch { return new string[0]; } }
     }
 
-    // Reglages : aide.ini a cote du logiciel (ecrit a l'installation du PC), puis celui de l'utilisateur, qui l'emporte
+    // Reglages : aide.ini a cote du logiciel (type de client et adresses, ecrits par l'installateur), puis celui de l'utilisateur (nom, telephone, messagerie)
     static class Reglages
     {
         static readonly Dictionary<string, string> v = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -68,16 +68,12 @@ namespace Mcie
                 try
                 {
                     if (File.Exists(f)) foreach (var l in File.ReadAllLines(f, Encoding.UTF8))
-                    { int i = l.IndexOf('='); if (i > 0 && !l.StartsWith("#")) v[l.Substring(0, i).Trim()] = l.Substring(i + 1).Trim(); }
+                    { int i = l.IndexOf('='); if (i > 0 && !l.StartsWith("#") && (f != Fichier || !Destination.Contains(l.Substring(0, i).Trim().ToUpperInvariant()))) v[l.Substring(0, i).Trim()] = l.Substring(i + 1).Trim(); }
                 }
                 catch { }
-                finally { if (f != Fichier) { installe = Lire("PROFIL"); v.Remove("PROFIL_INSTALLE"); foreach (var c in Destination) depart[c] = Lire(c); } }
-            // Reinstalle avec l'autre type de client : l'ancien choix fait dans les reglages ne compte plus
-            if (Lire("PROFIL_INSTALLE") != installe) foreach (var c in Destination) v[c] = depart[c];
         }
+        // Seul l'installateur decide ou partent les demandes : ces lignes ne comptent pas dans le fichier de l'utilisateur
         static readonly string[] Destination = { "PROFIL", "MAIL_CONTRAT", "MAIL_PRO" };
-        static readonly Dictionary<string, string> depart = new Dictionary<string, string>(); static string installe = "";
-        public static string Installe { get { return installe; } }
         public static string Lire(string cle, string defaut = "") { string s; return v.TryGetValue(cle, out s) && s != "" ? s : defaut; }
         // Seules les valeurs choisies par l'utilisateur sont ecrites : un changement de aide.ini garde son effet
         public static void Ecrire(params string[] clesValeurs)

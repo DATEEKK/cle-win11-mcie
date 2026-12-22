@@ -14,7 +14,7 @@ namespace Mcie
     partial class Aide : FenetreVerre
     {
         static readonly string[] Categories = { "Problème mail", "Outlook", "Problème performance", "Problème réseau", "Problème serveur / NAS", "Logiciel bloqué", "Écran", "Imprimante", "Son / micro", "Téléphonie", "Autre" };
-        readonly TextBox entreprise, nom, contact, description, mailContrat, mailPro;
+        readonly TextBox entreprise, nom, contact, description;
         int categorie = -1;
         readonly List<Bitmap> captures = new List<Bitmap>();
         List<Messagerie> messageries = new List<Messagerie>(); Messagerie messagerie;
@@ -32,7 +32,6 @@ namespace Mcie
             nom = NouveauChamp("nom", 60, false, false, "Ex. : Jean Dupont");
             contact = NouveauChamp("contact", 60, false, false, "Ex. : 06 12 34 56 78");
             description = NouveauChamp("description", 1200, true, false);
-            mailContrat = NouveauChamp("mail-contrat", 120); mailPro = NouveauChamp("mail-pro", 120);
             entreprise.Text = Reglages.Lire("ENTREPRISE"); nom.Text = Reglages.Lire("NOM"); contact.Text = Reglages.Lire("TELEPHONE");
             foreach (var c in new[] { "entreprise", "nom", "contact" }) { var id = c; LireChamp(id).TextChanged += delegate { if (manque.Remove(id)) Invalidate(); }; }
             AllowDrop = true;
@@ -306,34 +305,6 @@ namespace Mcie
             Message("Quel compte Outlook ?", "Compte professionnel : adresse au nom de votre entreprise (Microsoft 365).\n\nCompte personnel : adresse @outlook.fr, @hotmail.fr ou @live.fr.", "Professionnel", () => choisir("PRO"), "Personnel", () => choisir("PERSO"));
         }
 
-        // ================================================================== Reglages (adresse de destination)
-        void FeuilleReglages()
-        {
-            bool contrat = Reglages.Contrat; string erreur = "";
-            mailContrat.Text = Reglages.MailContrat; mailPro.Text = Reglages.MailPro;
-            Action valider = () =>
-            {
-                if (!Adresse(contrat ? mailContrat.Text : mailPro.Text)) { erreur = contrat ? "mail-contrat" : "mail-pro"; ChampActif(erreur); return; }
-                Reglages.Ecrire("PROFIL_INSTALLE", Reglages.Installe, "PROFIL", contrat ? "CONTRAT" : "PRO", "MAIL_CONTRAT", mailContrat.Text, "MAIL_PRO", mailPro.Text); Fermer();
-            };
-            Ouvrir(new Feuille
-            {
-                Largeur = 480, Hauteur = 396, Entree = valider,
-                Dessin = (g, r) =>
-                {
-                    float x = r.X + 30, w = r.Width - 60;
-                    verre.Texte(g, "Réglages", verre.Police("gras", 20), Teintes.Texte, new RectangleF(x, r.Y + 24, 200, 30));
-                    verre.Texte(g, "La demande est envoyée à l'adresse du type de client.", verre.Police("normal", 13.5f), Teintes.Second, new RectangleF(x, r.Y + 56, w, 22));
-                    Segments(g, "profil", new RectangleF(x, r.Y + 90, w, 42), new[] { "Pro", "Contrat" }, contrat ? 1 : 0, i => { contrat = i == 1; Invalidate(); });
-                    verre.Texte(g, "Mail Contrat", verre.Police("gras", 13), contrat ? Teintes.Texte : Teintes.Tiers, new RectangleF(x + 2, r.Y + 148, w, 20), -1, 0);
-                    Champ(g, "mail-contrat", new RectangleF(x, r.Y + 172, w, 44), erreur == "mail-contrat");
-                    verre.Texte(g, "Mail Pro", verre.Police("gras", 13), contrat ? Teintes.Tiers : Teintes.Texte, new RectangleF(x + 2, r.Y + 228, w, 20), -1, 0);
-                    Champ(g, "mail-pro", new RectangleF(x, r.Y + 252, w, 44), erreur == "mail-pro");
-                    Bouton(g, "r-annuler", new RectangleF(x, r.Bottom - 68, 150, 42), "Annuler", "verre", Echapper);
-                    Bouton(g, "r-ok", new RectangleF(x + 162, r.Bottom - 68, w - 162, 42), "Enregistrer", "accent", valider, true, 15);
-                }
-            });
-        }
         static bool Adresse(string a) { return System.Text.RegularExpressions.Regex.IsMatch(a.Trim(), @"^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$"); }
 
         // ================================================================== Envoi
@@ -350,7 +321,7 @@ namespace Mcie
                 Invalidate(); return;
             }
             Reglages.Ecrire("ENTREPRISE", entreprise.Text, "NOM", nom.Text, "TELEPHONE", contact.Text);
-            if (!Adresse(Reglages.Destinataire)) { Message("Adresse de MCIE à compléter", "L'adresse qui reçoit les demandes n'est pas renseignée. Ajoutez-la dans les réglages.", "Ouvrir les réglages", FeuilleReglages, "Annuler"); return; }
+            if (!Adresse(Reglages.Destinataire)) { Message("Adresse de MCIE manquante", "L'adresse qui reçoit les demandes n'est pas renseignée sur ce PC. Appelez-nous au " + TelephoneMcie + ".", "Fermer", null); return; }
             if (messagerie == null) { FeuilleMessagerie(Envoyer); return; }
             if (messagerie.SansCompte) { AjouterCompte(messagerie, Envoyer); return; }
             if (messagerie.AVerifier && !messagerie.Configuree) { Verifier(messagerie, Envoyer); return; }
