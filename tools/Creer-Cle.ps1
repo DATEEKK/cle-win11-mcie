@@ -1276,13 +1276,16 @@ function Get-PucesCouvertes([switch]$Generales) {
 }
 # Creation d'une cle : les pilotes deja sur le PC sont pris tels quels, sans rien verifier sur Internet ; seuls ceux qui manquent sont
 # telecharges. "Fichiers du PC" (-Preparer) cherche les nouvelles versions et ne prend qu'elles. Cle refaite de zero : tout est repris.
+# NVIDIA et AMD (environ 1 Go chacun, longs a preparer) : jamais pendant la creation d'une cle, qui ne doit pas attendre des pilotes
+# que Windows Update sait installer. "Fichiers du PC" les prepare, et les cles suivantes les prennent.
 $deZero = $refaire.pilotes -and -not $Preparer
-if ($deZero) { foreach ($p in $pilotes) { $p.Ancien = $p.Pret; $p.Pret = $false } }
+if ($deZero) { foreach ($p in $pilotes) { if (-not $p.Officiel) { $p.Ancien = $p.Pret; $p.Pret = $false } } }
 # Pilotes que ce PC n'a pas pu preparer (absent du catalogue, archive illisible...) : pas retentes a chaque cle, sinon plus d'un Go est repris pour rien
 $fichierEchecs = Join-Path $cachePil 'echecs.txt'; $echecs = @{}
 if (Test-Path $fichierEchecs) { foreach ($l in Get-Content $fichierEchecs) { $q, $jour, $motifEchec = $l.Split("`t"); if ($motifEchec) { $echecs[$q] = @($jour, $motifEchec) } } }
 $couvertes = if (@($pilotes | Where-Object { -not $_.Pret })) { Get-PucesCouvertes } else { @{} }
 $aChercher = @(foreach ($p in $pilotes) {
+    if ($p.Officiel -and -not $Preparer) { $p.APreparer = -not $p.Pret; continue }
     if ($refaire.pilotes) { $p; continue }
     if ($p.Pret -or $couvertes["$($p.Cat);$($p.Puce)"]) { continue }
     $e = $echecs["$($p.Hwid)|$($p.Mot)"]
@@ -1389,7 +1392,7 @@ $videoCouvert = @{}                                             # puces graphiqu
 $dejaPris = @{}
 $couvertes = if (@($pilotes | Where-Object { -not $_.Pret })) { Get-PucesCouvertes } else { @{} }
 $prisAilleurs = @{}; foreach ($p in $pilotes) { if ($p.Pret) { $prisAilleurs[$p.Guid] = $true } }
-$absents = @()
+$absents = @(); $aPreparer = @()
 $avertis = [ordered]@{}                                         # meme message pour plusieurs pilotes : une seule ligne
 function Add-Averti([string]$Message, [string]$Pilote) { if (-not $avertis.Contains($Message)) { $avertis[$Message] = @() }; $avertis[$Message] += $Pilote }
 foreach ($p in $pilotes) {
@@ -1397,8 +1400,9 @@ foreach ($p in $pilotes) {
     if ($p.Pret -and $p.Erreur) { Add-Averti "$($p.Erreur), version déjà sur le PC utilisée" $nom }
     if (-not $p.Pret) {
         if ($couvertes["$cat;$($p.Puce)"] -or ($p.Choix -and $prisAilleurs[$p.Choix.Guid])) { Write-Host "$nom : pris en charge par un autre pilote de la cle"; continue }
-        if ($p.Guid -and (Test-Path (Join-Path $dossierPilote 'guid.txt'))) { Add-Averti "$($p.Erreur), version déjà sur le PC utilisée" $nom }   # ancien format, faute de mieux
+        if ($p.Guid -and (Test-Path (Join-Path $dossierPilote 'guid.txt'))) { if ($p.Erreur) { Add-Averti "$($p.Erreur), version déjà sur le PC utilisée" $nom } }   # ancien format, faute de mieux
         elseif ($p.DejaDit) { $absents += $nom; continue }
+        elseif ($p.APreparer) { $aPreparer += $p.Hwid; continue }
         else { Add-Averti "$($p.Erreur), pas sur la clé. Windows Update s'en occupera sur les PC" $nom; continue }
     }
     if ($cat -eq 'Video' -and -not $officiel -and $videoCouvert[$p.Puce]) { Write-Host "$nom : deja pris en charge par un autre pilote de la cle"; continue }
@@ -1436,6 +1440,7 @@ foreach ($p in $pilotes) {
 if (-not $refaire.pilotes) { $dates = @($pilotes | Where-Object { $_.Pret } | ForEach-Object { (Get-Item (Join-Path $_.Dossier 'guid.txt')).LastWriteTime }); if ($dates) { Add-Ancien 'pilotes' ((Get-Date) - ($dates | Sort-Object)[-1]).TotalDays 180 } }
 foreach ($m in $avertis.Keys) { Write-Warning "Pilotes $($avertis[$m] -join ', ') : $m." }
 if ($script:pilotesSansPlace) { Write-Warning ("Disque {0} presque plein ({1:N0} Go libres) : la clé est bonne, mais il lui manque des pilotes. Libérez une vingtaine de Go sur ce PC, puis recréez la clé pour les avoir." -f (Split-Path $cache -Qualifier), ((Get-Libre) / 1GB)) }
+if ($aPreparer) { Write-Warning "La clé est bonne, sans les gros pilotes graphiques $(@($aPreparer | Select-Object -Unique) -join ' et ') : Windows Update les installera sur les PC. Pour les mettre sur les prochaines clés : « Fichiers du PC », Pilotes, Rafraîchir." }
 if ($absents) { Write-Warning "Pilotes absents de la clé, déjà essayés sans succès ce mois-ci : $($absents -join ', '). Windows Update s'en occupera sur les PC. Pour réessayer : « Fichiers du PC », Pilotes, Rafraîchir." }
 if ($indexPilotes.Count -and -not $Preparer) { Set-Content (Join-Path $config 'Pilotes\index.txt') $indexPilotes -Encoding ASCII }
 # Office 365 / 2021 : fichiers d'installation telecharges ici (Office Deployment Tool de Microsoft), pour que
