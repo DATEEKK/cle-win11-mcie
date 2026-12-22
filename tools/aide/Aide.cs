@@ -38,7 +38,7 @@ namespace Mcie
         bool occupe;
         System.Windows.Forms.Timer veille;         // attend que Chrome affiche l'adresse du client (verification de Gmail ou Outlook Web)
 
-        public Aide(string titre) : base(980, 680, titre)
+        public Aide(string titre, int voulue = 0) : base(980, 680, titre)
         {
             Reglages.Charger();
             ordre = new[] { "accueil", "guide", "fiche", "formulaire" };
@@ -56,9 +56,22 @@ namespace Mcie
             Load += delegate
             {
                 messageries = Messagerie.Detecter(); messagerie = Messagerie.Proposer(messageries, Reglages.Lire("MESSAGERIE"));
-                Invalidate();
+                Invalidate(); Montrer(voulue); Fil(Barre.Assurer);
                 Fil(() => { var a = InfosPc.Ip(); Ici(() => { ip = a; Invalidate(); }); var c = InfosPc.AnyDesk(); Ici(() => { anydesk = c; Invalidate(); }); Captures.Nettoyer(); });
             };
+        }
+
+        // Page demandee depuis l'icone a cote de l'heure (1 : support ticket, 2 : guide). Une demande en cours de remplissage n'est pas effacee.
+        void Montrer(int voulue)
+        {
+            if (occupe || feuille != null) return;
+            if (voulue == 1 && page != "formulaire") Formulaire(null);
+            if (voulue == 2 && page != "guide") Aller("guide");
+        }
+        protected override void WndProc(ref System.Windows.Forms.Message m)
+        {
+            if (Programme.MessagePage != 0 && m.Msg == (int)Programme.MessagePage) Montrer((int)m.WParam);
+            else base.WndProc(ref m);
         }
 
         // Le client revient sur cette fenetre, peut-etre apres avoir ajoute son compte mail : on regarde a nouveau

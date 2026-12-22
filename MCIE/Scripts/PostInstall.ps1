@@ -165,24 +165,8 @@ Set-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\UserProfileEngageme
 Set-McieReg $cdm 'SubscribedContent-310093Enabled' 0
 Add-Action 'Apparence' $true 'Fond d''ecran centre, mode sombre, ecran de verrouillage'
 
-# Effets visuels : "Parametres personnalises" comme sur la capture
-Set-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects' 'VisualFXSetting' 3
-foreach ($e in $McieSpiBool.GetEnumerator()) {
-    [void][McieSpi]::SystemParametersInfo($e.Value.Set, 0, [IntPtr][int]$e.Value.Value, 3)
-}
-[void][McieSpi]::SystemParametersInfo(0x0025, 0, [IntPtr]::Zero, 3)  # contenu des fenetres pendant deplacement : non
-[void][McieSpi]::SystemParametersInfo(0x004B, 1, [IntPtr]::Zero, 3)  # lisser les polices : oui
-$anim = New-Object McieSpi+ANIMATIONINFO
-$anim.cbSize = 8; $anim.iMinAnimate = 0                               # animer reduction/agrandissement : non
-[void][McieSpi]::SystemParametersInfo(0x0049, 8, [ref]$anim, 3)
-Set-McieReg 'HKCU:\Control Panel\Desktop\WindowMetrics' 'MinAnimate' '0' String
-$adv = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
-Set-McieReg $adv 'TaskbarAnimations' 0      # animations barre des taches : non
-Set-McieReg $adv 'ListviewAlphaSelect' 0    # rectangle de selection translucide : non
-Set-McieReg $adv 'ListviewShadow' 1         # ombres nom des icones du bureau : oui
-Set-McieReg $adv 'IconsOnly' 0              # miniatures au lieu d'icones : oui
-Set-McieReg 'HKCU:\Software\Microsoft\Windows\DWM' 'EnableAeroPeek' 1             # Peek : oui
-Set-McieReg 'HKCU:\Software\Microsoft\Windows\DWM' 'AlwaysHibernateThumbnails' 0  # miniatures barre des taches : non
+# Effets visuels : appliques maintenant, puis une seconde fois a la fin (mises a jour et redemarrages peuvent en defaire)
+Set-McieEffets
 Add-Action 'Effets visuels' $true 'Parametres personnalises appliques'
 
 # Assistance a distance : desactivee
@@ -637,6 +621,17 @@ Remove-Item (Join-Path $McieRoot 'WinPE') -Recurse -Force -ErrorAction SilentlyC
 Remove-Item (Join-Path $McieRoot 'Installeurs'), (Join-Path $McieRoot 'GLPI'), $McieEssaisMaj, (Join-Path $McieLogs 'precharge.txt') -Recurse -Force -ErrorAction SilentlyContinue
 # Raccourci Edge recree par une mise a jour d'Edge pendant les mises a jour
 Remove-Item 'C:\Users\Public\Desktop\Microsoft Edge.lnk', (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Microsoft Edge.lnk') -Force -ErrorAction SilentlyContinue
+# Options de performances (toutes les editions), puis reglages propres aux cles Famille
+Set-McieEffets
+if ($cfg.EDITION -eq 'Famille') {
+    try { Set-McieDemarrage; Add-Action 'Demarrage et recuperation' $true 'Pas de liste au demarrage, pas de redemarrage automatique, pas de fichier de vidage' }
+    catch { Add-Action 'Demarrage et recuperation' $false "$_" }
+}
+# Icones toujours visibles a cote de l'heure
+$heure = @(Get-McieIconesHeure)
+$vues = @(Show-McieIconesHeure $heure)
+$absentes = @($heure | Where-Object { $vues -notcontains $_.Nom } | ForEach-Object Nom)
+Add-Action "Icones a cote de l'heure" ($absentes.Count -eq 0) ($(if ($absentes) { "Pas encore apparues : $($absentes -join ', ') (Parametres > Personnalisation > Barre des taches)" } else { $vues -join ', ' }))
 $results | Export-Csv $actionsCsv -NoTypeInformation -Encoding UTF8
 
 # ---------------------------------------------------------------- 12. Verification + rapport (a la toute fin)

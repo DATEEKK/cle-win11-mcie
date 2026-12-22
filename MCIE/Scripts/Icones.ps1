@@ -1,5 +1,6 @@
 ﻿# Range les icones du bureau en bas a gauche, en carre (4 lignes au plus) :
-#   colonne de gauche : Ce PC, Documents, Telechargements ; milieu : Office ou LibreOffice ; droite : tout le reste.
+#   cles Pro : Ce PC, Documents, Telechargements ; puis Office ou LibreOffice ; puis tout le reste.
+#   cles Famille : Ce PC, Documents, Telechargements ; puis Acrobat, Chrome, Outlook, VLC ; puis Word, Excel, PowerPoint ou LibreOffice ; puis AnyDesk et le reste.
 #   Aide MCIE : seul, tout en haut a droite de l'ecran.
 # Peut etre relance a tout moment depuis la session de l'utilisateur.
 . "$PSScriptRoot\Common.ps1"
@@ -65,15 +66,19 @@ public static class McieIcones
     [DllImport("ole32.dll")] static extern void CoTaskMemFree(IntPtr p);
 
     // Place de chaque icone (colonne, ligne) : groupes cote a cote, 4 lignes au plus par colonne
-    public static Dictionary<string, McPoint> Grille(IList<string> noms, string[] gauche, string[] milieu, out int lignes)
+    // voulus : un texte par groupe, noms separes par « | » (premier groupe : nom exact ; les autres : debut du nom).
+    // Les icones restantes, par ordre alphabetique, completent le groupe marque « + », sinon forment un groupe a droite.
+    public static Dictionary<string, McPoint> Grille(IList<string> noms, string[] voulus, out int lignes)
     {
-        var groupes = new[] { new List<string>(), new List<string>(), new List<string>() };
-        foreach (string g in gauche) foreach (string n in noms) if (Meme(n, g)) groupes[0].Add(n);
-        foreach (string m in milieu) foreach (string n in noms) if (Commence(n, m) && !groupes[0].Contains(n) && !groupes[1].Contains(n)) groupes[1].Add(n);
-        var reste = new List<string>();
-        foreach (string n in noms) if (!groupes[0].Contains(n) && !groupes[1].Contains(n)) reste.Add(n);
-        reste.Sort(StringComparer.CurrentCultureIgnoreCase);
-        groupes[2] = reste;
+        var groupes = new List<List<string>>(); var libres = new List<string>(noms); List<string> fin = null;
+        for (int k = 0; k < voulus.Length; k++)
+        {
+            var g = new List<string>();
+            foreach (string m in voulus[k].TrimStart('+').Split('|')) foreach (string n in libres.ToArray()) if (k == 0 ? Meme(n, m) : Commence(n, m)) { g.Add(n); libres.Remove(n); }
+            groupes.Add(g); if (voulus[k].StartsWith("+")) fin = g;
+        }
+        libres.Sort(StringComparer.CurrentCultureIgnoreCase);
+        if (fin != null) fin.AddRange(libres); else groupes.Add(libres);
         lignes = 1;
         foreach (var g in groupes) lignes = Math.Max(lignes, Math.Min(4, g.Count));
         var places = new Dictionary<string, McPoint>(); int col = 0;
@@ -99,7 +104,7 @@ public static class McieIcones
         return new McPoint { X = zone.Left - tout.Left + Math.Max(0, zone.Width / pas.X - 1) * pas.X, Y = zone.Top - tout.Top };
     }
 
-    public static string Ranger(string[] gauche, string[] milieu, string coin)
+    public static string Ranger(string[] voulus, string coin)
     {
         try { SetProcessDPIAware(); } catch { }
         var fenetres = (IMcShellWindows)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("9BA05972-F6A8-11CF-A442-00A0C90A8F39")));
@@ -121,7 +126,7 @@ public static class McieIcones
             noms.Add(nom); indices[nom] = i;
         }
         string seul = noms.Find(n => Meme(n, coin)); if (seul != null) noms.Remove(seul);
-        int lignes; var places = Grille(noms, gauche, milieu, out lignes);
+        int lignes; var places = Grille(noms, voulus, out lignes);
         var pas = new McPoint(); vue.GetSpacing(ref pas);
         var zone = Screen.PrimaryScreen.WorkingArea; var tout = SystemInformation.VirtualScreen;
         int haut = Math.Max(0, zone.Height / pas.Y - lignes);
@@ -136,9 +141,10 @@ public static class McieIcones
     }
 }
 '@
-$gauche = 'Ce PC', 'Documents', 'Téléchargements'
-$milieu = 'Word', 'Excel', 'PowerPoint', 'Outlook', 'OneNote', 'Publisher', 'LibreOffice'
+$voulus = if ((Get-McieConfig).EDITION -eq 'Famille') {
+    'Ce PC|Documents|Téléchargements', 'Adobe|Google Chrome|Outlook|VLC', 'Word|Excel|PowerPoint|OneNote|Publisher|LibreOffice', '+AnyDesk'
+} else { 'Ce PC|Documents|Téléchargements', 'Word|Excel|PowerPoint|Outlook|OneNote|Publisher|LibreOffice' }
 for ($i = 1; $i -le 5; $i++) {
-    try { Write-McieLog "Icones du bureau rangees : $([McieIcones]::Ranger($gauche, $milieu, 'Aide MCIE'))" OK; break }
+    try { Write-McieLog "Icones du bureau rangees : $([McieIcones]::Ranger($voulus, 'Aide MCIE'))" OK; break }
     catch { Write-McieLog "Rangement des icones (essai $i) : $_" ERREUR; Start-Sleep 5 }   # l'explorateur vient peut-etre de redemarrer
 }

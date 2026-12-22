@@ -123,6 +123,64 @@ $Global:McieSpiBool = [ordered]@{
     'Animer les controles a l''interieur des fenetres'       = @{ Set = 0x1043; Value = $false }
 }
 
+# Options de performances de Windows : "Parametres personnalises", les memes cases que sur la capture de MCIE
+function Set-McieEffets {
+    Set-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects' 'VisualFXSetting' 3
+    foreach ($e in $McieSpiBool.GetEnumerator()) {
+        [void][McieSpi]::SystemParametersInfo($e.Value.Set, 0, [IntPtr][int]$e.Value.Value, 3)
+    }
+    [void][McieSpi]::SystemParametersInfo(0x0025, 0, [IntPtr]::Zero, 3)  # contenu des fenetres pendant deplacement : non
+    [void][McieSpi]::SystemParametersInfo(0x004B, 1, [IntPtr]::Zero, 3)  # lisser les polices : oui
+    $anim = New-Object McieSpi+ANIMATIONINFO
+    $anim.cbSize = 8; $anim.iMinAnimate = 0                               # animer reduction/agrandissement : non
+    [void][McieSpi]::SystemParametersInfo(0x0049, 8, [ref]$anim, 3)
+    Set-McieReg 'HKCU:\Control Panel\Desktop\WindowMetrics' 'MinAnimate' '0' String
+    $adv = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+    Set-McieReg $adv 'TaskbarAnimations' 0      # animations barre des taches : non
+    Set-McieReg $adv 'ListviewAlphaSelect' 0    # rectangle de selection translucide : non
+    Set-McieReg $adv 'ListviewShadow' 1         # ombres nom des icones du bureau : oui
+    Set-McieReg $adv 'IconsOnly' 0              # miniatures au lieu d'icones : oui
+    Set-McieReg 'HKCU:\Software\Microsoft\Windows\DWM' 'EnableAeroPeek' 1             # Peek : oui
+    Set-McieReg 'HKCU:\Software\Microsoft\Windows\DWM' 'AlwaysHibernateThumbnails' 0  # miniatures barre des taches : non
+}
+
+# Demarrage et recuperation (cles Famille) : pas de liste de systemes au demarrage, evenement note dans le journal,
+# pas de redemarrage automatique apres un ecran bleu (le message reste lisible), pas de fichier de vidage.
+function Set-McieDemarrage {
+    $cc = 'HKLM:\SYSTEM\CurrentControlSet\Control\CrashControl'
+    Set-McieReg $cc 'LogEvent' 1
+    Set-McieReg $cc 'AutoReboot' 0
+    Set-McieReg $cc 'CrashDumpEnabled' 0
+    Set-McieReg $cc 'Overwrite' 1
+    & "$env:SystemRoot\System32\bcdedit.exe" /timeout 0 | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "bcdedit : code $LASTEXITCODE" }
+}
+
+# Icones a garder visibles a cote de l'heure (les autres restent derriere la fleche)
+function Get-McieIconesHeure {
+    if ((Get-McieConfig).EDITION -eq 'Famille') {
+        [pscustomobject]@{ Nom = 'AnyDesk'; Exe = 'AnyDesk[^\\]*\.exe$' }
+        [pscustomobject]@{ Nom = 'Securite Windows'; Exe = '\\SecurityHealthSystray\.exe$' }
+    } else { [pscustomobject]@{ Nom = 'Aide MCIE'; Exe = '\\MCIE-Aide\.exe$' } }
+}
+# Windows 11 cree une fiche par programme a sa premiere icone : IsPromoted = 1 la sort de derriere la fleche.
+# Attend les fiches manquantes au plus $Secondes. Renvoie les noms trouves.
+$Global:McieFichesHeure = 'HKCU:\Control Panel\NotifyIconSettings'
+function Show-McieIconesHeure($Icones, [int]$Secondes = 20, [switch]$Lire) {
+    $limite = (Get-Date).AddSeconds($Secondes)
+    while ($true) {
+        $fiches = @(Get-ChildItem $McieFichesHeure -ErrorAction SilentlyContinue | ForEach-Object { Get-ItemProperty -LiteralPath $_.PSPath -ErrorAction SilentlyContinue })
+        $trouvees = @(foreach ($i in $Icones) {
+            $f = @($fiches | Where-Object { "$($_.ExecutablePath)" -match $i.Exe })
+            if (-not $Lire) { foreach ($x in $f) { New-ItemProperty -LiteralPath $x.PSPath -Name 'IsPromoted' -Value 1 -PropertyType DWord -Force | Out-Null } }
+            elseif (-not ($f | Where-Object { $_.IsPromoted -eq 1 })) { continue }
+            if ($f) { $i.Nom }
+        })
+        if ($Lire -or $trouvees.Count -ge @($Icones).Count -or (Get-Date) -ge $limite) { return $trouvees }
+        Start-Sleep 2
+    }
+}
+
 function Get-McieSpiBool([uint32]$SetAction) {
     $v = 0
     [void][McieSpi]::SystemParametersInfo($SetAction - 1, 0, [ref]$v, 0)
@@ -283,6 +341,7 @@ function Install-McieAide {
         $l = $wsh.CreateShortcut((Join-Path $d 'Aide MCIE.lnk'))
         $l.TargetPath = Join-Path $dossier 'MCIE-Aide.exe'; $l.WorkingDirectory = $dossier; $l.Description = "Demander de l'aide a MCIE"; $l.Save()
     }
+    Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run' 'Aide MCIE' "`"$dossier\MCIE-Aide.exe`" /barre" String   # icone a cote de l'heure
     return "installe sans son installateur, client $texteClient"
 }
 

@@ -102,6 +102,16 @@ $epEdge = @($epingles | Where-Object { $_ -match 'Edge' })
 Check 'Windows' 'Edge epingle dans la barre des taches' ($(if ($epEdge) { 'ATTENTION' } else { 'OK' })) 'Non' ($(if ($epEdge) { 'Oui' } else { 'Non' }))
 $epAide = $epingles -contains 'Aide MCIE'
 if ($edition -eq 'Pro') { Check 'Windows' 'Aide MCIE epingle dans la barre des taches' ($(if ($epAide) { 'OK' } else { 'ATTENTION' })) 'Oui' ($(if ($epAide) { 'Oui' } else { 'Non' })) }
+$heure = @(Get-McieIconesHeure); $vues = @(Show-McieIconesHeure $heure -Lire)
+foreach ($i in $heure) { $ok = $vues -contains $i.Nom; Check 'Windows' "Icone $($i.Nom) a cote de l'heure" ($(if ($ok) { 'OK' } else { 'ATTENTION' })) 'Toujours visible' ($(if ($ok) { 'Toujours visible' } else { 'Derriere la fleche' })) }
+if ($edition -eq 'Famille') {
+    $cc = 'HKLM:\SYSTEM\CurrentControlSet\Control\CrashControl'
+    Check-Eq 'Windows' 'Evenement dans le journal apres une panne' 1 (Get-McieReg $cc 'LogEvent')
+    Check-Eq 'Windows' 'Redemarrage automatique apres un ecran bleu (non)' 0 (Get-McieReg $cc 'AutoReboot')
+    Check-Eq 'Windows' 'Fichier de vidage (aucun)' 0 (Get-McieReg $cc 'CrashDumpEnabled')
+    $delai = ([regex]::Match("$(& "$env:SystemRoot\System32\bcdedit.exe" /enum '{bootmgr}' | Out-String)", '(?m)^timeout\s+(\d+)')).Groups[1].Value
+    Check-Eq 'Windows' 'Liste des systemes au demarrage (non)' '0' $delai
+}
 $edgeLnk = Test-Path 'C:\Users\Public\Desktop\Microsoft Edge.lnk'
 Check 'Windows' 'Raccourci Edge sur le bureau' ($(if ($edgeLnk) { 'ATTENTION' } else { 'OK' })) 'Absent' ($(if ($edgeLnk) { 'Present' } else { 'Absent' }))
 $restantes = @(Get-AppxPackage -AllUsers -ErrorAction SilentlyContinue | Where-Object { $_.Name -in 'MicrosoftCorporationII.MicrosoftFamily', 'Microsoft.WindowsFeedbackHub', 'Microsoft.GetHelp', 'Microsoft.BingNews', 'Microsoft.OutlookForWindows', 'MicrosoftCorporationII.QuickAssist', 'Microsoft.SkypeApp', 'Microsoft.MicrosoftSolitaireCollection', 'Microsoft.Wallet' } | ForEach-Object Name | Sort-Object -Unique)
@@ -139,6 +149,8 @@ if ($edition -eq 'Pro') {
     $nomClient = @{ CONTRAT = 'Contrat'; PRO = 'Pro' }
     Check 'Applications' 'Aide MCIE' ($(if ($aideLa -and $aide.PROFIL -eq $clientVoulu -and $mailAide -and $mailAide -eq $mailVoulu) { 'OK' } else { 'ERREUR' })) "$($nomClient[$clientVoulu]) : $mailVoulu" `
         ($(if ($aideLa) { "$($nomClient["$($aide.PROFIL)"]) : $mailAide" } else { 'Non installe' }))
+    $lanceAide = Get-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run' 'Aide MCIE'
+    Check 'Applications' "Aide MCIE a cote de l'heure a chaque ouverture de session" ($(if ($lanceAide -match '/barre$') { 'OK' } else { 'ATTENTION' })) 'Oui' ($(if ($lanceAide) { 'Oui' } else { 'Non' }))
     $tacheAide = Get-ScheduledTask -TaskPath '\MCIE\' -TaskName 'Mise a jour Aide MCIE' -ErrorAction SilentlyContinue
     Check 'Applications' 'Mise a jour automatique de l''Aide MCIE' ($(if ($tacheAide -and $tacheAide.State -ne 'Disabled') { 'OK' } else { 'ATTENTION' })) 'Tache planifiee active' ($(if ($tacheAide) { "$($tacheAide.State)" } else { 'Absente' }))
 }

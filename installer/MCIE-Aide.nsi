@@ -12,9 +12,11 @@ SetCompressor /SOLID lzma
 !define NOM "Aide MCIE"
 !define EDITEUR "Micro Concept Informatique"
 !ifndef VERSION
-  !define VERSION "1.5.0"
+  !define VERSION "1.6.0"
 !endif
 !define TACHE "MCIE\Mise a jour Aide MCIE"
+; Icone a cote de l'heure, lancee a chaque ouverture de session (tools\aide\Barre.cs)
+!define CLE_RUN "Software\Microsoft\Windows\CurrentVersion\Run"
 !define CLE_DESINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\MCIE-Aide"
 
 Name "${NOM}"
@@ -41,7 +43,9 @@ VIAddVersionKey "LegalCopyright" "${EDITEUR}"
 !include "images.nsh"
 !define MUI_WELCOMEPAGE_TITLE "Installation de ${NOM}"
 !define MUI_WELCOMEPAGE_TEXT "Ce logiciel aide le client en cas de panne : un guide rapide en images, et un support ticket dont le mail se prépare tout seul dans sa messagerie.$\r$\n$\r$\nCliquez sur Suivant pour continuer."
-!define MUI_FINISHPAGE_RUN "$INSTDIR\MCIE-Aide.exe"
+; Par l'Explorateur : le logiciel s'ouvre avec les droits normaux de l'utilisateur, pas ceux de l'installateur
+!define MUI_FINISHPAGE_RUN "$WINDIR\explorer.exe"
+!define MUI_FINISHPAGE_RUN_PARAMETERS "$\"$INSTDIR\MCIE-Aide.exe$\""
 !define MUI_FINISHPAGE_RUN_TEXT "Lancer ${NOM}"
 
 Var Client
@@ -69,6 +73,11 @@ Page custom PageClient FinPageClient
   ${If} $0 <> 0
     SendMessage $0 ${WM_CLOSE} 0 0 /TIMEOUT=3000
     Sleep 1200
+  ${EndIf}
+  FindWindow $0 "" "${NOM} - icone"
+  ${If} $0 <> 0
+    SendMessage $0 ${WM_CLOSE} 0 0 /TIMEOUT=3000
+    Sleep 800
   ${EndIf}
 !macroend
 
@@ -222,6 +231,7 @@ Section "Installation"
   CreateShortcut "$DESKTOP\${NOM}.lnk" "$INSTDIR\MCIE-Aide.exe" "" "$INSTDIR\MCIE-Aide.exe" 0 SW_SHOWNORMAL "" "Demander de l'aide à MCIE"
   CreateShortcut "$SMPROGRAMS\${NOM}.lnk" "$INSTDIR\MCIE-Aide.exe" "" "$INSTDIR\MCIE-Aide.exe" 0 SW_SHOWNORMAL "" "Demander de l'aide à MCIE"
 
+  WriteRegStr HKLM "${CLE_RUN}" "${NOM}" '"$INSTDIR\MCIE-Aide.exe" /barre'
   WriteRegStr HKLM "${CLE_DESINST}" "DisplayName" "${NOM}"
   WriteRegStr HKLM "${CLE_DESINST}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKLM "${CLE_DESINST}" "Publisher" "${EDITEUR}"
@@ -248,10 +258,11 @@ FunctionEnd
 Section "Uninstall"
   nsExec::ExecToLog '"$SYSDIR\schtasks.exe" /Delete /F /TN "${TACHE}"'
   Pop $0
+  DeleteRegValue HKLM "${CLE_RUN}" "${NOM}"
   !insertmacro FermerAide
   Delete "$DESKTOP\${NOM}.lnk"
   Delete "$SMPROGRAMS\${NOM}.lnk"
-  Delete "$INSTDIR\MCIE-Aide.exe"
+  Delete /REBOOTOK "$INSTDIR\MCIE-Aide.exe"
   Delete "$INSTDIR\ancien-*.exe"
   Delete "$INSTDIR\maj.log"
   RMDir /r "$INSTDIR\maj"
