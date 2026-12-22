@@ -511,7 +511,7 @@ function Get-FichierWindows([switch]$Vite) {
         try {
             Remove-Item $cab, $liste -Force -ErrorAction SilentlyContinue
             if ($source -eq 'actuel') { Save-Catalogue $cab $(if ($Vite) { 10 } else { 60 }) } else { Invoke-WebRequest $CatalogUrl -OutFile $cab -UseBasicParsing -TimeoutSec 120 }
-            & expand.exe $cab $liste | Out-Null   # expand refuse un dossier cible contenant le .cab
+            & "$env:SystemRoot\System32\expand.exe" $cab $liste | Out-Null   # expand refuse un dossier cible contenant le .cab
             [xml]$catalog = Get-Content $liste -Raw
             $tous = @($catalog.SelectNodes('//File') | Where-Object { $_.LanguageCode -eq $Langue -and $_.Architecture -eq 'x64' -and $_.FileName -match 'CLIENTCONSUMER' })
             if (-not $tous) { throw "aucun fichier Windows 11 x64 '$Langue'" }
@@ -1734,8 +1734,12 @@ function Get-VersionOffice {
     try {
         Remove-Dossier $d; New-Item -ItemType Directory -Force -Path $d | Out-Null
         Invoke-WebRequest 'https://officecdn.microsoft.com/pr/492350f6-3a01-4f97-b9c0-c7c6ddf67d60/Office/Data/v64.cab' -OutFile "$d\v64.cab" -UseBasicParsing -TimeoutSec 30
-        & expand.exe "$d\v64.cab" '-F:VersionDescriptor.xml' $d | Out-Null
-        return [regex]::Match((Get-Content "$d\VersionDescriptor.xml" -Raw), '<Available\s[^>]*\bBuild="(\d+(?:\.\d+){3})"').Groups[1].Value
+        & "$env:SystemRoot\System32\expand.exe" "$d\v64.cab" '-F:VersionDescriptor.xml' $d | Out-Null
+        # I640Version = version telechargee. Build est parfois celle, bien plus ancienne, des PC sous Windows 7
+        $x = Get-Content "$d\VersionDescriptor.xml" -Raw
+        $v = [regex]::Match($x, '<Available\s[^>]*\bI640Version="(\d+(?:\.\d+){3})"').Groups[1].Value
+        if (-not $v) { $v = [regex]::Match($x, '<Available\s[^>]*\bBuild="(\d+(?:\.\d+){3})"').Groups[1].Value }
+        return $v
     } catch { Write-Host "Version d'Office chez Microsoft : $_"; return '' }
     finally { try { Remove-Dossier $d } catch { } }
 }
