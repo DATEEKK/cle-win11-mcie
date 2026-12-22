@@ -61,6 +61,7 @@ namespace Mcie
             Text = titre;
             using (var g = CreateGraphics()) e = g.DpiX / 96f;
             var test = Environment.GetEnvironmentVariable("MCIE_ECHELLE_TEST"); if (!string.IsNullOrEmpty(test)) e = float.Parse(test, CultureInfo.InvariantCulture);
+            echelleEcran = e;
             // petit ecran avec une grande echelle : la fenetre est reduite pour tenir entierement
             var ecran = Screen.PrimaryScreen.WorkingArea;
             e = Math.Min(e, Math.Min(ecran.Width / (L + 10f), ecran.Height / (H + 10f)));
@@ -76,6 +77,34 @@ namespace Mcie
             Controls.Add(ancre);
             horloge.Interval = 15; horloge.Tick += delegate { Tic(); };
         }
+
+        // ------------------------------------------------------------------ Resolution et echelle de l'ecran
+        // La fenetre garde la meme taille apparente en passant d'un ecran a l'autre, et reste entiere si la resolution baisse.
+        float echelleEcran;     // echelle Windows de l'ecran ou est la fenetre
+        void Echelle(float nouvelle, Rectangle voulu)
+        {
+            if (nouvelle < 0.5f || nouvelle > 8) return;
+            echelleEcran = nouvelle; var z = Screen.FromRectangle(voulu).WorkingArea;
+            float mini = Math.Min(nouvelle, Math.Min(z.Width / (L + 10f), z.Height / (H + 10f))) * .6f;
+            MinimumSize = new Size((int)(L * mini), (int)(H * mini));
+            if (WindowState != FormWindowState.Normal) return;
+            Bounds = enDeplacement ? voulu : Tenir(voulu, z);       // pendant un deplacement a la souris, la place est celle de Windows
+        }
+        static Rectangle Tenir(Rectangle r, Rectangle z)
+        {
+            float k = Math.Min(1, Math.Min(z.Width / (float)r.Width, z.Height / (float)r.Height));
+            int w = (int)(r.Width * k), h = (int)(r.Height * k);
+            return new Rectangle(Math.Max(z.Left, Math.Min(r.X, z.Right - w)), Math.Max(z.Top, Math.Min(r.Y, z.Bottom - h)), w, h);
+        }
+        void ResolutionChangee(object o, EventArgs a) { try { if (IsHandleCreated) BeginInvoke((Action)Recaler); } catch { } }
+        void Recaler()
+        {
+            if (IsDisposed || WindowState == FormWindowState.Minimized) return;
+            if (WindowState == FormWindowState.Maximized) { WindowState = FormWindowState.Normal; Echelle(echelleEcran, Bounds); ZoneAgrandie(); WindowState = FormWindowState.Maximized; return; }
+            var z = Screen.FromHandle(Handle).WorkingArea; if (z.Width < 100 || z.Height < 100) return;
+            Echelle(echelleEcran, Bounds); ZoneAgrandie();
+        }
+        protected override void OnFormClosed(FormClosedEventArgs a) { Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= ResolutionChangee; base.OnFormClosed(a); }
 
         protected int P(double v) { return (int)Math.Round(v * e); }
         protected Rectangle Px(RectangleF r) { return Rectangle.FromLTRB(ox + (int)Math.Floor(r.Left * e) - 1, oy + (int)Math.Floor(r.Top * e) - 1, ox + (int)Math.Ceiling(r.Right * e) + 1, oy + (int)Math.Ceiling(r.Bottom * e) + 1); }
@@ -211,8 +240,14 @@ namespace Mcie
             float x = dx - ox / e, y = -oy / e;
             var dest = new PointF[] { new PointF(x, y), new PointF(x + LC, y), new PointF(x, y + HC) };
             var src = new RectangleF(0, 0, b.Width, b.Height);
-            if (alpha >= 0.996f) { g.DrawImage(b, new RectangleF(x, y, LC, HC), src, GraphicsUnit.Pixel); return; }
-            using (var ia = new ImageAttributes()) { ia.SetColorMatrix(new ColorMatrix { Matrix33 = alpha }); g.DrawImage(b, dest, src, GraphicsUnit.Pixel, ia); }
+            // pose directement en pixels de l'ecran : meme taille et meme nettete quelle que soit l'echelle
+            using (var m = g.Transform)
+            {
+                m.TransformPoints(dest); g.ResetTransform();
+                if (alpha >= 0.996f) g.DrawImage(b, new RectangleF(dest[0].X, dest[0].Y, dest[1].X - dest[0].X, dest[2].Y - dest[0].Y), src, GraphicsUnit.Pixel);
+                else using (var ia = new ImageAttributes()) { ia.SetColorMatrix(new ColorMatrix { Matrix33 = alpha }); g.DrawImage(b, dest, src, GraphicsUnit.Pixel, ia); }
+                g.Transform = m;
+            }
         }
         Bitmap Couche(bool avecFond)
         {
@@ -409,7 +444,19 @@ namespace Mcie
         // Agrandie, la fenetre laisse la barre des taches visible
         void ZoneAgrandie() { if (!IsHandleCreated) return; var s = Screen.FromHandle(Handle); MaximizedBounds = new Rectangle(s.WorkingArea.X - s.Bounds.X, s.WorkingArea.Y - s.Bounds.Y, s.WorkingArea.Width, s.WorkingArea.Height); }
         protected override void OnMove(EventArgs a) { base.OnMove(a); if (WindowState == FormWindowState.Normal) ZoneAgrandie(); }
-        protected override void OnShown(EventArgs a) { base.OnShown(a); ZoneAgrandie(); }
+        protected override void OnShown(EventArgs a)
+        {
+            base.OnShown(a);
+            // ouverte sur un second ecran d'une autre echelle que l'ecran principal
+            float s = Ecrans.Echelle(Handle); var z = Screen.FromHandle(Handle).WorkingArea;
+            if (s > 0 && Math.Abs(s - echelleEcran) > 0.01f && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("MCIE_ECHELLE_TEST")))
+            {
+                float k = Math.Min(s, Math.Min(z.Width / (L + 10f), z.Height / (H + 10f))); int w = (int)(L * k), h = (int)(H * k);
+                Echelle(s, new Rectangle(z.X + (z.Width - w) / 2, z.Y + (z.Height - h) / 2, w, h));
+            }
+            ZoneAgrandie();
+            Microsoft.Win32.SystemEvents.DisplaySettingsChanged += ResolutionChangee;
+        }
 
         // La page garde ses proportions et remplit la fenetre au mieux. Pendant que le bord est tire, une image de la fenetre est etiree ;
         // tout est redessine net une fois la souris relachee.
@@ -444,6 +491,11 @@ namespace Mcie
         {
             if (m.Msg == 0x231) enDeplacement = true;
             base.WndProc(ref m);
+            if (m.Msg == 0x2E0 && verre != null)        // passee sur un ecran d'une autre echelle, ou echelle changee dans Windows
+            {
+                var r = new int[4]; Marshal.Copy(m.LParam, r, 0, 4);
+                Echelle((m.WParam.ToInt64() & 0xFFFF) / 96f, Rectangle.FromLTRB(r[0], r[1], r[2], r[3])); m.Result = IntPtr.Zero;
+            }
             if (m.Msg == 0x232) { enDeplacement = false; if (verre != null && WindowState != FormWindowState.Minimized) Adapter(); }
             if (m.Msg == 0x84 && m.Result == (IntPtr)1 && WindowState == FormWindowState.Normal)      // bords et coins : la fenetre se redimensionne
             {

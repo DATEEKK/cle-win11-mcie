@@ -15,8 +15,8 @@ using System.Windows.Forms;
 [assembly: AssemblyDescription("Creation des cles USB d'installation Windows 11 de Micro Concept Informatique")]
 [assembly: AssemblyCompany("Micro Concept Informatique")]
 [assembly: AssemblyCopyright("Micro Concept Informatique")]
-[assembly: AssemblyVersion("2.2.0.0")]
-[assembly: AssemblyFileVersion("2.2.0.0")]
+[assembly: AssemblyVersion("2.3.0.0")]
+[assembly: AssemblyFileVersion("2.3.0.0")]
 
 namespace Mcie
 {
@@ -25,7 +25,7 @@ namespace Mcie
         [STAThread]
         static void Main()
         {
-            try { SetProcessDPIAware(); } catch { }
+            Ecrans.Net();
             // Ancienne version laissee par une mise a jour
             try { var old = Path.ChangeExtension(Assembly.GetExecutingAssembly().Location, ".old.exe"); if (File.Exists(old)) File.Delete(old); } catch { }
             // Filet de securite : une erreur d'affichage ne doit pas faire planter l'outil, elle est notee dans un journal
@@ -38,6 +38,5 @@ namespace Mcie
             Application.SetCompatibleTextRenderingDefault(false);
             Application.Run(new Fenetre());
         }
-        [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
     }
 }

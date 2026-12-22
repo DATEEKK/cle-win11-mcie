@@ -3,11 +3,12 @@
 Unicode true
 SetCompressor /SOLID lzma
 !include "MUI2.nsh"
+!include "LogicLib.nsh"
 
 !define NOM "MCIE - Clé Windows 11"
 !define EDITEUR "Micro Concept Informatique"
 !ifndef VERSION
-  !define VERSION "1.9.0"
+  !define VERSION "2.3.0"
 !endif
 !define CLE_DESINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\MCIE-CLE"
 
@@ -33,6 +34,7 @@ VIAddVersionKey "LegalCopyright" "${EDITEUR}"
 !define MUI_HEADERIMAGE_RIGHT
 !define MUI_HEADERIMAGE_BITMAP "entete.bmp"
 !define MUI_ABORTWARNING
+!include "images.nsh"
 !define MUI_WELCOMEPAGE_TITLE "Installation de ${NOM}"
 !define MUI_WELCOMEPAGE_TEXT "Cet outil crée les clés USB d'installation Windows 11 Pro de ${EDITEUR} et vérifie qu'elles sont à jour.$\r$\n$\r$\nCliquez sur Suivant pour continuer."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\MCIE-CLE.exe"

@@ -33,7 +33,7 @@ namespace Mcie
 
         Verre verre; float e = 1; Size taillePrete;
         RectangleF carte, etapes, bouton, zoneBarre, zoneRoue, zoneAnneaux;
-        readonly Form[] autresEcrans;   // ecrans secondaires : simple fond sombre, le PC reste entierement couvert
+        readonly List<Form> autresEcrans = new List<Form>();   // ecrans secondaires : simple fond sombre, le PC reste entierement couvert
 
         public Progression(string dossier, string logoPng, int pid)
         {
@@ -42,18 +42,27 @@ namespace Mcie
             Couvrir(this, Screen.PrimaryScreen);
             AutoScaleMode = AutoScaleMode.None;
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.Opaque, true);
-            var liste = new List<Form>();
-            foreach (Screen s in Screen.AllScreens)
-            {
-                if (s.Primary) continue;
-                var f = new Form(); Couvrir(f, s);
-                f.FormClosing += (o, a) => { if (a.CloseReason == CloseReason.UserClosing && fin == double.MaxValue) a.Cancel = true; };
-                liste.Add(f);
-            }
-            autresEcrans = liste.ToArray();
             Lire();
             minuteur.Tick += delegate { Avancer(); };
             minuteur.Start();
+        }
+        // Un second ecran peut apparaitre ou changer de resolution pendant l'installation (cable branche, pilote graphique installe)
+        void CouvrirAutres()
+        {
+            int i = 0;
+            foreach (Screen s in Screen.AllScreens)
+            {
+                if (s.Primary || s.Bounds.IntersectsWith(Screen.PrimaryScreen.Bounds)) continue;    // un ecran duplique cacherait la page
+                if (i == autresEcrans.Count)
+                {
+                    var f = new Form(); Couvrir(f, s);
+                    f.FormClosing += (o, a) => { if (a.CloseReason == CloseReason.UserClosing && fin == double.MaxValue) a.Cancel = true; };
+                    autresEcrans.Add(f); if (!Bandeau) try { f.Show(this); } catch { }
+                }
+                else if (autresEcrans[i].Bounds != s.Bounds) autresEcrans[i].Bounds = s.Bounds;
+                i++;
+            }
+            while (autresEcrans.Count > i) { var f = autresEcrans[autresEcrans.Count - 1]; autresEcrans.RemoveAt(autresEcrans.Count - 1); f.Dispose(); }
         }
         static void Couvrir(Form f, Screen s)
         {
@@ -64,7 +73,7 @@ namespace Mcie
         protected override void OnShown(EventArgs a)
         {
             base.OnShown(a);
-            foreach (Form f in autresEcrans) { try { f.Show(this); } catch { } }
+            CouvrirAutres();
             Activate();
         }
         protected override void OnFormClosing(FormClosingEventArgs a) { if (a.CloseReason == CloseReason.UserClosing && fin == double.MaxValue) a.Cancel = true; base.OnFormClosing(a); }
@@ -173,6 +182,7 @@ namespace Mcie
                 if (WindowState != FormWindowState.Normal) WindowState = FormWindowState.Normal;
                 var place = Place(Bandeau);
                 if (Bounds != place) { Bounds = place; Invalidate(); }
+                CouvrirAutres();
                 foreach (Form f in autresEcrans) if (f.Visible == Bandeau) f.Visible = !Bandeau;
                 if (!IsWindowVisible(Handle)) { ShowWindow(Handle, 5); SetForegroundWindow(Handle); }
                 SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0013);
@@ -279,7 +289,6 @@ namespace Mcie
             verre.Texte(g, ok ? "Le rapport de vérification va s'ouvrir." : "Elle n'est pas terminée. \nLe détail est dans C:\\MCIE\\Logs\\postinstall.log", verre.Police("normal", 15), Teintes.Second, new RectangleF(x, carte.Y + 302, w, 64), 0, -1, true);
         }
 
-        [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
         [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
         [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
         [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
@@ -287,7 +296,7 @@ namespace Mcie
         [DllImport("kernel32.dll")] static extern uint SetThreadExecutionState(uint etat);
         public static void Lancer(string dossier, string logoPng, int pid)
         {
-            try { SetProcessDPIAware(); } catch { }
+            Ecrans.Net();
             try { SetThreadExecutionState(0x80000003); } catch { }   // ni mise en veille ni ecran eteint tant que la page est affichee
             Application.EnableVisualStyles();
             Application.Run(new Progression(dossier, logoPng, pid));

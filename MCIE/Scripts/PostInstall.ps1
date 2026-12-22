@@ -9,6 +9,7 @@ $Host.UI.RawUI.WindowTitle = 'MCIE - Finalisation de l''installation (ne pas fer
 $verrou = New-Object Threading.Mutex($false, 'Global\MCIE-PostInstall')
 if (-not $verrou.WaitOne(0)) { exit }
 Start-Transcript -Path (Join-Path $McieLogs 'postinstall.log') -Append | Out-Null
+try { [void][McieSpi]::SetThreadExecutionState([uint32]2147483649) } catch { }   # pas de mise en veille tant que ce script tourne
 
 $a   = Get-McieAnswers
 $cfg = Get-McieConfig
@@ -231,7 +232,7 @@ if ($cfg.CLE_WINDOWS) {
 Write-McieLog 'Applications' ETAPE
 function Install-McieMsi([string]$Fichier, [string]$Options) {
     for ($i = 0; $i -lt 10; $i++) {
-        $p = Start-Process msiexec.exe -ArgumentList "/i `"$Fichier`" $Options" -Wait -PassThru -WindowStyle Hidden
+        $p = Start-McieInstalleur msiexec.exe "/i `"$Fichier`" $Options" 30
         if ($p.ExitCode -ne 1618) { break }   # 1618 : une autre installation est en cours
         Start-Sleep 20
     }
@@ -250,8 +251,8 @@ foreach ($app in $apps) {
     if ([IO.Path]::GetExtension($exe) -eq '.msi') {
         $p = Install-McieMsi $exe $app.Args
     } elseif ($app.Args) {
-        $p = Start-Process $exe -ArgumentList $app.Args -Wait -PassThru -WindowStyle Hidden
-    } else { $p = Start-Process $exe -Wait -PassThru }
+        $p = Start-McieInstalleur $exe $app.Args
+    } else { $p = Start-McieInstalleur $exe -Visible }
     Add-Action $app.Nom ($p.ExitCode -in 0, 3010) "installeur de la cle ($(Split-Path $exe -Leaf)) code $($p.ExitCode)"
 }
 
@@ -302,7 +303,9 @@ if ($a.OFFICE -in '365', '2021') {
         # Avancement reel : taille deja installee comparee a la taille attendue (environ 1,6 fois les fichiers sources)
         $attendu = 1.6 * [double]((Get-ChildItem (Join-Path $source 'Office') -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum)
         $dossierOffice = Join-Path $env:ProgramFiles 'Microsoft Office'
+        $chronoOffice = [Diagnostics.Stopwatch]::StartNew()
         while (-not $p.HasExited) {
+            if ($chronoOffice.Elapsed.TotalMinutes -gt 90) { throw 'installeur encore en cours au bout de 90 min' }
             Start-Sleep 10
             $fait = [double]((Get-ChildItem $dossierOffice -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum)
             $f = if ($attendu -gt 0) { [Math]::Min(0.97, $fait / $attendu) } else { 0 }
@@ -372,6 +375,7 @@ if (Get-EthernetBranche) {
         if (-not $enLigne) { Start-Sleep 3 }
     }
 }
+if ($enLigne) { Set-McieHeure }
 if ($enLigne -and $cfg.CLE_WINDOWS -and -not $Reprise) { cscript //nologo C:\Windows\System32\slmgr.vbs /ato | Out-Null }
 
 # ---------------------------------------------------------------- 8. Mises a jour Windows et pilotes

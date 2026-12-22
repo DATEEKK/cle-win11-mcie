@@ -106,7 +106,7 @@ static void lireDonnees(WCHAR *listeDisques)
         }
         fclose(f);
     }
-    for (WCHAR *p = listeDisques; *p && nbDisques < 8; )
+    int sd = 0; for (WCHAR *p = listeDisques; *p && nbDisques < 8; )
     {
         while (*p && (*p < L'0' || *p > L'9')) p++;
         if (!*p) break;
@@ -119,13 +119,14 @@ static void lireDonnees(WCHAR *listeDisques)
             STORAGE_DEVICE_DESCRIPTOR *d = (STORAGE_DEVICE_DESCRIPTOR *)b; char m[90] = ""; 
             if (d->ProductIdOffset && d->ProductIdOffset < sizeof b) { const char *s = (char *)b + d->ProductIdOffset; while (*s == ' ') s++; strncpy(m, s, 88); int k = (int)strlen(m); while (k && m[k - 1] == ' ') m[--k] = 0; }
             if (m[0]) _snwprintf(disques[i].nom, 89, L"%hs", m);
+            if (d->BusType == BusTypeSd || d->BusType == BusTypeMmc) { sd = 1; disques[i].nom[60] = 0; lstrcatW(disques[i].nom, L" (eMMC ou carte SD)"); }
         }
         DISK_GEOMETRY_EX g; 
         if (DeviceIoControl(h, IOCTL_DISK_GET_DRIVE_GEOMETRY_EX, 0, 0, &g, sizeof g, &lu, 0))
         { double go = g.DiskSize.QuadPart / 1e9; if (go >= 995) _snwprintf(disques[i].taille, 23, L"%.1f To", go / 1000); else _snwprintf(disques[i].taille, 23, L"%.0f Go", go); for (WCHAR *s = disques[i].taille; *s; s++) if (*s == L'.') *s = L','; }
         CloseHandle(h);
     }
-    if (nbDisques == 1) disque = 0;
+    if (nbDisques == 1 && !sd) disque = 0;      // une carte SD oubliee dans le PC ressemble a une memoire eMMC : le technicien doit la choisir lui-meme
     if (!famille) lireTags();
 }
 
@@ -264,7 +265,7 @@ static void feuilleDisque(void)
 {
     int avecGlpi = glpiPropose() && glpi; float h = 306 + 62.f * nbDisques + (avecGlpi ? 26 : 0); R4 r = r4((L - 560) / 2.f, (H - h) / 2, 560, h); float x = r.x + 30, w = r.w - 60, y = r.y + 88; WCHAR b[200], l[200];
     plaque(r, 30, BLANC, .10f, .5f, 1);
-    texte(nbDisques > 1 ? L"Quel disque effacer ?" : L"Ce disque va être effacé", r4(x, r.y + 24, w, 30), 'g', 21, TEXTE, -1, 0);
+    texte(nbDisques > 1 || disque < 0 ? L"Quel disque effacer ?" : L"Ce disque va être effacé", r4(x, r.y + 24, w, 30), 'g', 21, TEXTE, -1, 0);
     texte(L"Tout son contenu sera perdu. La clé USB n'est pas dans la liste.", r4(x, r.y + 55, w, 22), 'n', 14, SECOND, -1, 0);
     for (int i = 0; i < nbDisques; i++, y += 62)
     {
@@ -358,7 +359,7 @@ static void ouvrir(int f)
     if (!pageFloue.p) allouer(&pageFloue, LE, HE);
     flouter(&toile, &pageFloue, 15 * e, .66f, .01f);
     if (f == 3) { memset(champs[F_TAG].t, 0, sizeof champs[F_TAG].t); champs[F_TAG].n = champs[F_TAG].curseur = 0; chercher(); }
-    feuille = f; focus = f == 3 ? F_TAG : f == 1 ? (nbDisques > 1 && disque < 0 ? B_DISQUE : B_ANNULER) : B_ANNULER; dessiner(220);
+    feuille = f; focus = f == 3 ? F_TAG : f == 1 ? (disque < 0 ? B_DISQUE : B_ANNULER) : B_ANNULER; dessiner(220);
 }
 static void quitter(int code) { ExitProcess(code); }
 

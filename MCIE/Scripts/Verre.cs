@@ -23,6 +23,18 @@ namespace Mcie
         public static Color A(int alpha, Color c) { return Color.FromArgb(Math.Max(0, Math.Min(255, alpha)), c); }
     }
 
+    // Chaque ecran a sa resolution et son echelle (100 %, 150 %...). Sans ces appels, Windows agrandit une image de la fenetre : elle est floue.
+    static class Ecrans
+    {
+        [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+        [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr contexte);
+        [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr h);
+        // A appeler avant d'ouvrir la premiere fenetre. La seconde ligne n'existe que depuis Windows 10 : dessin net aussi sur un second ecran d'une autre echelle
+        public static void Net() { try { SetProcessDPIAware(); } catch { } try { SetThreadDpiAwarenessContext(new IntPtr(-4)); } catch { } }
+        // Echelle de l'ecran ou se trouve la fenetre (1 = 100 %), 0 si elle est inconnue
+        public static float Echelle(IntPtr h) { try { return GetDpiForWindow(h) / 96f; } catch { return 0; } }
+    }
+
     // Animation a ressort : rejoint sa cible avec un leger rebond, comme sur iOS
     class Ressort
     {

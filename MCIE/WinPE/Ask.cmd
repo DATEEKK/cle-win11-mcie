@@ -72,10 +72,18 @@ diskpart /s X:\dp-list.txt > X:\dp-list-out.txt
 set "NBDISK=0"
 set "CIBLE="
 set "LISTE="
+set "LISTE_SD="
 for /f "usebackq tokens=1,2" %%a in ("X:\dp-list-out.txt") do (
   if /i "%%a"=="Disk" call :DISQUE %%b
   if /i "%%a"=="Disque" call :DISQUE %%b
 )
+rem Petits portables et mini PC : leur seul disque est une memoire eMMC, que diskpart annonce comme une carte SD.
+rem Elle n'est proposee que si le PC n'a pas d'autre disque.
+if "%NBDISK%"=="0" for %%d in (%LISTE_SD%) do (
+  set /a NBDISK+=1
+  if not defined CIBLE set "CIBLE=%%d"
+)
+if not defined LISTE set "LISTE=%LISTE_SD%"
 echo Disques internes :%LISTE% >> "%LOG%"
 if "%NBDISK%"=="0" (
   color 4F
@@ -298,6 +306,18 @@ echo set id=27
 ) > X:\dp-disk.txt
 )
 diskpart /s X:\dp-disk.txt >> "%LOG%" 2>&1
+rem Disque encore occupe, hors ligne ou protege en ecriture : remis en etat, puis un second essai
+if not exist W:\ (
+  echo   Second essai...
+  ping -n 4 127.0.0.1 >nul
+  (
+  echo select disk %CIBLE%
+  echo online disk noerr
+  echo attributes disk clear readonly noerr
+  ) > X:\dp-pret.txt
+  diskpart /s X:\dp-pret.txt >> "%LOG%" 2>&1
+  diskpart /s X:\dp-disk.txt >> "%LOG%" 2>&1
+)
 if not exist W:\ call :ECHEC "Echec du partitionnement"
 
 rem ---------------- Installation de Windows ----------------
@@ -460,7 +480,7 @@ echo   RETIREZ LA CLE USB : le PC redemarrera tout seul sur Windows.
 X:\attente.cmd
 
 rem ----------------------------------------------------------------------
-rem  :DISQUE numero -> ajoute le disque a LISTE s'il n'est ni la cle ni un disque USB
+rem  :DISQUE numero -> ajoute le disque a LISTE s'il n'est ni la cle ni un disque USB (a LISTE_SD si c'est une carte SD ou une memoire eMMC)
 :DISQUE
 set "D_N=%~1"
 call :VALIDE D_N "0123456789"
@@ -468,10 +488,12 @@ if errorlevel 1 exit /b 0
 if "%D_N%"=="%USBDISK%" exit /b 0
 (echo select disk %D_N%& echo detail disk) > X:\dp-d.txt
 diskpart /s X:\dp-d.txt > X:\dp-d-out.txt
-set "D_USB="
-rem Cles et disques USB, lecteurs de cartes SD : jamais proposes pour Windows
-for /f "usebackq tokens=1-3" %%x in ("X:\dp-d-out.txt") do if /i "%%x"=="Type" for %%t in (USB SD MMC) do if /i "%%z"=="%%t" set "D_USB=1"
-if defined D_USB exit /b 0
+set "D_TYPE="
+for /f "usebackq tokens=1-3" %%x in ("X:\dp-d-out.txt") do if /i "%%x"=="Type" set "D_TYPE=%%z"
+rem Cles et disques USB : jamais proposes pour Windows
+if /i "%D_TYPE%"=="USB" exit /b 0
+if /i "%D_TYPE%"=="SD" ( set "LISTE_SD=%LISTE_SD% %D_N%" & exit /b 0 )
+if /i "%D_TYPE%"=="MMC" ( set "LISTE_SD=%LISTE_SD% %D_N%" & exit /b 0 )
 set /a NBDISK+=1
 if not defined CIBLE set "CIBLE=%D_N%"
 set "LISTE=%LISTE% %D_N%"

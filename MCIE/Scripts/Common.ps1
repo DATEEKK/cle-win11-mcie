@@ -68,6 +68,8 @@ public static class McieSpi {
     public static extern bool SystemParametersInfo(uint action, uint uParam, ref ANIMATIONINFO pvParam, uint flags);
     [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
     public static extern bool SystemParametersInfo(uint action, uint uParam, string pvParam, uint flags);
+    [DllImport("kernel32.dll")]
+    public static extern uint SetThreadExecutionState(uint etat);
 }
 '@ } catch { Write-Warning "Add-Type McieSpi : $_" }
 }
@@ -148,7 +150,40 @@ function Test-McieInstalle([string]$Motif) { [bool](Get-McieInstalles | Where-Ob
 # Agent GLPI choisi au debut de l'installation (client "Contrat") : TAG de l'entreprise, ou '' s'il n'est pas demande.
 function Get-McieTagGlpi($Reponses) { if ($Reponses.GLPI -eq 'OUI' -and $Reponses.CLIENT -eq 'CONTRAT') { "$($Reponses.GLPI_TAG)" } else { '' } }
 
-# Identifiant AnyDesk du PC ('' s'il n'est pas encore attribue : il faut Internet la premiere fois).
+# Horloge du PC tres fausse (pile du BIOS vide, PC reste longtemps sans courant) : les connexions securisees sont refusees, donc
+# Windows Update, AnyDesk, Bitdefender et GLPI aussi. Remise a l'heure avec un site de Microsoft sans connexion securisee.
+function Set-McieHeure {
+    try {
+        $r = [Net.WebRequest]::Create('http://www.msftconnecttest.com/connecttest.txt'); $r.Timeout = 10000
+        $rep = $r.GetResponse(); $texte = $rep.Headers['Date']; $rep.Close()
+        $ecart = [DateTimeOffset]::Parse($texte, [Globalization.CultureInfo]::InvariantCulture).UtcDateTime - [DateTime]::UtcNow
+        if ([Math]::Abs($ecart.TotalMinutes) -gt 5) {
+            $avant = Get-Date
+            Set-Date ($avant + $ecart) -ErrorAction Stop | Out-Null
+            Write-McieLog "Horloge du PC corrigee : elle indiquait $($avant.ToString('dd/MM/yyyy HH:mm'))" OK
+        }
+    } catch { Write-McieLog "Verification de l'heure du PC : $_" }
+}
+# Lance un installeur et attend sa fin, programmes qu'il ouvre compris (comme Start-Process -Wait), mais jamais plus de $Minutes :
+# un installeur bloque ne doit pas arreter toute l'installation. ExitCode contient alors un texte.
+function Start-McieInstalleur([string]$Fichier, [string]$Options, [int]$Minutes = 20, [switch]$Visible) {
+    $h = @{ FilePath = $Fichier; PassThru = $true }
+    if ($Options) { $h.ArgumentList = $Options }
+    if (-not $Visible) { $h.WindowStyle = 'Hidden' }
+    $p = Start-Process @h
+    $null = $p.Handle   # sans cela, PowerShell 5.1 ne donne pas le code de fin
+    $famille = @{ [int]$p.Id = $true }; $debut = (Get-Date).AddSeconds(-5); $chrono = [Diagnostics.Stopwatch]::StartNew()
+    while ($chrono.Elapsed.TotalMinutes -lt $Minutes) {
+        $enfants = 0
+        foreach ($x in @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Sort-Object CreationDate)) {
+            if ($x.ProcessId -ne $p.Id -and $x.CreationDate -ge $debut -and $famille[[int]$x.ParentProcessId]) { $famille[[int]$x.ProcessId] = $true; $enfants++ }
+        }
+        if ($p.HasExited -and $enfants -eq 0) { break }
+        [void]$p.WaitForExit(1000); if ($p.HasExited) { Start-Sleep 1 }
+    }
+    return [pscustomobject]@{ ExitCode = $(if ($p.HasExited) { $p.ExitCode } else { "absent, encore en cours apres $Minutes min" }) }
+}
+
 # Outil "Aide MCIE" : formulaire de demande d'aide, sur les PC des cles Pro (pas Famille), avec ses raccourcis (bureau et menu Demarrer).
 # L'adresse qui recoit les demandes depend du type de client choisi au debut (Ask.cmd). Renvoie le texte du journal.
 function Install-McieAide {
@@ -181,6 +216,7 @@ function Install-McieAide {
     return "installe sans son installateur, client $texteClient"
 }
 
+# Identifiant AnyDesk du PC ('' s'il n'est pas encore attribue : il faut Internet la premiere fois).
 function Get-McieAnyDesk([int]$Secondes = 0) {
     $limite = (Get-Date).AddSeconds($Secondes)
     while ($true) {
@@ -228,6 +264,8 @@ function Save-McieMaj([object]$Maj) {
     if ($Maj.Maj.IsDownloaded) { return $true }
     if (-not $Maj.Maj.EulaAccepted) { $Maj.Maj.AcceptEula() }
     $lot = New-Object -ComObject Microsoft.Update.UpdateColl; [void]$lot.Add($Maj.Maj)
-    $dl = (New-Object -ComObject Microsoft.Update.Session).CreateUpdateDownloader(); $dl.Updates = $lot; [void]$dl.Download()
+    $dl = (New-Object -ComObject Microsoft.Update.Session).CreateUpdateDownloader(); $dl.Updates = $lot
+    try { $dl.Priority = 3 } catch { }   # priorite haute : personne n'utilise le PC pendant ce temps
+    [void]$dl.Download()
     return [bool]$Maj.Maj.IsDownloaded
 }

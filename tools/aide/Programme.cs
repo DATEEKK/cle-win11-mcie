@@ -18,8 +18,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Micro Concept Informatique")]
 [assembly: AssemblyProduct("Aide MCIE")]
 [assembly: AssemblyCopyright("Micro Concept Informatique")]
-[assembly: AssemblyVersion("1.4.0.0")]
-[assembly: AssemblyFileVersion("1.4.0.0")]
+[assembly: AssemblyVersion("1.5.0.0")]
+[assembly: AssemblyFileVersion("1.5.0.0")]
 
 namespace Mcie
 {
@@ -36,7 +36,7 @@ namespace Mcie
             {
                 // deja ouvert (double-clic repete sur l'icone) : la fenetre existante revient devant
                 if (!premier) { try { var h = FindWindow(null, Titre); if (h != IntPtr.Zero) { ShowWindow(h, 9); SetForegroundWindow(h); } } catch { } return 0; }
-                try { SetProcessDPIAware(); } catch { }
+                Ecrans.Net();
                 Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
                 Application.ThreadException += (o, ev) =>
                 {
@@ -48,7 +48,6 @@ namespace Mcie
                 return 0;
             }
         }
-        [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string classe, string titre);
         [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int etat);
         [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);

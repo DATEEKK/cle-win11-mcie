@@ -12,7 +12,7 @@ Installation de Windows 11 Pro entièrement automatique pour Micro Concept Infor
    - la création de la session admin de secours MCIE07 (cochée au départ), si la clé a son mot de passe,
    - la bureautique (Microsoft 365, Office 2021, LibreOffice ou aucune),
    - les applications à installer (toutes cochées au départ),
-   - le disque à effacer, seulement si le PC a plusieurs disques internes.
+   - le disque à effacer, seulement si le PC a plusieurs disques internes, ou si son seul disque est une mémoire eMMC.
 
    Un récapitulatif demande confirmation avant d'effacer le disque, puis la même page montre l'avancement de l'installation de Windows (pourcentage, barre, étapes). La touche **F8** affiche à la place les questions en mode texte ; c'est aussi ce qui s'affiche tout seul si la page ne peut pas s'ouvrir sur un PC.
 2. **Installation de Windows** sans aucun clic et **sans Internet** : le disque interne est effacé (la clé et les disques USB ne sont jamais proposés), en UEFI ou en BIOS selon le PC, les pilotes de la clé sont ajoutés (stockage Intel RST/VMD et AMD RAID, carte graphique Intel / AMD / NVIDIA, Wi-Fi, Ethernet, pavé tactile ; seulement ceux qui correspondent au PC), Windows est installé en français (clavier AZERTY, fuseau de Paris), sans compte Microsoft, et les écrans d'accueil sont sautés.
@@ -107,6 +107,9 @@ Il suffit ensuite de répondre aux questions dans la fenêtre de la VM. Le rappo
 - **Windows 11 Famille** : `CREER-CLE.bat -Edition Famille`, ou le choix « Famille » dans le logiciel MCIE-CLE. Même installation, mais sans le compte de secours MCIE07, sans l'outil Aide MCIE et sans la clé Pro de l'entreprise ; l'activation se fait avec la licence du BIOS.
 - Le PC n'a pas besoin d'Internet pendant l'installation. L'activation, les mises à jour, Bitdefender et le code AnyDesk se font ensuite, une fois sur le bureau, avec un câble Ethernet.
 - La session de l'utilisateur n'a pas de mot de passe : il peut en mettre un ensuite dans Paramètres > Comptes. Le mot de passe de la session MCIE07 est en clair sur la clé ; il est effacé du PC à la fin de l'installation.
+- PC compatibles : tous les PC Intel et AMD 64 bits, récents (UEFI) ou anciens (BIOS), y compris les petits portables et mini PC dont le disque est une mémoire eMMC. Windows voit cette mémoire comme une carte SD : elle est proposée seulement s'il n'y a pas d'autre disque interne, et le technicien doit la choisir lui-même. Les PC à processeur ARM (Snapdragon) ne sont pas pris en charge.
+- Si un PC très récent refuse de démarrer sur la clé avec un message « Secure Boot » (nouveau certificat Microsoft de 2023), désactiver Secure Boot dans le BIOS le temps de l'installation, puis le réactiver.
+- Un installeur bloqué n'arrête plus tout : au bout de 20 à 30 minutes (90 pour Office), l'installation continue et le rapport le signale. Si l'horloge du PC est fausse (pile du BIOS vide), elle est remise à l'heure dès qu'Internet est branché.
 - WinRAR est un logiciel payant pour une utilisation en entreprise.
 
 ## Mises à jour de l'Aide MCIE

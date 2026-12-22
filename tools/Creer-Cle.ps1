@@ -209,6 +209,28 @@ function Remove-Dossier([string]$Chemin) {
     try { Remove-Item $Chemin -Recurse -Force -ErrorAction Stop }
     catch { cmd /c "rd /s /q `"$Chemin`"" 2>$null; if (Test-Path $Chemin) { throw "Impossible de vider $Chemin : $_" } }
 }
+# Dossier du cache "copie" dans la configuration de la cle. Meme disque : simples liens vers les memes fichiers (immediat, pas de
+# place perdue ; ces fichiers ne sont jamais modifies ensuite, seulement copies sur la cle). Sinon vraie copie.
+if (-not ('McieLien' -as [type])) {
+    Add-Type 'using System; using System.Runtime.InteropServices; public static class McieLien { [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern bool CreateHardLink(string lien, string fichier, IntPtr zero); [DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint etat); }'
+}
+try { [void][McieLien]::SetThreadExecutionState([uint32]2147483649) } catch { }   # pas de mise en veille pendant la creation
+function Copy-Lien([string]$Source, [string]$Cible, [string]$Sauf = '') {
+    try {
+        $racine = (Resolve-Path -LiteralPath $Source).ProviderPath.TrimEnd('\')
+        foreach ($f in Get-ChildItem -LiteralPath $racine -Recurse -File -Force) {
+            if ($f.Name -eq $Sauf) { continue }
+            $dest = $Cible.TrimEnd('\') + $f.FullName.Substring($racine.Length)
+            [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($dest))
+            if (-not [McieLien]::CreateHardLink($dest, $f.FullName, [IntPtr]::Zero)) { [IO.File]::Copy($f.FullName, $dest, $true) }
+        }
+    } catch {
+        Write-Host "Copie simple de $Source ($_)"
+        $options = @('/E', '/MT:8', '/NFL', '/NDL', '/NJH', '/NJS'); if ($Sauf) { $options += '/XF', $Sauf }
+        robocopy $Source $Cible @options | Out-Null
+        if ($LASTEXITCODE -ge 8) { throw "Erreur de copie de $Source (robocopy code $LASTEXITCODE)" }
+    }
+}
 function Format-Duree([double]$s) {
     if ($s -lt 0 -or [double]::IsInfinity($s) -or [double]::IsNaN($s)) { return '?' }
     $t = [TimeSpan]::FromSeconds([math]::Round($s))
@@ -734,7 +756,7 @@ foreach ($ligne in $lignesPilotes) {
     if ($dejaPris[$g]) { continue }
     $dejaPris[$g] = $true
     $relatif = $cat + '\' + (Split-Path $dossierPilote -Leaf)
-    if (-not $Preparer) { robocopy $dossierPilote (Join-Path $config "Pilotes\$relatif") /E /XF guid.txt /MT:8 /NFL /NDL /NJH /NJS | Out-Null }
+    if (-not $Preparer) { Copy-Lien $dossierPilote (Join-Path $config "Pilotes\$relatif") 'guid.txt' }
     $ids = @(Get-IdsPilote $dossierPilote)
     # Stockage (demarrage du PC) et adaptateurs USB (branches plus tard) : toujours ajoutes
     if ($cat -eq 'Stockage' -or -not $ids) { $indexPilotes.Add("TOUS;$relatif") }
@@ -809,7 +831,7 @@ if (Test-Path $odt) {
         if (-not $Preparer) {
             Step 'Ajout d''Office' office 0.95 1
             Copy-Item $odt (Join-Path $config 'MCIE\Office\setup.exe') -Force
-            robocopy "$cacheOffice\Office" (Join-Path $config 'MCIE\Office\Office') /E /NFL /NDL /NJH /NJS | Out-Null
+            Copy-Lien "$cacheOffice\Office" (Join-Path $config 'MCIE\Office\Office')
         }
         Write-Host ("Office {0} : {1:N1} Go" -f $versions[0].Name, ((Get-ChildItem "$cacheOffice\Office" -Recurse -File | Measure-Object Length -Sum).Sum / 1GB))
     }
@@ -860,8 +882,8 @@ if ($Dossier) {
 elseif ($usb) {
     # Tout doit tenir sur la cle : verifie AVANT de l'effacer. Les pilotes graphiques sont retires si elle est trop petite.
     $place = [math]::Min($usb.Size, 32GB) - 300MB
-    $poids = { [double]((Get-ChildItem $base, $config -Recurse -File -Force | Measure-Object Length -Sum).Sum) }
-    $besoin = & $poids
+    $mesurer = { [double]((Get-ChildItem $base, $config -Recurse -File -Force | Measure-Object Length -Sum).Sum) }
+    $besoin = & $mesurer
     # Les plus gros d'abord, et seulement ce qu'il faut
     $index = Join-Path $config 'Pilotes\index.txt'
     $gros = @(Get-ChildItem (Join-Path $config 'Pilotes\Video') -Directory -ErrorAction SilentlyContinue |
@@ -871,7 +893,7 @@ elseif ($usb) {
         Write-Warning ("Cle trop petite ({0:N1} Go necessaires) : pilote graphique '{1}' retire, Windows Update l'installera. Cle de 32 Go conseillee." -f ($besoin / 1GB), $g.Name)
         Remove-Dossier $g.FullName
         @(Get-Content $index | Where-Object { -not $_.EndsWith(";Video\$($g.Name)") }) | Set-Content $index -Encoding ASCII
-        $besoin = & $poids
+        $besoin = & $mesurer
     }
     if ($besoin -gt $place) { throw ("cle trop petite : {0:N1} Go necessaires, {1:N1} Go disponibles. Elle n'a pas ete effacee." -f ($besoin / 1GB), ($place / 1GB)) }
     Step 'Formatage de la clé' cle 0 0.03

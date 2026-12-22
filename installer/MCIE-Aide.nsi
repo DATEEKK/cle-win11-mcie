@@ -12,7 +12,7 @@ SetCompressor /SOLID lzma
 !define NOM "Aide MCIE"
 !define EDITEUR "Micro Concept Informatique"
 !ifndef VERSION
-  !define VERSION "1.4.0"
+  !define VERSION "1.5.0"
 !endif
 !define TACHE "MCIE\Mise a jour Aide MCIE"
 !define CLE_DESINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\MCIE-Aide"
@@ -38,6 +38,7 @@ VIAddVersionKey "LegalCopyright" "${EDITEUR}"
 !define MUI_HEADERIMAGE_RIGHT
 !define MUI_HEADERIMAGE_BITMAP "entete.bmp"
 !define MUI_ABORTWARNING
+!include "images.nsh"
 !define MUI_WELCOMEPAGE_TITLE "Installation de ${NOM}"
 !define MUI_WELCOMEPAGE_TEXT "Ce logiciel aide le client en cas de panne : un guide rapide en images, et un support ticket dont le mail se prépare tout seul dans sa messagerie.$\r$\n$\r$\nCliquez sur Suivant pour continuer."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\MCIE-Aide.exe"
@@ -105,10 +106,10 @@ FunctionEnd
 Function PageClient
   !insertmacro MUI_HEADER_TEXT "Pro ou Contrat ?" "Un seul choix possible. Il règle l'adresse qui reçoit les demandes d'aide de ce PC."
   InitPluginsDir
-  File "/oname=$PLUGINSDIR\pro-1.bmp" "choix-pro-1.bmp"
-  File "/oname=$PLUGINSDIR\pro-0.bmp" "choix-pro-0.bmp"
-  File "/oname=$PLUGINSDIR\contrat-1.bmp" "choix-contrat-1.bmp"
-  File "/oname=$PLUGINSDIR\contrat-0.bmp" "choix-contrat-0.bmp"
+  !insertmacro ImageNette "choix-pro-1" "pro-1"
+  !insertmacro ImageNette "choix-pro-0" "pro-0"
+  !insertmacro ImageNette "choix-contrat-1" "contrat-1"
+  !insertmacro ImageNette "choix-contrat-0" "contrat-0"
   nsDialogs::Create 1018
   Pop $0
   ${NSD_CreateBitmap} 0 2u 48% 84u ""
