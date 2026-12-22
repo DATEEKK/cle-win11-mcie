@@ -1,11 +1,11 @@
-name: Essai reel
+name: Essai reel Famille
 on:
   push:
-    branches: [essai-reel]
+    branches: [essai-famille]
 permissions:
   contents: write
 concurrency:
-  group: essai-reel
+  group: essai-famille
   cancel-in-progress: true
 jobs:
   essai:
@@ -17,4 +17,4 @@ jobs:
         shell: powershell
         env:
           JETON: ${{ github.token }}
-        run: .\tests\essai-reel\Essai.ps1
+        run: .\tests\essai-reel\Essai.ps1 -Edition Famille
