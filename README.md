@@ -36,7 +36,7 @@ Installation de Windows 11 Pro entièrement automatique pour Micro Concept Infor
    - un point de restauration est créé et les autres icônes du bureau sont rangées en bas à gauche, la Corbeille tout en bas ; LibreOffice Writer, Calc et Impress prennent la place de Word, Excel et PowerPoint, et l'icône blanche LibreOffice celle d'Outlook ;
    - les options de performances de Windows sont remises à la fin (toutes les clés) ;
    - sur les clés Famille : icônes du bureau par colonnes (dossiers ; Acrobat, Chrome, Outlook, VLC ; Word, Excel, PowerPoint ; AnyDesk), AnyDesk et Sécurité Windows toujours visibles à côté de l'heure, et « Démarrage et récupération » sans liste au démarrage, sans redémarrage automatique après un écran bleu et sans fichier de vidage.
-4. **Vérification** : un rapport HTML est créé dans `C:\`, dans `C:\MCIE\Logs` et dans le dossier `Rapports` de la clé. Il liste chaque contrôle avec un état OK, ATTENTION ou ERREUR, donne la ligne `Nom NetBIOS : Code AnyDesk`, et la durée de chaque étape de l'installation. Si les mises à jour n'ont pas pu être vérifiées (pas d'Internet par exemple), il est marqué PROVISOIRE.
+4. **Vérification** : un rapport HTML est créé dans `C:\`, dans `C:\MCIE\Logs` et dans le dossier `Rapports` de la clé (gardé quand la clé est recréée). Il liste chaque contrôle avec un état OK, ATTENTION ou ERREUR, donne la ligne `Nom NetBIOS : Code AnyDesk`, et la durée de chaque étape de l'installation. Si les mises à jour n'ont pas pu être vérifiées (pas d'Internet par exemple), il est marqué PROVISOIRE.
 
 > ⚠️ La clé efface le disque interne de **n'importe quel PC** qui démarre dessus. Ne pas la laisser traîner.
 

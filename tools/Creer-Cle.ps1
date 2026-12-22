@@ -265,6 +265,18 @@ function Copy-Lien([string]$Source, [string]$Cible, [string]$Sauf = '') {
         if ($LASTEXITCODE -ge 8) { throw "Erreur de copie de $Source (robocopy code $LASTEXITCODE)" }
     }
 }
+# Dossier Rapports de la cle : mis de cote sur ce PC avant le formatage, puis remis sur la cle. Chaque copie est controlee.
+function Copy-Rapports([string]$Source, [string]$Cible) {
+    $racine = (Resolve-Path -LiteralPath $Source).ProviderPath.TrimEnd('\'); $nombre = 0
+    foreach ($f in Get-ChildItem -LiteralPath $racine -Recurse -File -Force -ErrorAction Stop) {
+        $dest = $Cible.TrimEnd('\') + $f.FullName.Substring($racine.Length)
+        [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($dest))
+        Copy-Item -LiteralPath $f.FullName -Destination $dest -Force -ErrorAction Stop
+        if ((New-Object IO.FileInfo $dest).Length -ne $f.Length) { throw "copie incomplete de $($f.Name)" }
+        $nombre++
+    }
+    return $nombre
+}
 function Format-Duree([double]$s) {
     if ($s -lt 0 -or [double]::IsInfinity($s) -or [double]::IsNaN($s)) { return '?' }
     $t = [TimeSpan]::FromSeconds([math]::Round($s))
@@ -357,7 +369,7 @@ if (-not $PasDeCle) {
     if (-not $usb) { throw "Le disque $DiskNumber n'est pas une cle USB." }
     if ($TailleDisque -gt 0 -and [math]::Abs($usb.Size - $TailleDisque) -gt 100MB) { throw 'La clé choisie a changé : rebranchez-la et recommencez.' }
     if ($usb.Size -lt 13GB) { throw 'La clé doit faire au moins 16 Go (32 Go conseillés).' }
-    Write-Host "La cle '$($usb.FriendlyName)' ($([math]::Round($usb.Size / 1GB, 1)) Go) va etre ENTIEREMENT effacee." -ForegroundColor Yellow
+    Write-Host "La cle '$($usb.FriendlyName)' ($([math]::Round($usb.Size / 1GB, 1)) Go) va etre effacee, sauf son dossier Rapports." -ForegroundColor Yellow
     if (-not $Suivi -and ((Read-Host 'Taper OUI pour continuer') -replace '[^a-zA-Z]', '') -notin 'OUI', 'O') { throw 'Annule.' }
 }
 
@@ -1239,8 +1251,15 @@ if ($Dossier) {
 }
 elseif ($usb) {
     # Tout doit tenir sur la cle : verifie AVANT de l'effacer. Les pilotes graphiques sont retires si elle est trop petite.
+    # Rapports des PC deja installes : mis de cote dans le cache. Ils y restent si la creation echoue, et la prochaine creation de cette cle les remet.
+    $attente = Join-Path $cache ('rapports\cle-' + ("$($usb.SerialNumber)-$($usb.Size)" -replace '[^\w\-]', ''))
+    foreach ($l in @(Get-Partition -DiskNumber $usb.Number -ErrorAction SilentlyContinue | Where-Object { "$($_.DriveLetter)" -match '^[A-Z]$' } | ForEach-Object { "$($_.DriveLetter)" })) {
+        if (-not (Test-Path -LiteralPath "$l`:\Rapports")) { continue }
+        try { Write-Host "Rapports de la cle mis de cote : $(Copy-Rapports "$l`:\Rapports" $attente)" }
+        catch { throw "Les rapports de la clé n'ont pas pu être mis de côté ($_). La clé n'a pas été effacée : copiez son dossier Rapports ailleurs, supprimez-le de la clé, puis recommencez." }
+    }
     $place = [math]::Min($usb.Size, 32GB) - 300MB
-    $mesurer = { [double]((Get-ChildItem $base, $config -Recurse -File -Force | Measure-Object Length -Sum).Sum) }
+    $mesurer = { [double]((Get-ChildItem (@($base, $config) + @($attente | Where-Object { Test-Path -LiteralPath $_ })) -Recurse -File -Force | Measure-Object Length -Sum).Sum) }
     $besoin = & $mesurer
     # Les plus gros d'abord, et seulement ce qu'il faut
     $index = Join-Path $config 'Pilotes\index.txt'
@@ -1280,6 +1299,10 @@ elseif ($usb) {
     Remove-Item "$letter`:\pret.txt" -Force
     Step "Copie des logiciels et pilotes sur la clé ($letter`:)" cle $milieu 0.98
     Copy-Dossier $config "$letter`:\" "Copie des logiciels et pilotes sur la clé ($letter`:)" (Get-Pct cle $milieu) (Get-Pct cle 0.98) -Direct
+    if (Test-Path -LiteralPath $attente) {
+        try { Write-Host "Rapports remis sur la cle : $(Copy-Rapports $attente "$letter`:\Rapports")"; Remove-Dossier $attente }
+        catch { Write-Warning "Les rapports n'ont pas pu être remis sur la clé ($_). Ils sont gardés sur ce PC : $attente" }
+    }
     # Tout est bien ecrit : nombre de fichiers et taille compares avec l'original
     Step 'Vérification de la clé' cle 0.98 1
     foreach ($d in $base, $config) {

@@ -315,7 +315,7 @@ namespace Mcie
                     verre.Texte(g, "À cocher seulement si un PC refuse la clé à cause de Secure Boot.", verre.Police("normal", 12.5f), Teintes.Second, new RectangleF(x, y + 92, 430, 20));
                     Interrupteur(g, "sb2023", new RectangleF(x, y + 64, w, 52), x + w - 50, y + 76, demarrage2023, false, () => { demarrage2023 = !demarrage2023; Invalidate(); });
                     var ch = disques == null ? null : disques.FirstOrDefault(q => q.Numero == choixDisque);
-                    verre.Texte(g, ch != null ? "Tout le contenu de « " + ch.Nom + " » sera effacé." : "", verre.Police("normal", 13), Teintes.Orange, new RectangleF(x, r.Bottom - 104, w, 22), 0, 0);
+                    verre.Texte(g, ch != null ? "« " + ch.Nom + " » sera effacé, sauf le dossier Rapports." : "", verre.Police("normal", 13), Teintes.Orange, new RectangleF(x, r.Bottom - 104, w, 22), 0, 0);
                     Bouton(g, "annuler", new RectangleF(x, r.Bottom - 72, 160, 44), "Annuler", "verre", Echapper, true, 15);
                     Bouton(g, "effacer", new RectangleF(x + 172, r.Bottom - 72, w - 172, 44), "Effacer et créer la clé", "rouge", lancer, ch != null, 15);
                 }
