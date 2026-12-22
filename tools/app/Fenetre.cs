@@ -189,7 +189,7 @@ namespace Mcie
         // ------------------------------------------------------------------ Fichiers du PC
         List<FichierPc> fichiers = new List<FichierPc>();
         readonly HashSet<string> coches = new HashSet<string>();
-        string editionFichiers = "Pro";
+        string sorteFichiers = "Pro";      // Pro, Famille ou MiseANiveau
 
         void PageFichiers(Graphics g)
         {
@@ -198,9 +198,10 @@ namespace Mcie
             {
                 verre.Plaque(g, r, 30, Color.Transparent, 104, true);
                 verre.Texte(g, "Fichiers gardés sur ce PC", verre.Police("gras", 19), Teintes.Texte, new RectangleF(r.X + 28, r.Y + 22, 500, 28));
-                verre.Texte(g, fichiers.Count == 0 ? "Recherche des fichiers…" : (fichiers.All(f => f.Present) ? "Tout est déjà sur ce PC" : fichiers.Count(f => f.Present) + " sur " + fichiers.Count + " déjà sur ce PC") + " (" + Outils.Go(fichiers.Sum(f => (double)f.Taille)) + "). Cochez ceux à refaire ou à télécharger.", verre.Police("normal", 13), Teintes.Second, new RectangleF(r.X + 28, r.Y + 51, 560, 20));
+                verre.Texte(g, fichiers.Count == 0 ? "Recherche des fichiers…" : (fichiers.All(f => f.Present) ? "Tout est déjà sur ce PC" : fichiers.Count(f => f.Present) + " sur " + fichiers.Count + " déjà sur ce PC") + " (" + Outils.Go(fichiers.Sum(f => (double)f.Taille)) + "). Cochez ceux à refaire ou à télécharger.", verre.Police("normal", 13), Teintes.Second, new RectangleF(r.X + 28, r.Y + 51, 510, 20));
             }
-            Segments(g, "edition", new RectangleF(r.Right - 28 - 210, r.Y + 26, 210, 38), new[] { "Pro", "Famille" }, editionFichiers == "Pro" ? 0 : 1, i => { editionFichiers = i == 0 ? "Pro" : "Famille"; MesurerFichiers(); Invalidate(); });
+            var sortes = new[] { "Pro", "Famille", MiseANiveau };
+            Segments(g, "edition", new RectangleF(r.Right - 28 - 330, r.Y + 26, 330, 38), new[] { "Pro", "Famille", "Mise à niveau" }, Array.IndexOf(sortes, sorteFichiers), i => { sorteFichiers = sortes[i]; coches.Clear(); MesurerFichiers(); Invalidate(); });
             float y = r.Y + 86;
             foreach (var f in fichiers)
             {
@@ -229,15 +230,15 @@ namespace Mcie
 
         void MesurerFichiers()
         {
-            var ed = editionFichiers;
-            Fil(() => { var l = Outils.Fichiers(ed); Ici(() => { if (ed == editionFichiers) { fichiers = l; Invalidate(); } }); });
+            var ed = sorteFichiers;
+            Fil(() => { var l = Outils.Fichiers(ed); Ici(() => { if (ed == sorteFichiers) { fichiers = l; Invalidate(); } }); });
             if (fichiers.Count == 0) fichiers = new List<FichierPc>();
         }
 
         void RafraichirFichiers()
         {
             if (Outils.Repo == null) { SansDepot(); return; }
-            Demarrer(new Creation { Titre = "Fichiers du PC", Preparation = true }, "-Preparer -Edition " + editionFichiers + " -Rafraichir " + string.Join(",", coches.ToArray()));
+            Demarrer(new Creation { Titre = "Fichiers du PC", Preparation = true }, "-Preparer " + (sorteFichiers == MiseANiveau ? "-MiseANiveau" : "-Edition " + sorteFichiers) + " -Rafraichir " + string.Join(",", coches.ToArray()));
         }
 
         // ------------------------------------------------------------------ Creation d'une cle

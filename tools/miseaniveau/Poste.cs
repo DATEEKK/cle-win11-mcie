@@ -79,7 +79,7 @@ namespace Mcie
             {
                 if (Lire("PROCESSEUR", () => Machine(@"SYSTEM\CurrentControlSet\Control\Session Manager\Environment", "PROCESSOR_ARCHITECTURE")) != "AMD64") non.Add("Ce Windows 10 n'est pas en 64 bits. Il faut une installation complète avec la clé.");
                 else if (cle.Index(p.Edition) == 0)
-                    non.Add(p.Edition == "Core" || p.Edition == "Professional" ? "Cette clé ne contient pas Windows 11 " + p.NomEdition + ". Dans MCIE-CLE : « Fichiers du PC », cochez Windows, Rafraîchir, puis recréez la clé."
+                    non.Add(p.Edition == "Core" || p.Edition == "Professional" ? "Cette clé ne contient pas Windows 11 " + p.NomEdition + ". Recréez-la avec MCIE-CLE, bloc « Mise à niveau »."
                         : "L'édition de ce Windows (" + p.Edition + ") n'est pas prise en charge : seulement Pro et Famille.");
                 if (Lire("LANGUE", () => GetSystemDefaultUILanguage().ToString("X4")) != "040C") non.Add("Windows n'a pas été installé en français sur ce PC : Microsoft refuse alors de garder les logiciels avec une clé en français.");
                 var session = Lire("OUVERTE", () => InfoSession(7) + "\\" + InfoSession(5));
@@ -188,31 +188,27 @@ namespace Mcie
     // ------------------------------------------------------------------ Contenu de la cle
     class Cle
     {
-        public readonly string Racine, Mcie, Windows; public string Edition = "Pro", CompteSecours = "", MotSecours = "", LienPro = "", LienFamille = "", ServeurGlpi = "", CleOffice = "";
+        public readonly string Racine, Mcie, Windows; public string CompteSecours = "", MotSecours = "", LienPro = "", LienFamille = "", ServeurGlpi = "", CleOffice = "";
         public readonly List<string> Manques = new List<string>();
         public readonly List<Logiciel> Logiciels = new List<Logiciel>();
         public readonly List<string[]> Entreprises = new List<string[]>();     // TAG, nom, texte cherche
         public double Octets;                                                  // Windows et logiciels courants, sans bureautique
         public bool OfficeLa, LibreLa, GlpiLa;
         readonly Dictionary<string, int> editions = new Dictionary<string, int>();
-        public bool Famille { get { return Edition == "Famille"; } }
         public int Index(string edition) { int i; return editions.TryGetValue(edition ?? "", out i) ? i : 0; }
         public string ImageWindows { get { return new[] { "install.swm", "install.wim" }.Select(x => Path.Combine(Windows, "sources", x)).FirstOrDefault(File.Exists); } }
 
         public Cle(string racine)
         {
-            Racine = racine; Mcie = Path.Combine(racine, "MCIE");
-            // Cle de mise a niveau : les fichiers de Windows sont dans un sous-dossier. Cle d'installation : a la racine
-            Windows = Path.Combine(racine, "Windows11"); if (!Directory.Exists(Windows)) Windows = racine;
+            Racine = racine; Mcie = Path.Combine(racine, "MCIE"); Windows = Path.Combine(racine, "Windows11");
             if (!File.Exists(Path.Combine(Mcie, "config.ini")) || !File.Exists(Path.Combine(Mcie, "Scripts", "MiseANiveau.ps1")) || !File.Exists(Path.Combine(Windows, "setup.exe")) || ImageWindows == null)
-            { Manques.Add("Ce programme se lance depuis une clé MCIE, à la racine de la clé. Des fichiers manquent ici : recréez la clé avec MCIE-CLE."); return; }
+            { Manques.Add("Ce programme se lance depuis une clé de mise à niveau MCIE. Des fichiers manquent ici : recréez-la avec MCIE-CLE, bloc « Mise à niveau »."); return; }
             var c = Lire(Path.Combine(Mcie, "config.ini"));
-            Edition = Val(c, "EDITION") == "Famille" ? "Famille" : "Pro"; CompteSecours = Val(c, "COMPTE_ADMIN2"); MotSecours = Val(c, "MDP_ADMIN2"); ServeurGlpi = Val(c, "GLPI_SERVEUR"); CleOffice = Val(c, "CLE_OFFICE2021");
+            CompteSecours = Val(c, "COMPTE_ADMIN2"); MotSecours = Val(c, "MDP_ADMIN2"); ServeurGlpi = Val(c, "GLPI_SERVEUR"); CleOffice = Val(c, "CLE_OFFICE2021");
             // Fichier fait par CREER-CLE, jamais copie sur les PC : editions de Windows de la cle, lien Bitdefender des particuliers
-            var m = Lire(Path.Combine(Mcie, "WinPE", "mise-a-niveau.ini"));
+            var m = Lire(Path.Combine(Mcie, "mise-a-niveau.ini"));
             foreach (var x in Val(m, "EDITIONS").Split('|').Select(x => x.Split(';')).Where(x => x.Length == 2)) editions[x[1]] = int.Parse(x[0]);
-            if (editions.Count == 0) editions[Famille ? "Core" : "Professional"] = 1;
-            LienPro = Famille ? "" : Val(c, "LIEN_BITDEFENDER"); LienFamille = Famille ? Val(c, "LIEN_BITDEFENDER") : Val(m, "LIEN_BITDEFENDER_FAMILLE");
+            LienPro = Val(c, "LIEN_BITDEFENDER"); LienFamille = Val(m, "LIEN_BITDEFENDER_FAMILLE");
             if (File.Exists(Path.Combine(Mcie, "apps.txt")))
                 foreach (var f in File.ReadAllLines(Path.Combine(Mcie, "apps.txt")).Where(l => l.Trim() != "" && !l.TrimStart().StartsWith("#")).Select(l => l.Split(';')).Where(f => f.Length > 5))
                     Logiciels.Add(new Logiciel { Num = f[0].Trim(), Nom = f[1], Type = f[2], Fichier = f[3], Detection = new Regex(f[5], RegexOptions.IgnoreCase), SurCle = f[2] == "bitdefender" || File.Exists(Path.Combine(Mcie, f[3].Replace('\\', Path.DirectorySeparatorChar))) });

@@ -58,7 +58,7 @@ namespace Mcie
         public static List<Fichier> Lister(Cle cle, Reponses r)
         {
             var l = new List<Fichier>();
-            // boot.wim de la cle lance l'installation qui efface le disque : il ne va jamais sur le PC. L'installateur de Microsoft n'en a pas besoin
+            // boot.wim (l'installation qui efface le disque) n'est pas sur cette cle, et n'irait jamais sur le PC. L'installateur de Microsoft n'en a pas besoin
             foreach (var d in new[] { "sources", "boot", "efi", "support" }) Ajouter(l, Path.Combine(cle.Windows, d), Path.Combine(Lieux.Sources, d), x => x.Equals("boot.wim", StringComparison.OrdinalIgnoreCase));
             foreach (var f in new[] { "setup.exe", "bootmgr", "bootmgr.efi" }) Un(l, Path.Combine(cle.Windows, f), Path.Combine(Lieux.Sources, f));
             // La liste des entreprises clientes ne va jamais sur le PC d'un client
@@ -67,7 +67,7 @@ namespace Mcie
             Func<string, bool> sauf = x =>
             {
                 x = x.Replace('\\', '/'); Func<string, bool> dans = d => x.StartsWith(d + "/", StringComparison.OrdinalIgnoreCase);
-                return dans("WinPE") || dans("Logs") || absents.Contains(x) || x.Equals("config.ini", StringComparison.OrdinalIgnoreCase)
+                return x.Equals("mise-a-niveau.ini", StringComparison.OrdinalIgnoreCase) || dans("Logs") || absents.Contains(x) || x.Equals("config.ini", StringComparison.OrdinalIgnoreCase)
                     || ((!r.Glpi && dans("GLPI")) || (r.Office != "365" && r.Office != "2021" && dans("Office/Office")) || (r.Office != "LIBRE" && dans("LibreOffice")) || (r.Particulier && dans("Aide")));
             };
             Ajouter(l, cle.Mcie, Lieux.Mcie, sauf);

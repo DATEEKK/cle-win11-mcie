@@ -48,7 +48,6 @@ namespace Mcie
         // Choix de depart : comme l'ecran d'installation, tout est coche. Pas de bureautique sans la demander, et rien de ce que le PC a deja.
         void Preparer()
         {
-            if (cle.Famille) rep.Profil = "PARTICULIER";
             rep.Apps.Clear(); foreach (var l in cle.Logiciels) if (l.Present || (l.SurCle && (l.Type != "bitdefender" || poste.AutreAntivirus == ""))) rep.Apps.Add(l.Num);
         }
 
@@ -134,10 +133,9 @@ namespace Mcie
 
             Titre(g, "Profil du poste", x, y, w, erreurClient); y += 24;
             bool pro = rep.Profil == "PRO" || rep.Profil == "CONTRAT" || (rep.Profil == "" && proOuvert);
-            Tuile(g, "pro", new RectangleF(x, y, m, 48), "Pro", pro, true, () => { proOuvert = true; if (rep.Particulier) rep.Profil = ""; erreurClient = ""; }, cle.Famille);
-            Tuile(g, "part", new RectangleF(x + m + 10, y, m, 48), "Particulier", rep.Particulier, true, () => { rep.Profil = "PARTICULIER"; proOuvert = false; rep.Glpi = false; erreurClient = erreurGlpi = ""; }, cle.Famille); y += 66;
-            if (cle.Famille) { verre.Texte(g, "Clé Famille : pour un client pro, prenez une clé Pro.", verre.Police("normal", 12.5f), Teintes.Tiers, new RectangleF(x + 2, y - 8, w, 20)); y += 24; }
-            else if (pro)
+            Tuile(g, "pro", new RectangleF(x, y, m, 48), "Pro", pro, true, () => { proOuvert = true; if (rep.Particulier) rep.Profil = ""; erreurClient = ""; });
+            Tuile(g, "part", new RectangleF(x + m + 10, y, m, 48), "Particulier", rep.Particulier, true, () => { rep.Profil = "PARTICULIER"; proOuvert = false; rep.Glpi = false; erreurClient = erreurGlpi = ""; }); y += 66;
+            if (pro)
             {
                 Titre(g, "Client", x, y, w); y += 24;
                 Tuile(g, "cl-pro", new RectangleF(x, y, m, 48), "Pro", rep.Profil == "PRO", true, () => { rep.Profil = "PRO"; rep.Glpi = false; erreurClient = erreurGlpi = ""; });

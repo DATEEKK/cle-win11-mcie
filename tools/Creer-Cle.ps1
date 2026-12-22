@@ -46,7 +46,10 @@ param(
 $ErrorActionPreference = 'Stop'
 if ($Dossier -or $Preparer) { $PasDeCle = $true }
 if ($Suivi -and -not $PasDeCle -and $DiskNumber -lt 0) { throw 'Aucune cle USB choisie.' }
-if ($MiseANiveau -and ($Iso -or ($PasDeCle -and -not $Dossier))) { throw 'Une cle de mise a niveau ne demarre pas : -MiseANiveau ne va ni avec une ISO ni avec -Preparer.' }
+if ($MiseANiveau -and ($Iso -or ($PasDeCle -and -not $Dossier -and -not $Preparer))) { throw 'Une cle de mise a niveau ne demarre pas : pas d''ISO avec -MiseANiveau.' }
+# Trois sortes de cles independantes : Pro, Famille et Niveau. Chacune a sa propre image Windows dans le cache, une seule par sorte, et rien des autres
+$sorte = if ($MiseANiveau) { 'Niveau' } else { $Edition }
+if ($MiseANiveau) { $Edition = 'Pro' }                           # ses reglages sont ceux de l'entreprise ; elle met a niveau les PC sous Pro et sous Famille
 # Ce qui doit etre refait meme si une version recente est en cache ("a,b" arrive en un seul morceau depuis un raccourci)
 $refaire = @{}
 foreach ($x in "$($Rafraichir -join ',')".ToLower() -split '[,\s]+') { if ($x) { $refaire[$x] = $true } }
@@ -59,13 +62,9 @@ $script:remplaces = 0; $script:nbAvertis = 0                     # fichiers du P
 # Mise a niveau : le PC garde ses pilotes, la cle n'en a pas
 function Test-Etape([string]$Nom) { if ($MiseANiveau -and $Nom -eq 'pilotes') { $false } else { -not $Preparer -or [bool]$refaire[$Nom] } }
 # Pro : edition "Professional", compte de secours MCIE07. Famille : edition "Core", sans compte de secours.
-function Set-Edition([string]$Nom) {
-    $script:Edition = $Nom
-    $script:editionId  = @{ Pro = 'Professional'; Famille = 'Core' }[$Nom]
-    $script:nomEdition = "Windows 11 $Nom"
-    $script:cleGenerique = @{ Pro = 'VK7JG-NPHTM-C97JM-9MPGT-3V66T'; Famille = 'YTMG3-N6DKC-DKB77-7M9GH-8HVX7' }[$Nom]   # cles generiques publiques Microsoft, n'activent pas
-}
-Set-Edition $Edition
+$editionId  = @{ Pro = 'Professional'; Famille = 'Core' }[$Edition]
+$nomEdition = "Windows 11 $Edition"
+$cleGenerique = @{ Pro = 'VK7JG-NPHTM-C97JM-9MPGT-3V66T'; Famille = 'YTMG3-N6DKC-DKB77-7M9GH-8HVX7' }[$Edition]   # cles generiques publiques Microsoft, n'activent pas
 # Version de Windows 11 la plus recente acceptee sur la cle : 26300 = 26H2. La suivante ne s'installera plus sur les anciens PC (BIOS)
 # et demandera le certificat Secure Boot de 2023 : augmenter ce nombre seulement apres l'avoir essayee sur un PC de test.
 $buildMax = 26300
@@ -256,7 +255,7 @@ function Confirm-Place([double]$Besoin, [string]$FichierWindows = '') {
         { if ($video) { Get-ChildItem (Join-Path $cache 'pilotes\Video') -Directory -ErrorAction SilentlyContinue | Where-Object { $video -notcontains $_.Name } } }
         # Ancien Windows, remplace par celui qui est en preparation
         { if ($FichierWindows) { Get-ChildItem $cache -File -Filter '*.esd' | Where-Object { $_.Name -ne $FichierWindows } } }
-        { Get-ChildItem $cache -Directory -Filter 'windows-*' | Where-Object { ($_.Name -like 'windows-famille-*') -eq ($Edition -eq 'Famille') } }
+        { Get-ChildItem $cache -Directory -Filter 'windows-*' | Where-Object { (Get-SorteImage $_.Name) -eq $sorte } }
     )
     Clear-Inutile $Besoin $inutiles
     $libre = Get-Libre
@@ -279,7 +278,7 @@ function Clear-Restes {
         Get-BitsTransfer -ErrorAction Stop | Where-Object { @($_.FileList | Where-Object { "$($_.LocalName)".StartsWith("$repo\", 'OrdinalIgnoreCase') }).Count } |
             Remove-BitsTransfer -ErrorAction SilentlyContinue
     } catch { }
-    $restes = @(Get-Item (Join-Path $travail 'iso'), (Join-Path $travail 'config'), (Join-Path $cache 'office-neuf'), (Join-Path $cache '*.esd.neuf'), (Join-Path $cache 'installeurs\neuf-*'),
+    $restes = @(Get-Item (Join-Path $travail 'iso'), (Join-Path $travail 'niveau'), (Join-Path $travail 'config'), (Join-Path $cache 'office-neuf'), (Join-Path $cache '*.esd.neuf'), (Join-Path $cache 'installeurs\neuf-*'),
         (Join-Path $cache 'installeurs\winget'), (Join-Path $cache 'pilotes\telechargement*'), (Join-Path $cache 'pilotes\*\*.tmp*') -ErrorAction SilentlyContinue)
     # Windows en preparation (environ 12 Go) : garde une semaine s'il ne restait plus que le decoupage, la prochaine creation le reprend
     $media = Get-Item (Join-Path $travail 'media') -ErrorAction SilentlyContinue
@@ -298,16 +297,16 @@ function Clear-Restes {
 # Fichiers remplaces par une version plus recente ou retires des listes : effaces une fois la creation reussie
 function Clear-Perimes {
     $avant = Get-Libre; $perimes = @()
-    # Une image Windows par edition, la plus recente
-    $images = @{}
-    foreach ($e in 'Pro', 'Famille') { $images[$e] = & { $Edition = $e; Get-ImagePrete | Sort-Object Version | Select-Object -Last 1 } }
+    # Une image Windows par sorte de cle, la plus recente
+    $images = @{}; $sortes = 'Pro', 'Famille', 'Niveau'
+    foreach ($s in $sortes) { $images[$s] = Get-ImagePrete $s | Sort-Object Version | Select-Object -Last 1 }
     $gardees = @($images.Values | Where-Object { $_ } | ForEach-Object { $_.Dossier }) + @($base | Where-Object { $_ })
-    if ($images[$Edition]) { $perimes += @(Get-ChildItem $cache -Directory -Filter 'windows-*' | Where-Object { $gardees -notcontains $_.FullName }) }
-    # Fichier Windows de Microsoft (7 Go) : ne sert qu'a construire les images. Efface quand les deux en viennent, apres un mois, ou s'il reste peu de place
-    if ($images[$Edition]) {
+    if ($images[$sorte]) { $perimes += @(Get-ChildItem $cache -Directory -Filter 'windows-*' | Where-Object { $gardees -notcontains $_.FullName }) }
+    # Fichier Windows de Microsoft (7 Go) : ne sert qu'a construire les images. Efface quand les trois en viennent, apres un mois, ou s'il reste peu de place
+    if ($images[$sorte]) {
         foreach ($f in Get-ChildItem $cache -File -Filter '*.esd') {
             $v = Get-VersionFichier $f.Name
-            $utilise = $v -and $images.Pro -and $images.Famille -and $images.Pro.Version -ge $v.Version -and $images.Famille.Version -ge $v.Version
+            $utilise = $v -and -not @($sortes | Where-Object { -not $images[$_] -or $images[$_].Version -lt $v.Version })
             if ($utilise -or $avant -lt 30GB -or ((Get-Date) - $f.CreationTime).TotalDays -gt 30) { $perimes += $f; $perimes += @(Get-Item "$($f.FullName).verifie" -ErrorAction SilentlyContinue) }
         }
     }
@@ -368,13 +367,11 @@ function Format-Duree([double]$s) {
     if ($t.TotalHours -ge 1) { '{0}h{1:00}' -f [int][math]::Floor($t.TotalHours), $t.Minutes } else { '{0} min {1:00} s' -f $t.Minutes, $t.Seconds }
 }
 
-# Fichiers d'un dossier qui vont sur la cle. boot.wim lance l'installation qui efface le disque : jamais sur une cle de mise a niveau
-function Get-FichiersCle([string]$Source) { Get-ChildItem $Source -Recurse -File -Force | Where-Object { -not $MiseANiveau -or $_.Name -ne 'boot.wim' } }
 # Copie un dossier fichier par fichier avec une barre d'avancement (Go copies, vitesse, temps restant).
 # $De / $A : pourcentage global de debut et de fin de l'etape. -Direct : ecriture sans cache Windows
 # (cle USB) : la barre suit la vraie vitesse de la cle et rien ne reste en attente a la fin.
 function Copy-Dossier([string]$Source, [string]$Cible, [string]$Libelle, [double]$De, [double]$A, [switch]$Direct) {
-    $fichiers = @(Get-FichiersCle $Source)
+    $fichiers = @(Get-ChildItem $Source -Recurse -File -Force)
     $total = [double](($fichiers | Measure-Object Length -Sum).Sum)
     if ($total -le 0) { $total = 1 }
     $fait = 0.0
@@ -461,26 +458,26 @@ if (-not $PasDeCle) {
 }
 
 # ------------------------------------------------------------------ 2. Fichiers Windows (cache\windows-*)
-function Get-ProIndex([string]$Image) {
+function Get-ImageEdition([string]$Image, [string]$Id) {
     foreach ($i in Get-WindowsImage -ImagePath $Image) {
         $d = Get-WindowsImage -ImagePath $Image -Index $i.ImageIndex
-        if ($d.EditionId -eq $editionId) { return $d }
+        if ($d.EditionId -eq $Id) { return $d }
     }
-    throw "Edition $Edition introuvable dans $Image"
+    throw "Edition $Id introuvable dans $Image"
 }
-# Image 1 de la cle : son edition, celle des installations. Image 2 : l'autre, seulement pour la mise a niveau sur place (elle garde
-# l'edition du PC). Presque tout est commun aux deux : quelques centaines de Mo en plus.
+# Cle Pro ou Famille : son edition seulement. Cle de mise a niveau : les deux, car un PC garde la sienne. Presque tout est commun : quelques
+# centaines de Mo en plus.
 function Export-Editions([string]$Source, [string]$Cible, [double]$De, [double]$A, [double]$Octets) {
-    $pro = Get-ProIndex $Source
-    Write-Host "Edition : $($pro.ImageName) - version $($pro.Version)"
-    Step "Préparation de $nomEdition, l'étape la plus longue" image $De ($De + 0.8 * ($A - $De)) $Cible $Octets
-    Export-WindowsImage -SourceImagePath $Source -SourceIndex $pro.ImageIndex -DestinationImagePath $Cible -CompressionType max | Out-Null
-    $autre = if ($editionId -eq 'Core') { 'Professional' } else { 'Core' }
-    try {
-        Step "Ajout de l'édition $(if ($autre -eq 'Core') { 'Famille' } else { 'Pro' }) pour les mises à niveau" image ($De + 0.8 * ($A - $De)) $A
-        $i = Get-WindowsImage -ImagePath $Source | ForEach-Object { Get-WindowsImage -ImagePath $Source -Index $_.ImageIndex } | Where-Object EditionId -eq $autre | Select-Object -First 1
-        if ($i) { Export-WindowsImage -SourceImagePath $Source -SourceIndex $i.ImageIndex -DestinationImagePath $Cible -CompressionType max | Out-Null }
-    } catch { if ("$_" -eq 'ANNULE') { throw }; Write-Host "Autre edition non ajoutee : $_" -ForegroundColor Yellow }
+    $milieu = if ($MiseANiveau) { $De + 0.8 * ($A - $De) } else { $A }
+    $i = Get-ImageEdition $Source $editionId
+    Write-Host "Edition : $($i.ImageName) - version $($i.Version)"
+    Step "Préparation de $nomEdition, l'étape la plus longue" image $De $milieu $Cible $Octets
+    Export-WindowsImage -SourceImagePath $Source -SourceIndex $i.ImageIndex -DestinationImagePath $Cible -CompressionType max | Out-Null
+    if ($MiseANiveau) {
+        Step 'Ajout de Windows 11 Famille' image $milieu $A
+        $i = Get-ImageEdition $Source 'Core'
+        Export-WindowsImage -SourceImagePath $Source -SourceIndex $i.ImageIndex -DestinationImagePath $Cible -CompressionType max | Out-Null
+    }
 }
 
 # "26300.9711.261011-1601.26h2..." : version et date d'un fichier de Microsoft, ou de l'image construite avec lui
@@ -524,30 +521,33 @@ function Get-FichierWindows([switch]$Vite) {
 }
 # Nom court du dossier de l'image : version, date et demarrage MCIE. Le nom complet du fichier de Microsoft (85 lettres), avec
 # "famille-" en plus, faisait depasser a certains fichiers les 260 caracteres que Windows accepte pour un chemin.
-function Get-CleImage([string]$Nom, [string]$Pour = $Edition) {
-    $prefixe = if ($Pour -eq 'Famille') { 'famille-' } else { '' }
+# Cle de mise a niveau : son image n'a pas de demarrage, donc pas l'empreinte non plus.
+function Get-CleImage([string]$Nom, [string]$Pour = $sorte) {
+    $prefixe = @{ Pro = ''; Famille = 'famille-'; Niveau = 'niveau-' }[$Pour]; $fin = if ($Pour -eq 'Niveau') { '' } else { "-$empreinteLanceurs" }
     if ($Nom -match '(?<!\d)(\d{5}\.\d+\.\d{6}-\d{4})(?!\d)') { $Nom = $Matches[1] } else { $Nom = $Nom -replace '[^A-Za-z0-9._-]', '_'; $Nom = $Nom.Substring(0, [math]::Min(40, $Nom.Length)) }
-    return "$prefixe$Nom-$empreinteLanceurs"
+    return "$prefixe$Nom$fin"
 }
+# Sorte de cle a laquelle appartient une image du cache
+function Get-SorteImage([string]$Nom) { if ($Nom -match '^(?:windows-)?(famille|niveau)-') { @{ famille = 'Famille'; niveau = 'Niveau' }[$Matches[1]] } else { 'Pro' } }
 # Images faites avant avec le nom long : renommees, rien n'est a refaire
 foreach ($d in @(Get-ChildItem $cache -Directory -Filter 'windows-*' -ErrorAction SilentlyContinue)) {
     if (-not $d.Name.EndsWith("-$empreinteLanceurs") -or -not (Get-VersionFichier $d.Name)) { continue }
-    $court = 'windows-' + (Get-CleImage $d.Name $(if ($d.Name -like 'windows-famille-*') { 'Famille' } else { 'Pro' }))
+    $court = 'windows-' + (Get-CleImage $d.Name (Get-SorteImage $d.Name))
     if ($court -eq $d.Name -or (Test-Path (Join-Path $cache $court))) { continue }
     try { [IO.Directory]::Move($d.FullName, (Join-Path $cache $court)); Write-Host "Image Windows : dossier renomme en $court (chemin trop long)" }
     catch { Write-Host "Image Windows : $($d.Name) non renomme ($_)" }
 }
-# Image Windows deja construite sur ce PC pour cette edition, la plus recente
-function Get-ImagePrete {
-    $prefixe = if ($Edition -eq 'Pro') { 'windows-' } else { "windows-$($Edition.ToLower())-" }
+# Image Windows deja construite sur ce PC pour cette sorte de cle
+function Get-ImagePrete([string]$Pour = $sorte) {
+    $prefixe = @{ Pro = 'windows-'; Famille = 'windows-famille-'; Niveau = 'windows-niveau-' }[$Pour]
     foreach ($d in Get-ChildItem $cache -Directory -Filter 'windows-*' -ErrorAction SilentlyContinue) {
-        if ($d.Name -notmatch "^$prefixe\d{5}\." -or -not $d.Name.EndsWith("-$empreinteLanceurs") -or -not (Test-Path (Join-Path $d.FullName 'pret.txt'))) { continue }
+        if ($d.Name -notmatch "^$prefixe\d{5}\." -or ($Pour -ne 'Niveau' -and -not $d.Name.EndsWith("-$empreinteLanceurs")) -or -not (Test-Path (Join-Path $d.FullName 'pret.txt'))) { continue }
         $v = Get-VersionFichier $d.Name
         if ($v -and $v.Version.Major -le $buildMax) { [pscustomobject]@{ Dossier = $d.FullName; Version = $v.Version; Date = $v.Date } }
     }
 }
 
-# Image avec les deux editions (l'autre sert aux mises a niveau) : absente des images faites avant cette fonction
+# Image avec les deux editions : celle d'une cle de mise a niveau, ou une image Pro ou Famille du 22/12/2026, avant la separation des cles
 function Test-DeuxEditions([string]$Dossier) { [bool](Get-Content (Join-Path $Dossier 'pret.txt') -Encoding UTF8 | Where-Object { $_ -match '^Editions : .+\|' }) }
 
 # --- Secure Boot. Microsoft signe le demarrage avec son certificat de 2011 ou celui de 2023 : un PC qui n'a pas le bon refuse la cle.
@@ -601,12 +601,18 @@ function Set-Demarrage([string]$Media) {
 
 $ancienCatalogueSeul = $PSBoundParameters.ContainsKey('CatalogUrl')
 if (Test-Etape image) {   # ===== Windows (saute si seuls d'autres fichiers sont a rafraichir)
-if ($MiseANiveau) {
-    # Chaque image contient les deux editions : celle d'une cle Pro ou Famille deja prete convient, jamais d'image en plus sur ce PC.
-    # Aucune n'a les deux (image d'avant cette fonction) : elle est refaite, a la place de l'ancienne
-    $pretes = foreach ($e in 'Pro', 'Famille') { & { $Edition = $e; Get-ImagePrete } | Select-Object Version, @{ n = 'Edition'; e = { $e } }, @{ n = 'Deux'; e = { Test-DeuxEditions $_.Dossier } } }
-    $choix = $pretes | Sort-Object Deux, Version, Edition | Select-Object -Last 1
-    if ($choix) { Set-Edition $choix.Edition }
+if ($MiseANiveau -and -not $refaire.image -and -not (Get-ImagePrete)) {
+    # Une seule fois : l'image de la cle de mise a niveau part d'une image Pro ou Famille qui avait les deux editions, au lieu de retelecharger
+    # Windows. Elle est ensuite independante (l'autre peut etre refaite ou effacee) ; les liens ne prennent pas de place.
+    $double = 'Pro', 'Famille' | ForEach-Object { Get-ImagePrete $_ } | Where-Object { Test-DeuxEditions $_.Dossier } | Sort-Object Version | Select-Object -Last 1
+    if ($double) {
+        $neuf = Join-Path $travail 'niveau'
+        try {
+            Remove-Dossier $neuf
+            Copy-Lien $double.Dossier $neuf 'boot.wim'
+            Move-Item $neuf (Join-Path $cache "windows-$(Get-CleImage (Split-Path $double.Dossier -Leaf))")
+        } catch { Write-Host "Image de mise a niveau non reprise de $($double.Dossier) : $_" }
+    }
 }
 $prete = $null
 if ($SourceIso) {
@@ -616,8 +622,8 @@ if ($SourceIso) {
 } else {
     # Creation d'une cle : l'image deja prete sur ce PC sert telle quelle tant que sa version majeure (26200 = 25H2, 26300 = 26H2) est la bonne,
     # verifiee en quelques secondes. Les mises a jour du mois se font de toute facon sur les PC. Microsoft ne repond pas : elle sert aussi.
-    # "Fichiers du PC" : elle est refaite si sa version est differente, mise a jour du mois comprise.
-    $prete = if ($refaire.image -and $forcer) { $null } else { Get-ImagePrete | Where-Object { -not $MiseANiveau -or (Test-DeuxEditions $_.Dossier) } | Sort-Object Version | Select-Object -Last 1 }
+    # "Fichiers du PC" : elle est refaite si sa version est differente, mise a jour du mois comprise. Une image Pro ou Famille a deux editions aussi.
+    $prete = if ($refaire.image -and $forcer) { $null } else { Get-ImagePrete | Sort-Object Version | Select-Object -Last 1 }
     $rapide = $prete -and -not $refaire.image
     Step $(if ($rapide) { 'Vérification de la version de Windows 11' } else { 'Recherche de la dernière version de Windows 11' }) recherche 0.3 1
     $ProgressPreference = 'SilentlyContinue'   # Invoke-WebRequest est tres lent avec sa barre de progression
@@ -631,7 +637,7 @@ if ($SourceIso) {
     }
     if ($prete -and $file) {
         $aJour = if ($rapide) { $trouve.Version.Major -le $prete.Version.Major }
-            else { $trouve.Version -lt $prete.Version -or ($trouve.Version -eq $prete.Version -and (Test-DeuxEditions $prete.Dossier)) }
+            else { $trouve.Version -lt $prete.Version -or ($trouve.Version -eq $prete.Version -and ($MiseANiveau -or -not (Test-DeuxEditions $prete.Dossier))) }
         Write-Host "Windows : $($prete.Version) sur ce PC, $($trouve.Version) chez Microsoft : $(if ($aJour) { 'a jour, rien a changer' } else { 'a remplacer' })"
         if (-not $aJour) { $prete = $null }
     }
@@ -647,7 +653,7 @@ if ($prete) {
     $cle = Get-CleImage $cle
     $base = Join-Path $cache "windows-$cle"
 }
-if ($prete -or ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.image -and (-not $MiseANiveau -or (Test-DeuxEditions $base)))) {
+if ($prete -or ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.image)) {
     $poids.windows = 0; $poids.image = 0
     Step $(if ($refaire.image) { 'Windows 11 est déjà à jour sur ce PC' } else { 'Windows 11 est déjà prêt sur ce PC' }) image 0
 } else {
@@ -659,10 +665,10 @@ if ($prete -or ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.imag
     if ((Test-Path $wim) -and -not ($refaire.image -and $forcer)) {
         if (Test-Path $reprise) {
             $faite = (Get-Content $reprise -Raw).Trim()
-            if ($faite.EndsWith("-$empreinteLanceurs") -and (Get-VersionFichier $faite)) { $faite = Get-CleImage $faite $(if ($faite -like 'famille-*') { 'Famille' } else { 'Pro' }) }   # nom long d'avant
+            if ($faite.EndsWith("-$empreinteLanceurs") -and (Get-VersionFichier $faite)) { $faite = Get-CleImage $faite (Get-SorteImage $faite) }   # nom long d'avant
             $dejaFait = $faite -eq $cle
         }
-        elseif ($file -and (Test-Path "$media\sources\install*.swm")) {   # arret d'avant cette reprise : reconnu au decoupage commence
+        elseif ($file -and -not $MiseANiveau -and (Test-Path "$media\sources\install*.swm")) {   # arret d'avant cette reprise : reconnu au decoupage commence
             try { $v = Get-WindowsImage -ImagePath $wim -Index 1; $dejaFait = "$($v.Version)" -eq "10.0.$($trouve.Version)" -and $v.EditionId -eq $editionId } catch { }
         }
     }
@@ -722,12 +728,17 @@ if ($prete -or ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.imag
         # Le fichier ESD contient : 1 = fichiers du support, 2 = WinPE, 3 = Setup, puis les editions
         Step "Préparation des fichiers d'installation (1/2)" image 0 0.08
         Expand-WindowsImage -ImagePath $esd -Index 1 -ApplyPath $media | Out-Null
-        Step "Préparation des fichiers d'installation (2/2)" image 0.08 0.2
-        Export-WindowsImage -SourceImagePath $esd -SourceIndex 2 -DestinationImagePath "$media\sources\boot.wim" -CompressionType max | Out-Null
-        Export-WindowsImage -SourceImagePath $esd -SourceIndex 3 -DestinationImagePath "$media\sources\boot.wim" -CompressionType max -Setbootable | Out-Null
+        if (-not $MiseANiveau) {
+            Step "Préparation des fichiers d'installation (2/2)" image 0.08 0.2
+            Export-WindowsImage -SourceImagePath $esd -SourceIndex 2 -DestinationImagePath "$media\sources\boot.wim" -CompressionType max | Out-Null
+            Export-WindowsImage -SourceImagePath $esd -SourceIndex 3 -DestinationImagePath "$media\sources\boot.wim" -CompressionType max -Setbootable | Out-Null
+        }
         Export-Editions $esd "$media\sources\install.wim" 0.2 0.82 ([double]$file.Size)
     }
 
+    # Cle de mise a niveau : elle ne demarre pas, boot.wim (l'installation qui efface le disque) n'y est jamais
+    if ($MiseANiveau) { Remove-Item "$media\sources\boot.wim" -Force -ErrorAction SilentlyContinue }
+    else {   # ===== demarrage
     # L'installeur 24H2 lance les commandes de autounattend.xml sans fenetre : on remplace son demarrage
     # (index 2 de boot.wim) par mcie-boot.cmd, qui lance MCIE\WinPE\Ask.cmd depuis la cle.
     Step 'Ajout du démarrage MCIE' image 0.82 0.92
@@ -743,8 +754,9 @@ if ($prete -or ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.imag
         Dismount-WindowsImage -Path $mount -Save | Out-Null
     } catch { Dismount-WindowsImage -Path $mount -Discard | Out-Null; throw }
     Remove-Item $mount -Recurse -Force -ErrorAction SilentlyContinue
+    }   # ===== fin du demarrage
 
-    foreach ($f in 'efi\boot\bootx64.efi', 'bootmgr', 'sources\boot.wim', 'sources\install.wim') {
+    foreach ($f in @('setup.exe', 'sources\install.wim') + $(if (-not $MiseANiveau) { 'efi\boot\bootx64.efi', 'bootmgr', 'sources\boot.wim' })) {
         if (-not (Test-Path (Join-Path $media $f))) { throw "Fichier manquant dans les fichiers d'installation : $f" }
     }
     Set-Content $reprise $cle -Encoding ASCII
@@ -761,8 +773,8 @@ if ($prete -or ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.imag
     }
 
     # Mise en cache (simple renommage, meme disque) ; les anciennes versions sont supprimees
-    # (l'autre edition garde la sienne : passer de Pro a Famille ne refait plus tout)
-    Get-ChildItem $cache -Directory -Filter 'windows-*' | Where-Object { ($_.Name -like 'windows-famille-*') -eq ($Edition -eq 'Famille') } |
+    # (chaque sorte de cle garde la sienne : passer de Pro a Famille ne refait plus tout)
+    Get-ChildItem $cache -Directory -Filter 'windows-*' | Where-Object { (Get-SorteImage $_.Name) -eq $sorte } |
         Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
     Move-Item $media $base
     $script:remplaces++
@@ -780,13 +792,16 @@ Remove-Dossier $config
 New-Item -ItemType Directory -Path $config | Out-Null
 if (-not $Preparer) {   # ===== configuration de la cle (inutile pour rafraichir les fichiers du PC)
 if ($MiseANiveau) {
-    # Meme configuration qu'une cle Pro, qui sert a tous les clients, sans rien de ce qui installe un PC de zero : ni autounattend.xml ni ecran de demarrage
-    Set-Edition 'Pro'
-    robocopy (Join-Path $repo 'MCIE') (Join-Path $config 'MCIE') /E /XD Logs WinPE /XF answers.ini setup.exe /NFL /NDL /NJH /NJS | Out-Null
-    New-Item -ItemType Directory -Force -Path (Join-Path $config 'MCIE\WinPE') | Out-Null
+    # Rien de ce qui installe un PC de zero : ni autounattend.xml, ni ecran de demarrage, ni pilotes. Le logiciel de mise a niveau est a la racine
+    robocopy (Join-Path $repo 'MCIE') (Join-Path $config 'MCIE') /E /XD Logs WinPE /XF answers.ini setup.exe Specialize.ps1 pilotes.txt /NFL /NDL /NJH /NJS | Out-Null
+    Copy-Item (Join-Path $repo 'appli\MISE-A-NIVEAU-WIN11.exe') $config -Force
+    # Ce qu'il doit savoir de la cle, jamais copie sur les PC : editions de l'image, lien Bitdefender des particuliers
+    $editionsCle = Get-Content (Join-Path $base 'pret.txt') -Encoding UTF8 | Where-Object { $_ -match '^Editions : (.+)$' } | ForEach-Object { $Matches[1] }
+    Set-Content (Join-Path $config 'MCIE\mise-a-niveau.ini') "EDITIONS=$editionsCle", "LIEN_BITDEFENDER_FAMILLE=$($secrets.LIEN_BITDEFENDER_FAMILLE)" -Encoding ASCII
 } else {
+# Cles Pro et Famille : rien de la mise a niveau
 Copy-Item (Join-Path $repo 'autounattend.xml') $config -Force
-robocopy (Join-Path $repo 'MCIE') (Join-Path $config 'MCIE') /E /XD Logs /XF answers.ini setup.exe /NFL /NDL /NJH /NJS | Out-Null
+robocopy (Join-Path $repo 'MCIE') (Join-Path $config 'MCIE') /E /XD Logs /XF answers.ini setup.exe MiseANiveau.ps1 /NFL /NDL /NJH /NJS | Out-Null
 # choice.exe (absent de WinPE) : compte a rebours de l'ecran "Windows deja installe" de Ask.cmd, sans reconstruire boot.wim
 try {
     $outils = Join-Path $config 'MCIE\WinPE\outils'
@@ -813,14 +828,6 @@ Set-Reglage 'LIEN_BITDEFENDER' "$($secrets[$nomLien])"
 Set-Reglage 'EDITION' $Edition
 # Famille : pas d'outil d'aide non plus. Sans lui, Ask.cmd ne demande pas le type de client
 if ($Edition -eq 'Famille') { Remove-Item (Join-Path $config 'MCIE\Aide') -Recurse -Force -ErrorAction SilentlyContinue }
-# Mise a niveau sur place d'un PC sous Windows 10 : logiciel a la racine de la cle, et ce qu'il doit savoir d'elle. Le dossier WinPE n'est
-# jamais copie sur les PC. Lien Bitdefender des particuliers : une cle Pro sert aussi a mettre a niveau leurs PC
-Copy-Item (Join-Path $repo 'appli\MISE-A-NIVEAU-WIN11.exe') $config -Force
-$editionsCle = "$(Get-Content (Join-Path $base 'pret.txt') -Encoding UTF8 | Where-Object { $_ -match '^Editions : (.+)$' } | ForEach-Object { $Matches[1] })"
-if (-not $editionsCle) { $editionsCle = "1;$editionId" }
-if ($editionsCle -notmatch '\|') { Write-Warning "Mise à niveau de Windows 10 : cette clé ne prend que les PC sous Windows $(if ($editionsCle -match 'Core') { 'Famille' } else { 'Pro' }). Pour avoir les deux éditions : « Fichiers du PC », Windows 11, Rafraîchir, puis recréez la clé." }
-$miseNiveau = @("EDITIONS=$editionsCle"); if ($Edition -eq 'Pro') { $miseNiveau += "LIEN_BITDEFENDER_FAMILLE=$($secrets.LIEN_BITDEFENDER_FAMILLE)" }
-Set-Content (Join-Path $config 'MCIE\WinPE\mise-a-niveau.ini') $miseNiveau -Encoding ASCII
 if ($Edition -eq 'Famille') { Set-Reglage 'COMPTE_ADMIN2' ''; Set-Reglage 'MDP_ADMIN2' '' }
 if ($Edition -eq 'Famille' -or $MiseANiveau) { Set-Reglage 'CLE_WINDOWS' '' }   # mise a niveau : le PC garde sa licence
 # Wi-Fi de l'atelier : cles Famille seulement
@@ -1742,7 +1749,7 @@ elseif ($usb) {
         catch { throw "Les rapports de la clé n'ont pas pu être mis de côté ($_). La clé n'a pas été effacée : copiez son dossier Rapports ailleurs, supprimez-le de la clé, puis recommencez." }
     }
     $place = $usb.Size - 300MB
-    $mesurer = { [double]((@($base, $config) + @($attente | Where-Object { Test-Path -LiteralPath $_ }) | ForEach-Object { Get-FichiersCle $_ } | Measure-Object Length -Sum).Sum) }
+    $mesurer = { [double]((@($base, $config) + @($attente | Where-Object { Test-Path -LiteralPath $_ }) | ForEach-Object { Get-ChildItem $_ -Recurse -File -Force } | Measure-Object Length -Sum).Sum) }
     $besoin = & $mesurer
     # Les plus gros d'abord, et seulement ce qu'il faut
     $index = Join-Path $config 'Pilotes\index.txt'
@@ -1797,7 +1804,7 @@ elseif ($usb) {
     else { Write-Warning 'bootsect.exe introuvable : la cle ne demarrera qu''en UEFI.' }
 
     # Les deux copies sont comptees au poids : la barre avance au rythme reel de la cle
-    $part = [double]((Get-FichiersCle $base | Measure-Object Length -Sum).Sum) / [math]::Max($besoin, 1.0)
+    $part = [double]((Get-ChildItem $base -Recurse -File -Force | Measure-Object Length -Sum).Sum) / [math]::Max($besoin, 1.0)
     $milieu = 0.03 + 0.95 * $part
     Step "Copie de Windows sur la clé ($letter`:)" cle 0.03 $milieu
     Copy-Dossier $base "$letter`:$sousDossier\" "Copie de Windows sur la clé ($letter`:)" (Get-Pct cle 0.03) (Get-Pct cle $milieu) -Direct
@@ -1813,7 +1820,7 @@ elseif ($usb) {
     Step 'Vérification de la clé' cle 0.98 1
     foreach ($d in $base, $config) {
         $racine = (Resolve-Path $d).Path.TrimEnd('\'); $sous = if ($d -eq $base) { $sousDossier } else { '' }
-        foreach ($f in Get-FichiersCle $racine) {
+        foreach ($f in Get-ChildItem $racine -Recurse -File -Force) {
             $rel = $f.FullName.Substring($racine.Length)
             if ($rel -eq '\pret.txt') { continue }
             $sur = New-Object IO.FileInfo "$letter`:$sous$rel"

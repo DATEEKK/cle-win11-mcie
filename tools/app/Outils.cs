@@ -281,25 +281,28 @@ namespace Mcie
             return liste.Where(d => d.Taille > 0).OrderBy(d => d.Numero).ToList();
         }
 
-        // ---- Fichiers gardes sur le PC (dossier cache du depot)
-        public static List<FichierPc> Fichiers(string edition)
+        // ---- Fichiers gardes sur le PC (dossier cache du depot). sorte : Pro, Famille ou MiseANiveau, chacune a sa propre image de Windows
+        public static List<FichierPc> Fichiers(string sorte)
         {
+            bool niveau = sorte == "MiseANiveau";
             var cache = Repo == null ? "" : Path.Combine(Repo, "cache");
             var l = new List<FichierPc>
             {
                 new FichierPc { Id = "windows", Nom = "Windows 11", Detail = "Fichier d'origine téléchargé chez Microsoft" },
-                new FichierPc { Id = "image", Nom = "Image Windows 11 " + edition, Detail = "Construite à partir du fichier Microsoft" },
+                new FichierPc { Id = "image", Nom = niveau ? "Image de mise à niveau" : "Image Windows 11 " + sorte, Detail = niveau ? "Windows 11 Pro et Famille, pour cette clé seulement" : "Construite à partir du fichier Microsoft" },
                 new FichierPc { Id = "office", Nom = "Office", Detail = "Microsoft 365 et Office 2021" },
                 new FichierPc { Id = "logiciels", Nom = "Logiciels", Detail = "Chrome, VLC, WinRAR, Adobe Reader, LibreOffice" },
                 new FichierPc { Id = "pilotes", Nom = "Pilotes", Detail = "Graphique, réseau, Wi-Fi, stockage" }
             };
             foreach (var f in l) f.Etat = f.Id == "image" ? "À préparer" : "À télécharger";
-            if (!Directory.Exists(cache)) return l;
+            var vus = niveau ? l.GetRange(0, 4) : l;     // sans les pilotes : le PC du client garde les siens
+            if (!Directory.Exists(cache)) return vus;
             Mesurer(l[0], Directory.GetFiles(cache, "*.esd"));
             foreach (var d in Directory.GetDirectories(cache, "windows-*"))
             {
                 var pret = Path.Combine(d, "pret.txt");
-                if (!File.Exists(pret) || Path.GetFileName(d).StartsWith("windows-famille-") != (edition == "Famille")) continue;
+                var nom = Path.GetFileName(d); var pour = nom.StartsWith("windows-famille-") ? "Famille" : nom.StartsWith("windows-niveau-") ? "MiseANiveau" : "Pro";
+                if (!File.Exists(pret) || pour != sorte) continue;
                 Mesurer(l[1], Tous(d)); l[1].Date = File.GetLastWriteTime(pret);
             }
             Mesurer(l[2], Tous(Path.Combine(cache, @"office" + Path.DirectorySeparatorChar + "Office")));
@@ -317,7 +320,7 @@ namespace Mcie
             var manque = new List<string>();
             for (int i = 0; i < noms.Length; i += 2) if (!File.Exists(Path.Combine(cache, "installeurs", noms[i]))) manque.Add(noms[i + 1]);
             if (l[3].Present && manque.Count > 0) { l[3].Present = false; l[3].Etat = "Incomplet"; l[3].Detail = "Il manque " + string.Join(", ", manque.ToArray()); }
-            return l;
+            return vus;
         }
         static string[] Tous(string d) { try { return Directory.Exists(d) ? Directory.GetFiles(d, "*", SearchOption.AllDirectories) : new string[0]; } catch { return new string[0]; } }
         static void Mesurer(FichierPc f, string[] fichiers)
