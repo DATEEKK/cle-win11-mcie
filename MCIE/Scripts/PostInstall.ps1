@@ -71,6 +71,16 @@ function Enable-McieReseau {
     Remove-Item $fichier -Force -ErrorAction SilentlyContinue
 }
 Enable-McieReseau
+function Get-EthernetBranche { @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Up' -and $_.MediaType -eq '802.3' }) }
+# Cles Famille : Wi-Fi de l'atelier, seulement si aucun cable n'est branche. Des maintenant, pour que les mises a jour se telechargent
+# pendant l'installation des applications. Les cartes mettent quelques secondes a revenir : le cable a 10 s pour etre reconnu.
+# L'essai est refait a l'etape Reseau.
+$wifi = $false
+if ($cfg.EDITION -eq 'Famille' -and $cfg.WIFI_SSID) {
+    for ($i = 0; $i -lt 5 -and -not (Get-EthernetBranche); $i++) { Start-Sleep 2 }
+    for ($i = 0; $i -lt 3 -and -not $wifi -and -not (Get-EthernetBranche); $i++) { $wifi = Add-McieWifi $cfg; if (-not $wifi) { Start-Sleep 2 } }
+    if ($wifi) { Connect-McieWifi $cfg }
+}
 
 function Add-Action($Etape, $Ok, $Detail) {
     $results.Add([pscustomobject]@{ Etape = $Etape; Ok = $Ok; Detail = $Detail })
@@ -344,7 +354,7 @@ $results | Export-Csv $actionsCsv -NoTypeInformation -Encoding UTF8
 
 }   # ===== fin de la premiere ouverture de session
 
-# ---------------------------------------------------------------- 7. Reseau (cable Ethernet)
+# ---------------------------------------------------------------- 7. Reseau (cable Ethernet, ou Wi-Fi de l'atelier sur les cles Famille)
 Write-McieLog 'Reseau et mises a jour' ETAPE
 Set-McieProgression 42 43 'Connexion au réseau'
 Start-McieEtape 'Connexion à Internet (attente du câble comprise)'
@@ -355,25 +365,40 @@ if (-not $Reprise) {
 }
 $pctReseau = if ($Reprise) { [int]$etat.PCT } else { 43 }
 
-# Il faut un cable Ethernet pour les mises a jour (aucun Wi-Fi n'est configure sur un PC neuf).
+# Il faut un cable Ethernet pour les mises a jour (aucun Wi-Fi n'est configure sur un PC neuf), sauf sur les cles Famille :
+# le Wi-Fi de l'atelier suffit s'il est connecte.
 # Sans cable branche : l'ecran de progression met l'installation en pause et le demande ;
 # elle reprend toute seule des que le cable est branche, ou avec "Continuer sans Internet".
-function Get-EthernetBranche { @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Up' -and $_.MediaType -eq '802.3' }) }
+function Get-ReseauBranche { @(Get-EthernetBranche) + @(if ($wifi) { Get-McieWifi | Where-Object Status -eq 'Up' }) }
 $sansReseau = Join-Path $McieLogs 'sans-reseau.txt'
 Remove-Item $sansReseau -Force -ErrorAction SilentlyContinue
 $limite = (Get-Date).AddSeconds(20)
-while (-not (Get-EthernetBranche) -and (Get-Date) -lt $limite) { Start-Sleep 2 }
+while (-not (Get-ReseauBranche) -and (Get-Date) -lt $limite) { Start-Sleep 2 }
+$essai = 0
+if (Get-EthernetBranche) {
+    # Le cable suffit : Wi-Fi coupe s'il servait depuis le debut
+    if ($cfg.EDITION -eq 'Famille') { Remove-McieWifi $cfg.WIFI_SSID }
+    $wifi = $false
+} else {
+    if (-not $wifi) { $wifi = Add-McieWifi $cfg }
+    $limite = (Get-Date).AddSeconds(40)
+    while ($wifi -and -not (Get-ReseauBranche) -and (Get-Date) -lt $limite) {
+        if ($essai++ % 6 -eq 0) { Connect-McieWifi $cfg }
+        Start-Sleep 2
+    }
+}
 # Sans ecran de progression (il ne s'est pas ouvert ou a ete ferme), pas de pause : personne ne verrait la demande
 $finAttente = (Get-Date).AddMinutes(30)   # au-dela, l'installation continue sans Internet
-while (-not (Get-EthernetBranche) -and -not (Test-Path $sansReseau) -and $ecranProgression -and -not $ecranProgression.HasExited -and (Get-Date) -lt $finAttente) {
+while (-not (Get-ReseauBranche) -and -not (Test-Path $sansReseau) -and $ecranProgression -and -not $ecranProgression.HasExited -and (Get-Date) -lt $finAttente) {
     $cartesEth = @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object MediaType -eq '802.3')
     $consigne = if ($cartesEth) { "L'installation reprendra automatiquement dès que le câble sera branché." }
                 else { "Aucune carte Ethernet n'est reconnue sur ce PC (pilote manquant). Branchez un adaptateur USB-Ethernet, ou continuez sans Internet." }
+    if ($wifi) { $consigne = "Le Wi-Fi « $($cfg.WIFI_SSID) » ne répond pas. " + $consigne; if ($essai++ % 10 -eq 0) { Connect-McieWifi $cfg } }
     Set-McieProgression $pctReseau $pctReseau $consigne 'cable'
     Start-Sleep 2
 }
 $enLigne = $false
-if (Get-EthernetBranche) {
+if (Get-ReseauBranche) {
     Set-McieProgression $pctReseau ($pctReseau + 1) 'Connexion à Internet'
     $limite = (Get-Date).AddSeconds(90)
     while (-not $enLigne -and (Get-Date) -lt $limite) {
@@ -382,6 +407,7 @@ if (Get-EthernetBranche) {
     }
 }
 if ($enLigne) { Set-McieHeure }
+if ($wifi -and -not $Reprise) { Add-Action 'Wi-Fi de l''atelier' $true $(if (Get-McieWifi | Where-Object Status -eq 'Up') { 'Connecte, efface du PC a la fin' } else { 'Non connecte (hors de portee ou cable branche ensuite), efface du PC a la fin' }) }
 if ($enLigne -and $cfg.CLE_WINDOWS -and -not $Reprise) { cscript //nologo C:\Windows\System32\slmgr.vbs /ato | Out-Null }
 
 # ---------------------------------------------------------------- 8. Mises a jour Windows et pilotes
@@ -605,7 +631,7 @@ Remove-ItemProperty -Path $wl -Name 'DefaultPassword', 'AutoLogonCount' -ErrorAc
 Remove-Item (Join-Path $McieRoot 'answers.ini') -Force -ErrorAction SilentlyContinue
 # Le mot de passe du compte de secours ne reste pas en clair sur le PC
 $cfgPc = Join-Path $McieRoot 'config.ini'
-if (Test-Path $cfgPc) { (Get-Content $cfgPc) -replace '^MDP_ADMIN2=.*', 'MDP_ADMIN2=' -replace '^LIEN_BITDEFENDER=.+', 'LIEN_BITDEFENDER=retire' | Set-Content $cfgPc -Encoding UTF8 }
+if (Test-Path $cfgPc) { (Get-Content $cfgPc) -replace '^MDP_ADMIN2=.*', 'MDP_ADMIN2=' -replace '^LIEN_BITDEFENDER=.+', 'LIEN_BITDEFENDER=retire' -replace '^WIFI_MDP=.*', 'WIFI_MDP=' | Set-Content $cfgPc -Encoding UTF8 }
 # Lanceur de la cle inutile sur le PC (et il pourrait etre pris pour la cle lors d'une reinstallation)
 Remove-Item (Join-Path $McieRoot 'WinPE') -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item (Join-Path $McieRoot 'Installeurs'), (Join-Path $McieRoot 'GLPI'), $McieEssaisMaj, (Join-Path $McieLogs 'precharge.txt') -Recurse -Force -ErrorAction SilentlyContinue
@@ -619,6 +645,7 @@ if ($enLigne) { Set-McieProgression 97 98 'Lecture de l''identifiant AnyDesk'; [
 Set-McieProgression 98 99 'Vérification finale'
 Start-McieEtape '#FIN'
 & "$PSScriptRoot\Verify.ps1"
+if ($cfg.EDITION -eq 'Famille') { Remove-McieWifi $cfg.WIFI_SSID }   # plus besoin d'Internet : le PC part chez le client sans le Wi-Fi de l'atelier
 # Icones rangees en dernier : le rapport est aussi sur le bureau et la resolution de l'ecran est definitive
 $p = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList "-NoProfile -ExecutionPolicy Bypass -STA -File `"$PSScriptRoot\Icones.ps1`""
 [void]$p.WaitForExit(60000)

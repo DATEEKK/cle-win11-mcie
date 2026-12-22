@@ -184,6 +184,41 @@ function Get-McieDurees {
     foreach ($n in $total.Keys) { [pscustomobject]@{ Nom = $n; Duree = $total[$n] } }
 }
 
+# Wi-Fi de l'atelier (cles Famille, WIFI_SSID et WIFI_MDP du depot prive) : sert aux mises a jour sans cable, puis Remove-McieWifi
+# l'efface du PC avant qu'il parte chez le client. Jamais utilise si un cable est branche.
+function Get-McieWifi { @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object NdisPhysicalMedium -eq 9) }   # 9 = 802.11
+# Enregistre le reseau (Windows s'y connecte ensuite tout seul, aussi apres un redemarrage). $false si le PC n'a pas de Wi-Fi utilisable.
+function Add-McieWifi($Cfg) {
+    if ($Cfg.EDITION -ne 'Famille' -or -not $Cfg.WIFI_SSID) { return $false }
+    if (-not (Get-McieWifi)) { return $false }
+    $nom = [Security.SecurityElement]::Escape($Cfg.WIFI_SSID)
+    $hexa = -join ([Text.Encoding]::UTF8.GetBytes($Cfg.WIFI_SSID) | ForEach-Object { $_.ToString('X2') })
+    $securite = if ($Cfg.WIFI_MDP) {
+        '<authEncryption><authentication>WPA2PSK</authentication><encryption>AES</encryption><useOneX>false</useOneX></authEncryption>' +
+        "<sharedKey><keyType>passPhrase</keyType><protected>false</protected><keyMaterial>$([Security.SecurityElement]::Escape($Cfg.WIFI_MDP))</keyMaterial></sharedKey>"
+    } else { '<authEncryption><authentication>open</authentication><encryption>none</encryption><useOneX>false</useOneX></authEncryption>' }
+    $f = Join-Path $env:TEMP "mcie-$([guid]::NewGuid().ToString('N')).xml"
+    try {
+        Start-Service WlanSvc -ErrorAction SilentlyContinue
+        [IO.File]::WriteAllText($f, "<?xml version=`"1.0`"?><WLANProfile xmlns=`"http://www.microsoft.com/networking/WLAN/profile/v1`"><name>$nom</name>" +
+            "<SSIDConfig><SSID><hex>$hexa</hex><name>$nom</name></SSID></SSIDConfig><connectionType>ESS</connectionType><connectionMode>auto</connectionMode>" +
+            "<MSM><security>$securite</security></MSM></WLANProfile>")
+        netsh.exe wlan add profile "filename=$f" user=all | Out-Null
+        return ($LASTEXITCODE -eq 0)
+    } catch { Write-McieLog "Wi-Fi de l'atelier : $_"; return $false }
+    finally { Remove-Item $f -Force -ErrorAction SilentlyContinue }   # contient le mot de passe
+}
+# Demande la connexion tout de suite, sans attendre que Windows la fasse de lui-meme
+function Connect-McieWifi($Cfg) {
+    foreach ($c in Get-McieWifi) { if ($c.Status -ne 'Up') { netsh.exe wlan connect "name=$($Cfg.WIFI_SSID)" "interface=$($c.Name)" | Out-Null } }
+}
+function Remove-McieWifi([string]$Ssid) {
+    if (-not $Ssid -or -not (Get-McieWifi)) { return }
+    netsh.exe wlan delete profile "name=$Ssid" | Out-Null
+    # Code different de 0 : le reseau n'etait pas enregistre (cable utilise)
+    if ($LASTEXITCODE -eq 0) { Write-McieLog "Wi-Fi de l'atelier efface du PC" OK }
+}
+
 # Horloge du PC tres fausse (pile du BIOS vide, PC reste longtemps sans courant) : les connexions securisees sont refusees, donc
 # Windows Update, AnyDesk, Bitdefender et GLPI aussi. Remise a l'heure avec un site de Microsoft sans connexion securisee.
 function Set-McieHeure {

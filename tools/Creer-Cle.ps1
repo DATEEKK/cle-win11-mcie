@@ -620,6 +620,9 @@ Set-Reglage 'EDITION' $Edition
 # Famille : pas d'outil d'aide non plus. Sans lui, Ask.cmd ne demande pas le type de client
 if ($Edition -eq 'Famille') { Remove-Item (Join-Path $config 'MCIE\Aide') -Recurse -Force -ErrorAction SilentlyContinue }
 if ($Edition -eq 'Famille') { Set-Reglage 'COMPTE_ADMIN2' ''; Set-Reglage 'MDP_ADMIN2' ''; Set-Reglage 'CLE_WINDOWS' '' }
+# Wi-Fi de l'atelier : cles Famille seulement
+if ($Edition -ne 'Famille') { Set-Reglage 'WIFI_SSID' ''; Set-Reglage 'WIFI_MDP' '' }
+elseif (-not $secrets.WIFI_SSID) { Write-Warning 'Wi-Fi : WIFI_SSID absent de config-prive.ini, il faudra un câble Ethernet pour les mises à jour des PC.' }
 Set-Content $cfgCle $contenu -Encoding UTF8
 if ($Edition -eq 'Pro') {
     if ($secrets.MDP_ADMIN2) { Write-Host "Compte de secours : $($secrets.COMPTE_ADMIN2) sera cree sur les PC." -ForegroundColor Green }
