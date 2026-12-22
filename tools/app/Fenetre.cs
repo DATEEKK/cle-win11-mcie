@@ -111,32 +111,33 @@ namespace Mcie
 
         void PageAccueil(Graphics g)
         {
-            CarteEdition(g, "Pro", "Avec le compte de secours MCIE07", new RectangleF(28, 126, 294, 258), Color.FromArgb(215, 236, 24, 36));
-            CarteEdition(g, "Famille", "Sans compte de secours", new RectangleF(340, 126, 294, 258), Color.FromArgb(185, 16, 104, 255));
-            CarteEtat(g, "Configuration", gitValeur, gitCouleur, gitDetail, new RectangleF(652, 126, 300, 121), gitAction && !gitOccupe ? (Outils.Repo == null ? "Télécharger" : "Mettre à jour") : null, "git", MettreAJourGit);
-            CarteEtat(g, "Clé USB", cleValeur, cleCouleur, cleDetail, new RectangleF(652, 263, 300, 121), "Vérifier", "verifier", Actualiser);
+            CarteCle(g, "Pro", "Windows 11", "Pro", "Avec le compte de secours MCIE07", new RectangleF(28, 126, 296, 232), Color.FromArgb(215, 236, 24, 36));
+            CarteCle(g, "Famille", "Windows 11", "Famille", "Sans compte de secours", new RectangleF(342, 126, 296, 232), Color.FromArgb(185, 16, 104, 255));
+            CarteCle(g, MiseANiveau, "Windows 10 vers 11", "Mise à niveau", "Garde les fichiers et logiciels du client", new RectangleF(656, 126, 296, 232), Color.FromArgb(190, 0, 158, 108));
+            CarteEtat(g, "Configuration", gitValeur, gitCouleur, gitDetail, new RectangleF(656, 376, 296, 113), gitAction && !gitOccupe ? (Outils.Repo == null ? "Télécharger" : "Mettre à jour") : null, "git", MettreAJourGit);
+            CarteEtat(g, "Clé USB", cleValeur, cleCouleur, cleDetail, new RectangleF(656, 505, 296, 113), "Vérifier", "verifier", Actualiser);
 
-            var r = new RectangleF(28, 402, 924, 216);
+            var r = new RectangleF(28, 376, 610, 242);
             if (Vu(r))
             {
                 verre.Plaque(g, r, 28, Color.Transparent, 104, true);
                 verre.Texte(g, "Versions de Windows 11", verre.Police("gras", 17), Teintes.Texte, new RectangleF(r.X + 26, r.Y + 20, 300, 24));
-                verre.Texte(g, versionsEtat, verre.Police("normal", 13), versionsCouleur, new RectangleF(r.X + 26, r.Y + 46, 740, 20));
+                verre.Texte(g, versionsEtat, verre.Police("normal", 13), versionsCouleur, new RectangleF(r.X + 26, r.Y + 46, r.Width - 52, 20));
                 if (versions != null)
                 {
                     var derniere = versions.FirstOrDefault(x => x.Nom.EndsWith("H2")) ?? versions[0];
-                    float y = r.Y + 76;
+                    float y = r.Y + 80;
                     foreach (var v in versions.Take(3))
                     {
                         using (var s = new Pen(Color.FromArgb(26, 255, 255, 255))) g.DrawLine(s, r.X + 26, y, r.Right - 26, y);
-                        verre.Texte(g, "Windows 11 " + v.Nom, verre.Police("gras", 14), Teintes.Texte, new RectangleF(r.X + 26, y, 200, 42), -1, 0);
-                        verre.Texte(g, v.Sortie.ToString("d MMMM yyyy", fr), verre.Police("normal", 13), Teintes.Second, new RectangleF(r.X + 240, y, 220, 42), -1, 0);
+                        verre.Texte(g, "Windows 11 " + v.Nom, verre.Police("gras", 14), Teintes.Texte, new RectangleF(r.X + 26, y, 200, 49), -1, 0);
+                        verre.Texte(g, v.Sortie.ToString("d MMMM yyyy", fr), verre.Police("normal", 13), Teintes.Second, new RectangleF(r.X + 210, y, 200, 49), -1, 0);
                         string badge = null; var c = Teintes.Tiers;
                         if (buildCle != 0 && v.Build == buildCle) { badge = "Sur la clé"; c = Teintes.Vert; }
                         else if (v.Nom.EndsWith("H1")) badge = "Nouveaux PC seulement";
                         else if (v == derniere) { badge = "Dernière version"; c = Teintes.Bleu; }
-                        if (badge != null) Badge(g, badge, c, r.Right - 26, y + 9);
-                        y += 43;
+                        if (badge != null) Badge(g, badge, c, r.Right - 26, y + 12);
+                        y += 50;
                     }
                 }
             }
@@ -147,20 +148,28 @@ namespace Mcie
             else Lien(g, "chercher", new RectangleF(L - 28 - 310, 634, 310, 24), "Version " + version.ToString(3) + "  ·  " + etatMaj, Teintes.Tiers, ForcerMiseAJour, 1);
         }
 
-        void CarteEdition(Graphics g, string edition, string detail, RectangleF r, Color teinte)
+        const string MiseANiveau = "MiseANiveau";      // troisieme sorte de cle, a cote des editions Pro et Famille
+
+        void CarteCle(Graphics g, string sorte, string dessus, string titre, string detail, RectangleF r, Color teinte)
         {
             if (Vu(r))
             {
                 verre.Plaque(g, r, 30, teinte, 40, true);
-                var rond = new RectangleF(r.X + 24, r.Y + 24, 44, 44);
+                var rond = new RectangleF(r.X + 24, r.Y + 20, 44, 44);
                 using (var p = Verre.Forme(rond, 22)) using (var b = new SolidBrush(Color.FromArgb(44, 255, 255, 255))) g.FillPath(b, p);
                 verre.Bord(g, rond, 22, 0.7f);
-                Verre.Symbole(g, "windows", Verre.Reduit(rond, 13), Color.White);
-                verre.Texte(g, "Windows 11", verre.Police("normal", 14), Color.FromArgb(225, 255, 255, 255), new RectangleF(r.X + 26, r.Y + 84, 200, 20));
-                verre.Texte(g, edition, verre.Police("gras", 38), Color.White, new RectangleF(r.X + 24, r.Y + 98, r.Width - 40, 52));
-                verre.Texte(g, detail, verre.Police("normal", 13), Color.FromArgb(220, 255, 255, 255), new RectangleF(r.X + 26, r.Y + 154, r.Width - 44, 20));
+                if (sorte == MiseANiveau) FlecheHaut(g, Verre.Reduit(rond, 13)); else Verre.Symbole(g, "windows", Verre.Reduit(rond, 13), Color.White);
+                verre.Texte(g, dessus, verre.Police("normal", 14), Color.FromArgb(225, 255, 255, 255), new RectangleF(r.X + 26, r.Y + 74, r.Width - 44, 20));
+                verre.Texte(g, titre, verre.Police("gras", 38), Color.White, new RectangleF(r.X + 24, r.Y + 87, r.Width - 34, 52));
+                verre.Texte(g, detail, verre.Police("normal", 13), Color.FromArgb(220, 255, 255, 255), new RectangleF(r.X + 26, r.Y + 141, r.Width - 44, 20));
             }
-            Bouton(g, "creer-" + edition, new RectangleF(r.X + 20, r.Bottom - 64, r.Width - 40, 44), "Créer la clé", "clair", () => CreerCle(edition), true, 15);
+            Bouton(g, "creer-" + sorte, new RectangleF(r.X + 20, r.Bottom - 62, r.Width - 40, 44), "Créer la clé", "clair", () => CreerCle(sorte), true, 15);
+        }
+        static void FlecheHaut(Graphics g, RectangleF r)
+        {
+            float x = r.X + r.Width / 2, a = r.Width * 0.4f;
+            using (var s = new Pen(Color.White, 2.4f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+            { g.DrawLine(s, x, r.Bottom, x, r.Y); g.DrawLines(s, new[] { new PointF(x - a, r.Y + a), new PointF(x, r.Y), new PointF(x + a, r.Y + a) }); }
         }
 
         void CarteEtat(Graphics g, string titre, string valeur, Color c, string detail, RectangleF r, string bouton, string id, Action clic)
@@ -236,11 +245,12 @@ namespace Mcie
 
         void SansDepot() { Message("Configuration à télécharger", "La configuration MCIE n'est pas encore sur ce PC. Le logiciel va la récupérer sur GitHub.", "Télécharger", TelechargerDepot, "Annuler"); }
 
-        void CreerCle(string edition)
+        // sorte : Pro, Famille ou MiseANiveau
+        void CreerCle(string sorte)
         {
             if (Outils.Repo == null) { SansDepot(); return; }
-            if (Outils.LireToken() == "" || tokenRefuse) { FeuilleToken(() => FeuilleCreation(edition)); return; }
-            FeuilleCreation(edition);
+            if (Outils.LireToken() == "" || tokenRefuse) { FeuilleToken(() => FeuilleCreation(sorte)); return; }
+            FeuilleCreation(sorte);
         }
 
         void ChercherDisques()
@@ -258,14 +268,16 @@ namespace Mcie
             });
         }
 
-        void FeuilleCreation(string edition)
+        void FeuilleCreation(string sorte)
         {
+            bool niveau = sorte == MiseANiveau;
             disques = null; choixDisque = -1; deZero = false; demarrage2023 = false; ChercherDisques();
             Action lancer = () =>
             {
                 var d = disques == null ? null : disques.FirstOrDefault(x => x.Numero == choixDisque);
                 if (d == null) return;
-                Demarrer(new Creation { Titre = "Clé Windows 11 " + edition }, "-Edition " + edition + " -DiskNumber " + d.Numero + " -TailleDisque " + d.Taille + (deZero ? " -Rafraichir windows,image,logiciels,pilotes,office" : "") + (demarrage2023 ? " -Demarrage2023" : ""));
+                Demarrer(new Creation { Titre = niveau ? "Clé de mise à niveau" : "Clé Windows 11 " + sorte, MiseANiveau = niveau },
+                    (niveau ? "-MiseANiveau" : "-Edition " + sorte) + " -DiskNumber " + d.Numero + " -TailleDisque " + d.Taille + (deZero ? " -Rafraichir windows,image,logiciels,office" + (niveau ? "" : ",pilotes") : "") + (demarrage2023 ? " -Demarrage2023" : ""));
             };
             Ouvrir(new Feuille
             {
@@ -273,8 +285,8 @@ namespace Mcie
                 Dessin = (g, r) =>
                 {
                     float x = r.X + 30, w = r.Width - 60;
-                    verre.Texte(g, "Créer une clé Windows 11 " + edition, verre.Police("gras", 21), Teintes.Texte, new RectangleF(x, r.Y + 26, w, 30));
-                    verre.Texte(g, "Choisissez la clé USB (32 Go conseillés).", verre.Police("normal", 14), Teintes.Second, new RectangleF(x, r.Y + 58, w, 22));
+                    verre.Texte(g, niveau ? "Créer une clé de mise à niveau" : "Créer une clé Windows 11 " + sorte, verre.Police("gras", 21), Teintes.Texte, new RectangleF(x, r.Y + 26, w, 30));
+                    verre.Texte(g, niveau ? "Choisissez la clé USB (16 Go suffisent)." : "Choisissez la clé USB (32 Go conseillés).", verre.Police("normal", 14), Teintes.Second, new RectangleF(x, r.Y + 58, w, 22));
                     float y = r.Y + 94;
                     if (disques == null || disques.Count == 0)
                     {
@@ -308,12 +320,19 @@ namespace Mcie
                     y = r.Y + 298;
                     using (var t = new Pen(Color.FromArgb(28, 255, 255, 255))) g.DrawLine(t, x, y, x + w, y);
                     verre.Texte(g, "Repartir de zéro", verre.Police("gras", 14.5f), Teintes.Texte, new RectangleF(x, y + 12, 300, 22));
-                    verre.Texte(g, "Retélécharge Windows, Office, logiciels et pilotes. Plus long.", verre.Police("normal", 12.5f), Teintes.Second, new RectangleF(x, y + 34, 430, 20));
+                    verre.Texte(g, niveau ? "Retélécharge Windows, Office et logiciels. Plus long." : "Retélécharge Windows, Office, logiciels et pilotes. Plus long.", verre.Police("normal", 12.5f), Teintes.Second, new RectangleF(x, y + 34, 430, 20));
                     Interrupteur(g, "zero", new RectangleF(x, y + 6, w, 52), x + w - 50, y + 18, deZero, false, () => { deZero = !deZero; Invalidate(); });
-                    // Signature du demarrage de la cle : 2011 convient a presque tous les PC, 2023 aux PC les plus recents
-                    verre.Texte(g, "Démarrage pour PC très récent", verre.Police("gras", 14.5f), Teintes.Texte, new RectangleF(x, y + 70, 400, 22));
-                    verre.Texte(g, "À cocher seulement si un PC refuse la clé à cause de Secure Boot.", verre.Police("normal", 12.5f), Teintes.Second, new RectangleF(x, y + 92, 430, 20));
-                    Interrupteur(g, "sb2023", new RectangleF(x, y + 64, w, 52), x + w - 50, y + 76, demarrage2023, false, () => { demarrage2023 = !demarrage2023; Invalidate(); });
+                    if (niveau)
+                    {
+                        verre.Texte(g, "Comment s'en servir", verre.Police("gras", 14.5f), Teintes.Texte, new RectangleF(x, y + 70, 400, 22));
+                        verre.Texte(g, "Dans la session Windows 10 du client, lancez MISE-A-NIVEAU-WIN11.", verre.Police("normal", 12.5f), Teintes.Second, new RectangleF(x, y + 92, w, 20));
+                    }
+                    else
+                    {   // Signature du demarrage de la cle : 2011 convient a presque tous les PC, 2023 aux PC les plus recents
+                        verre.Texte(g, "Démarrage pour PC très récent", verre.Police("gras", 14.5f), Teintes.Texte, new RectangleF(x, y + 70, 400, 22));
+                        verre.Texte(g, "À cocher seulement si un PC refuse la clé à cause de Secure Boot.", verre.Police("normal", 12.5f), Teintes.Second, new RectangleF(x, y + 92, 430, 20));
+                        Interrupteur(g, "sb2023", new RectangleF(x, y + 64, w, 52), x + w - 50, y + 76, demarrage2023, false, () => { demarrage2023 = !demarrage2023; Invalidate(); });
+                    }
                     var ch = disques == null ? null : disques.FirstOrDefault(q => q.Numero == choixDisque);
                     verre.Texte(g, ch != null ? "« " + ch.Nom + " » sera effacé, sauf le dossier Rapports." : "", verre.Police("normal", 13), Teintes.Orange, new RectangleF(x, r.Bottom - 104, w, 22), 0, 0);
                     Bouton(g, "annuler", new RectangleF(x, r.Bottom - 72, 160, 44), "Annuler", "verre", Echapper, true, 15);
@@ -400,7 +419,7 @@ namespace Mcie
                 using (var b = new SolidBrush(Teintes.A(50, teinte))) g.FillEllipse(b, rond);
                 if (rond.Width > 30) { using (var b = new SolidBrush(teinte)) g.FillEllipse(b, Verre.Reduit(rond, 9)); verre.Bord(g, Verre.Reduit(rond, 9), 60, 0.9f); Verre.Symbole(g, ok ? "ok" : stop ? "moins" : "attention", Verre.Reduit(rond, 25), Color.White, 4.2f); }
                 string titre = ok ? (c.Preparation ? "Les fichiers sont à jour" : "La clé est prête") : stop ? "Arrêté" : "Un problème est survenu";
-                string texte = ok ? (c.Detail != "" ? c.Detail + ". " : "") + (c.Preparation ? "Les prochaines clés les utiliseront." : "Vous pouvez la retirer et installer un PC.")
+                string texte = ok ? (c.Detail != "" ? c.Detail + ". " : "") + (c.Preparation ? "Les prochaines clés les utiliseront." : c.MiseANiveau ? "Branchez-la sur un PC sous Windows 10, ouvrez la session du client et lancez MISE-A-NIVEAU-WIN11." : "Vous pouvez la retirer et installer un PC.")
                     : (stop ? "" : c.Message + "\n") + (c.CleVide ? "La clé USB a été effacée : refaites-la avant de l'utiliser." : c.Preparation ? "Les anciens fichiers sont toujours là." : "La clé USB n'a pas été modifiée.");
                 verre.Texte(g, titre, verre.Police("gras", 28), Color.White, new RectangleF(x, r.Y + 176, w, 40));
                 verre.Texte(g, texte, verre.Police("normal", 14.5f), Teintes.Second, new RectangleF(x, r.Y + 220, w, 84), -1, -1, true);
@@ -524,7 +543,7 @@ namespace Mcie
                     string nb = null;
                     if (mCommit.Success && head != null) nb = mCommit.Groups[1].Value.StartsWith(head) || head.StartsWith(mCommit.Groups[1].Value) ? "0" : Outils.Git("rev-list --count " + mCommit.Groups[1].Value + "..HEAD");
                     cv = (nb == "0" ? "À jour" : "À refaire") + "  ·  " + lecteur; cc = nb == "0" ? Teintes.Vert : Teintes.Orange;
-                    cd = "Windows 11 " + (mEdition.Success ? mEdition.Groups[1].Value : "Pro") + ", créée le " + (mDate.Success ? mDate.Groups[1].Value : "?") + (nb == "0" ? "." : nb != null ? ". " + nb + " modification(s) depuis." : ".");
+                    cd = (mEdition.Groups[1].Value == MiseANiveau ? "Mise à niveau" : "Windows 11 " + (mEdition.Success ? mEdition.Groups[1].Value : "Pro")) + ", créée le " + (mDate.Success ? mDate.Groups[1].Value : "?") + (nb == "0" ? "." : nb != null ? ". " + nb + " modification(s) depuis." : ".");
                 }
                 Ici(() => { if (!gitOccupe) { gitValeur = gv; gitCouleur = gc; gitDetail = gd; gitAction = retard; } cleValeur = cv; cleCouleur = cc; cleDetail = cd; buildCle = build; EtatVersions(); Invalidate(); });
             });

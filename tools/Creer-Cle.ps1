@@ -23,6 +23,7 @@
   .\tools\Creer-Cle.ps1 -Reconstruire            # refait les fichiers Windows meme s'ils sont en cache
   .\tools\Creer-Cle.ps1 -Preparer -Rafraichir office,pilotes   # retelecharge ces fichiers sur le PC, sans faire de cle
   .\tools\Creer-Cle.ps1 -Demarrage2023         # cle pour un PC tres recent qui refuse la cle normale (Secure Boot)
+  .\tools\Creer-Cle.ps1 -MiseANiveau           # cle qui passe un PC de Windows 10 a 11 sans rien effacer (elle ne demarre pas)
 #>
 param(
     [string]$Langue = 'fr-fr',
@@ -39,11 +40,13 @@ param(
     [string]$Suivi,                                                # logiciel MCIE-CLE : dossier ou ecrire l'avancement ; aucune question n'est posee
     [double]$TailleDisque = 0,                                     # logiciel MCIE-CLE : taille de la cle choisie, pour ne jamais se tromper de disque
     [switch]$Demarrage2023,                                        # demarrage signe avec le certificat Secure Boot de 2023 au lieu de celui de 2011
+    [switch]$MiseANiveau,                                          # cle reservee aux mises a niveau de Windows 10, a lancer dans la session du client
     [string]$CatalogUrl = 'https://go.microsoft.com/fwlink/?LinkId=2156292'   # ancien catalogue, fige par Microsoft en juin 2025 : seulement en secours
 )
 $ErrorActionPreference = 'Stop'
 if ($Dossier -or $Preparer) { $PasDeCle = $true }
 if ($Suivi -and -not $PasDeCle -and $DiskNumber -lt 0) { throw 'Aucune cle USB choisie.' }
+if ($MiseANiveau -and ($Iso -or ($PasDeCle -and -not $Dossier))) { throw 'Une cle de mise a niveau ne demarre pas : -MiseANiveau ne va ni avec une ISO ni avec -Preparer.' }
 # Ce qui doit etre refait meme si une version recente est en cache ("a,b" arrive en un seul morceau depuis un raccourci)
 $refaire = @{}
 foreach ($x in "$($Rafraichir -join ',')".ToLower() -split '[,\s]+') { if ($x) { $refaire[$x] = $true } }
@@ -53,11 +56,16 @@ if ($refaire.windows) { $refaire.image = $true }
 # "Fichiers du PC" (-Preparer) : un fichier n'est remplace que si sa version a change. Cle refaite de zero ou -Reconstruire : tout est repris
 $forcer = $Reconstruire -or $OfficeNeuf -or -not $Preparer
 $script:remplaces = 0; $script:nbAvertis = 0                     # fichiers du PC remplaces ; messages affiches a la fin
-function Test-Etape([string]$Nom) { -not $Preparer -or [bool]$refaire[$Nom] }
+# Mise a niveau : le PC garde ses pilotes, la cle n'en a pas
+function Test-Etape([string]$Nom) { if ($MiseANiveau -and $Nom -eq 'pilotes') { $false } else { -not $Preparer -or [bool]$refaire[$Nom] } }
 # Pro : edition "Professional", compte de secours MCIE07. Famille : edition "Core", sans compte de secours.
-$editionId  = @{ Pro = 'Professional'; Famille = 'Core' }[$Edition]
-$nomEdition = "Windows 11 $Edition"
-$cleGenerique = @{ Pro = 'VK7JG-NPHTM-C97JM-9MPGT-3V66T'; Famille = 'YTMG3-N6DKC-DKB77-7M9GH-8HVX7' }[$Edition]   # cles generiques publiques Microsoft, n'activent pas
+function Set-Edition([string]$Nom) {
+    $script:Edition = $Nom
+    $script:editionId  = @{ Pro = 'Professional'; Famille = 'Core' }[$Nom]
+    $script:nomEdition = "Windows 11 $Nom"
+    $script:cleGenerique = @{ Pro = 'VK7JG-NPHTM-C97JM-9MPGT-3V66T'; Famille = 'YTMG3-N6DKC-DKB77-7M9GH-8HVX7' }[$Nom]   # cles generiques publiques Microsoft, n'activent pas
+}
+Set-Edition $Edition
 # Version de Windows 11 la plus recente acceptee sur la cle : 26300 = 26H2. La suivante ne s'installera plus sur les anciens PC (BIOS)
 # et demandera le certificat Secure Boot de 2023 : augmenter ce nombre seulement apres l'avoir essayee sur un PC de test.
 $buildMax = 26300
@@ -360,11 +368,13 @@ function Format-Duree([double]$s) {
     if ($t.TotalHours -ge 1) { '{0}h{1:00}' -f [int][math]::Floor($t.TotalHours), $t.Minutes } else { '{0} min {1:00} s' -f $t.Minutes, $t.Seconds }
 }
 
+# Fichiers d'un dossier qui vont sur la cle. boot.wim lance l'installation qui efface le disque : jamais sur une cle de mise a niveau
+function Get-FichiersCle([string]$Source) { Get-ChildItem $Source -Recurse -File -Force | Where-Object { -not $MiseANiveau -or $_.Name -ne 'boot.wim' } }
 # Copie un dossier fichier par fichier avec une barre d'avancement (Go copies, vitesse, temps restant).
 # $De / $A : pourcentage global de debut et de fin de l'etape. -Direct : ecriture sans cache Windows
 # (cle USB) : la barre suit la vraie vitesse de la cle et rien ne reste en attente a la fin.
 function Copy-Dossier([string]$Source, [string]$Cible, [string]$Libelle, [double]$De, [double]$A, [switch]$Direct) {
-    $fichiers = @(Get-ChildItem $Source -Recurse -File -Force)
+    $fichiers = @(Get-FichiersCle $Source)
     $total = [double](($fichiers | Measure-Object Length -Sum).Sum)
     if ($total -le 0) { $total = 1 }
     $fait = 0.0
@@ -591,6 +601,13 @@ function Set-Demarrage([string]$Media) {
 
 $ancienCatalogueSeul = $PSBoundParameters.ContainsKey('CatalogUrl')
 if (Test-Etape image) {   # ===== Windows (saute si seuls d'autres fichiers sont a rafraichir)
+if ($MiseANiveau) {
+    # Chaque image contient les deux editions : celle d'une cle Pro ou Famille deja prete convient, jamais d'image en plus sur ce PC.
+    # Aucune n'a les deux (image d'avant cette fonction) : elle est refaite, a la place de l'ancienne
+    $pretes = foreach ($e in 'Pro', 'Famille') { & { $Edition = $e; Get-ImagePrete } | Select-Object Version, @{ n = 'Edition'; e = { $e } }, @{ n = 'Deux'; e = { Test-DeuxEditions $_.Dossier } } }
+    $choix = $pretes | Sort-Object Deux, Version, Edition | Select-Object -Last 1
+    if ($choix) { Set-Edition $choix.Edition }
+}
 $prete = $null
 if ($SourceIso) {
     $isoItem = Get-Item (Resolve-Path $SourceIso).Path
@@ -600,7 +617,7 @@ if ($SourceIso) {
     # Creation d'une cle : l'image deja prete sur ce PC sert telle quelle tant que sa version majeure (26200 = 25H2, 26300 = 26H2) est la bonne,
     # verifiee en quelques secondes. Les mises a jour du mois se font de toute facon sur les PC. Microsoft ne repond pas : elle sert aussi.
     # "Fichiers du PC" : elle est refaite si sa version est differente, mise a jour du mois comprise.
-    $prete = if ($refaire.image -and $forcer) { $null } else { Get-ImagePrete | Sort-Object Version | Select-Object -Last 1 }
+    $prete = if ($refaire.image -and $forcer) { $null } else { Get-ImagePrete | Where-Object { -not $MiseANiveau -or (Test-DeuxEditions $_.Dossier) } | Sort-Object Version | Select-Object -Last 1 }
     $rapide = $prete -and -not $refaire.image
     Step $(if ($rapide) { 'Vérification de la version de Windows 11' } else { 'Recherche de la dernière version de Windows 11' }) recherche 0.3 1
     $ProgressPreference = 'SilentlyContinue'   # Invoke-WebRequest est tres lent avec sa barre de progression
@@ -630,7 +647,7 @@ if ($prete) {
     $cle = Get-CleImage $cle
     $base = Join-Path $cache "windows-$cle"
 }
-if ($prete -or ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.image)) {
+if ($prete -or ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.image -and (-not $MiseANiveau -or (Test-DeuxEditions $base)))) {
     $poids.windows = 0; $poids.image = 0
     Step $(if ($refaire.image) { 'Windows 11 est déjà à jour sur ce PC' } else { 'Windows 11 est déjà prêt sur ce PC' }) image 0
 } else {
@@ -762,6 +779,12 @@ $config = Join-Path $travail 'config'
 Remove-Dossier $config
 New-Item -ItemType Directory -Path $config | Out-Null
 if (-not $Preparer) {   # ===== configuration de la cle (inutile pour rafraichir les fichiers du PC)
+if ($MiseANiveau) {
+    # Meme configuration qu'une cle Pro, qui sert a tous les clients, sans rien de ce qui installe un PC de zero : ni autounattend.xml ni ecran de demarrage
+    Set-Edition 'Pro'
+    robocopy (Join-Path $repo 'MCIE') (Join-Path $config 'MCIE') /E /XD Logs WinPE /XF answers.ini setup.exe /NFL /NDL /NJH /NJS | Out-Null
+    New-Item -ItemType Directory -Force -Path (Join-Path $config 'MCIE\WinPE') | Out-Null
+} else {
 Copy-Item (Join-Path $repo 'autounattend.xml') $config -Force
 robocopy (Join-Path $repo 'MCIE') (Join-Path $config 'MCIE') /E /XD Logs /XF answers.ini setup.exe /NFL /NDL /NJH /NJS | Out-Null
 # choice.exe (absent de WinPE) : compte a rebours de l'ecran "Windows deja installe" de Ask.cmd, sans reconstruire boot.wim
@@ -774,6 +797,7 @@ try {
         if (Test-Path $mui) { New-Item -ItemType Directory -Force -Path (Join-Path $outils $l) | Out-Null; Copy-Item $mui (Join-Path $outils $l) -Force }
     }
 } catch { Write-Warning "choice.exe non copie : $_" }
+}
 # Ajout des reglages secrets au config.ini de la cle
 $cfgCle = Join-Path $config 'MCIE\config.ini'
 $contenu = [Collections.Generic.List[string]](Get-Content $cfgCle)
@@ -794,10 +818,11 @@ if ($Edition -eq 'Famille') { Remove-Item (Join-Path $config 'MCIE\Aide') -Recur
 Copy-Item (Join-Path $repo 'appli\MISE-A-NIVEAU-WIN11.exe') $config -Force
 $editionsCle = "$(Get-Content (Join-Path $base 'pret.txt') -Encoding UTF8 | Where-Object { $_ -match '^Editions : (.+)$' } | ForEach-Object { $Matches[1] })"
 if (-not $editionsCle) { $editionsCle = "1;$editionId" }
-if ($editionsCle -notmatch '\|') { Write-Warning "Mise à niveau de Windows 10 : cette clé ne prend que les PC sous Windows $Edition. Pour avoir les deux éditions : « Fichiers du PC », Windows 11, Rafraîchir, puis recréez la clé." }
+if ($editionsCle -notmatch '\|') { Write-Warning "Mise à niveau de Windows 10 : cette clé ne prend que les PC sous Windows $(if ($editionsCle -match 'Core') { 'Famille' } else { 'Pro' }). Pour avoir les deux éditions : « Fichiers du PC », Windows 11, Rafraîchir, puis recréez la clé." }
 $miseNiveau = @("EDITIONS=$editionsCle"); if ($Edition -eq 'Pro') { $miseNiveau += "LIEN_BITDEFENDER_FAMILLE=$($secrets.LIEN_BITDEFENDER_FAMILLE)" }
 Set-Content (Join-Path $config 'MCIE\WinPE\mise-a-niveau.ini') $miseNiveau -Encoding ASCII
-if ($Edition -eq 'Famille') { Set-Reglage 'COMPTE_ADMIN2' ''; Set-Reglage 'MDP_ADMIN2' ''; Set-Reglage 'CLE_WINDOWS' '' }
+if ($Edition -eq 'Famille') { Set-Reglage 'COMPTE_ADMIN2' ''; Set-Reglage 'MDP_ADMIN2' '' }
+if ($Edition -eq 'Famille' -or $MiseANiveau) { Set-Reglage 'CLE_WINDOWS' '' }   # mise a niveau : le PC garde sa licence
 # Wi-Fi de l'atelier : cles Famille seulement
 if ($Edition -ne 'Famille') { Set-Reglage 'WIFI_SSID' ''; Set-Reglage 'WIFI_MDP' '' }
 elseif (-not $secrets.WIFI_SSID) { Write-Warning 'Wi-Fi : WIFI_SSID absent de config-prive.ini, il faudra un câble Ethernet pour les mises à jour des PC.' }
@@ -1666,9 +1691,9 @@ if (-not $Preparer -and -not (Test-Path (Join-Path $config 'MCIE\Office\Office\D
 
 $ProgressPreference = 'Continue'
 if (-not $Preparer) {   # ===== ISO, dossier ou cle
-try { Set-Demarrage $base } catch { Write-Warning "Secure Boot : $_" }
+if (-not $MiseANiveau) { try { Set-Demarrage $base } catch { Write-Warning "Secure Boot : $_" } }
 $commit = try { $ErrorActionPreference = 'Continue'; (git -C $repo rev-parse --short HEAD 2>&1) -join '' } catch { 'inconnu' } finally { $ErrorActionPreference = 'Stop' }
-"Cle creee le $(Get-Date -Format 'dd/MM/yyyy HH:mm') - Edition : $Edition - Windows : $sourceTxt - config : commit $commit" |
+"Cle creee le $(Get-Date -Format 'dd/MM/yyyy HH:mm') - Edition : $(if ($MiseANiveau) { 'MiseANiveau' } else { $Edition }) - Windows : $sourceTxt - config : commit $commit" |
     Set-Content (Join-Path $config 'MCIE\version.txt') -Encoding UTF8
 function Copy-Config([string]$Cible) {
     robocopy $config $Cible /E /NFL /NDL /NJH /NJS /R:1 /W:1 | Out-Null
@@ -1697,11 +1722,13 @@ if ($Iso -or ($PasDeCle -and -not $Dossier)) {
 }
 
 # ------------------------------------------------------------------ 5. Ecriture sur la cle ou dans un dossier
+# Cle de mise a niveau : Windows va dans un sous-dossier, sans rien a la racine qui puisse demarrer un PC. Le seul programme visible est MISE-A-NIVEAU-WIN11.exe
+$sousDossier = if ($MiseANiveau) { '\Windows11' } else { '' }
 if ($Dossier) {
     Step "Copie dans le dossier $Dossier" cle 0
     Remove-Dossier $Dossier
-    Copy-Dossier $base $Dossier "Copie dans le dossier $Dossier" (Get-Pct cle 0) (Get-Pct cle 0.98)
-    Remove-Item (Join-Path $Dossier 'pret.txt') -Force
+    Copy-Dossier $base "$Dossier$sousDossier" "Copie dans le dossier $Dossier" (Get-Pct cle 0) (Get-Pct cle 0.98)
+    Remove-Item "$Dossier$sousDossier\pret.txt" -Force
     Copy-Config $Dossier
     Write-Host "`nDossier pret : copier TOUT son contenu a la racine d'une cle USB formatee en FAT32." -ForegroundColor Green
 }
@@ -1715,7 +1742,7 @@ elseif ($usb) {
         catch { throw "Les rapports de la clé n'ont pas pu être mis de côté ($_). La clé n'a pas été effacée : copiez son dossier Rapports ailleurs, supprimez-le de la clé, puis recommencez." }
     }
     $place = $usb.Size - 300MB
-    $mesurer = { [double]((Get-ChildItem (@($base, $config) + @($attente | Where-Object { Test-Path -LiteralPath $_ })) -Recurse -File -Force | Measure-Object Length -Sum).Sum) }
+    $mesurer = { [double]((@($base, $config) + @($attente | Where-Object { Test-Path -LiteralPath $_ }) | ForEach-Object { Get-FichiersCle $_ } | Measure-Object Length -Sum).Sum) }
     $besoin = & $mesurer
     # Les plus gros d'abord, et seulement ce qu'il faut
     $index = Join-Path $config 'Pilotes\index.txt'
@@ -1737,16 +1764,16 @@ elseif ($usb) {
     $style = (Get-Disk -Number $usb.Number).PartitionStyle
     if ($style -eq 'RAW') { Initialize-Disk -Number $usb.Number -PartitionStyle MBR }
     elseif ($style -ne 'MBR') { Set-Disk -Number $usb.Number -PartitionStyle MBR }
-    $part = $null
+    $part = $null; $nomVolume = if ($MiseANiveau) { 'MCIE_W10W11' } else { 'WIN11_MCIE' }   # 11 lettres au plus en FAT32
     $size = [math]::Min((Get-Disk -Number $usb.Number).LargestFreeExtent, 2TB - 16MB)
     # Toute la capacite de la cle. Au-dela de 32 Go, Windows refuse de formater en FAT32 (mais lit tres bien le resultat) : fait par Fat32.cs
     if ($size -gt 32GB -and $usb.LogicalSectorSize -eq 512) {
         try {
             if (-not ('McieFat32' -as [type])) { Add-Type -Path (Join-Path $PSScriptRoot 'Fat32.cs') }
-            $part = New-Partition -DiskNumber $usb.Number -Size $size -IsActive -AssignDriveLetter -MbrType FAT32
+            $part = New-Partition -DiskNumber $usb.Number -Size $size -IsActive:(-not $MiseANiveau) -AssignDriveLetter -MbrType FAT32
             Start-Sleep 3
             $part = Get-Partition -DiskNumber $usb.Number -PartitionNumber $part.PartitionNumber
-            [McieFat32]::Formater($part.DriveLetter, [int64]$part.Size, [int64]$part.Offset, 'WIN11_MCIE')
+            [McieFat32]::Formater($part.DriveLetter, [int64]$part.Size, [int64]$part.Offset, $nomVolume)
             $v = $null
             for ($i = 0; $i -lt 20 -and "$($v.FileSystem)" -ne 'FAT32'; $i++) { Start-Sleep -Milliseconds 700; Update-HostStorageCache; $v = Get-Volume -DriveLetter $part.DriveLetter -ErrorAction SilentlyContinue }
             if ("$($v.FileSystem)" -ne 'FAT32' -or $v.Size -lt 0.95 * $size) { throw "Windows ne reconnait pas la cle formatee ($($v.FileSystem), $($v.Size) octets)" }
@@ -1758,24 +1785,26 @@ elseif ($usb) {
         }
     }
     if (-not $part) {
-        $part = New-Partition -DiskNumber $usb.Number -Size ([math]::Min($size, 32GB)) -IsActive -AssignDriveLetter
+        $part = New-Partition -DiskNumber $usb.Number -Size ([math]::Min($size, 32GB)) -IsActive:(-not $MiseANiveau) -AssignDriveLetter
         Start-Sleep 3
-        Format-Volume -Partition $part -FileSystem FAT32 -NewFileSystemLabel 'WIN11_MCIE' -Confirm:$false | Out-Null
+        Format-Volume -Partition $part -FileSystem FAT32 -NewFileSystemLabel $nomVolume -Confirm:$false | Out-Null
     }
     $letter = (Get-Partition -DiskNumber $usb.Number -PartitionNumber $part.PartitionNumber).DriveLetter
     # Secteur de demarrage pour les anciens PC (BIOS / Legacy / CSM) ; les PC UEFI demarrent sur efi\boot
     $bootsect = Join-Path $base 'boot\bootsect.exe'
-    if (Test-Path $bootsect) { & $bootsect /nt60 "$letter`:" /force /mbr | Out-Null }
+    if ($MiseANiveau) { Write-Host 'Cle de mise a niveau : pas de demarrage' }
+    elseif (Test-Path $bootsect) { & $bootsect /nt60 "$letter`:" /force /mbr | Out-Null }
     else { Write-Warning 'bootsect.exe introuvable : la cle ne demarrera qu''en UEFI.' }
 
     # Les deux copies sont comptees au poids : la barre avance au rythme reel de la cle
-    $part = [double]((Get-ChildItem $base -Recurse -File -Force | Measure-Object Length -Sum).Sum) / [math]::Max($besoin, 1.0)
+    $part = [double]((Get-FichiersCle $base | Measure-Object Length -Sum).Sum) / [math]::Max($besoin, 1.0)
     $milieu = 0.03 + 0.95 * $part
     Step "Copie de Windows sur la clé ($letter`:)" cle 0.03 $milieu
-    Copy-Dossier $base "$letter`:\" "Copie de Windows sur la clé ($letter`:)" (Get-Pct cle 0.03) (Get-Pct cle $milieu) -Direct
-    Remove-Item "$letter`:\pret.txt" -Force
-    Step "Copie des logiciels et pilotes sur la clé ($letter`:)" cle $milieu 0.98
-    Copy-Dossier $config "$letter`:\" "Copie des logiciels et pilotes sur la clé ($letter`:)" (Get-Pct cle $milieu) (Get-Pct cle 0.98) -Direct
+    Copy-Dossier $base "$letter`:$sousDossier\" "Copie de Windows sur la clé ($letter`:)" (Get-Pct cle 0.03) (Get-Pct cle $milieu) -Direct
+    Remove-Item "$letter`:$sousDossier\pret.txt" -Force
+    $quoi = if ($MiseANiveau) { 'logiciels' } else { 'logiciels et pilotes' }
+    Step "Copie des $quoi sur la clé ($letter`:)" cle $milieu 0.98
+    Copy-Dossier $config "$letter`:\" "Copie des $quoi sur la clé ($letter`:)" (Get-Pct cle $milieu) (Get-Pct cle 0.98) -Direct
     if (Test-Path -LiteralPath $attente) {
         try { Write-Host "Rapports remis sur la cle : $(Copy-Rapports $attente "$letter`:\Rapports")"; Remove-Dossier $attente }
         catch { Write-Warning "Les rapports n'ont pas pu être remis sur la clé ($_). Ils sont gardés sur ce PC : $attente" }
@@ -1783,15 +1812,15 @@ elseif ($usb) {
     # Tout est bien ecrit : nombre de fichiers et taille compares avec l'original
     Step 'Vérification de la clé' cle 0.98 1
     foreach ($d in $base, $config) {
-        $racine = (Resolve-Path $d).Path.TrimEnd('\')
-        foreach ($f in Get-ChildItem $racine -Recurse -File -Force) {
+        $racine = (Resolve-Path $d).Path.TrimEnd('\'); $sous = if ($d -eq $base) { $sousDossier } else { '' }
+        foreach ($f in Get-FichiersCle $racine) {
             $rel = $f.FullName.Substring($racine.Length)
             if ($rel -eq '\pret.txt') { continue }
-            $sur = New-Object IO.FileInfo "$letter`:$rel"
+            $sur = New-Object IO.FileInfo "$letter`:$sous$rel"
             if (-not $sur.Exists -or $sur.Length -ne $f.Length) { throw "Fichier mal copié sur la clé : $rel. La clé est peut-être défectueuse." }
         }
     }
-    Write-Host "`nCle $nomEdition prete ($letter`:). Version : $sourceTxt" -ForegroundColor Green
+    Write-Host "`nCle $(if ($MiseANiveau) { 'de mise a niveau' } else { $nomEdition }) prete ($letter`:). Version : $sourceTxt" -ForegroundColor Green
 }
 }   # ===== fin de l'ecriture
 if ($anciens -and -not $Preparer) { Write-Warning "La clé est bonne, mais ces fichiers du PC sont anciens : $($anciens -join ', '). Quand vous avez le temps : « Fichiers du PC », cochez-les, puis Rafraîchir." }

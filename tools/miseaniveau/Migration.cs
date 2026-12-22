@@ -59,8 +59,8 @@ namespace Mcie
         {
             var l = new List<Fichier>();
             // boot.wim de la cle lance l'installation qui efface le disque : il ne va jamais sur le PC. L'installateur de Microsoft n'en a pas besoin
-            foreach (var d in new[] { "sources", "boot", "efi", "support" }) Ajouter(l, Path.Combine(cle.Racine, d), Path.Combine(Lieux.Sources, d), x => x.Equals("boot.wim", StringComparison.OrdinalIgnoreCase));
-            foreach (var f in new[] { "setup.exe", "bootmgr", "bootmgr.efi" }) Un(l, Path.Combine(cle.Racine, f), Path.Combine(Lieux.Sources, f));
+            foreach (var d in new[] { "sources", "boot", "efi", "support" }) Ajouter(l, Path.Combine(cle.Windows, d), Path.Combine(Lieux.Sources, d), x => x.Equals("boot.wim", StringComparison.OrdinalIgnoreCase));
+            foreach (var f in new[] { "setup.exe", "bootmgr", "bootmgr.efi" }) Un(l, Path.Combine(cle.Windows, f), Path.Combine(Lieux.Sources, f));
             // La liste des entreprises clientes ne va jamais sur le PC d'un client
             var absents = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "GLPI/tags.txt" };
             if (!r.ToutesApps) foreach (var a in cle.Logiciels) if (a.Fichier != "" && (a.Present || !r.Apps.Contains(a.Num))) absents.Add(a.Fichier.Replace('\\', '/'));

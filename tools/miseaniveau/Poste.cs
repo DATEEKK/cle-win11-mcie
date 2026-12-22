@@ -188,7 +188,7 @@ namespace Mcie
     // ------------------------------------------------------------------ Contenu de la cle
     class Cle
     {
-        public readonly string Racine, Mcie; public string Edition = "Pro", CompteSecours = "", MotSecours = "", LienPro = "", LienFamille = "", ServeurGlpi = "", CleOffice = "";
+        public readonly string Racine, Mcie, Windows; public string Edition = "Pro", CompteSecours = "", MotSecours = "", LienPro = "", LienFamille = "", ServeurGlpi = "", CleOffice = "";
         public readonly List<string> Manques = new List<string>();
         public readonly List<Logiciel> Logiciels = new List<Logiciel>();
         public readonly List<string[]> Entreprises = new List<string[]>();     // TAG, nom, texte cherche
@@ -197,13 +197,15 @@ namespace Mcie
         readonly Dictionary<string, int> editions = new Dictionary<string, int>();
         public bool Famille { get { return Edition == "Famille"; } }
         public int Index(string edition) { int i; return editions.TryGetValue(edition ?? "", out i) ? i : 0; }
-        public string ImageWindows { get { return new[] { "install.swm", "install.wim" }.Select(x => Path.Combine(Racine, "sources", x)).FirstOrDefault(File.Exists); } }
+        public string ImageWindows { get { return new[] { "install.swm", "install.wim" }.Select(x => Path.Combine(Windows, "sources", x)).FirstOrDefault(File.Exists); } }
 
         public Cle(string racine)
         {
             Racine = racine; Mcie = Path.Combine(racine, "MCIE");
-            if (!File.Exists(Path.Combine(Mcie, "config.ini")) || !File.Exists(Path.Combine(Mcie, "Scripts", "MiseANiveau.ps1")) || !File.Exists(Path.Combine(racine, "setup.exe")) || ImageWindows == null)
-            { Manques.Add("Ce programme se lance depuis une clé d'installation MCIE, à la racine de la clé. Des fichiers manquent ici : recréez la clé avec MCIE-CLE."); return; }
+            // Cle de mise a niveau : les fichiers de Windows sont dans un sous-dossier. Cle d'installation : a la racine
+            Windows = Path.Combine(racine, "Windows11"); if (!Directory.Exists(Windows)) Windows = racine;
+            if (!File.Exists(Path.Combine(Mcie, "config.ini")) || !File.Exists(Path.Combine(Mcie, "Scripts", "MiseANiveau.ps1")) || !File.Exists(Path.Combine(Windows, "setup.exe")) || ImageWindows == null)
+            { Manques.Add("Ce programme se lance depuis une clé MCIE, à la racine de la clé. Des fichiers manquent ici : recréez la clé avec MCIE-CLE."); return; }
             var c = Lire(Path.Combine(Mcie, "config.ini"));
             Edition = Val(c, "EDITION") == "Famille" ? "Famille" : "Pro"; CompteSecours = Val(c, "COMPTE_ADMIN2"); MotSecours = Val(c, "MDP_ADMIN2"); ServeurGlpi = Val(c, "GLPI_SERVEUR"); CleOffice = Val(c, "CLE_OFFICE2021");
             // Fichier fait par CREER-CLE, jamais copie sur les PC : editions de Windows de la cle, lien Bitdefender des particuliers

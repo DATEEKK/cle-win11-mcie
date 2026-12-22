@@ -72,7 +72,7 @@ Installation de Windows 11 Pro entièrement automatique pour Micro Concept Infor
 ## Créer ou mettre à jour la clé (chaque mois)
 
 1. Brancher une clé USB de 32 Go (16 Go au minimum : des pilotes graphiques sont alors laissés de côté). Le PC doit avoir environ 20 Go libres la première fois.
-2. Dans le logiciel **MCIE-CLE**, cliquer sur « Créer la clé » (Pro ou Famille), choisir la clé USB, puis accepter la demande d'administrateur de Windows.
+2. Dans le logiciel **MCIE-CLE**, cliquer sur « Créer la clé » (Pro, Famille ou Mise à niveau), choisir la clé USB, puis accepter la demande d'administrateur de Windows.
 3. Le script fait tout seul, comme l'outil de création de média de Microsoft :
    - il récupère la dernière configuration avec `git pull`,
    - il télécharge la dernière version de Windows 11 en français depuis les serveurs de Microsoft et vérifie son empreinte (le fichier est gardé dans `cache\`). La version ne dépasse pas 26H2 tant que la suivante n'a pas été essayée : c'est le nombre `$buildMax` au début de `tools\Creer-Cle.ps1`,
@@ -93,12 +93,15 @@ Options, en PowerShell administrateur :
 - `.\tools\Creer-Cle.ps1 -PasDeCle` crée seulement l'ISO, sans écrire de clé.
 - `.\tools\Creer-Cle.ps1 -Preparer -Rafraichir windows,image,logiciels,pilotes,office` remplace les fichiers du PC choisis dont la version a changé, sans toucher à une clé (page « Fichiers du PC » du logiciel). Pour tout refaire même à version égale : ajouter `-Reconstruire`.
 - `.\tools\Creer-Cle.ps1 -Demarrage2023` crée une clé dont le démarrage est signé avec le certificat Secure Boot de 2023 (case « Démarrage pour PC très récent » du logiciel).
+- `.\tools\Creer-Cle.ps1 -MiseANiveau` crée une clé réservée aux mises à niveau de Windows 10 (bloc « Mise à niveau » du logiciel).
 - `.\tools\Creer-Cle.ps1 -Reconstruire` refait les fichiers Windows même s'ils sont déjà dans `cache\`.
 - `.\tools\Creer-Cle.ps1 -Dossier .\CLE` prépare le dossier `CLE` avec Windows et la config MCIE déjà dedans. Il suffit ensuite de copier tout son contenu à la racine d'une clé formatée en FAT32.
 
 ## Passer un PC client de Windows 10 à Windows 11 sans rien effacer
 
-La clé contient aussi `MISE-A-NIVEAU-WIN11.exe`, à lancer depuis la session Windows 10 du client (compte administrateur).
+Dans MCIE-CLE, le bloc « Mise à niveau » crée une clé faite seulement pour cela (16 Go suffisent). Elle convient à tous les clients, Pro ou Famille. Un PC ne démarre pas dessus et elle n'a rien de ce qui efface un disque : Windows est rangé dans le dossier `Windows11`, sans `boot.wim` ni `autounattend.xml`, et les pilotes n'y sont pas puisque le PC garde les siens. Elle reprend l'image Pro ou Famille déjà prête sur le PC du technicien, sans en ajouter une troisième.
+
+Les clés Pro et Famille savent aussi le faire. Dans les deux cas, lancer `MISE-A-NIVEAU-WIN11.exe`, à la racine de la clé, depuis la session Windows 10 du client (compte administrateur).
 
 1. Il vérifie le PC (langue, place, secteur, mises à jour en attente, édition présente sur la clé), puis pose les mêmes questions que la clé : Pro, Contrat ou Particulier, GLPI, bureautique, logiciels. Ceux qui sont déjà là sont grisés.
 2. Il copie ce qu'il faut sur le PC, demande de retirer la clé, puis lance l'installateur de Microsoft en mise à niveau, sans mise à jour en ligne (`/dynamicupdate disable`). Fichiers, logiciels et réglages sont gardés.
@@ -108,7 +111,7 @@ Jamais touchés : le réseau (adresse IP, DNS, lecteurs), les comptes, les logic
 
 Les réglages ajoutés aux clés servent aussi ici : UAC sur « Ne jamais m'avertir », messages de sécurité décochés, compte Office (adresse et mot de passe demandés au début, mot de passe chiffré puis effacé), veille désactivée, écran de verrouillage, clé Office 2021. Restent ceux du client : fond d'écran et écran de verrouillage personnalisés, programmes par défaut, rangement du bureau, chiffrement du disque, pilotes (graphiques compris, donc la résolution), applications Windows.
 
-L'image Windows de la clé contient les deux éditions, car une mise à niveau garde celle du PC. Si elle a été préparée avant cette fonction : « Fichiers du PC », Windows 11, Rafraîchir. Sources : `tools\miseaniveau\`, `MCIE\Scripts\MiseANiveau.ps1`, et les passages `$surPlace` de `PostInstall.ps1` et `Verify.ps1`.
+L'image Windows de la clé contient les deux éditions, car une mise à niveau garde celle du PC. Si elle a été préparée avant cette fonction, la création d'une clé de mise à niveau la refait une fois ; pour les clés Pro et Famille : « Fichiers du PC », Windows 11, Rafraîchir. Sources : `tools\miseaniveau\`, `MCIE\Scripts\MiseANiveau.ps1`, et les passages `$surPlace` de `PostInstall.ps1` et `Verify.ps1`.
 
 ## Tester dans une machine virtuelle
 

@@ -18,6 +18,7 @@ namespace Mcie
         public string[] Plan = new string[0];
         public double Pct, Cible;                // debut et fin de l'etape en cours
         public bool CleVide, AnnulationDemandee, Preparation;   // Preparation : fichiers du PC seulement, sans cle
+        public bool MiseANiveau;                                 // cle de mise a niveau : sans demarrage ni pilotes
         public string Titre = "";
         public DateTime Debut = DateTime.Now;
         public List<string> Avertissements = new List<string>();
@@ -68,7 +69,7 @@ namespace Mcie
                 {
                     int code; Outils.Git("pull --ff-only origin main", 90000, out code);   // sans Internet : configuration deja presente
                     var script = Path.Combine(Outils.Repo, "tools", "Creer-Cle.ps1");
-                    if (!File.Exists(script) || !File.ReadAllText(script).Contains("[string]$Suivi"))
+                    if (!File.Exists(script) || !File.ReadAllText(script).Contains(MiseANiveau ? "[switch]$MiseANiveau" : "[string]$Suivi"))
                         throw new Exception("La configuration de ce PC est trop ancienne. Cliquez sur « Mettre à jour » dans la carte Configuration, puis recommencez.");
                     if (Directory.Exists(Dossier)) foreach (var f in Directory.GetFiles(Dossier)) File.Delete(f);
                     Directory.CreateDirectory(Dossier);
@@ -98,7 +99,8 @@ namespace Mcie
                 if (!c.Lire() || c.Etat != "encours" || !Vivant(c.pid)) return null;
                 c.Debut = File.GetCreationTime(Chemin("suivi.txt"));
                 c.Preparation = !c.Plan.Contains("cle");
-                c.Titre = c.Preparation ? "Fichiers du PC" : "Clé Windows 11";
+                c.MiseANiveau = !c.Preparation && !c.Plan.Contains("pilotes");
+                c.Titre = c.Preparation ? "Fichiers du PC" : c.MiseANiveau ? "Clé de mise à niveau" : "Clé Windows 11";
                 var t = new Thread(c.Suivre); t.IsBackground = true; t.Start();
                 return c;
             }
