@@ -224,6 +224,15 @@ function Remove-Dossier([string]$Chemin) {
 # Place sur le disque du PC. S'il en manque, efface ce qui ne sert plus dans cache et travail (jamais ailleurs), du moins utile au plus
 # utile, et s'arrete des que ca suffit. S'il en manque encore : arret tout de suite, avec la place a liberer.
 function Get-Libre { try { [double]([IO.DriveInfo](Split-Path $cache -Qualifier)).AvailableFreeSpace } catch { [double]::MaxValue } }
+function Clear-Inutile([double]$Besoin, [scriptblock[]]$Listes) {
+    foreach ($liste in $Listes) {
+        foreach ($x in @(& $liste)) {
+            if ((Get-Libre) -ge $Besoin) { return }
+            Write-Host "Disque presque plein : $($x.FullName) efface (ne sert plus)"
+            Remove-Item -LiteralPath $x.FullName -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
 function Confirm-Place([double]$Besoin, [string]$FichierWindows = '') {
     if ((Get-Libre) -ge $Besoin) { return }
     $video = @(Get-Content (Join-Path $repo 'MCIE\pilotes.txt') | Where-Object { $_ -like 'Video;*' } | ForEach-Object { $_.Split(';')[1] -replace '[^\w\-]', '_' })
@@ -236,13 +245,7 @@ function Confirm-Place([double]$Besoin, [string]$FichierWindows = '') {
         { if ($FichierWindows) { Get-ChildItem $cache -File -Filter '*.esd' | Where-Object { $_.Name -ne $FichierWindows } } }
         { Get-ChildItem $cache -Directory -Filter 'windows-*' | Where-Object { ($_.Name -like 'windows-famille-*') -eq ($Edition -eq 'Famille') } }
     )
-    foreach ($liste in $inutiles) {
-        foreach ($x in @(& $liste)) {
-            if ((Get-Libre) -ge $Besoin) { return }
-            Write-Host "Disque presque plein : $($x.FullName) efface (ne sert plus)"
-            Remove-Item -LiteralPath $x.FullName -Recurse -Force -ErrorAction SilentlyContinue
-        }
-    }
+    Clear-Inutile $Besoin $inutiles
     $libre = Get-Libre
     if ($libre -lt $Besoin) { throw ('Pas assez de place sur le disque {0} de ce PC : libérez encore {1:N0} Go, puis recommencez ({2:N0} Go libres, il en faut {3:N0}).' -f (Split-Path $cache -Qualifier), [math]::Ceiling(($Besoin - $libre) / 1GB), ($libre / 1GB), ($Besoin / 1GB)) }
 }
@@ -1057,6 +1060,7 @@ function Step-Pilote($t) {
     if ($t.Etat -eq 'telecharge') {
         if ($code -ne 0) {
             if ($officiel -and $t.P.Puce -eq 'AMD') { throw "téléchargement impossible (curl code $code)" }
+            if ((Get-Libre) -lt 500MB) { $script:pilotesSansPlace = $true; throw 'disque de ce PC presque plein' }   # un autre essai resterait bloque
             Write-Host "$($t.P.Nom) : curl code $code, nouvel essai"
             Save-ArchivePilote $t.Url $t.Fichier $t.P.Nom $t.Octets
         }
@@ -1102,14 +1106,28 @@ function Step-Pilote($t) {
     }
 }
 function Remove-RestesPilote($t) { Remove-Item $t.Fichier, "$($t.Fichier).7z", $t.Neuf, "$($t.Neuf).extrait", "$($t.Neuf).ddf" -Recurse -Force -ErrorAction SilentlyContinue }
+# Place prise sur le disque pendant la preparation d'un pilote : le fichier et ce qui en est extrait. NVIDIA et AMD : installateur,
+# archive, fichiers sortis puis paquet refait, environ 5 fois le telechargement.
+function Get-PlacePilote($t) { [math]::Max($t.Octets, 1MB) * $(if ($t.P.Officiel) { 5 } elseif ($t.P.Cat -eq 'Stockage') { 4 } else { 1.2 }) }
 # Telecharge et prepare tous ces pilotes, plusieurs a la fois
 function Invoke-Pilotes([object[]]$Taches, [double]$De, [double]$A) {
+    # Disque presque plein : le fichier Windows de Microsoft (7 Go, l'image de la cle est deja faite avec) et les restes sont effaces d'abord
+    $marge = 2GB
+    $officiels = @($Taches | Where-Object { $_.P.Officiel })
+    $besoin = $marge + ($Taches | ForEach-Object { if ($_.P.Officiel) { 1.5 * $_.Octets } else { Get-PlacePilote $_ } } | Measure-Object -Sum).Sum
+    if ($officiels) { $besoin += ($officiels | ForEach-Object { Get-PlacePilote $_ } | Measure-Object -Maximum).Maximum }
+    Clear-Inutile $besoin @(
+        { Get-Item (Join-Path $travail 'media'), (Join-Path $travail 'iso'), (Join-Path $cache 'office-neuf'), (Join-Path $cache '*.esd.neuf') -ErrorAction SilentlyContinue }
+        { Get-ChildItem $cache -File -Filter '*.esd' }
+    )
     # Un pilote NVIDIA ou AMD prend plusieurs Go pendant sa preparation : moins a la fois si le disque est presque plein
     $maxOfficiels = if ((Get-Libre) -gt 40GB) { 4 } elseif ((Get-Libre) -gt 22GB) { 2 } else { 1 }
     $total = [math]::Max(1.0, ($Taches | ForEach-Object { [math]::Max($_.Octets, 1.0) } | Measure-Object -Sum).Sum)
     $chrono = [Diagnostics.Stopwatch]::StartNew(); $mesures = New-Object Collections.Queue
     # Les plus gros d'abord : ce sont eux qui font la duree totale
     $ordre = @($Taches | Sort-Object { -not $_.P.Officiel }, { -$_.Octets })
+    # ... sauf si la place manque : stockage et reseau d'abord (sans eux, Windows ne s'installe pas ou n'a pas Internet), puis les plus petits
+    if ((Get-Libre) -lt $besoin) { $ordre = @($Taches | Sort-Object { $_.P.Cat -eq 'Video' }, { $_.Octets }) }
     try {
         while ($true) {
             foreach ($t in $ordre) {
@@ -1120,7 +1138,14 @@ function Invoke-Pilotes([object[]]$Taches, [double]$De, [double]$A) {
             foreach ($t in $ordre) {
                 if ($t.Etat -ne 'attente') { continue }
                 if (@($ordre | Where-Object { $_.Etat -eq 'telecharge' }).Count -ge 6) { break }
-                if ($t.P.Officiel -and @($ordre | Where-Object { $_.P.Officiel -and $_.Etat -notin 'attente', 'fini', 'echec' }).Count -ge $maxOfficiels) { continue }
+                $actifs = @($ordre | Where-Object { $_.Etat -notin 'attente', 'fini', 'echec' })
+                if ($t.P.Officiel -and @($actifs | Where-Object { $_.P.Officiel }).Count -ge $maxOfficiels) { continue }
+                # Jamais jusqu'au disque plein : ce pilote attend la fin des autres, et s'en passe s'il n'y a toujours pas la place
+                $reserve = $marge; foreach ($x in $actifs) { $reserve += [math]::Max(0.0, (Get-PlacePilote $x) - $(if ($x.Etat -eq 'telecharge') { $x.Lu } else { 2 * $x.Lu })) }
+                if ((Get-Libre) - $reserve -lt (Get-PlacePilote $t)) {
+                    if (-not $actifs) { $t.Etat = 'echec'; $t.P.Erreur = 'disque de ce PC presque plein'; $script:pilotesSansPlace = $true; Write-Host "$($t.P.Nom) : pas assez de place sur le disque" }
+                    continue
+                }
                 Remove-RestesPilote $t
                 $options = "--fail --location --silent --retry 3 --connect-timeout 30 --speed-limit 1000 --speed-time 120 $navigateur"
                 if ($t.Origine) { $options += " --referer $($t.Origine)" }
@@ -1332,6 +1357,7 @@ foreach ($p in $pilotes) {
 }
 if (-not $refaire.pilotes) { $dates = @($pilotes | Where-Object { $_.Pret } | ForEach-Object { (Get-Item (Join-Path $_.Dossier 'guid.txt')).LastWriteTime }); if ($dates) { Add-Ancien 'pilotes' ((Get-Date) - ($dates | Sort-Object)[-1]).TotalDays 180 } }
 foreach ($m in $avertis.Keys) { Write-Warning "Pilotes $($avertis[$m] -join ', ') : $m." }
+if ($script:pilotesSansPlace) { Write-Warning ("Disque {0} presque plein ({1:N0} Go libres) : la clé est bonne, mais il lui manque des pilotes. Libérez une vingtaine de Go sur ce PC, puis recréez la clé pour les avoir." -f (Split-Path $cache -Qualifier), ((Get-Libre) / 1GB)) }
 if ($absents) { Write-Warning "Pilotes absents de la clé, déjà essayés sans succès ce mois-ci : $($absents -join ', '). Windows Update s'en occupera sur les PC. Pour réessayer : « Fichiers du PC », Pilotes, Rafraîchir." }
 # Anciens pilotes graphiques du cache qui ne sont plus dans pilotes.txt (environ 1 Go chacun) : effaces une fois les nouveaux en place
 $dossiersVideo = @($lignesPilotes | Where-Object { $_ -like 'Video;*' } | ForEach-Object { $_.Split(';')[1] -replace '[^\w\-]', '_' })
