@@ -5,6 +5,9 @@
 # Video = pilotes graphiques, pour avoir la bonne resolution des le premier affichage. Un pilote sert a beaucoup de puces :
 # une puce deja prise par un pilote precedent n'est pas retelechargee. Seul le pilote de la carte du PC est ajoute a Windows.
 # Une puce absente du catalogue donne juste un avertissement dans CREER-CLE.
+# NVIDIA et AMD : pilotes generalistes du fabricant, un seul par generation de cartes (environ 1 Go chacun, verifies tous les 3 mois).
+#   NVIDIA;serie/modele de n'importe quelle carte de la generation, numeros de la recherche de pilotes de nvidia.com
+#   AMD;page du pilote sur amd.com|fin du nom du fichier|adresse utilisee si la page ne repond pas
 # Format : Categorie;Nom;ID materiel;Mot attendu dans le titre du pilote
 Stockage;Intel RST VMD 11e gen;PCI\VEN_8086&DEV_9A0B;SCSIAdapter|HDC|Storage
 Stockage;Intel RST VMD 12e gen;PCI\VEN_8086&DEV_467F;SCSIAdapter|HDC|Storage
@@ -53,19 +56,8 @@ Video;Intel UHD 8e-9e gen;PCI\VEN_8086&DEV_3E92;Display
 Video;Intel HD 7e gen;PCI\VEN_8086&DEV_5916;Display
 Video;Intel HD 6e gen;PCI\VEN_8086&DEV_1912;Display
 Video;Intel UHD Celeron J4125-N4020;PCI\VEN_8086&DEV_3185;Display
-Video;AMD Radeon Ryzen 5000;PCI\VEN_1002&DEV_1638;Display
-Video;AMD Radeon Ryzen 7000-8000 portable;PCI\VEN_1002&DEV_15BF;Display
-Video;AMD Radeon Ryzen 6000;PCI\VEN_1002&DEV_1681;Display
-Video;AMD Radeon Ryzen 7000 bureau;PCI\VEN_1002&DEV_164E;Display
-Video;AMD Radeon Ryzen AI;PCI\VEN_1002&DEV_150E;Display
-Video;AMD Radeon Ryzen 7020;PCI\VEN_1002&DEV_1506;Display
-Video;AMD Radeon Ryzen 3000;PCI\VEN_1002&DEV_15D8;Display
-Video;AMD Radeon RX 6600;PCI\VEN_1002&DEV_73FF;Display
-Video;AMD Radeon RX 7600;PCI\VEN_1002&DEV_7480;Display
-Video;NVIDIA RTX 4060;PCI\VEN_10DE&DEV_2882;Display
-Video;NVIDIA RTX 3060;PCI\VEN_10DE&DEV_2504;Display
-Video;NVIDIA RTX 5060;PCI\VEN_10DE&DEV_2D05;Display
-Video;NVIDIA RTX 4060 portable;PCI\VEN_10DE&DEV_28E0;Display
-Video;NVIDIA RTX 3050 portable;PCI\VEN_10DE&DEV_25A2;Display
-Video;NVIDIA GTX 1650;PCI\VEN_10DE&DEV_1F82;Display
-Video;NVIDIA GTX 1050 Ti;PCI\VEN_10DE&DEV_1C82;Display
+Video;NVIDIA RTX et GTX 16;NVIDIA;127/995
+Video;NVIDIA GTX 900 et GTX 10;NVIDIA;101/815
+Video;AMD Radeon RX 7000-9000 et Ryzen recents;AMD;https://www.amd.com/en/support/downloads/previous-drivers.html/graphics/radeon-rx/radeon-rx-7000-series/amd-radeon-rx-7600-xt.html|win11-b|https://drivers.amd.com/drivers/whql-amd-software-adrenalin-edition-26.11.2-win11-b.exe
+Video;AMD Radeon RX 5000-6000 et Ryzen 6000;AMD;https://www.amd.com/en/support/downloads/previous-drivers.html/graphics/radeon-rx/radeon-rx-6000-series/amd-radeon-rx-6700s.html|win11-a|https://drivers.amd.com/drivers/whql-amd-software-adrenalin-edition-26.11.2-win11-a.exe
+Video;AMD Radeon Vega, RX 400-500 et Ryzen 2000-5000;AMD;https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-600-500-400/radeon-rx-500-series/radeon-rx-580.html|vega-polaris|https://drivers.amd.com/drivers/whql-amd-software-adrenalin-edition-26.12.1-win11-dec-vega-polaris.exe

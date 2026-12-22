@@ -350,7 +350,7 @@ if exist "%SRC%\Pilotes\index.txt" (
     set "HW_!HWID:~0,17!=1"
     set "HW_!HWID:~0,33!=1"
   )
-  for /f "usebackq tokens=1,2 delims=;" %%a in ("%SRC%\Pilotes\index.txt") do if defined HW_%%a if not defined PRIS_%%b (
+  for /f "usebackq tokens=1-3 delims=;" %%a in ("%SRC%\Pilotes\index.txt") do if defined HW_%%a if not defined PRIS_%%b (
     set "PRIS_%%b=1"
     set "PRIS=1"
     echo     %%b
@@ -362,6 +362,8 @@ if exist "%SRC%\Pilotes\index.txt" (
       xcopy "%SRC%\Pilotes\%%b" "W:\MCIE-Pilotes\%%b" /e /i /h /y /q >> "%LOG%" 2>&1
       if errorlevel 1 set "UN_PAR_UN=1"
     )
+    rem 3e colonne : seul fichier .inf a garder, un pilote NVIDIA en a un par marque de PC
+    if not "%%c"=="" for /f "delims=" %%i in ('dir /b /s "W:\MCIE-Pilotes\%%b\*.inf"') do if /i not "%%~nxi"=="%%c" del /f /q "%%i"
   )
   if defined PRIS if not defined UN_PAR_UN (
     dism /Image:W:\ /Add-Driver /Driver:W:\MCIE-Pilotes /Recurse >> "%LOG%" 2>&1
@@ -370,13 +372,14 @@ if exist "%SRC%\Pilotes\index.txt" (
   rem Copie ou ajout groupe en erreur : chaque pilote est ajoute a part, un pilote refuse ne gene pas les autres
   if defined UN_PAR_UN (
     echo Pilotes ajoutes un par un >> "%LOG%"
-    for /f "usebackq tokens=2 delims=;" %%b in ("%SRC%\Pilotes\index.txt") do if defined PRIS_%%b if not defined FAIT_%%b (
+    for /f "usebackq tokens=1-3 delims=;" %%a in ("%SRC%\Pilotes\index.txt") do if defined HW_%%a if not defined FAIT_%%b (
       set "FAIT_%%b=1"
-      if /i "%%~xb"==".cab" (
-        dism /Image:W:\ /Add-Driver /Driver:"W:\MCIE-Pilotes\%%b" /Recurse >> "%LOG%" 2>&1
-      ) else (
-        dism /Image:W:\ /Add-Driver /Driver:"%SRC%\Pilotes\%%b" /Recurse >> "%LOG%" 2>&1
-      )
+      set "PIL=%SRC%\Pilotes\%%b"
+      set "SOUS=/Recurse"
+      if /i "%%~xb"==".cab" set "PIL=W:\MCIE-Pilotes\%%b"
+      if not "%%c"=="" set "PIL=!PIL!\%%c"
+      if not "%%c"=="" set "SOUS="
+      dism /Image:W:\ /Add-Driver /Driver:"!PIL!" !SOUS! >> "%LOG%" 2>&1
     )
   )
   if exist W:\MCIE-Pilotes rmdir /s /q W:\MCIE-Pilotes
