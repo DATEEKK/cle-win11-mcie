@@ -131,6 +131,8 @@ $wallDir = 'C:\Windows\Web\Wallpaper\MCIE'
 New-Item -ItemType Directory -Force -Path $wallDir | Out-Null
 $logo = Join-Path $wallDir 'logo-mcie-07.jpg'
 Copy-Item (Join-Path $McieRoot 'Assets\logo-mcie-07.jpg') $logo -Force
+$imageVerrou = Join-Path $wallDir 'verrouillage-mcie.jpg'
+Copy-Item (Join-Path $McieRoot 'Assets\verrouillage-mcie.jpg') $imageVerrou -Force
 
 # Arriere-plan : LOGO MCIE 07, centre, fond noir.
 # Applique aussi a la fin du script : a la premiere ouverture de session, Windows applique son theme
@@ -152,10 +154,10 @@ $pers = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
 Set-McieReg $pers 'SystemUsesLightTheme' 0
 Set-McieReg $pers 'AppsUseLightTheme' 0
 
-# Ecran de verrouillage : LOGO MCIE 07, sans Windows a la une
+# Ecran de verrouillage : image MCIE (reflet en verre), sans Windows a la une
 $csp = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\PersonalizationCSP'
-Set-McieReg $csp 'LockScreenImagePath' $logo String
-Set-McieReg $csp 'LockScreenImageUrl' $logo String
+Set-McieReg $csp 'LockScreenImagePath' $imageVerrou String
+Set-McieReg $csp 'LockScreenImageUrl' $imageVerrou String
 Set-McieReg $csp 'LockScreenImageStatus' 1
 $cdm = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
 Set-McieReg $cdm 'RotatingLockScreenEnabled' 0

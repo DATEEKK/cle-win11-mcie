@@ -54,7 +54,7 @@ $pers = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
 Check-Eq 'Apparence' 'Mode Windows sombre' 0 (Get-McieReg $pers 'SystemUsesLightTheme')
 Check-Eq 'Apparence' 'Mode applications sombre' 0 (Get-McieReg $pers 'AppsUseLightTheme')
 $csp = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\PersonalizationCSP'
-Check-Eq 'Apparence' 'Ecran de verrouillage' $logo (Get-McieReg $csp 'LockScreenImagePath')
+Check-Eq 'Apparence' 'Ecran de verrouillage' 'C:\Windows\Web\Wallpaper\MCIE\verrouillage-mcie.jpg' (Get-McieReg $csp 'LockScreenImagePath')
 Check-Eq 'Apparence' 'Ecran de verrouillage actif' 1 (Get-McieReg $csp 'LockScreenImageStatus')
 
 # ------------------------------------------------------------ Effets visuels
@@ -166,6 +166,7 @@ if ($tagGlpi) {
 if ($installed | Where-Object { $_ -match 'Google Chrome' }) {
     $nav = Get-McieReg 'HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice' 'ProgId'
     Check 'Applications' 'Chrome navigateur par defaut' ($(if ($nav -eq 'ChromeHTML') { 'OK' } else { 'ATTENTION' })) 'ChromeHTML' $nav
+    Check-Eq 'Applications' 'Chrome : barre de favoris toujours visible' 1 (Get-McieReg 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'BookmarkBarEnabled')
     $adb = (Get-McieReg 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'ExtensionSettings') -match 'gighmmpiobklfepjocnamgkkbiglidom'
     Check 'Applications' 'AdBlock dans Chrome' ($(if ($adb) { 'OK' } else { 'ERREUR' })) 'Installe au premier lancement de Chrome' ($(if ($adb) { 'Regle en place' } else { 'Regle absente' }))
 }

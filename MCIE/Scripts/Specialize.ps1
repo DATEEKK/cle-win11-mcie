@@ -149,6 +149,7 @@ if ($lignes) {
     Write-McieLog "Applications par defaut : $($lignes.Count) association(s) importee(s) (code $LASTEXITCODE)" $(if ($LASTEXITCODE -eq 0) { 'OK' } else { 'ERREUR' })
 }
 if ($chrome) {
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'BookmarkBarEnabled' 1   # barre de favoris toujours visible
     # AdBlock (Chrome Web Store) : installe au premier lancement de Chrome et epingle a droite de la barre d'adresse.
     # normal_installed : l'utilisateur peut le desactiver.
     Set-McieReg 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'ExtensionSettings' '{"gighmmpiobklfepjocnamgkkbiglidom":{"installation_mode":"normal_installed","update_url":"https://clients2.google.com/service/update2/crx","toolbar_pin":"force_pinned"}}' String
