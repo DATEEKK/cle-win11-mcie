@@ -338,7 +338,10 @@ if defined GUI >X:\suivi.txt echo 3
 >> X:\mcie-durees.txt echo PILOTES;!time!
 rem Pilotes de la cle ajoutes a Windows (non bloquant). index.txt donne la puce de chaque pilote : seuls ceux des
 rem puces de ce PC sont ajoutes (carte graphique comprise), c'est bien plus rapide que de tous les prendre.
-rem Ils sont d'abord copies ensemble sur le disque : une seule commande dism au lieu d'une par pilote.
+rem Ils sont d'abord mis ensemble sur le disque : une seule commande dism au lieu d'une par pilote. Un pilote en .cab est
+rem une archive de Microsoft, decompressee la : bien plus rapide que de lire des milliers de petits fichiers sur la cle.
+set "EXPAND=%SystemRoot%\System32\expand.exe"
+if not exist "%EXPAND%" set "EXPAND=W:\Windows\System32\expand.exe"
 if exist "%SRC%\Pilotes\index.txt" (
   echo   Ajout des pilotes de ce PC ^(carte graphique, reseau, Wi-Fi...^)...
   set "HW_TOUS=1"
@@ -351,8 +354,14 @@ if exist "%SRC%\Pilotes\index.txt" (
     set "PRIS_%%b=1"
     set "PRIS=1"
     echo     %%b
-    xcopy "%SRC%\Pilotes\%%b" "W:\MCIE-Pilotes\%%b" /e /i /h /y /q >> "%LOG%" 2>&1
-    if errorlevel 1 set "UN_PAR_UN=1"
+    if /i "%%~xb"==".cab" (
+      mkdir "W:\MCIE-Pilotes\%%b"
+      "!EXPAND!" "%SRC%\Pilotes\%%b" -F:* "W:\MCIE-Pilotes\%%b" > X:\expand.txt 2>&1
+      if errorlevel 1 echo Archive illisible : %%b >> "%LOG%"
+    ) else (
+      xcopy "%SRC%\Pilotes\%%b" "W:\MCIE-Pilotes\%%b" /e /i /h /y /q >> "%LOG%" 2>&1
+      if errorlevel 1 set "UN_PAR_UN=1"
+    )
   )
   if defined PRIS if not defined UN_PAR_UN (
     dism /Image:W:\ /Add-Driver /Driver:W:\MCIE-Pilotes /Recurse >> "%LOG%" 2>&1
@@ -363,7 +372,11 @@ if exist "%SRC%\Pilotes\index.txt" (
     echo Pilotes ajoutes un par un >> "%LOG%"
     for /f "usebackq tokens=2 delims=;" %%b in ("%SRC%\Pilotes\index.txt") do if defined PRIS_%%b if not defined FAIT_%%b (
       set "FAIT_%%b=1"
-      dism /Image:W:\ /Add-Driver /Driver:"%SRC%\Pilotes\%%b" /Recurse >> "%LOG%" 2>&1
+      if /i "%%~xb"==".cab" (
+        dism /Image:W:\ /Add-Driver /Driver:"W:\MCIE-Pilotes\%%b" /Recurse >> "%LOG%" 2>&1
+      ) else (
+        dism /Image:W:\ /Add-Driver /Driver:"%SRC%\Pilotes\%%b" /Recurse >> "%LOG%" 2>&1
+      )
     )
   )
   if exist W:\MCIE-Pilotes rmdir /s /q W:\MCIE-Pilotes

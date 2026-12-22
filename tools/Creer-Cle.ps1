@@ -816,6 +816,18 @@ function Get-IdsPilote([string]$Chemin) {
     }
     return @($ids.Keys | Where-Object { $_.Length -le 17 -or -not $ids[$_.Substring(0, 17)] })
 }
+# Un pilote graphique decompresse fait plusieurs milliers de petits fichiers, tres lents a ecrire sur une cle USB : l'archive .cab de
+# Microsoft va telle quelle sur la cle (un seul fichier, environ deux fois plus petit) et Ask.cmd la decompresse sur le disque du PC.
+# En cache : paquet.cab, ses .inf (puces prises en charge) et guid.txt. complet.txt : archive d'un autre format, decompressee entierement.
+function Save-ArchivePilote([string]$Url, [string]$Fichier, [string]$Nom, [double]$De, [double]$A) {
+    $octets = 0.0
+    try { $q = [Net.WebRequest]::Create($Url); $q.Method = 'HEAD'; $q.Timeout = 30000; $r = $q.GetResponse(); $octets = [double]$r.ContentLength; $r.Close() } catch { }
+    if ($octets -gt 50MB) {   # gros fichier : BITS, avec la vitesse affichee
+        try { Get-GrosFichier $Url $Fichier $octets $Nom $De $A; return }
+        catch { if ("$_" -eq 'ANNULE') { throw }; Write-Host "$Nom : $_, nouvel essai"; Remove-Item $Fichier -Force -ErrorAction SilentlyContinue }
+    }
+    Invoke-WebRequest $Url -OutFile $Fichier -UseBasicParsing
+}
 $videoCouvert = @{}                                             # puces graphiques deja prises par un pilote de la cle
 $indexPilotes = [Collections.Generic.List[string]]::new()       # lu par Ask.cmd : seuls les pilotes du PC sont ajoutes a Windows
 $lignesPilotes = @(if (Test-Etape pilotes) { Get-Content (Join-Path $repo 'MCIE\pilotes.txt') | Where-Object { $_ -and $_ -notmatch '^\s*#' } })
@@ -827,7 +839,10 @@ foreach ($ligne in $lignesPilotes) {
     $dossierPilote = Join-Path $cachePil ($cat + '\' + ($nom -replace '[^\w\-]', '_'))
     if ($cat -eq 'Video' -and $videoCouvert[$hwid.Substring(4)]) { Write-Host "$nom : deja pris en charge par un autre pilote de la cle"; continue }
     $marquePilote = Join-Path $dossierPilote 'guid.txt'
-    $recent = (Test-Path $marquePilote) -and ((Get-Date) - (Get-Item $marquePilote).LastWriteTime).TotalDays -lt 30 -and -not $refaire.pilotes
+    # Pilote deja en cache mais decompresse (ancienne methode) : retelecharge une fois pour avoir l'archive. Stockage : charge depuis la cle.
+    $enArchive = $cat -ne 'Stockage'
+    $bonFormat = -not $enArchive -or (Test-Path (Join-Path $dossierPilote 'paquet.cab')) -or (Test-Path (Join-Path $dossierPilote 'complet.txt'))
+    $recent = $bonFormat -and (Test-Path $marquePilote) -and ((Get-Date) - (Get-Item $marquePilote).LastWriteTime).TotalDays -lt 30 -and -not $refaire.pilotes
     if ($recent) { Write-Host "$nom : en cache" }
     else { try {
         $page = (Invoke-WebRequest "$catalogue/Search.aspx?q=$([Uri]::EscapeDataString($hwid))" -UseBasicParsing -TimeoutSec 60).Content
@@ -848,7 +863,7 @@ foreach ($ligne in $lignesPilotes) {
         } | Sort-Object Date, Version -Descending | Select-Object -First 1
         if (-not $choix) { throw 'aucun pilote Windows 10/11 trouve dans le catalogue' }
         $deja = Join-Path $dossierPilote 'guid.txt'
-        if (-not $refaire.pilotes -and (Test-Path $deja) -and (Get-Content $deja -Raw).Trim() -eq $choix.Guid) {
+        if ($bonFormat -and -not $refaire.pilotes -and (Test-Path $deja) -and (Get-Content $deja -Raw).Trim() -eq $choix.Guid) {
             (Get-Item $deja).LastWriteTime = Get-Date
             Write-Host "$nom : $($choix.Titre) (cache)"
         } else {
@@ -857,14 +872,20 @@ foreach ($ligne in $lignesPilotes) {
             $url = [regex]::Match($dl, "url\s*=\s*'(https?://[^']+)'").Groups[1].Value
             if (-not $url) { throw 'lien de telechargement introuvable' }
             $fichier = Join-Path $cachePil "telechargement$([IO.Path]::GetExtension(([Uri]$url).AbsolutePath))"
-            Invoke-WebRequest $url -OutFile $fichier -UseBasicParsing
+            $etatSuivi.ETAPE = "Pilotes : $nom"
+            Save-ArchivePilote $url $fichier $nom $script:pct (Get-Pct pilotes ($numero / $lignesPilotes.Count))
             $sig = Get-AuthenticodeSignature $fichier
             if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'Microsoft') { Remove-Item $fichier -Force; throw "signature Microsoft invalide ($($sig.Status))" }
             $neuf = "$dossierPilote.tmp"
             Remove-Item $neuf -Recurse -Force -ErrorAction SilentlyContinue
             New-Item -ItemType Directory -Force -Path $neuf | Out-Null
-            & expand.exe $fichier -F:* $neuf | Out-Null
-            Remove-Item $fichier -Force
+            if ($enArchive -and $fichier -like '*.cab') { & expand.exe $fichier -F:*.inf $neuf | Out-Null }
+            if (Get-ChildItem $neuf -Recurse -Filter *.inf) { Move-Item $fichier (Join-Path $neuf 'paquet.cab') }
+            else {
+                & expand.exe $fichier -F:* $neuf | Out-Null
+                Remove-Item $fichier -Force
+                Set-Content (Join-Path $neuf 'complet.txt') 'archive decompressee'
+            }
             if (-not (Get-ChildItem $neuf -Recurse -Filter *.inf)) { throw 'archive sans fichier .inf' }
             Set-Content (Join-Path $neuf 'guid.txt') $choix.Guid
             Remove-Item $dossierPilote -Recurse -Force -ErrorAction SilentlyContinue
@@ -872,7 +893,8 @@ foreach ($ligne in $lignesPilotes) {
             Write-Host "$nom : $($choix.Titre) du $($choix.Date.ToString('dd/MM/yyyy'))"
         }
     } catch {
-        if (Test-Path $dossierPilote) { Write-Warning "$nom : catalogue Microsoft indisponible ($_), version en cache utilisee." }
+        if ("$_" -eq 'ANNULE') { throw }
+        if (Test-Path $marquePilote) { Write-Warning "$nom : catalogue Microsoft indisponible ($_), version en cache utilisee." }
         else { Write-Warning "$nom : pilote non telecharge ($_)." ; continue }
     } }
     # Plusieurs puces peuvent avoir le meme pilote : copie une seule fois
@@ -880,7 +902,16 @@ foreach ($ligne in $lignesPilotes) {
     if ($dejaPris[$g]) { continue }
     $dejaPris[$g] = $true
     $relatif = $cat + '\' + (Split-Path $dossierPilote -Leaf)
-    if (-not $Preparer) { Copy-Lien $dossierPilote (Join-Path $config "Pilotes\$relatif") 'guid.txt' }
+    $paquet = Join-Path $dossierPilote 'paquet.cab'
+    if (Test-Path $paquet) { $relatif += '.cab' }
+    if (-not $Preparer) {
+        $surCle = Join-Path $config "Pilotes\$relatif"
+        if (Test-Path $paquet) {
+            New-Item -ItemType Directory -Force -Path (Split-Path $surCle) | Out-Null
+            $lien = try { [McieLien]::CreateHardLink($surCle, $paquet, [IntPtr]::Zero) } catch { $false }
+            if (-not $lien) { Copy-Item $paquet $surCle -Force }
+        } else { Copy-Lien $dossierPilote $surCle 'guid.txt' }
+    }
     $ids = @(Get-IdsPilote $dossierPilote)
     # Stockage (demarrage du PC) et adaptateurs USB (branches plus tard) : toujours ajoutes
     if ($cat -eq 'Stockage' -or -not $ids) { $indexPilotes.Add("TOUS;$relatif") }
@@ -1011,8 +1042,8 @@ elseif ($usb) {
     $besoin = & $mesurer
     # Les plus gros d'abord, et seulement ce qu'il faut
     $index = Join-Path $config 'Pilotes\index.txt'
-    $gros = @(Get-ChildItem (Join-Path $config 'Pilotes\Video') -Directory -ErrorAction SilentlyContinue |
-        Sort-Object { (Get-ChildItem $_.FullName -Recurse -File | Measure-Object Length -Sum).Sum } -Descending)
+    $gros = @(Get-ChildItem (Join-Path $config 'Pilotes\Video') -ErrorAction SilentlyContinue |
+        Sort-Object { if ($_.PSIsContainer) { (Get-ChildItem $_.FullName -Recurse -File | Measure-Object Length -Sum).Sum } else { $_.Length } } -Descending)
     foreach ($g in $gros) {
         if ($besoin -le $place) { break }
         Write-Warning ("Cle trop petite ({0:N1} Go necessaires) : pilote graphique '{1}' retire, Windows Update l'installera. Cle de 32 Go conseillee." -f ($besoin / 1GB), $g.Name)
