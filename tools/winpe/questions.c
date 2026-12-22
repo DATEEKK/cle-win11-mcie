@@ -22,10 +22,11 @@ static HWND fen; static const BYTE *img; static volatile LONG affiche;
 static double secondes(void) { static LARGE_INTEGER f, d; LARGE_INTEGER n; if (!f.QuadPart) { QueryPerformanceFrequency(&f); QueryPerformanceCounter(&d); } QueryPerformanceCounter(&n); return (double)(n.QuadPart - d.QuadPart) / f.QuadPart; }
 
 // ------------------------------------------------------------------ Donnees
-enum { F_USER = 1, F_PC, F_TAG, F_MAIL, F_CLE, B_SECOURS, B_PRO, B_CONTRAT, B_GLPI, B_OFFICE = 10, B_APP = 20, B_DISQUE = 40, B_INSTALLER = 60, B_ANNULER, B_EFFACER, B_ETEINDRE, B_TEXTE, B_OUI, B_ENTREPRISE, B_PS, B_IGNORER, B_TAG = 100 };       // les champs de texte d'abord : 1 a F_CLE
+enum { F_USER = 1, F_PC, F_TAG, F_MAIL, F_MDP, F_CLE, B_SECOURS, B_PRO, B_CONTRAT, B_GLPI, B_OFFICE = 10, B_APP = 20, B_DISQUE = 40, B_INSTALLER = 60, B_ANNULER, B_EFFACER, B_ETEINDRE, B_TEXTE, B_OUI, B_ENTREPRISE, B_PS, B_IGNORER, B_VOIR, B_TAG = 100 };       // les champs de texte d'abord : 1 a F_CLE
 typedef struct { WCHAR t[72]; int n, curseur, max; } Champ;
-static Champ champs[6] = { { {0}, 0, 0, 0 }, { {0}, 0, 0, 20 }, { {0}, 0, 0, 15 }, { {0}, 0, 0, 40 }, { {0}, 0, 0, 64 }, { {0}, 0, 0, 29 } };
-static int client, office = 0, famille, aide, bios, feuille;      // feuille : 0 page, 1 disque a effacer, 2 eteindre, 3 entreprise (TAG GLPI), 4 compte Microsoft 365 ou cle Office 2021
+static Champ champs[7] = { { {0}, 0, 0, 0 }, { {0}, 0, 0, 20 }, { {0}, 0, 0, 15 }, { {0}, 0, 0, 40 }, { {0}, 0, 0, 64 }, { {0}, 0, 0, 64 }, { {0}, 0, 0, 29 } };
+static int client, office = 0, famille, aide, bios, feuille;      // feuille : 0 page, 1 disque a effacer, 2 eteindre, 3 entreprise (TAG GLPI), 4 compte Office (et cle Office 2021)
+static int voir;                             // mot de passe du compte Office affiche en clair
 static int secoursPossible, secours = 1;     // compte administrateur de secours : propose si la cle a son nom et son mot de passe, coche au depart
 static int ps;                               // fenetre PowerShell vide a la fin de l'installation : seulement si la case est cochee
 static int cleOffice;                        // la cle USB a deja une cle Office 2021 (CLE_OFFICE2021) : rien a demander
@@ -134,7 +135,7 @@ static void lireDonnees(WCHAR *listeDisques)
 }
 
 // Memes regles que Ask.cmd
-static int permis(int c, WCHAR x) { if (c == F_TAG) return 1; int an = (x >= L'0' && x <= L'9') || (x >= L'a' && x <= L'z') || (x >= L'A' && x <= L'Z'); if (c == F_MAIL) return an || (x < 128 && wcschr(L"@.-_+'", x) != 0); if (c == F_CLE) return an || x == L'-'; return c == F_PC ? an || x == L'-' : an || x == L' ' || x == L'.' || x == L'-' || x == L'_'; }
+static int permis(int c, WCHAR x) { if (c == F_TAG || c == F_MDP) return 1; int an = (x >= L'0' && x <= L'9') || (x >= L'a' && x <= L'z') || (x >= L'A' && x <= L'Z'); if (c == F_MAIL) return an || (x < 128 && wcschr(L"@.-_+'", x) != 0); if (c == F_CLE) return an || x == L'-'; return c == F_PC ? an || x == L'-' : an || x == L' ' || x == L'.' || x == L'-' || x == L'_'; }
 static void rogner(Champ *c) { while (c->n && c->t[c->n - 1] == L' ') c->t[--c->n] = 0; int d = 0; while (c->t[d] == L' ') d++; if (d) { memmove(c->t, c->t + d, (c->n - d + 1) * sizeof(WCHAR)); c->n -= d; } if (c->curseur > c->n) c->curseur = c->n; }
 static int verifier(void)
 {
@@ -152,8 +153,9 @@ static int verifier(void)
     for (int i = 1; i < NB_ERREURS; i++) if (erreurs[i][0]) return i;
     return 0;
 }
-// Page facultative apres « Continuer » : le compte Microsoft 365, ou la cle d'Office 2021 si la cle USB n'en a pas
-static int champOffice(void) { return office == 0 ? F_MAIL : office == 1 && !cleOffice ? F_CLE : 0; }
+// Page facultative apres « Continuer » : le compte Office, et la cle d'Office 2021 si la cle USB n'en a pas
+static int avecCle(void) { return office == 1 && !cleOffice; }
+static int champOffice(void) { return office > 1 ? 0 : avecCle() ? F_CLE : F_MAIL; }       // premier champ de la page ; 0 : pas de page
 // Cle de produit : cinq groupes de cinq, les tirets se mettent tout seuls
 static void grouper(Champ *c)
 {
@@ -163,11 +165,13 @@ static void grouper(Champ *c)
 }
 static int verifierOffice(void)      // vide : ignore
 {
-    int id = champOffice(); if (!id) return 1;
-    Champ *c = &champs[id]; erreurs[id][0] = 0; if (!c->n) return 1;
-    if (id == F_CLE) { if (c->n != 29) lstrcpyW(erreurs[id], L"Une clé a 25 lettres et chiffres."); }
-    else { WCHAR *a = wcschr(c->t, L'@'); if (!a || a == c->t || wcschr(a + 1, L'@') || !wcschr(a + 1, L'.') || a[1] == L'.' || c->t[c->n - 1] == L'.') lstrcpyW(erreurs[id], L"Cette adresse est incomplète."); }
-    return !erreurs[id][0];
+    if (!champOffice()) return 1;
+    erreurs[F_CLE][0] = erreurs[F_MAIL][0] = erreurs[F_MDP][0] = 0;
+    if (avecCle() && champs[F_CLE].n && champs[F_CLE].n != 29) lstrcpyW(erreurs[F_CLE], L"Une clé a 25 lettres et chiffres.");
+    Champ *c = &champs[F_MAIL]; WCHAR *a = wcschr(c->t, L'@');
+    if (!c->n) { if (champs[F_MDP].n) lstrcpyW(erreurs[F_MAIL], L"Indiquez l'adresse de ce compte."); }
+    else if (!a || a == c->t || wcschr(a + 1, L'@') || !wcschr(a + 1, L'.') || a[1] == L'.' || c->t[c->n - 1] == L'.') lstrcpyW(erreurs[F_MAIL], L"Cette adresse est incomplète.");
+    return !erreurs[F_CLE][0] && !erreurs[F_MAIL][0];
 }
 static int ecrire(void)
 {
@@ -177,7 +181,13 @@ static int ecrire(void)
     _snwprintf(c, MAX_PATH, L"%ls\\mcie-reponses.ini", sortie); if (!(f = _wfopen(c, L"wb"))) return 0;
     fprintf(f, "\xEF\xBB\xBFUTILISATEUR=%ls\r\nNOMPC=%ls\r\n", u->t, p->t); if (cl[0]) fprintf(f, "CLIENT=%s\r\n", cl); if (secoursPossible) fprintf(f, "ADMIN_SECOURS=%s\r\n", secours ? "OUI" : "NON");
     fprintf(f, "OFFICE=%s\r\nAPPS=%s\r\nPOWERSHELL=%s\r\n", codesOffice[office], liste, ps ? "OUI" : "NON");
-    if (champOffice() && champs[champOffice()].n) fprintf(f, "%s=%ls\r\n", office == 0 ? "COMPTE_365" : "CLE_OFFICE2021", champs[champOffice()].t);
+    if (avecCle() && champs[F_CLE].n) fprintf(f, "CLE_OFFICE2021=%ls\r\n", champs[F_CLE].t);
+    if (champOffice() && champs[F_MAIL].n)
+    {
+        fprintf(f, "COMPTE_365=%ls\r\n", champs[F_MAIL].t);
+        // Mot de passe en hexadecimal (UTF-8) : tous les caracteres passent. Specialize.ps1 le chiffre au premier demarrage
+        if (champs[F_MDP].n) { char m[300]; WideCharToMultiByte(CP_UTF8, 0, champs[F_MDP].t, -1, m, sizeof m, 0, 0); fprintf(f, "MDP_365="); for (char *q = m; *q; q++) fprintf(f, "%02X", (BYTE)*q); fprintf(f, "\r\n"); SecureZeroMemory(m, sizeof m); }
+    }
     if (glpiPropose()) fprintf(f, "GLPI=%s\r\n", glpi ? "OUI" : "NON");
     if (glpiPropose() && glpi) { char t[512]; WideCharToMultiByte(CP_UTF8, 0, tags[entreprise].tag, -1, t, sizeof t, 0, 0); fprintf(f, "GLPI_TAG=%s\r\n", t); }      // accents compris
     int ok = !ferror(f); fclose(f);
@@ -210,10 +220,10 @@ static void titre(const WCHAR *t, float x, float y, const WCHAR *err, float l)
 }
 static void champ(int id, R4 r)
 {
-    Champ *c = &champs[id]; WCHAR t[72]; lstrcpyW(t, c->t); zone(id, r);
+    Champ *c = &champs[id]; WCHAR t[72]; lstrcpyW(t, c->t); if (id == F_MDP && !voir) for (int i = 0; i < c->n; i++) t[i] = 0x2022; zone(id, r);
     remplir(r, 15, CHAMP, CHAMP, 1, 1); bord(r, 15, .5f);
     if (erreurs[id][0]) contour(r, 15, ROUGE, 1, 1.8f); else if (focus == id) contour(r, 15, COUL(90, 170, 255), .9f, 1.8f);
-    if (!c->n && (focus != id || id == F_TAG)) texte(id == F_TAG ? L"Rechercher une entreprise" : id == F_USER ? L"Ex. : Jean Dupont" : id == F_MAIL ? L"Ex. : contact@dupont.fr" : id == F_CLE ? L"XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" : L"Ex. : PC-ACCUEIL", r4(r.x + 16, r.y - 1, r.w - 32, r.h), 'n', 15.5f, COUL(104, 116, 146), -1, 0);
+    if (!c->n && (focus != id || id == F_TAG)) texte(id == F_TAG ? L"Rechercher une entreprise" : id == F_USER ? L"Ex. : Jean Dupont" : id == F_MAIL ? L"Ex. : contact@dupont.fr" : id == F_CLE ? L"XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" : id == F_MDP ? L"Mot de passe" : L"Ex. : PC-ACCUEIL", r4(r.x + 16, r.y - 1, r.w - 32, r.h), 'n', 15.5f, COUL(104, 116, 146), -1, 0);
     texte(t, r4(r.x + 16, r.y - 1, r.w - 32, r.h), 'n', 15.5f, BLANC, -1, 0);
     if (focus == id && (!feuille || id >= F_TAG) && fmod(secondes(), 1.06) < .6) { float x = r.x + 16 + mesure(t, c->curseur, 'n', 15.5f); if (x < r.x + r.w - 12) trait(x + .5f, r.y + 13, x + .5f, r.y + r.h - 13, BLANC, 1.4f); }
 }
@@ -301,7 +311,7 @@ static void feuilleDisque(void)
         if (i == 3) lstrcpyW(l, tags[entreprise].nom);
         else if (i == 0) _snwprintf(l, 199, L"%ls%ls", champs[F_PC].t, client == 1 ? L"   ·   Pro" : client == 2 ? L"   ·   Contrat" : L"");
         else if (i == 1) _snwprintf(l, 199, L"%ls%ls%ls", champs[F_USER].t, !secoursPossible ? L"" : secours ? L"   ·   avec la session " : L"   ·   sans la session ", secoursPossible ? reserves : L"");
-        else _snwprintf(l, 199, L"%ls%ls%ls%ls", office < 3 ? offices[office] : b[0] ? L"" : L"aucun", !champOffice() || !champs[champOffice()].n ? L"" : office == 0 ? L" (compte saisi)" : L" (clé saisie)", office < 3 && b[0] ? L", " : L"", b);
+        else _snwprintf(l, 199, L"%ls%ls%ls%ls", office < 3 ? offices[office] : b[0] ? L"" : L"aucun", !champOffice() ? L"" : champs[F_MAIL].n ? L" (compte saisi)" : avecCle() && champs[F_CLE].n ? L" (clé saisie)" : L"", office < 3 && b[0] ? L", " : L"", b);
         l[199] = 0; texte(noms[i], r4(x, yl, 108, 24), 'n', 13.5f, TIERS, -1, 0); texte(l, r4(x + 112, yl + (i == 2 ? 2 : 0), w - 112, i == 2 ? 44 : 24), 'g', 13.5f, TEXTE, -1, i == 2);
     }
     bouton(B_ANNULER, r4(x, r.y + r.h - 72, 160, 46), L"Retour", 'v', 1, 15);
@@ -331,12 +341,14 @@ static void feuilleTag(void)
 }
 static void feuilleOffice(void)
 {
-    int id = champOffice(); R4 r = r4((L - 560) / 2.f, (H - 296) / 2.f, 560, 296); float x = r.x + 30, w = r.w - 60; plaque(r, 30, BLANC, .10f, .5f, 1);
-    texte(id == F_MAIL ? L"Compte Microsoft 365" : L"Clé Office 2021", r4(x, r.y + 24, w, 30), 'g', 21, TEXTE, -1, 0); texte(L"Facultatif", r4(x, r.y + 28, w, 24), 'n', 13.5f, TIERS, 1, 0);
-    texte(id == F_MAIL ? L"Word s'ouvrira à la fin : il restera à coller l'adresse et à taper le mot de passe." : L"Elle sera entrée dans Office pendant l'installation, puis activée.", r4(x, r.y + 56, w, 40), 'n', 14, SECOND, -1, 1);
-    titre(id == F_MAIL ? L"Adresse du compte" : L"Clé de produit", x, r.y + 112, erreurs[id], w); champ(id, r4(x, r.y + 136, w, 46));
-    bouton(B_ANNULER, r4(x, r.y + 222, 130, 44), L"Retour", 'v', 1, 15); bouton(B_IGNORER, r4(x + 142, r.y + 222, 130, 44), L"Ignorer", 'v', 1, 15);
-    bouton(B_OUI, r4(x + 284, r.y + 222, w - 284, 44), L"Continuer", 'a', 1, 15);
+    int cle = avecCle(); float h = cle ? 458 : 370; R4 r = r4((L - 560) / 2.f, (H - h) / 2.f, 560, h); float x = r.x + 30, w = r.w - 60, y = r.y + 112; plaque(r, 30, BLANC, .10f, .5f, 1);
+    texte(office == 0 ? L"Compte Microsoft 365" : L"Office 2021", r4(x, r.y + 24, w, 30), 'g', 21, TEXTE, -1, 0); texte(L"Facultatif", r4(x, r.y + 28, w, 24), 'n', 13.5f, TIERS, 1, 0);
+    texte(cle ? L"Une clé de produit, ou le compte Microsoft qui possède la licence. Le mot de passe est effacé du PC après la connexion." : L"Office sera connecté à ce compte sur le bureau. Le mot de passe est effacé du PC après la connexion.", r4(x, r.y + 56, w, 40), 'n', 14, SECOND, -1, 1);
+    if (cle) { titre(L"Clé de produit", x, y, erreurs[F_CLE], w); champ(F_CLE, r4(x, y + 24, w, 46)); y += 88; }
+    titre(L"Adresse du compte", x, y, erreurs[F_MAIL], w); champ(F_MAIL, r4(x, y + 24, w, 46)); y += 88;
+    titre(L"Mot de passe du compte", x, y, erreurs[F_MDP], w); champ(F_MDP, r4(x, y + 24, w - 122, 46)); bouton(B_VOIR, r4(x + w - 110, y + 25, 110, 44), voir ? L"Masquer" : L"Afficher", 'v', 1, 14); y += 98;
+    bouton(B_ANNULER, r4(x, y, 130, 44), L"Retour", 'v', 1, 15); bouton(B_IGNORER, r4(x + 142, y, 130, 44), L"Ignorer", 'v', 1, 15);
+    bouton(B_OUI, r4(x + 284, y, w - 284, 44), L"Continuer", 'a', 1, 15);
 }
 static void feuilleEteindre(void)
 {
@@ -413,8 +425,9 @@ static void agir(int id)
         if (vise >= nbTrouves) return;
         entreprise = trouves[vise]; glpi = 1; erreurs[E_GLPI][0] = 0; feuille = 0; focus = B_INSTALLER; survol = -1; dessiner(220); return;
     }
-    if (feuille == 4 && id == B_IGNORER) { Champ *c = &champs[champOffice()]; c->t[0] = 0; c->n = c->curseur = 0; erreurs[champOffice()][0] = 0; ouvrir(1); return; }
-    if (feuille == 4 && id == B_OUI) { if (verifierOffice()) ouvrir(1); else { focus = champOffice(); dessiner(120); } return; }
+    if (feuille == 4 && id == B_IGNORER) { for (int i = F_MAIL; i <= F_CLE; i++) { memset(champs[i].t, 0, sizeof champs[i].t); champs[i].n = champs[i].curseur = 0; erreurs[i][0] = 0; } ouvrir(1); return; }
+    if (feuille == 4 && id == B_OUI) { if (verifierOffice()) ouvrir(1); else { focus = erreurs[F_CLE][0] ? F_CLE : F_MAIL; dessiner(120); } return; }
+    if (feuille == 4 && id == B_VOIR) { voir ^= 1; dessiner(0); return; }
     if (id >= 1 && id <= F_CLE) { focus = id; champs[id].curseur = champs[id].n; dessiner(0); return; }
     if (id == B_SECOURS) secours ^= 1;
     else if (id == B_PS) ps ^= 1;
@@ -426,7 +439,7 @@ static void agir(int id)
     else if (id >= B_DISQUE && id < B_DISQUE + nbDisques) disque = id - B_DISQUE;
     else if (id == B_INSTALLER) { int f = verifier(); if (!f) { ouvrir(champOffice() ? 4 : 1); return; } focus = f == E_CLIENT ? B_PRO : f == E_GLPI ? B_ENTREPRISE : f; }
     else if (id == B_ETEINDRE) { ouvrir(2); return; }
-    else if (id == B_ANNULER) { if (feuille == 4) erreurs[champOffice()][0] = 0; focus = feuille == 1 || feuille == 4 ? B_INSTALLER : feuille == 3 ? B_GLPI : F_USER; if (feuille == 3 && entreprise < 0) glpi = 0; feuille = 0; survol = -1; dessiner(220); return; }
+    else if (id == B_ANNULER) { if (feuille == 4) erreurs[F_MAIL][0] = erreurs[F_MDP][0] = erreurs[F_CLE][0] = 0; focus = feuille == 1 || feuille == 4 ? B_INSTALLER : feuille == 3 ? B_GLPI : F_USER; if (feuille == 3 && entreprise < 0) glpi = 0; feuille = 0; survol = -1; dessiner(220); return; }
     else if (id == B_EFFACER) { if (disque >= 0) quitter(ecrire() ? 0 : 3); }
     else if (id == B_OUI) quitter(4);
     else if (id == B_TEXTE) quitter(2);
@@ -457,7 +470,7 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l)
                 if (w == VK_NEXT || w == VK_PRIOR) { viser(vise + (w == VK_NEXT ? LIGNES_TAG : -LIGNES_TAG)); return 0; }
                 if (w == VK_RETURN) { agir(B_OUI); return 0; }
             }
-            if (feuille == 4 && c && w == VK_RETURN) { agir(B_OUI); return 0; }
+            if (feuille == 4 && c && w == VK_RETURN) { if (focus == F_MAIL && c->n && !champs[F_MDP].n) avancer(1); else agir(B_OUI); return 0; }
             if (w == VK_DOWN) { avancer(1); return 0; }
             if (w == VK_UP) { avancer(-1); return 0; }
             if (w == VK_RETURN) { if (c) avancer(1); else if (focus > 0) agir(focus); return 0; }

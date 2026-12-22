@@ -430,6 +430,18 @@ if ($a.OFFICE -eq '2021' -and $cleOffice -and -not $Reprise) {
     $raison = if ($enLigne) { Set-McieCleOffice $cleOffice } else { 'pas d''Internet : entrer la cle dans Word, Fichier > Compte' }
     Add-Action 'Cle Office 2021' (-not $raison) $(if ($raison) { $raison } else { 'Entree et activee' })
 }
+# Compte Office saisi au debut : connecte dans la fenetre de Microsoft. Le mot de passe est efface du PC des qu'il est lu.
+Protect-McieMotCompte
+if ($a.OFFICE -in '365', '2021' -and $a.COMPTE_365 -and $enLigne -and (Test-Path $McieMotCompte)) {
+    Write-McieLog 'Connexion du compte Office' ETAPE
+    Start-McieEtape 'Connexion du compte Office'
+    Set-McieProgression $script:pctMax ($script:pctMax + 1) "Connexion du compte Office. Ne touchez pas à la souris ni au clavier." 'compte'
+    $r = Invoke-McieInterface 'Compte' 480 $a.COMPTE_365 { if (Test-Path $McieAttenteCompte) { Set-McieProgression $script:pctMax $script:pctMax 'Compte Office : terminez la connexion dans la fenêtre de Microsoft (code, téléphone...).' 'compte' } }
+    Remove-McieMotCompte
+    Get-Process WINWORD -ErrorAction SilentlyContinue | Where-Object { -not $surPlace } | Stop-Process -Force -ErrorAction SilentlyContinue
+    Add-Action 'Compte Office' $r.Ok $(if ($r.Ok) { 'Connecte' } else { "A connecter dans Word, Fichier > Compte : $($r.Detail)" })
+    Set-McieProgression $script:pctMax ($script:pctMax + 1) 'Suite de l''installation'
+}
 if ($enLigne -and $cfg.CLE_WINDOWS -and -not $Reprise) { cscript //nologo C:\Windows\System32\slmgr.vbs /ato | Out-Null }
 
 # ---------------------------------------------------------------- 8. Mises a jour Windows et pilotes
@@ -656,6 +668,7 @@ if (-not $surPlace) {   # mise a niveau : une ouverture de session automatique r
     Remove-ItemProperty -Path $wl -Name 'DefaultPassword', 'AutoLogonCount' -ErrorAction SilentlyContinue
 }
 Remove-Item (Join-Path $McieRoot 'answers.ini') -Force -ErrorAction SilentlyContinue
+Remove-McieMotCompte
 # Le mot de passe du compte de secours ne reste pas en clair sur le PC
 $cfgPc = Join-Path $McieRoot 'config.ini'
 if (Test-Path $cfgPc) { (Get-Content $cfgPc) -replace '^MDP_ADMIN2=.*', 'MDP_ADMIN2=' -replace '^LIEN_BITDEFENDER=.+', 'LIEN_BITDEFENDER=retire' -replace '^WIFI_MDP=.*', 'WIFI_MDP=' | Set-Content $cfgPc -Encoding UTF8 }
@@ -671,6 +684,11 @@ if (-not $surPlace) { Remove-Item 'C:\Users\Public\Desktop\Microsoft Edge.lnk', 
 # Options de performances et mise en veille (toutes les editions), puis reglages propres aux cles Famille
 Set-McieEffets
 Set-McieVeille
+# Messages de « Sécurité et maintenance » : toutes les cases decochees (Interface.ps1), et pas de notification de sa part
+Set-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.SystemToast.SecurityAndMaintenance' 'Enabled' 0
+$r = Invoke-McieInterface 'Messages' 90
+Add-Action 'Messages de securite et maintenance' $r.Ok $r.Detail
+Remove-Item (Join-Path $PSScriptRoot 'Interface.ps1') -Force -ErrorAction SilentlyContinue   # plus utile : ne reste pas chez le client
 $veille = Get-McieVeille
 Add-Action 'Mise en veille' (-not $veille) $(if ($veille) { "Encore active : $veille" } else { 'Jamais, sur secteur et sur batterie' })
 if ($cfg.EDITION -eq 'Famille') {
@@ -710,13 +728,13 @@ if ($aChoisir -and -not $surPlace) {   # mise a niveau : les programmes par defa
     $page = if ($aChoisir.Count -eq 1) { "?registeredAppMachine=$([Uri]::EscapeDataString($aChoisir[0]))" } else { '' }   # les deux : page generale
     Start-Process "ms-settings:defaultapps$page" -ErrorAction SilentlyContinue
 }
-# En tout dernier (le message attend un clic, 10 min au plus). Compte Microsoft 365 saisi au debut : l'adresse est prete a coller et Word s'ouvre. Le mot de passe se tape toujours a la main dans
-# la fenetre de Microsoft : il n'est jamais demande ni garde par l'installation.
-if ($a.OFFICE -eq '365' -and $a.COMPTE_365) {
+# En tout dernier (le message attend un clic, 10 min au plus). Compte Office saisi au debut mais pas connecte (pas de mot de passe donne, refuse,
+# double authentification...) : l'adresse est prete a coller et Word s'ouvre.
+if ($a.OFFICE -in '365', '2021' -and $a.COMPTE_365 -and -not (Test-McieCompteOffice $a.COMPTE_365)) {
     $word = Join-Path $env:ProgramFiles 'Microsoft Office\root\Office16\WINWORD.EXE'
     if (Test-Path $word) {
         try { Set-Clipboard -Value $a.COMPTE_365 -ErrorAction Stop } catch { Write-McieLog "Adresse du compte 365 non copiee : $_" }
-        [void](New-Object -ComObject WScript.Shell).Popup("Word va s'ouvrir pour connecter le compte :`n$($a.COMPTE_365)`n`nL'adresse est copiée. Dans la fenêtre de connexion, faites Ctrl+V, puis tapez le mot de passe.", 600, 'Compte Microsoft 365', 64 + 4096)
+        [void](New-Object -ComObject WScript.Shell).Popup("Word va s'ouvrir pour connecter le compte :`n$($a.COMPTE_365)`n`nL'adresse est copiée. Dans la fenêtre de connexion, faites Ctrl+V, puis tapez le mot de passe.", 600, 'Compte Office', 64 + 4096)
         Start-Process $word -ErrorAction SilentlyContinue
     }
 }

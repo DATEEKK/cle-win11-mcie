@@ -70,6 +70,12 @@ function Set-McieReglagesMachine([switch]$SurPlace) {
     Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' 'EnableSmartScreen' 0
     Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'SmartScreenEnabled' 0
     Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'SmartScreenPuaEnabled' 0
+    # Controle de compte d'utilisateur : « Ne jamais avertir », comme le curseur de Windows tout en bas (choix de Val, 2026-12-22).
+    # EnableLUA reste a 1 : a 0, les applications du Microsoft Store ne s'ouvrent plus.
+    $uac = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'
+    Set-McieReg $uac 'EnableLUA' 1
+    Set-McieReg $uac 'ConsentPromptBehaviorAdmin' 0
+    Set-McieReg $uac 'PromptOnSecureDesktop' 0
     # Edge : pas de demarrage anticipe ni de fonctionnement en arriere-plan, pas de raccourci bureau
     Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'StartupBoostEnabled' 0
     Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'BackgroundModeEnabled' 0
@@ -297,6 +303,61 @@ function Set-McieCleOffice([string]$Cle) {
     $r = Invoke-McieOspp '/act'
     if (Test-McieOfficeActive) { return '' }
     return "cle acceptee, activation a terminer dans Word$(if ($r -match '0x[0-9A-Fa-f]{8}') { " ($($Matches[0]))" })"
+}
+
+# Compte Office demande au debut (adresse et mot de passe). Le mot de passe n'est en clair dans answers.ini que jusqu'au premier demarrage :
+# il est alors chiffre par Windows pour ce PC, dans un fichier reserve aux administrateurs, efface des qu'il est lu (Interface.ps1).
+$Global:McieMotCompte = Join-Path $McieRoot 'compte.bin'
+$Global:McieAttenteCompte = Join-Path $McieLogs 'compte-attente.txt'
+function Protect-McieMotCompte {
+    $f = Join-Path $McieRoot 'answers.ini'
+    if (-not (Test-Path $f)) { return }
+    $lignes = @(Get-Content -LiteralPath $f)
+    $hexa = @($lignes | Where-Object { $_ -match '^MDP_365=[0-9A-Fa-f]+$' })[0]
+    if ($hexa) {
+        try {
+            Add-Type -AssemblyName System.Security
+            $hexa = $hexa.Substring(8)
+            $clair = [byte[]]@(for ($i = 0; $i + 1 -lt $hexa.Length; $i += 2) { [Convert]::ToByte($hexa.Substring($i, 2), 16) })
+            [IO.File]::WriteAllBytes($McieMotCompte, [byte[]]@())
+            icacls.exe $McieMotCompte /inheritance:r /grant:r '*S-1-5-18:F' '*S-1-5-32-544:F' 2>&1 | Out-Null
+            [IO.File]::WriteAllBytes($McieMotCompte, [Security.Cryptography.ProtectedData]::Protect($clair, $null, 'LocalMachine'))
+        } catch { Write-McieLog "Mot de passe du compte Office non garde : $_" ERREUR; Remove-McieMotCompte }
+    }
+    if ($lignes -match '^MDP_365=') { Set-Content -LiteralPath $f @($lignes | Where-Object { $_ -notmatch '^MDP_365=' }) -Encoding UTF8 }
+}
+function Read-McieMotCompte {
+    if (-not (Test-Path $McieMotCompte)) { return '' }
+    try {
+        Add-Type -AssemblyName System.Security
+        return [Text.Encoding]::UTF8.GetString([Security.Cryptography.ProtectedData]::Unprotect([IO.File]::ReadAllBytes($McieMotCompte), $null, 'LocalMachine'))
+    } catch { Write-McieLog 'Mot de passe du compte Office illisible' ERREUR; return '' }
+    finally { Remove-McieMotCompte }
+}
+function Remove-McieMotCompte {
+    if (-not (Test-Path $McieMotCompte)) { return }
+    try { [IO.File]::WriteAllBytes($McieMotCompte, (New-Object byte[] ([int](Get-Item $McieMotCompte).Length))) } catch { }
+    Remove-Item -LiteralPath $McieMotCompte -Force -ErrorAction SilentlyContinue
+}
+# Office note chaque compte connecte dans le profil de l'utilisateur
+function Test-McieCompteOffice([string]$Adresse) {
+    [bool]@(Get-ChildItem 'HKCU:\Software\Microsoft\Office\16.0\Common\Identity\Identities' -ErrorAction SilentlyContinue | Where-Object { (Get-McieReg $_.PSPath 'EmailAddress') -eq $Adresse }).Count
+}
+# Lance Interface.ps1 a part et rend sa reponse : @{ Ok; Detail }. Arrete au bout de $Secondes, quoi qu'il arrive.
+function Invoke-McieInterface([string]$Action, [int]$Secondes, [string]$Adresse = '', [scriptblock]$Pendant = {}) {
+    $sortie = Join-Path $McieLogs "interface-$Action.txt"
+    Remove-Item $sortie, $McieAttenteCompte -Force -ErrorAction SilentlyContinue
+    $arguments = "-NoProfile -ExecutionPolicy Bypass -MTA -File `"$PSScriptRoot\Interface.ps1`" -Action $Action" + $(if ($Adresse) { " -Adresse `"$Adresse`"" })
+    try {
+        $p = Start-Process powershell.exe -WindowStyle Hidden -PassThru -RedirectStandardOutput $sortie -ArgumentList $arguments -ErrorAction Stop
+        $fin = (Get-Date).AddSeconds($Secondes)
+        while (-not $p.WaitForExit(1000)) { & $Pendant; if ((Get-Date) -gt $fin) { $p.Kill(); return @{ Ok = $false; Detail = 'pas de reponse de Windows a temps' } } }
+        $p.WaitForExit()
+        $reponse = "$(Get-Content $sortie -ErrorAction SilentlyContinue | Where-Object { $_ -match '^(OK|NON)\|' } | Select-Object -Last 1)"
+        if (-not $reponse) { return @{ Ok = $false; Detail = 'pas de reponse' } }
+        return @{ Ok = $reponse -like 'OK|*'; Detail = $reponse -replace '^(OK|NON)\|' }
+    } catch { return @{ Ok = $false; Detail = "$_" } }
+    finally { Remove-Item $sortie, $McieAttenteCompte -Force -ErrorAction SilentlyContinue }
 }
 
 # Icones a garder visibles a cote de l'heure (les autres restent derriere la fleche)

@@ -12,8 +12,9 @@ $a = Get-McieAnswers
 Remove-Item (Join-Path $McieLogs 'relance-disque.txt') -Force -ErrorAction SilentlyContinue
 $pc = $a.NOMPC.ToUpper()
 
-# Copie pour le rapport final, sans la cle Office ni l'adresse du compte : elles s'effacent avec answers.ini a la fin
-$a.GetEnumerator() | Where-Object { $_.Key -notin 'CLE_OFFICE2021', 'COMPTE_365' } |
+# Copie pour le rapport final, sans la cle Office ni le compte : ils s'effacent avec answers.ini a la fin
+Protect-McieMotCompte
+$a.GetEnumerator() | Where-Object { $_.Key -notin 'CLE_OFFICE2021', 'COMPTE_365', 'MDP_365' } |
     ForEach-Object { '{0}={1}' -f $_.Key, $_.Value } |
     Set-Content -LiteralPath (Join-Path $McieLogs 'attendu.ini') -Encoding UTF8
 

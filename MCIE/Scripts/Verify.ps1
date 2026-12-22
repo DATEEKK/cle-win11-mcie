@@ -118,6 +118,8 @@ Check-Eq 'Securite' 'Chiffrement automatique du disque desactive' 1 (Get-McieReg
 $volume = Get-CimInstance -Namespace 'root\cimv2\Security\MicrosoftVolumeEncryption' -ClassName Win32_EncryptableVolume -Filter "DriveLetter='C:'" -ErrorAction SilentlyContinue
 if ($volume -and -not $surPlace) { Check 'Securite' 'Disque C: non chiffre' ($(if ([int]$volume.ConversionStatus -eq 0) { 'OK' } else { 'ATTENTION' })) 'Non chiffre' ($(if ([int]$volume.ConversionStatus -eq 0) { 'Non chiffre' } else { 'Chiffre par BitLocker (a la main ou par Windows)' })) }
 Check-Eq 'Securite' 'SmartScreen Windows desactive' 0 (Get-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' 'EnableSmartScreen')
+$uac = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'
+Check-Eq 'Securite' 'Controle de compte (UAC) : ne jamais avertir' '0 / 0' "$(Get-McieReg $uac 'ConsentPromptBehaviorAdmin') / $(Get-McieReg $uac 'PromptOnSecureDesktop')"
 Check-Eq 'Securite' 'SmartScreen Edge desactive' 0 (Get-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'SmartScreenEnabled')
 if (-not $surPlace) {
 Check-Eq 'Securite' 'Scripts PowerShell autorises' 'RemoteSigned' (Get-ExecutionPolicy -Scope LocalMachine)
@@ -183,7 +185,7 @@ if ($a.OFFICE -eq '365')  { Check-App 'Microsoft 365' 'Microsoft 365|Microsoft O
 if ($a.OFFICE -eq '2021') {
     Check-App 'Office 2021' 'Office.*2021'
     $actif = Test-McieOfficeActive
-    Check 'Applications' 'Office 2021 active' ($(if ($actif) { 'OK' } else { 'ATTENTION' })) 'Active' ($(if ($actif) { 'Active' } else { 'Pas encore : entrer la cle dans Word, Fichier > Compte' }))
+    Check 'Applications' 'Office 2021 active' ($(if ($actif) { 'OK' } else { 'ATTENTION' })) 'Active' ($(if ($actif) { 'Active' } else { 'Pas encore : entrer la cle ou connecter le compte dans Word, Fichier > Compte' }))
 }
 if ($a.OFFICE -eq 'LIBRE') { Check-App 'LibreOffice' 'LibreOffice \d' }
 Check-App 'AnyDesk' '^AnyDesk'

@@ -385,6 +385,8 @@ if exist "%SRC%\Pilotes\index.txt" (
   for /f "usebackq tokens=1-3 delims=;" %%a in ("%SRC%\Pilotes\index.txt") do if defined HW_%%a if not defined PRIS_%%b (
     set "PRIS_%%b=1"
     set "PRIS=1"
+    set "CATEG=%%b"
+    if /i "!CATEG:~0,5!"=="Video" set "VIDEO_CLE=1"
     echo     %%b
     if /i "%%~xb"==".cab" (
       mkdir "W:\MCIE-Pilotes\%%b"
@@ -431,6 +433,14 @@ if defined GUI >X:\suivi.txt echo 4
 echo   Demarrage du disque...
 W:\Windows\System32\bcdboot.exe W:\Windows /l fr-fr /s S: /f %FW% >> "%LOG%" 2>&1
 if errorlevel 1 call :ECHEC "Echec de bcdboot"
+rem Aucun pilote de la cle pour la carte graphique de ce PC : Windows demarre quand meme dans la plus haute resolution que le PC
+rem propose sans pilote, au lieu de 1024x768, en attendant celui de Windows Update (non bloquant)
+set "BCD=S:\Boot\BCD"
+if "%FW%"=="UEFI" set "BCD=S:\EFI\Microsoft\Boot\BCD"
+if not defined VIDEO_CLE (
+  echo Pas de pilote graphique sur la cle pour ce PC : resolution maximale au demarrage >> "%LOG%"
+  bcdedit /store "%BCD%" /set {globalsettings} highestmode on >> "%LOG%" 2>&1
+)
 
 rem Environnement de recuperation (non bloquant)
 mkdir R:\Recovery\WindowsRE 2>nul

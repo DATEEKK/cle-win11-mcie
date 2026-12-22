@@ -1234,7 +1234,8 @@ function Remove-RestesPilote($t) { Remove-Item $t.Fichier, "$($t.Fichier).7z", $
 # archive, fichiers sortis puis paquet refait, environ 5 fois le telechargement.
 function Get-PlacePilote($t) { [math]::Max($t.Octets, 1MB) * $(if ($t.P.Officiel) { 5 } elseif ($t.P.Cat -eq 'Stockage') { 4 } else { 1.2 }) }
 # Telecharge et prepare tous ces pilotes, plusieurs a la fois
-function Invoke-Pilotes([object[]]$Taches, [double]$De, [double]$A) {
+# $MinutesOfficiels : temps donne a NVIDIA et AMD (0 = pas de limite). Ceux qui ne sont pas prets a temps sont laisses de cote.
+function Invoke-Pilotes([object[]]$Taches, [double]$De, [double]$A, [double]$MinutesOfficiels = 0) {
     # Disque presque plein : le fichier Windows de Microsoft (7 Go, l'image de la cle est deja faite avec) et les restes sont effaces d'abord
     $marge = 2GB
     $officiels = @($Taches | Where-Object { $_.P.Officiel })
@@ -1254,6 +1255,13 @@ function Invoke-Pilotes([object[]]$Taches, [double]$De, [double]$A) {
     if ((Get-Libre) -lt $besoin) { $ordre = @($Taches | Sort-Object { $_.P.Cat -eq 'Video' }, { $_.Octets }) }
     try {
         while ($true) {
+            if ($MinutesOfficiels -and $chrono.Elapsed.TotalMinutes -ge $MinutesOfficiels) {
+                foreach ($t in $ordre) {
+                    if (-not $t.P.Officiel -or $t.Etat -in 'fini', 'echec') { continue }
+                    Write-Host ('{0:HH:mm:ss} {1} : pas pret en {2:N0} minutes ({3}), laisse de cote' -f (Get-Date), $t.P.Nom, $MinutesOfficiels, $t.Etat)
+                    Stop-Fond @($t); $t.Proc = $null; $t.Etat = 'echec'; $t.P.APreparer = $true; Remove-RestesPilote $t
+                }
+            }
             foreach ($t in $ordre) {
                 Watch-Pilote $t
                 if ($t.Proc -and $t.Proc.HasExited) {
@@ -1291,6 +1299,7 @@ function Invoke-Pilotes([object[]]$Taches, [double]$De, [double]$A) {
                 $quoi = @($enCours | Where-Object { $_.Etat -ne 'attente' } | Select-Object -First 2 | ForEach-Object { "$(if ($_.Etat -eq 'compresse') { 'compression' } else { 'décompression' }) de $($_.P.Nom)$(if ($_.Debut) { " ($(Format-Duree ((Get-Date) - $_.Debut).TotalSeconds))" })" }) -join ', '
                 '{0} sur {1} prêts - {2}' -f $prets, $ordre.Count, $quoi
             }
+            if ($MinutesOfficiels -and -not @($enCours | Where-Object { -not $_.P.Officiel })) { $detail += " - NVIDIA et AMD, encore $(Format-Duree ([math]::Max(0.0, 60 * $MinutesOfficiels - $chrono.Elapsed.TotalSeconds))) au plus" }
             Set-Detail $detail ($De + ($A - $De) * (0.8 * $lu / $total + 0.2 * $prets / $ordre.Count))
             Start-Sleep -Milliseconds 400
         }
@@ -1326,8 +1335,9 @@ function Get-PucesCouvertes([switch]$Generales) {
 }
 # Creation d'une cle : les pilotes deja sur le PC sont pris tels quels, sans rien verifier sur Internet ; seuls ceux qui manquent sont
 # telecharges. "Fichiers du PC" (-Preparer) cherche les nouvelles versions et ne prend qu'elles. Cle refaite de zero : tout est repris.
-# NVIDIA et AMD (environ 1 Go chacun, longs a preparer) : jamais pendant la creation d'une cle, qui ne doit pas attendre des pilotes
-# que Windows Update sait installer. "Fichiers du PC" les prepare, et les cles suivantes les prennent.
+# NVIDIA et AMD (environ 1 Go chacun, longs a preparer) : prepares une seule fois, a la premiere cle. Elle leur donne $minutesOfficiels
+# minutes au plus, puis continue sans ceux qui manquent (la cle suivante les reprend). "Fichiers du PC" les prepare sans limite de temps.
+$minutesOfficiels = $(if ($Preparer) { 0 } else { 10 })
 $deZero = $refaire.pilotes -and -not $Preparer
 if ($deZero) { foreach ($p in $pilotes) { if (-not $p.Officiel) { $p.Ancien = $p.Pret; $p.Pret = $false } } }
 # Pilotes que ce PC n'a pas pu preparer (absent du catalogue, archive illisible...) : pas retentes a chaque cle, sinon plus d'un Go est repris pour rien
@@ -1335,7 +1345,7 @@ $fichierEchecs = Join-Path $cachePil 'echecs.txt'; $echecs = @{}
 if (Test-Path $fichierEchecs) { foreach ($l in Get-Content $fichierEchecs) { $q, $jour, $motifEchec = $l.Split("`t"); if ($motifEchec) { $echecs[$q] = @($jour, $motifEchec) } } }
 $couvertes = if (@($pilotes | Where-Object { -not $_.Pret })) { Get-PucesCouvertes } else { @{} }
 $aChercher = @(foreach ($p in $pilotes) {
-    if ($p.Officiel -and -not $Preparer) { $p.APreparer = -not $p.Pret; continue }
+    if ($p.Officiel -and $p.Pret -and -not $Preparer) { continue }
     if ($refaire.pilotes) { $p; continue }
     if ($p.Pret -or $couvertes["$($p.Cat);$($p.Puce)"]) { continue }
     $e = $echecs["$($p.Hwid)|$($p.Mot)"]
@@ -1419,7 +1429,7 @@ if ($aChercher) {
             if ($t.Url) { $t.Fichier += [IO.Path]::GetExtension(([Uri]$t.Url).AbsolutePath) } else { $t.P.Erreur = 'lien de telechargement introuvable' }
         }
         $bonnes = @($taches.Values | Where-Object { $_.Url })
-        if ($bonnes) { Write-Host "Pilotes a telecharger : $($bonnes.Count)"; Invoke-Pilotes $bonnes (Get-Pct pilotes $(if ($tour -eq 1) { 0.03 } else { 0.9 })) (Get-Pct pilotes $(if ($tour -eq 1) { 0.9 } else { 0.98 })) }
+        if ($bonnes) { Write-Host "Pilotes a telecharger : $($bonnes.Count)"; Invoke-Pilotes $bonnes (Get-Pct pilotes $(if ($tour -eq 1) { 0.03 } else { 0.9 })) (Get-Pct pilotes $(if ($tour -eq 1) { 0.9 } else { 0.98 })) $minutesOfficiels }
     }
     # Refait de zero : ce qui n'a pas pu etre repris garde la version d'avant
     foreach ($p in $pilotes) { if ($p.Ancien -and -not $p.Pret -and (Test-Path (Join-Path $p.Dossier 'guid.txt'))) { $p.Pret = $true } }
@@ -1490,7 +1500,7 @@ foreach ($p in $pilotes) {
 if (-not $refaire.pilotes) { $dates = @($pilotes | Where-Object { $_.Pret } | ForEach-Object { (Get-Item (Join-Path $_.Dossier 'guid.txt')).LastWriteTime }); if ($dates) { Add-Ancien 'pilotes' ((Get-Date) - ($dates | Sort-Object)[-1]).TotalDays 180 } }
 foreach ($m in $avertis.Keys) { Write-Warning "Pilotes $($avertis[$m] -join ', ') : $m." }
 if ($script:pilotesSansPlace) { Write-Warning ("Disque {0} presque plein ({1:N0} Go libres) : la clé est bonne, mais il lui manque des pilotes. Libérez une vingtaine de Go sur ce PC, puis recréez la clé pour les avoir." -f (Split-Path $cache -Qualifier), ((Get-Libre) / 1GB)) }
-if ($aPreparer) { Write-Warning "La clé est bonne, sans les gros pilotes graphiques $(@($aPreparer | Select-Object -Unique) -join ' et ') : Windows Update les installera sur les PC. Pour les mettre sur les prochaines clés : « Fichiers du PC », Pilotes, Rafraîchir." }
+if ($aPreparer) { Write-Warning "La clé est bonne, sans les gros pilotes graphiques $(@($aPreparer | Select-Object -Unique) -join ' et ') : pas prêts en $minutesOfficiels minutes. Windows Update les installera sur les PC. Pour les mettre sur les prochaines clés : « Fichiers du PC », Pilotes, Rafraîchir." }
 if ($absents) { Write-Warning "Pilotes absents de la clé, déjà essayés sans succès ce mois-ci : $($absents -join ', '). Windows Update s'en occupera sur les PC. Pour réessayer : « Fichiers du PC », Pilotes, Rafraîchir." }
 if ($indexPilotes.Count -and -not $Preparer) { Set-Content (Join-Path $config 'Pilotes\index.txt') $indexPilotes -Encoding ASCII }
 # Office 365 / 2021 : fichiers d'installation telecharges ici (Office Deployment Tool de Microsoft), pour que
