@@ -15,8 +15,8 @@ using System.Windows.Forms;
 [assembly: AssemblyDescription("Creation des cles USB d'installation Windows 11 de Micro Concept Informatique")]
 [assembly: AssemblyCompany("Micro Concept Informatique")]
 [assembly: AssemblyCopyright("Micro Concept Informatique")]
-[assembly: AssemblyVersion("2.5.2.0")]
-[assembly: AssemblyFileVersion("2.5.2.0")]
+[assembly: AssemblyVersion("2.5.3.0")]
+[assembly: AssemblyFileVersion("2.5.3.0")]
 
 namespace Mcie
 {

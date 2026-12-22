@@ -1,4 +1,4 @@
-﻿// Formatage FAT32 d'un volume de plus de 32 Go (Windows refuse de le faire au-dela). Compile par Creer-Cle.ps1 (C# 5).
+﻿// Formatage FAT32 d'un volume de plus de 32 Go (Windows refuse de le faire au-dela), et relecture de la cle. Compile par Creer-Cle.ps1 (C# 5).
 // Structure ecrite d'apres la specification FAT de Microsoft (fatgen103) : secteurs reserves, deux tables, dossier racine.
 using System;
 using System.ComponentModel;
@@ -15,6 +15,8 @@ public static class McieFat32
     static extern SafeFileHandle CreateFile(string nom, uint acces, uint partage, IntPtr securite, uint creation, uint options, IntPtr modele);
     [DllImport("kernel32.dll", SetLastError = true)]
     static extern bool DeviceIoControl(SafeFileHandle h, uint code, IntPtr entree, int tailleEntree, IntPtr sortie, int tailleSortie, out int rendu, IntPtr zero);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool FlushFileBuffers(SafeFileHandle h);
     const uint Verrouiller = 0x00090018, Liberer = 0x0009001C, Demonter = 0x00090020;
 
     // lettre : volume deja cree, vide. octets et debut : taille et position de la partition sur le disque
@@ -40,6 +42,53 @@ public static class McieFat32
             }
         }
     }
+
+    // Tout est ecrit pour de bon, puis Windows oublie ce qu'il a garde en memoire : la lecture suivante vient de la cle elle-meme.
+    // false : un autre programme lit la cle, elle n'a pas pu etre relachee (tout est ecrit quand meme).
+    public static bool Relacher(char lettre)
+    {
+        using (var h = CreateFile(@"\\.\" + lettre + ":", 0xC0000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero))
+        {
+            if (h.IsInvalid) return false;
+            int n;
+            FlushFileBuffers(h);
+            for (int i = 0; i < 12; i++)
+            {
+                if (DeviceIoControl(h, Verrouiller, IntPtr.Zero, 0, IntPtr.Zero, 0, out n, IntPtr.Zero))
+                {
+                    bool fait = DeviceIoControl(h, Demonter, IntPtr.Zero, 0, IntPtr.Zero, 0, out n, IntPtr.Zero);
+                    DeviceIoControl(h, Liberer, IntPtr.Zero, 0, IntPtr.Zero, 0, out n, IntPtr.Zero);
+                    return fait;
+                }
+                System.Threading.Thread.Sleep(500);
+            }
+            return false;
+        }
+    }
+
+    // Contenu compare octet par octet. Une erreur de lecture compte comme une difference.
+    public static bool Identiques(string original, string copie)
+    {
+        try
+        {
+            using (var a = new FileStream(original, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.SequentialScan))
+            using (var b = new FileStream(copie, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.SequentialScan))
+            {
+                if (a.Length != b.Length) return false;
+                byte[] x = new byte[1 << 20], y = new byte[1 << 20];
+                while (true)
+                {
+                    int n = Remplir(a, x);
+                    if (n != Remplir(b, y)) return false;
+                    if (n == 0) return true;
+                    for (int i = 0; i < n; i++) if (x[i] != y[i]) return false;
+                }
+            }
+        }
+        catch (IOException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
+    }
+    static int Remplir(Stream s, byte[] t) { int fait = 0, n; while (fait < t.Length && (n = s.Read(t, fait, t.Length - fait)) > 0) fait += n; return fait; }
 
     public static void Ecrire(Stream s, long octets, long debut, string nom, uint numero)
     {

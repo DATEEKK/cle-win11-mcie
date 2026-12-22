@@ -547,6 +547,33 @@ function Get-ImagePrete([string]$Pour = $sorte) {
     }
 }
 
+# Demarrage de l'image du PC (boot.wim) : intact ? Son empreinte est notee dans pret.txt a sa creation. Image d'avant cette verification :
+# la signature de Microsoft est controlee une fois dedans, puis l'empreinte est notee. Un doute ne bloque rien, seule une erreur sure compte.
+function Test-ImageDemarrage([string]$Dossier) {
+    $boot = Join-Path $Dossier 'sources\boot.wim'; $pret = Join-Path $Dossier 'pret.txt'
+    if (-not (Test-Path $boot)) { return $true }   # cle de mise a niveau : pas de demarrage
+    $empreinte = (Get-FileHash $boot -Algorithm SHA256).Hash
+    $notee = Get-Content $pret -Encoding UTF8 | ForEach-Object { if ($_ -match '^Demarrage : (\w{64})') { $Matches[1] } } | Select-Object -First 1
+    if ($notee) { return $notee -eq $empreinte }
+    $montage = Join-Path $travail ('montage-{0:yyyyMMddHHmmss}' -f (Get-Date))
+    try {
+        Clear-Montages
+        New-Item -ItemType Directory -Path $montage -Force | Out-Null
+        Mount-WindowsImage -ImagePath $boot -Index 2 -Path $montage -ReadOnly | Out-Null
+        try {
+            foreach ($f in "$montage\Windows\System32\Boot\winload.efi", "$montage\Windows\System32\winload.efi", "$montage\Windows\System32\ntoskrnl.exe", "$Dossier\efi\boot\bootx64.efi") {
+                $etat = "$((Get-AuthenticodeSignature -LiteralPath $f).Status)"
+                Write-Host "Demarrage de l'image, $(Split-Path $f -Leaf) : $etat"
+                if ($etat -eq 'HashMismatch') { return $false }
+            }
+        } finally { Dismount-WindowsImage -Path $montage -Discard | Out-Null; Remove-Item $montage -Recurse -Force -ErrorAction SilentlyContinue }
+        $date = (Get-Item $pret).LastWriteTime   # date affichee dans « Fichiers du PC »
+        Add-Content $pret "Demarrage : $empreinte" -Encoding UTF8
+        (Get-Item $pret).LastWriteTime = $date
+    } catch { Write-Host "Demarrage de l'image non controle : $_" }
+    return $true
+}
+
 # Image avec les deux editions : celle d'une cle de mise a niveau, ou une image Pro ou Famille du 22/12/2026, avant la separation des cles
 function Test-DeuxEditions([string]$Dossier) { [bool](Get-Content (Join-Path $Dossier 'pret.txt') -Encoding UTF8 | Where-Object { $_ -match '^Editions : .+\|' }) }
 
@@ -624,6 +651,11 @@ if ($SourceIso) {
     # verifiee en quelques secondes. Les mises a jour du mois se font de toute facon sur les PC. Microsoft ne repond pas : elle sert aussi.
     # "Fichiers du PC" : elle est refaite si sa version est differente, mise a jour du mois comprise. Une image Pro ou Famille a deux editions aussi.
     $prete = if ($refaire.image -and $forcer) { $null } else { Get-ImagePrete | Sort-Object Version | Select-Object -Last 1 }
+    if ($prete -and -not (Test-ImageDemarrage $prete.Dossier)) {
+        Write-Warning 'L''image Windows gardée sur ce PC était abîmée : elle a été refaite.'
+        Remove-Item (Join-Path $prete.Dossier 'pret.txt') -Force   # plus reconnue comme prete : remplacee par la nouvelle
+        $prete = $null
+    }
     $rapide = $prete -and -not $refaire.image
     Step $(if ($rapide) { 'Vérification de la version de Windows 11' } else { 'Recherche de la dernière version de Windows 11' }) recherche 0.3 1
     $ProgressPreference = 'SilentlyContinue'   # Invoke-WebRequest est tres lent avec sa barre de progression
@@ -779,7 +811,9 @@ if ($prete -or ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.imag
     Move-Item $media $base
     $script:remplaces++
     Remove-Item $reprise -Force -ErrorAction SilentlyContinue
-    "Windows : $sourceTxt - construit le $(Get-Date -Format 'dd/MM/yyyy HH:mm')", "Editions : $contenuImage" | Set-Content (Join-Path $base 'pret.txt') -Encoding UTF8
+    $lignesPret = @("Windows : $sourceTxt - construit le $(Get-Date -Format 'dd/MM/yyyy HH:mm')", "Editions : $contenuImage")
+    if (-not $MiseANiveau) { $lignesPret += "Demarrage : $((Get-FileHash (Join-Path $base 'sources\boot.wim') -Algorithm SHA256).Hash)" }
+    $lignesPret | Set-Content (Join-Path $base 'pret.txt') -Encoding UTF8
 }
 Write-Progress -Id 1 -ParentId 0 -Activity 'DISM' -Completed
 
@@ -1776,9 +1810,9 @@ elseif ($usb) {
     $part = $null; $nomVolume = if ($MiseANiveau) { 'MCIE_W10W11' } else { 'WIN11_MCIE' }   # 11 lettres au plus en FAT32
     $size = [math]::Min((Get-Disk -Number $usb.Number).LargestFreeExtent, 2TB - 16MB)
     # Toute la capacite de la cle. Au-dela de 32 Go, Windows refuse de formater en FAT32 (mais lit tres bien le resultat) : fait par Fat32.cs
+    if (-not ('McieFat32' -as [type])) { Add-Type -Path (Join-Path $PSScriptRoot 'Fat32.cs') }
     if ($size -gt 32GB -and $usb.LogicalSectorSize -eq 512) {
         try {
-            if (-not ('McieFat32' -as [type])) { Add-Type -Path (Join-Path $PSScriptRoot 'Fat32.cs') }
             $part = New-Partition -DiskNumber $usb.Number -Size $size -IsActive:(-not $MiseANiveau) -AssignDriveLetter -MbrType FAT32
             Start-Sleep 3
             $part = Get-Partition -DiskNumber $usb.Number -PartitionNumber $part.PartitionNumber
@@ -1818,8 +1852,10 @@ elseif ($usb) {
         try { Write-Host "Rapports remis sur la cle : $(Copy-Rapports $attente "$letter`:\Rapports")"; Remove-Dossier $attente }
         catch { Write-Warning "Les rapports n'ont pas pu être remis sur la clé ($_). Ils sont gardés sur ce PC : $attente" }
     }
-    # Tout est bien ecrit : nombre de fichiers et taille compares avec l'original
+    # Tout est bien ecrit : nombre de fichiers et taille compares avec l'original. Les fichiers de demarrage sont en plus relus sur la cle et
+    # compares octet par octet : un seul abime donne un ecran bleu "winload.efi 0xc0000098" sur le PC (le reste est controle par Windows a l'installation).
     Step 'Vérification de la clé' cle 0.98 1
+    $aRelire = [Collections.Generic.List[object]]::new()
     foreach ($d in $base, $config) {
         $racine = (Resolve-Path $d).Path.TrimEnd('\'); $sous = if ($d -eq $base) { $sousDossier } else { '' }
         foreach ($f in Get-ChildItem $racine -Recurse -File -Force) {
@@ -1827,7 +1863,19 @@ elseif ($usb) {
             if ($rel -eq '\pret.txt') { continue }
             $sur = New-Object IO.FileInfo "$letter`:$sous$rel"
             if (-not $sur.Exists -or $sur.Length -ne $f.Length) { throw "Fichier mal copié sur la clé : $rel. La clé est peut-être défectueuse." }
+            if ($(if ($d -eq $base) { $rel -notmatch '^\\sources\\install' } else { $rel -match '^\\(autounattend\.xml|MCIE\\(WinPE|Scripts)\\.+|[^\\]+\.exe)$' })) { $aRelire.Add(@{ De = $f.FullName; Vers = $sur.FullName; Nom = $rel }) }
         }
+    }
+    for ($essai = 1; $aRelire.Count; $essai++) {
+        if (-not [McieFat32]::Relacher($letter)) { Write-Host 'Cle utilisee par un autre programme : relecture possible depuis la memoire' }
+        $limite = (Get-Date).AddSeconds(15)
+        while (-not (Test-Path -LiteralPath $aRelire[0].Vers) -and (Get-Date) -lt $limite) { Start-Sleep -Milliseconds 500 }   # Windows remonte la cle
+        $abimes = @(foreach ($x in $aRelire) { if (-not [McieFat32]::Identiques($x.De, $x.Vers)) { $x } })
+        if (-not $abimes) { Write-Host "Fichiers de demarrage relus sur la cle : identiques$(if ($essai -gt 1) { ' apres une seconde copie' })"; break }
+        Write-Host "Relecture $essai : $($abimes.Count) fichier(s) abime(s) : $(@($abimes | Select-Object -First 10 | ForEach-Object { $_.Nom }) -join ', ')"
+        if ($essai -ge 2) { throw "La clé USB abîme les fichiers ($($abimes[0].Nom)). Prenez une autre clé, ou un autre port USB de ce PC, puis recommencez." }
+        foreach ($x in $abimes) { [IO.File]::Copy($x.De, $x.Vers, $true) }
+        $aRelire = @($abimes)
     }
     Write-Host "`nCle $(if ($MiseANiveau) { 'de mise a niveau' } else { $nomEdition }) prete ($letter`:). Version : $sourceTxt" -ForegroundColor Green
 }
