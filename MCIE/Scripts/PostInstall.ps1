@@ -656,7 +656,7 @@ Set-McieProgression 98 99 'Vérification finale'
 Start-McieEtape '#FIN'
 & "$PSScriptRoot\Verify.ps1"
 if ($cfg.EDITION -eq 'Famille') { Remove-McieWifi $cfg.WIFI_SSID }   # plus besoin d'Internet : le PC part chez le client sans le Wi-Fi de l'atelier
-# Icones rangees en dernier : le rapport est aussi sur le bureau et la resolution de l'ecran est definitive
+# Icones rangees en dernier : la resolution de l'ecran est definitive
 $p = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList "-NoProfile -ExecutionPolicy Bypass -STA -File `"$PSScriptRoot\Icones.ps1`""
 [void]$p.WaitForExit(60000)
 Set-McieProgression 100 100 'Terminé'

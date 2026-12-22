@@ -256,7 +256,7 @@ $blocDurees
 $name = 'Rapport-MCIE-{0}{2}-{1:yyyyMMdd-HHmm}.html' -f $env:COMPUTERNAME, $date, $(if ($majOk) { '' } else { '-PROVISOIRE' })
 $file = Join-Path $McieLogs $name
 [IO.File]::WriteAllText($file, $html, [Text.UTF8Encoding]::new($true))
-Copy-Item $file ([Environment]::GetFolderPath('Desktop')) -Force
+Copy-Item $file "$env:SystemDrive\" -Force -ErrorAction SilentlyContinue   # directement dans C:\, pas sur le bureau
 $usb = Get-McieUsbRoot
 if ($usb) {
     New-Item -ItemType Directory -Force -Path (Join-Path $usb 'Rapports') | Out-Null

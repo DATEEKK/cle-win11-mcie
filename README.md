@@ -36,7 +36,7 @@ Installation de Windows 11 Pro entièrement automatique pour Micro Concept Infor
    - un point de restauration est créé et les autres icônes du bureau sont rangées en bas à gauche, la Corbeille tout en bas ; LibreOffice Writer, Calc et Impress prennent la place de Word, Excel et PowerPoint, et l'icône blanche LibreOffice celle d'Outlook ;
    - les options de performances de Windows sont remises à la fin (toutes les clés) ;
    - sur les clés Famille : icônes du bureau par colonnes (dossiers ; Acrobat, Chrome, Outlook, VLC ; Word, Excel, PowerPoint ; AnyDesk), AnyDesk et Sécurité Windows toujours visibles à côté de l'heure, et « Démarrage et récupération » sans liste au démarrage, sans redémarrage automatique après un écran bleu et sans fichier de vidage.
-4. **Vérification** : un rapport HTML est créé sur le bureau, dans `C:\MCIE\Logs` et dans le dossier `Rapports` de la clé. Il liste chaque contrôle avec un état OK, ATTENTION ou ERREUR, donne la ligne `Nom NetBIOS : Code AnyDesk`, et la durée de chaque étape de l'installation. Si les mises à jour n'ont pas pu être vérifiées (pas d'Internet par exemple), il est marqué PROVISOIRE.
+4. **Vérification** : un rapport HTML est créé dans `C:\`, dans `C:\MCIE\Logs` et dans le dossier `Rapports` de la clé. Il liste chaque contrôle avec un état OK, ATTENTION ou ERREUR, donne la ligne `Nom NetBIOS : Code AnyDesk`, et la durée de chaque étape de l'installation. Si les mises à jour n'ont pas pu être vérifiées (pas d'Internet par exemple), il est marqué PROVISOIRE.
 
 > ⚠️ La clé efface le disque interne de **n'importe quel PC** qui démarre dessus. Ne pas la laisser traîner.
 
@@ -97,7 +97,7 @@ Double-cliquer sur **`TESTER-VM.bat`** :
 - il installe VirtualBox s'il est absent,
 - il crée la VM `MCIE-TEST`, avec un disque virtuel qui remplace la clé USB, puis la démarre.
 
-Il suffit ensuite de répondre aux questions dans la fenêtre de la VM. Le rapport final s'affiche sur le bureau de la VM. Ajouter `-Reconstruire` pour refaire le dossier `CLE` après une mise à jour des scripts.
+Il suffit ensuite de répondre aux questions dans la fenêtre de la VM. Le rapport final s'ouvre tout seul dans la VM. Ajouter `-Reconstruire` pour refaire le dossier `CLE` après une mise à jour des scripts.
 
 **Si Hyper-V est actif sur le PC** (VirtualBox est alors trop lent et reste sur un écran noir), double-cliquer plutôt sur **`TESTER-HYPERV.bat`** : même test, dans une VM Hyper-V (génération 2, démarrage sécurisé, TPM). La fenêtre « Connexion à une machine virtuelle » montre l'écran de la VM.
 
