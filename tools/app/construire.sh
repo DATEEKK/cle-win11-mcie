@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")/../.."
 mcs -target:winexe -sdk:4.5 -optimize -out:appli/MCIE-CLE.exe -win32icon:tools/app/mcie.ico \
-  -resource:MCIE/Assets/logo.png,logo.png -r:System.Windows.Forms.dll -r:System.Drawing.dll -r:System.Security.dll -r:System.Management.dll -langversion:5 tools/app/*.cs MCIE/Scripts/Verre.cs
+  -resource:MCIE/Assets/logo.png,logo.png -resource:HISTORIQUE.md,HISTORIQUE.md -r:System.Windows.Forms.dll -r:System.Drawing.dll -r:System.Security.dll -r:System.Management.dll -langversion:5 tools/app/*.cs MCIE/Scripts/Verre.cs
 # Outil d'aide des PC clients, copie sur la cle avec le dossier MCIE
 mkdir -p MCIE/Aide
 mcs -target:winexe -sdk:4.5 -optimize -out:MCIE/Aide/MCIE-Aide.exe -win32icon:tools/aide/aide.ico \

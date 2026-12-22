@@ -150,7 +150,7 @@ namespace Mcie
             code = -1;
             try
             {
-                var psi = new ProcessStartInfo("git", (interactif ? "" : "-c credential.interactive=never ") + args)
+                var psi = new ProcessStartInfo("git", "-c safe.directory=* " + (interactif ? "" : "-c credential.interactive=never ") + args)   // safe.directory : dossier cree par un autre compte Windows
                 {
                     WorkingDirectory = dossier, UseShellExecute = false, CreateNoWindow = true,
                     RedirectStandardOutput = true, RedirectStandardError = true,
@@ -170,6 +170,31 @@ namespace Mcie
             catch (System.ComponentModel.Win32Exception) { code = -2; return "Git n'est pas installé sur ce PC."; }
             catch (Exception e) { return e.Message; }
         }
+
+        // git pull. Un verrou laisse par une coupure de courant bloquerait toutes les mises a jour : il est retire s'il est ancien
+        public static string Tirer(int delaiMs, out int code)
+        {
+            var sortie = Git("pull --ff-only origin main", delaiMs, out code);
+            if (code != 0 && sortie.Contains("index.lock"))
+                try
+                {
+                    var v = Path.Combine(Repo, ".git", "index.lock");
+                    if (File.Exists(v) && (DateTime.Now - File.GetLastWriteTime(v)).TotalMinutes > 10) { File.Delete(v); sortie = Git("pull --ff-only origin main", delaiMs, out code); }
+                }
+                catch { }
+            return sortie;
+        }
+
+        // Nombre de changements qui touchent cette sorte de cle depuis l'envoi donne, null si inconnu. Le reste du depot (logiciel, notice...) ne rend pas une cle ancienne
+        public static string Retard(string commit, string sorte)
+        {
+            var quoi = sorte == "MiseANiveau" ? "MCIE tools/Creer-Cle.ps1 appli/MISE-A-NIVEAU-WIN11.exe \":(exclude)MCIE/WinPE\" \":(exclude)MCIE/Scripts/Specialize.ps1\" \":(exclude)MCIE/pilotes.txt\""
+                : "MCIE autounattend.xml tools/Creer-Cle.ps1 \":(exclude)MCIE/Scripts/MiseANiveau.ps1\"" + (sorte == "Famille" ? " \":(exclude)MCIE/Aide\"" : "");
+            return Git("rev-list --count " + commit + "..HEAD -- " + quoi);
+        }
+
+        // Place libre sur le disque des fichiers gardes sur le PC, -1 si inconnue
+        public static double Libre() { try { return new DriveInfo(Path.GetPathRoot(Path.GetFullPath(Repo))).AvailableFreeSpace; } catch { return -1; } }
 
         // Version de l'outil presente dans le depot (appli\MCIE-CLE.exe), null si absente
         public static Version VersionOutilDepot(out string chemin)
@@ -239,6 +264,10 @@ namespace Mcie
             return m.Success ? int.Parse(m.Groups[1].Value) : 0;
         }
 
+        // Les cles normales d'abord, puis les gros disques (sauvegardes) et les cles trop petites
+        static List<DisqueUsb> Ranger(List<DisqueUsb> l) { return l.Where(d => d.Taille > 0).OrderBy(d => d.Taille < CleMini ? 2 : d.Taille >= GrosDisque ? 1 : 0).ThenBy(d => d.Numero).ToList(); }
+        public const long CleMini = 13L << 30, GrosDisque = 260000000000;      // minimum : cle de 16 Go, comme dans Creer-Cle.ps1
+
         // ---- Cles USB branchees (disques USB, jamais les disques internes)
         public static List<DisqueUsb> Disques()
         {
@@ -247,7 +276,7 @@ namespace Mcie
             if (!string.IsNullOrEmpty(test))
             {
                 foreach (var l in test.Split(';')) { var c = l.Split('|'); if (c.Length == 4) liste.Add(new DisqueUsb { Numero = int.Parse(c[0]), Nom = c[1], Taille = long.Parse(c[2]), Lettres = c[3] }); }
-                return liste;
+                return Ranger(liste);
             }
             try
             {
@@ -278,7 +307,7 @@ namespace Mcie
             {
                 try { d.Etiquette = new DriveInfo(d.Lettres.Substring(0, 2)).VolumeLabel; } catch { }
             }
-            return liste.Where(d => d.Taille > 0).OrderBy(d => d.Numero).ToList();
+            return Ranger(liste);
         }
 
         // ---- Fichiers gardes sur le PC (dossier cache du depot). sorte : Pro, Famille ou MiseANiveau, chacune a sa propre image de Windows

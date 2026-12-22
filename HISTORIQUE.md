@@ -1,0 +1,65 @@
+# Historique des changements majeurs
+
+Le logiciel MCIE-CLE lit ce fichier : la petite horloge en haut de chaque carte (Pro, Famille, Mise à niveau) affiche sa partie.
+Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par changement (`-`), le plus récent en premier.
+
+## Pro
+
+### 22 décembre 2026
+- Vérification complète : une installation coupée (panne de courant, redémarrage) reprend toute seule là où elle en était
+- Démarrage sur la clé : la clé et les disques lents à répondre sont attendus et recherchés à nouveau, au lieu d'un écran d'erreur
+- Fichiers de démarrage relus sur la clé après la copie, et refaits s'ils sont abîmés
+- Pilotes : AMD, Intel et NVIDIA pour toutes les marques, puis recherche automatique de ceux qui manquent encore
+- Création plus rapide : simple copie des fichiers déjà sur ce PC, clé formatée sur toute sa capacité
+- Agent GLPI pour les clients sous contrat, avec le choix de l'entreprise
+- Google par défaut dans Chrome, AdBlock visible, Adobe Reader pour les PDF, plus de messages de sécurité inutiles
+- Rapport final dans C:\, et dossier Rapports de la clé toujours gardé
+
+### 21 décembre 2026
+- Nouvel écran de questions au démarrage sur la clé, avec l'avancement de l'installation
+- Choix Pro ou Contrat, outil Aide MCIE installé sur le PC du client
+- Bitdefender, AnyDesk, Adobe Reader et LibreOffice au choix
+- Session de secours MCIE au choix, cochée au départ
+
+### 18 décembre 2026
+- Toutes les mises à jour de Windows et les pilotes sont installés avant le rapport, sur un écran d'avancement
+- Le PC redémarre sur Windows et plus sur la clé
+
+### 16 décembre 2026
+- Installation sans Internet jusqu'au bureau, Office copié depuis la clé
+- Compatible avec les PC UEFI et les anciens PC BIOS
+
+### 10 octobre 2026
+- Première version de la clé Windows 11 Pro MCIE
+
+## Famille
+
+### 22 décembre 2026
+- Vérification complète : une installation coupée (panne de courant, redémarrage) reprend toute seule là où elle en était
+- Démarrage sur la clé : la clé et les disques lents à répondre sont attendus et recherchés à nouveau, au lieu d'un écran d'erreur
+- Fichiers de démarrage relus sur la clé après la copie, et refaits s'ils sont abîmés
+- Pilotes : AMD, Intel et NVIDIA pour toutes les marques, puis recherche automatique de ceux qui manquent encore
+- Wi-Fi de l'atelier utilisé si aucun câble n'est branché
+- Bureau rangé pour les particuliers : icônes en colonnes, AnyDesk et Sécurité Windows visibles près de l'heure
+- Google par défaut dans Chrome, AdBlock visible, Adobe Reader pour les PDF, plus de messages de sécurité inutiles
+- Création plus rapide : simple copie des fichiers déjà sur ce PC, clé formatée sur toute sa capacité
+
+### 21 décembre 2026
+- Nouvel écran de questions au démarrage sur la clé, avec l'avancement de l'installation
+- Bitdefender pour particuliers, AnyDesk, Adobe Reader et LibreOffice au choix
+
+### 18 décembre 2026
+- Toutes les mises à jour de Windows et les pilotes sont installés avant le rapport, sur un écran d'avancement
+- Le PC redémarre sur Windows et plus sur la clé
+
+### 16 décembre 2026
+- Première version de la clé Windows 11 Famille, sans compte de secours
+
+## Mise à niveau
+
+### 22 décembre 2026
+- Vérification complète : une mise à niveau coupée reprend toute seule, et un logiciel qui bloque est passé puis signalé
+- Troisième carte du logiciel : une clé qui passe un PC de Windows 10 à Windows 11 sans rien effacer
+- Fichiers, réglages, logiciels, réseau et lecteurs du client gardés, avec une comparaison avant et après dans le rapport
+- Image de Windows à part, avec Pro et Famille : le PC garde son édition
+- Mêmes réglages que les autres clés : plus de messages de sécurité inutiles, aucune mise en veille, écran de verrouillage MCIE

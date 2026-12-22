@@ -417,7 +417,9 @@ namespace Mcie
                     case "croix": g.DrawLine(s, pt(.22f, .22f), pt(.78f, .78f)); g.DrawLine(s, pt(.78f, .22f), pt(.22f, .78f)); break;
                     case "moins": g.DrawLine(s, pt(.18f, .5f), pt(.82f, .5f)); break;
                     case "attention": g.DrawLine(s, pt(.5f, .16f), pt(.5f, .6f)); g.FillEllipse(b, x + w * .5f - trait * .75f, y + h * .82f - trait * .75f, trait * 1.5f, trait * 1.5f); break;
+                    case "bas": g.DrawLine(s, pt(.5f, .08f), pt(.5f, .72f)); g.DrawLines(s, new[] { pt(.22f, .46f), pt(.5f, .74f), pt(.78f, .46f) }); g.DrawLine(s, pt(.18f, .96f), pt(.82f, .96f)); break;
                     case "fleche": g.DrawLines(s, new[] { pt(.36f, .2f), pt(.66f, .5f), pt(.36f, .8f) }); break;
+                    case "horloge": g.DrawEllipse(s, x + w * .06f, y + h * .06f, w * .88f, h * .88f); g.DrawLines(s, new[] { pt(.5f, .24f), pt(.5f, .52f), pt(.69f, .63f) }); break;
                     case "mail":
                         using (var p = Forme(new RectangleF(x + w * .04f, y + h * .16f, w * .92f, h * .68f), w * .14f)) g.DrawPath(s, p);
                         g.DrawLines(s, new[] { pt(.1f, .28f), pt(.5f, .58f), pt(.9f, .28f) }); break;

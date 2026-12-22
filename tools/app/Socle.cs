@@ -44,7 +44,7 @@ namespace Mcie
         readonly Ressort passage = new Ressort(1, 130, 23);
         int sens = 1;
 
-        protected class Feuille { public float Largeur, Hauteur; public Action<Graphics, RectangleF> Dessin; public Action Entree, Echap; }
+        protected class Feuille { public float Largeur, Hauteur; public Action<Graphics, RectangleF> Dessin; public Action Entree, Echap; public Action<int> Molette = null; }   // Molette : pixels a descendre
         protected Feuille feuille; protected bool feuilleFermee;   // fenetre de dialogue en verre, au-dessus de la page floutee
         readonly Ressort ouverture = new Ressort(0, 210, 25);
         Bitmap pageNette, pageFloue;
@@ -142,7 +142,8 @@ namespace Mcie
             foreach (var r in ressorts) if (r.Value.Bouge || r.Value.X != r.Value.Cible)
             {
                 r.Value.Avancer(dt);
-                if (Rafraichir(r.Key.Substring(r.Key.IndexOf(':') + 1))) local = true; else tout = true;   // bouton anime : seule sa zone est redessinee
+                var zone = r.Key.Substring(r.Key.IndexOf(':') + 1);
+                if (zone != "" && Rafraichir(zone)) local = true; else tout = true;   // bouton anime : seule sa zone est redessinee
             }
             if (passage.Bouge || passage.X != passage.Cible) { passage.Avancer(dt); tout = true; if (!passage.Bouge) { passage.X = passage.Cible; Liberer(ref coucheAvant); Liberer(ref coucheApres); } }
             if (feuille != null && (ouverture.Bouge || ouverture.X != ouverture.Cible))
@@ -371,6 +372,7 @@ namespace Mcie
             if (id != survol) { if (!Rafraichir(survol) | !Rafraichir(id)) Invalidate(); survol = id; Cursor = z == null ? Cursors.Default : Cursors.Hand; }
             Animer();
         }
+        protected override void OnMouseWheel(MouseEventArgs a) { base.OnMouseWheel(a); if (feuille != null && !feuilleFermee && feuille.Molette != null) feuille.Molette(-a.Delta * 2 / 3); }
         protected override void OnMouseLeave(EventArgs a) { base.OnMouseLeave(a); if (survol != "") { if (!Rafraichir(survol)) Invalidate(); survol = ""; } }
         protected override void OnMouseDown(MouseEventArgs a)
         {
@@ -395,6 +397,11 @@ namespace Mcie
         protected override bool ProcessCmdKey(ref System.Windows.Forms.Message m, Keys k)
         {
             if (Touche(k)) return true;
+            if (feuille != null && !feuilleFermee && feuille.Molette != null && liste == null)
+            {
+                int d = k == Keys.Down ? 60 : k == Keys.Up ? -60 : k == Keys.PageDown ? 300 : k == Keys.PageUp ? -300 : k == Keys.End ? 100000 : k == Keys.Home ? -100000 : 0;
+                if (d != 0) { feuille.Molette(d); return true; }
+            }
             if (liste != null && (k == Keys.Down || k == Keys.Up))
             {
                 int n = liste.Choix.Length, i = focus.StartsWith("choix-") ? int.Parse(focus.Substring(6)) : k == Keys.Down ? -1 : n;

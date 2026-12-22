@@ -23,7 +23,8 @@ namespace Mcie
         public bool ArretBloque { get { return ArretForce && Etat == "encours" && (DateTime.Now - force).TotalSeconds > 20; } }
         DateTime force = DateTime.MinValue; bool scriptDemande; readonly object verrou = new object();
         public bool MiseANiveau;                                 // cle de mise a niveau : sans demarrage ni pilotes
-        public string Titre = "";
+        public string Titre = "", Sorte = "";                    // Sorte : Pro, Famille ou MiseANiveau, vide si inconnue (creation reprise)
+        string alerte = "";                                      // configuration GitHub pas a jour : ajoute aux avertissements du script
         public DateTime Debut = DateTime.Now;
         public List<string> Avertissements = new List<string>();
         public event Action Change;
@@ -71,7 +72,14 @@ namespace Mcie
             {
                 try
                 {
-                    int code; Outils.Git("pull --ff-only origin main", 90000, out code);   // sans Internet : configuration deja presente
+                    int code; Outils.Tirer(90000, out code);
+                    if (code != 0)
+                    {   // sans Internet, la configuration deja presente convient. Sinon la mise a jour est bloquee : le dire
+                        int cf; Outils.Git("fetch --quiet origin main", 30000, out cf);
+                        var retard = cf == 0 ? Outils.Git("rev-list --count HEAD..origin/main") : null;
+                        if (cf != 0) alerte = "GitHub ne répondait pas : la configuration déjà sur ce PC a été utilisée.";
+                        else if (retard != null && retard != "0") alerte = "Configuration MCIE pas à jour (" + retard + (retard == "1" ? " nouveauté manquante" : " nouveautés manquantes") + ") : à l'accueil, cliquez sur « Mettre à jour » dans la carte Configuration.";
+                    }
                     var script = Path.Combine(Outils.Repo, "tools", "Creer-Cle.ps1");
                     if (!File.Exists(script) || !File.ReadAllText(script).Contains(MiseANiveau ? "[switch]$MiseANiveau" : "[string]$Suivi"))
                         throw new Exception("La configuration de ce PC est trop ancienne. Cliquez sur « Mettre à jour » dans la carte Configuration, puis recommencez.");
@@ -153,6 +161,7 @@ namespace Mcie
             if (cleEtape != Phase + Etape) { cleEtape = Phase + Etape; debutEtape = DateTime.Now; }
             if (Detail == "" && fichier != "") { var o = TailleFichier(fichier); if (o > 5e6) Detail = Outils.Go(o) + (octets > 0 ? " écrits" : " reçus"); }
             try { if (File.Exists(Chemin("avertissements.txt"))) Avertissements = File.ReadAllLines(Chemin("avertissements.txt"), Encoding.UTF8).Select(l => l.Trim('\uFEFF', ' ')).Where(l => l != "").Distinct().ToList(); } catch { }
+            if (alerte != "" && !Avertissements.Contains(alerte)) Avertissements.Insert(0, alerte);
             Message = t("MESSAGE"); Etat = t("ETAT");
             return true;
         }

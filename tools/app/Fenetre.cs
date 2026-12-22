@@ -25,7 +25,7 @@ namespace Mcie
         void SetProgressValue(IntPtr h, ulong fait, ulong total); void SetProgressState(IntPtr h, int etat);
     }
 
-    class Fenetre : FenetreVerre
+    partial class Fenetre : FenetreVerre       // suite dans Historique.cs
     {
         static readonly CultureInfo fr = CultureInfo.GetCultureInfo("fr-FR");
         static readonly Version version = Assembly.GetExecutingAssembly().GetName().Version;
@@ -44,7 +44,7 @@ namespace Mcie
             {
                 creation = Creation.Reprendre();
                 if (creation != null) { page = "progression"; SuivreCreation(); }
-                Actualiser(); ChargerVersions(); VerifierLogiciel(); VerifierToken(); MesurerFichiers();
+                Actualiser(); ChargerVersions(); VerifierLogiciel(); VerifierToken(); MesurerFichiers(); ChargerCartes();
             };
         }
 
@@ -163,6 +163,7 @@ namespace Mcie
                 verre.Texte(g, titre, verre.Police("gras", 38), Color.White, new RectangleF(r.X + 24, r.Y + 87, r.Width - 34, 52));
                 verre.Texte(g, detail, verre.Police("normal", 13), Color.FromArgb(220, 255, 255, 255), new RectangleF(r.X + 26, r.Y + 141, r.Width - 44, 20));
             }
+            CoinCarte(g, sorte, r);
             Bouton(g, "creer-" + sorte, new RectangleF(r.X + 20, r.Bottom - 62, r.Width - 40, 44), "Créer la clé", "clair", () => CreerCle(sorte), true, 15);
         }
         static void FlecheHaut(Graphics g, RectangleF r)
@@ -190,6 +191,7 @@ namespace Mcie
         List<FichierPc> fichiers = new List<FichierPc>();
         readonly HashSet<string> coches = new HashSet<string>();
         string sorteFichiers = "Pro";      // Pro, Famille ou MiseANiveau
+        double libre = -1;                 // place libre sur le disque de ces fichiers
 
         void PageFichiers(Graphics g)
         {
@@ -222,8 +224,9 @@ namespace Mcie
                 Interrupteur(g, "f-" + id, ligne, r.Right - 78, y + 20, oui, force, () => { if (!coches.Remove(id)) coches.Add(id); Invalidate(); });
                 y += 70;
             }
-            bool tous = fichiers.Count > 0 && fichiers.All(f => coches.Contains(f.Id));
-            verre.Texte(g, coches.Count == 0 ? "Rien n'est effacé avant que la nouvelle version soit complète." : "Les anciens fichiers restent en place jusqu'à la fin.", verre.Police("normal", 13), Teintes.Tiers, new RectangleF(32, 592, 460, 40), -1, 0);
+            bool tous = fichiers.Count > 0 && fichiers.All(f => coches.Contains(f.Id)), serre = libre >= 0 && libre < 40e9;
+            verre.Texte(g, "Rien n'est effacé avant que la nouvelle version soit complète.", verre.Police("normal", 13), Teintes.Tiers, new RectangleF(32, 594, 460, 20));
+            if (libre >= 0) verre.Texte(g, Outils.Go(libre) + " libres sur ce PC" + (serre ? " : prévoyez 40 Go pour tout refaire." : "."), verre.Police("normal", 13), serre ? Teintes.Orange : Teintes.Tiers, new RectangleF(32, 614, 460, 20));
             Bouton(g, "tous", new RectangleF(L - 28 - 220 - 12 - 170, 592, 170, 42), tous ? "Tout décocher" : "Tout cocher", "verre", () => { if (tous) coches.Clear(); else foreach (var f in fichiers) coches.Add(f.Id); Invalidate(); });
             Bouton(g, "rafraichir", new RectangleF(L - 28 - 220, 592, 220, 42), coches.Count == 0 ? "Rafraîchir" : "Rafraîchir (" + (coches.Count + (coches.Contains("windows") && !coches.Contains("image") ? 1 : 0)) + ")", "accent", RafraichirFichiers, coches.Count > 0, 15);
         }
@@ -231,18 +234,21 @@ namespace Mcie
         void MesurerFichiers()
         {
             var ed = sorteFichiers;
-            Fil(() => { var l = Outils.Fichiers(ed); Ici(() => { if (ed == sorteFichiers) { fichiers = l; Invalidate(); } }); });
+            Fil(() => { var l = Outils.Fichiers(ed); var place = Outils.Repo == null ? -1 : Outils.Libre(); Ici(() => { libre = place; if (ed == sorteFichiers) { fichiers = l; Invalidate(); } }); });
             if (fichiers.Count == 0) fichiers = new List<FichierPc>();
         }
 
         void RafraichirFichiers()
         {
             if (Outils.Repo == null) { SansDepot(); return; }
-            Demarrer(new Creation { Titre = "Fichiers du PC", Preparation = true }, "-Preparer " + (sorteFichiers == MiseANiveau ? "-MiseANiveau" : "-Edition " + sorteFichiers) + " -Rafraichir " + string.Join(",", coches.ToArray()));
+            RafraichirFichiers("-Preparer " + (sorteFichiers == MiseANiveau ? "-MiseANiveau" : "-Edition " + sorteFichiers) + " -Rafraichir " + string.Join(",", coches.ToArray()));
         }
+
+        void RafraichirFichiers(string arguments) { refaire = () => RafraichirFichiers(arguments); Demarrer(new Creation { Titre = "Fichiers du PC", Preparation = true }, arguments); }
 
         // ------------------------------------------------------------------ Creation d'une cle
         List<DisqueUsb> disques; int choixDisque = -1; bool deZero, demarrage2023;
+        Action refaire;                        // « Réessayer » et « Créer une autre clé » de la page de fin
 
         void SansDepot() { Message("Configuration à télécharger", "La configuration MCIE n'est pas encore sur ce PC. Le logiciel va la récupérer sur GitHub.", "Télécharger", TelechargerDepot, "Annuler"); }
 
@@ -263,7 +269,7 @@ namespace Mcie
                 {
                     disques = l;
                     // choix automatique seulement s'il n'y a aucun doute : une seule cle, de taille normale
-                    if (!l.Any(d => d.Numero == choixDisque)) choixDisque = l.Count == 1 && l[0].Taille < 260e9 ? l[0].Numero : -1;
+                    if (!l.Any(d => d.Numero == choixDisque)) choixDisque = l.Count == 1 && l[0].Taille < Outils.GrosDisque && l[0].Taille >= Outils.CleMini ? l[0].Numero : -1;
                     Invalidate();
                 });
             });
@@ -277,7 +283,8 @@ namespace Mcie
             {
                 var d = disques == null ? null : disques.FirstOrDefault(x => x.Numero == choixDisque);
                 if (d == null) return;
-                Demarrer(new Creation { Titre = niveau ? "Clé de mise à niveau" : "Clé Windows 11 " + sorte, MiseANiveau = niveau },
+                refaire = () => { Aller("accueil"); CreerCle(sorte); };     // la cle est toujours choisie et confirmee a nouveau
+                Demarrer(new Creation { Titre = niveau ? "Clé de mise à niveau" : "Clé Windows 11 " + sorte, Sorte = sorte, MiseANiveau = niveau },
                     (niveau ? "-MiseANiveau" : "-Edition " + sorte) + " -DiskNumber " + d.Numero + " -TailleDisque " + d.Taille + (deZero ? " -Rafraichir windows,image,logiciels,office" + (niveau ? "" : ",pilotes") : "") + (demarrage2023 ? " -Demarrage2023" : ""));
             };
             Ouvrir(new Feuille
@@ -287,7 +294,8 @@ namespace Mcie
                 {
                     float x = r.X + 30, w = r.Width - 60;
                     verre.Texte(g, niveau ? "Créer une clé de mise à niveau" : "Créer une clé Windows 11 " + sorte, verre.Police("gras", 21), Teintes.Texte, new RectangleF(x, r.Y + 26, w, 30));
-                    verre.Texte(g, niveau ? "Choisissez la clé USB (16 Go suffisent)." : "Choisissez la clé USB (32 Go conseillés).", verre.Police("normal", 14), Teintes.Second, new RectangleF(x, r.Y + 58, w, 22));
+                    verre.Texte(g, disques != null && disques.Count > 3 ? disques.Count + " disques USB branchés, 3 affichés : débranchez ceux qui ne servent pas." : niveau ? "Choisissez la clé USB (16 Go suffisent)." : "Choisissez la clé USB (32 Go conseillés).",
+                        verre.Police("normal", 14), disques != null && disques.Count > 3 ? Teintes.Orange : Teintes.Second, new RectangleF(x, r.Y + 58, w, 22));
                     float y = r.Y + 94;
                     if (disques == null || disques.Count == 0)
                     {
@@ -298,9 +306,9 @@ namespace Mcie
                     }
                     else foreach (var d in disques.Take(3))
                     {
-                        var dd = d; bool oui = d.Numero == choixDisque; var id = "d-" + d.Numero;
+                        var dd = d; bool oui = d.Numero == choixDisque, petit = d.Taille < Outils.CleMini; var id = "d-" + d.Numero;
                         var c = new RectangleF(x, y, w, 58);
-                        zones.Add(new Zone { Id = id, R = c, Clic = () => { choixDisque = dd.Numero; Invalidate(); } });
+                        if (!petit) zones.Add(new Zone { Id = id, R = c, Clic = () => { choixDisque = dd.Numero; Invalidate(); } });
                         float s = (float)Math.Max(0, Math.Min(1, Vers("s:" + id, survol == id || focus == id ? 1 : 0, 260, 30))), k = (float)Math.Max(0, Math.Min(1, Vers("k:" + id, oui ? 1 : 0, 300, 28)));
                         using (var p = Verre.Forme(c, 18))
                         {
@@ -309,12 +317,12 @@ namespace Mcie
                         }
                         verre.Bord(g, c, 18, 0.35f + 0.4f * k);
                         Verre.Symbole(g, "cle", new RectangleF(c.X + 18, c.Y + 16, 26, 26), Color.White, 1.6f);
-                        bool gros = d.Taille >= 260e9;
+                        bool gros = d.Taille >= Outils.GrosDisque;
                         verre.Texte(g, d.Nom, verre.Police("gras", 15), Teintes.Texte, new RectangleF(c.X + 58, c.Y + 9, w - 120, 22));
-                        verre.Texte(g, Outils.Go(d.Taille) + (d.Lettres != "" ? "  ·  " + d.Lettres : "") + (d.Etiquette != "" ? "  ·  " + d.Etiquette : "") + (gros ? "  ·  gros disque, vérifiez bien" : ""), verre.Police("normal", 12.5f), gros ? Teintes.Orange : Teintes.Second, new RectangleF(c.X + 58, c.Y + 31, w - 120, 20));
+                        verre.Texte(g, Outils.Go(d.Taille) + (d.Lettres != "" ? "  ·  " + d.Lettres : "") + (d.Etiquette != "" ? "  ·  " + d.Etiquette : "") + (petit ? "  ·  trop petite, il faut au moins 16 Go" : gros ? "  ·  gros disque, vérifiez bien" : ""), verre.Police("normal", 12.5f), gros || petit ? Teintes.Orange : Teintes.Second, new RectangleF(c.X + 58, c.Y + 31, w - 120, 20));
                         var rond = new RectangleF(c.Right - 40, c.Y + 18, 22, 22);
                         using (var b = new SolidBrush(Color.FromArgb((int)(255 * k), 40, 130, 255))) g.FillEllipse(b, rond);
-                        using (var t = new Pen(Color.FromArgb(150, 255, 255, 255), 1.4f)) g.DrawEllipse(t, rond);
+                        if (!petit) using (var t = new Pen(Color.FromArgb(150, 255, 255, 255), 1.4f)) g.DrawEllipse(t, rond);
                         if (k > 0.5f) Verre.Symbole(g, "ok", Verre.Reduit(rond, 4), Color.White, 2);
                         y += 64;
                     }
@@ -356,7 +364,7 @@ namespace Mcie
         }
         void SuivreCreation()
         {
-            var c = creation; pctVu = c.Pct;
+            var c = creation; pctVu = c.Pct; bool finSignalee = false;
             try { SetThreadExecutionState(0x80000001); } catch { }   // pas de mise en veille pendant la creation
             c.Change += () => Ici(() =>
             {
@@ -367,13 +375,29 @@ namespace Mcie
                     try { SetThreadExecutionState(0x80000000); } catch { }
                     if (c.Etat == "fini") pctVu = 100;
                     if (ActiveForm == null) try { FlashWindow(Handle, true); } catch { }
-                    coches.Clear(); MesurerFichiers(); Actualiser();
+                    if (!finSignalee) { finSignalee = true; if (c.Etat != "annule") Signaler(c); }
+                    coches.Clear(); MesurerFichiers(); ChargerCartes(); Actualiser();
                 }
                 Text = fin ? "MCIE - Clé Windows 11" : (int)pctVu + " % - MCIE";
                 BarreTaches(fin ? (c.Etat == "erreur" ? 4 : 0) : 2, pctVu);
                 Animer(); Invalidate();
             });
             Animer();
+        }
+        // Creation finie pendant que l'utilisateur fait autre chose : son et message de Windows en bas a droite
+        void Signaler(Creation c)
+        {
+            if (Environment.OSVersion.Platform != PlatformID.Win32NT || ActiveForm != null) return;
+            try
+            {
+                System.Media.SystemSounds.Asterisk.Play();
+                var n = new NotifyIcon { Icon = Icon, Text = "MCIE - Clé Windows 11", Visible = true };
+                Action devant = () => { if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Activate(); };
+                n.BalloonTipClicked += delegate { devant(); }; n.Click += delegate { devant(); };
+                n.ShowBalloonTip(10000, c.Titre, c.Etat == "fini" ? (c.Preparation ? "Les fichiers sont à jour." : "La clé est prête.") : "Un problème est survenu : ouvrez le logiciel pour voir lequel.", ToolTipIcon.None);
+                var t = new System.Windows.Forms.Timer { Interval = 20000 }; t.Tick += delegate { t.Dispose(); n.Dispose(); }; t.Start();
+            }
+            catch { }
         }
         void BarreTaches(int etat, double pct)
         {
@@ -442,8 +466,12 @@ namespace Mcie
                         y += h + 5; n++;
                     }
                 }
-                Bouton(g, "termine", new RectangleF(r.Right - 36 - 170, r.Bottom - 72, 170, 44), ok ? "Terminé" : "Retour", "accent", () => { BarreTaches(0, 0); Aller(c.Preparation ? "fichiers" : "accueil"); }, true, 15);
-                if (c.Journal != "" && File.Exists(c.Journal)) Bouton(g, "journal", new RectangleF(r.Right - 36 - 170 - 12 - 160, r.Bottom - 72, 160, 44), "Voir le journal", "verre", () => Outils.Ouvrir(c.Journal), true, 14);
+                // une autre cle a la suite, ou un nouvel essai : seulement si le choix de depart est connu (pas apres une reprise)
+                bool encore = refaire != null && (ok ? !c.Preparation : !stop); float droite = r.Right - 36;
+                if (encore) { droite -= 190; Bouton(g, "encore", new RectangleF(droite, r.Bottom - 72, 190, 44), ok ? "Créer une autre clé" : "Réessayer", "accent", () => { BarreTaches(0, 0); refaire(); }, true, 15); droite -= 12; }
+                float l = encore ? 130 : 170; droite -= l;
+                Bouton(g, "termine", new RectangleF(droite, r.Bottom - 72, l, 44), ok ? "Terminé" : "Retour", encore ? "verre" : "accent", () => { BarreTaches(0, 0); Aller(c.Preparation ? "fichiers" : "accueil"); }, true, 15);
+                if (c.Journal != "" && File.Exists(c.Journal)) Bouton(g, "journal", new RectangleF(droite - 12 - 150, r.Bottom - 72, 150, 44), "Voir le journal", "verre", () => Outils.Ouvrir(c.Journal), true, 14);
             }
 
             // ---- liste des etapes
@@ -547,9 +575,10 @@ namespace Mcie
                 {
                     var mDate = Regex.Match(v, @"le (\d{2}/\d{2}/\d{4})"); var mCommit = Regex.Match(v, @"commit ([0-9a-f]{7,})"); var mEdition = Regex.Match(v, @"Edition : (\w+)");
                     string nb = null;
-                    if (mCommit.Success && head != null) nb = mCommit.Groups[1].Value.StartsWith(head) || head.StartsWith(mCommit.Groups[1].Value) ? "0" : Outils.Git("rev-list --count " + mCommit.Groups[1].Value + "..HEAD");
-                    cv = (nb == "0" ? "À jour" : "À refaire") + "  ·  " + lecteur; cc = nb == "0" ? Teintes.Vert : Teintes.Orange;
-                    cd = (mEdition.Groups[1].Value == MiseANiveau ? "Mise à niveau" : "Windows 11 " + (mEdition.Success ? mEdition.Groups[1].Value : "Pro")) + ", créée le " + (mDate.Success ? mDate.Groups[1].Value : "?") + (nb == "0" ? "." : nb != null ? ". " + nb + " modification(s) depuis." : ".");
+                    var sorte = mEdition.Success ? mEdition.Groups[1].Value : "Pro";
+                    if (mCommit.Success && head != null) nb = mCommit.Groups[1].Value.StartsWith(head) || head.StartsWith(mCommit.Groups[1].Value) ? "0" : Outils.Retard(mCommit.Groups[1].Value, sorte);
+                    cv = (nb == "0" ? "À jour" : nb == null ? "Clé MCIE" : "À refaire") + "  ·  " + lecteur; cc = nb == "0" ? Teintes.Vert : nb == null ? Teintes.Bleu : Teintes.Orange;
+                    cd = (sorte == MiseANiveau ? "Mise à niveau" : "Windows 11 " + sorte) + ", créée le " + (mDate.Success ? mDate.Groups[1].Value : "?") + (nb == "0" ? "." : nb == null ? ". Changements depuis : inconnus." : ". " + nb + (nb == "1" ? " changement depuis." : " changements depuis."));
                 }
                 Ici(() => { if (!gitOccupe) { gitValeur = gv; gitCouleur = gc; gitDetail = gd; gitAction = retard; } cleValeur = cv; cleCouleur = cc; cleDetail = cd; buildCle = build; EtatVersions(); Invalidate(); });
             });
@@ -570,7 +599,7 @@ namespace Mcie
                 else sortie = Outils.Git("clone " + Outils.UrlDepot + " \"" + cible + "\"", 900000, out code, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), true);
                 Ici(() =>
                 {
-                    if (code == 0 && Outils.EstDepot(cible)) { Outils.Enregistrer(cible); gitOccupe = false; Actualiser(); MesurerFichiers(); return; }
+                    if (code == 0 && Outils.EstDepot(cible)) { Outils.Enregistrer(cible); gitOccupe = false; Actualiser(); MesurerFichiers(); ChargerCartes(); return; }
                     EchecGit(sortie);
                     if (code == -2) Message("Git est nécessaire", "Git n'est pas installé sur ce PC. Il sert à récupérer la configuration MCIE. Installez-le, puis rouvrez ce logiciel.", "Télécharger Git", () => Outils.Ouvrir("https://git-scm.com/download/win"), "Plus tard");
                 });
@@ -585,7 +614,7 @@ namespace Mcie
                 if (Outils.Repo != null) dlg.SelectedPath = Outils.Repo;
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
                 if (!Outils.EstDepot(dlg.SelectedPath)) { Message("Dossier incorrect", "Ce dossier ne contient pas la configuration MCIE (CREER-CLE.bat et la copie GitHub).", "OK", null); return; }
-                Outils.Enregistrer(dlg.SelectedPath); Actualiser(); MesurerFichiers();
+                Outils.Enregistrer(dlg.SelectedPath); Actualiser(); MesurerFichiers(); ChargerCartes();
             }
         }
 
@@ -600,16 +629,16 @@ namespace Mcie
                 string outil; Outils.VersionOutilDepot(out outil);
                 bool renomme = false;
                 if (MemeFichier(outil)) try { if (File.Exists(ancien)) File.Delete(ancien); File.Move(exe, ancien); renomme = true; } catch { }
-                int code; var sortie = Outils.Git("pull --ff-only origin main", 120000, out code);
+                int code; var sortie = Outils.Tirer(120000, out code);
                 if (code != 0)
-                {   // historique GitHub reecrit (copie locale divergente) : proposer de repartir de GitHub
+                {   // historique GitHub reecrit, ou fichiers modifies sur ce PC : proposer de repartir de GitHub
                     int cf; Outils.Git("fetch --quiet origin main", 60000, out cf);
                     var avance = cf == 0 ? Outils.Git("rev-list --count origin/main..HEAD") : null;
-                    if (avance != null && avance != "0" && Demander("Remplacer la configuration ?", "La configuration sur GitHub a été réorganisée et ne correspond plus à celle de ce PC. La remplacer par celle de GitHub ? Les fichiers déjà téléchargés sont gardés.", "Remplacer", "Annuler"))
+                    if (avance != null && Demander("Remplacer la configuration ?", (avance != "0" ? "La configuration sur GitHub a été réorganisée et ne correspond plus à celle de ce PC." : "Des fichiers de la configuration ont été modifiés sur ce PC, ce qui bloque la mise à jour.") + " La remplacer par celle de GitHub ? Les fichiers déjà téléchargés sont gardés.", "Remplacer", "Annuler"))
                         sortie = Outils.Git("reset --hard origin/main", 120000, out code);
                 }
                 if (renomme && !File.Exists(exe)) { int c2; Outils.Git("checkout -- appli/MCIE-CLE.exe", 30000, out c2); if (!File.Exists(exe)) try { File.Move(ancien, exe); } catch { } }
-                Ici(() => { if (code != 0) { EchecGit(sortie); return; } gitOccupe = false; Actualiser(); VerifierLogiciel(); });
+                Ici(() => { if (code != 0) { EchecGit(sortie); return; } gitOccupe = false; Actualiser(); VerifierLogiciel(); ChargerCartes(); });
             });
         }
         static bool MemeFichier(string chemin)
