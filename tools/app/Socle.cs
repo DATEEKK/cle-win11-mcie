@@ -451,6 +451,14 @@ namespace Mcie
         // Agrandie, la fenetre laisse la barre des taches visible
         void ZoneAgrandie() { if (!IsHandleCreated) return; var s = Screen.FromHandle(Handle); MaximizedBounds = new Rectangle(s.WorkingArea.X - s.Bounds.X, s.WorkingArea.Y - s.Bounds.Y, s.WorkingArea.Width, s.WorkingArea.Height); }
         protected override void OnMove(EventArgs a) { base.OnMove(a); if (WindowState == FormWindowState.Normal) ZoneAgrandie(); }
+        // CreateGraphics (constructeur) cree la fenetre avant que StartPosition soit connu : Windows la posait en cascade, et elle depassait des petits ecrans
+        protected override void OnLoad(EventArgs a)
+        {
+            base.OnLoad(a);
+            if (StartPosition != FormStartPosition.CenterScreen || WindowState != FormWindowState.Normal) return;
+            var z = Screen.FromPoint(Cursor.Position).WorkingArea;
+            Location = new Point(z.X + Math.Max(0, (z.Width - Width) / 2), z.Y + Math.Max(0, (z.Height - Height) / 2));
+        }
         protected override void OnShown(EventArgs a)
         {
             base.OnShown(a);

@@ -17,8 +17,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Micro Concept Informatique")]
 [assembly: AssemblyProduct("Micro Concept Informatique")]
 [assembly: AssemblyCopyright("Micro Concept Informatique")]
-[assembly: AssemblyVersion("1.2.3.0")]
-[assembly: AssemblyFileVersion("1.2.3.0")]
+[assembly: AssemblyVersion("1.2.4.0")]
+[assembly: AssemblyFileVersion("1.2.4.0")]
 
 namespace Mcie
 {

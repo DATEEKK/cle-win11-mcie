@@ -201,7 +201,7 @@ $secrets = Read-Prive
 $token = Read-Token; $refuse = ''
 $iniPrive = Join-Path $travail 'config-prive.tmp'
 while (-not $Preparer) {
-    if (-not $token -and $Suivi) { Write-Warning "Pas de token GitHub valable : mot de passe MCIE07, Bitdefender et AnyDesk de l'entreprise non récupérés."; break }
+    if (-not $token -and $Suivi) { Write-Warning "Pas de token GitHub valable : $(if ($secrets.Count) { "réglages de l'entreprise pris dans le fichier config-prive.ini de ce PC, peut-être anciens" } else { "mot de passe MCIE07, Bitdefender et AnyDesk de l'entreprise non récupérés" })."; break }
     if (-not $token) {
         Write-Host ''
         Write-Host 'Token GitHub MCIE (il commence par github_pat_). Demande une seule fois sur ce PC.' -ForegroundColor Yellow
