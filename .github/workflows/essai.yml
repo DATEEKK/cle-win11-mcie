@@ -1,0 +1,20 @@
+name: Essai reel
+on:
+  push:
+    branches: [essai-reel]
+permissions:
+  contents: write
+concurrency:
+  group: essai-reel
+  cancel-in-progress: true
+jobs:
+  essai:
+    runs-on: windows-latest
+    timeout-minutes: 358
+    steps:
+      - uses: actions/checkout@v4
+      - name: Creation de la cle et installation
+        shell: powershell
+        env:
+          JETON: ${{ github.token }}
+        run: .\tests\essai-reel\Essai.ps1
