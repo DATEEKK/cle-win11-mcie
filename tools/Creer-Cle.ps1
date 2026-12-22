@@ -399,7 +399,7 @@ function Copy-Dossier([string]$Source, [string]$Cible, [string]$Libelle, [double
 }
 
 # Gros telechargement (BITS : reprend tout seul apres une coupure), avec l'avancement
-function Get-GrosFichier([string]$Url, [string]$Cible, [double]$Octets, [string]$Libelle, [double]$De, [double]$A) {
+function Get-GrosFichier([string]$Url, [string]$Cible, [double]$Octets, [string]$Libelle, [double]$De, [double]$A, [int]$Patience = 600) {
     Remove-Item $Cible -Force -ErrorAction SilentlyContinue
     $job = Start-BitsTransfer -Source $Url -Destination $Cible -DisplayName $Libelle -Priority Foreground -Asynchronous
     $fini = $false; $arret = 0; $chrono = [Diagnostics.Stopwatch]::StartNew()
@@ -409,7 +409,7 @@ function Get-GrosFichier([string]$Url, [string]$Cible, [double]$Octets, [string]
             $etat = "$($job.JobState)"
             if ($etat -eq 'Transferred') { break }
             if ($etat -in 'Error', 'Cancelled') { throw "téléchargement interrompu : $($job.ErrorDescription)" }
-            if ($etat -eq 'TransientError') { $arret++; if ($arret -gt 600) { throw "téléchargement impossible : $($job.ErrorDescription)" } } else { $arret = 0 }
+            if ($etat -eq 'TransientError') { $arret++; if ($arret -gt $Patience) { throw "téléchargement impossible : $($job.ErrorDescription)" } } else { $arret = 0 }
             $fait = [double]$job.BytesTransferred
             $vitesse = $fait / [math]::Max($chrono.Elapsed.TotalSeconds, 1.0)
             $detail = if ($arret -gt 5) { 'Connexion perdue, nouvel essai...' } else { '{0:N2} Go sur {1:N2} Go - {2:N0} Mo/s - reste {3}' -f ($fait / 1GB), ($Octets / 1GB), ($vitesse / 1MB), (Format-Duree (($Octets - $fait) / [math]::Max($vitesse, 1.0))) }
@@ -506,6 +506,21 @@ function Get-FichierWindows {
     }
     return $null
 }
+# Nom court du dossier de l'image : version, date et demarrage MCIE. Le nom complet du fichier de Microsoft (85 lettres), avec
+# "famille-" en plus, faisait depasser a certains fichiers les 260 caracteres que Windows accepte pour un chemin.
+function Get-CleImage([string]$Nom, [string]$Pour = $Edition) {
+    $prefixe = if ($Pour -eq 'Famille') { 'famille-' } else { '' }
+    if ($Nom -match '(?<!\d)(\d{5}\.\d+\.\d{6}-\d{4})(?!\d)') { $Nom = $Matches[1] } else { $Nom = $Nom -replace '[^A-Za-z0-9._-]', '_'; $Nom = $Nom.Substring(0, [math]::Min(40, $Nom.Length)) }
+    return "$prefixe$Nom-$empreinteLanceurs"
+}
+# Images faites avant avec le nom long : renommees, rien n'est a refaire
+foreach ($d in @(Get-ChildItem $cache -Directory -Filter 'windows-*' -ErrorAction SilentlyContinue)) {
+    if (-not $d.Name.EndsWith("-$empreinteLanceurs") -or -not (Get-VersionFichier $d.Name)) { continue }
+    $court = 'windows-' + (Get-CleImage $d.Name $(if ($d.Name -like 'windows-famille-*') { 'Famille' } else { 'Pro' }))
+    if ($court -eq $d.Name -or (Test-Path (Join-Path $cache $court))) { continue }
+    try { [IO.Directory]::Move($d.FullName, (Join-Path $cache $court)); Write-Host "Image Windows : dossier renomme en $court (chemin trop long)" }
+    catch { Write-Host "Image Windows : $($d.Name) non renomme ($_)" }
+}
 # Image Windows deja construite sur ce PC pour cette edition, la plus recente
 function Get-ImagePrete {
     $prefixe = if ($Edition -eq 'Pro') { 'windows-' } else { "windows-$($Edition.ToLower())-" }
@@ -599,8 +614,7 @@ if ($prete) {
     Add-Ancien 'Windows' ((Get-Date) - $prete.Date).TotalDays 75
     $sourceTxt = (Get-Content (Join-Path $base 'pret.txt') -Encoding UTF8 | Select-Object -First 1) -replace '^Windows : ' -replace ' - construit le .*$'
 } else {
-    $cle = ($cle -replace '[^A-Za-z0-9._-]', '_') + "-$empreinteLanceurs"
-    if ($Edition -ne 'Pro') { $cle = "$($Edition.ToLower())-$cle" }   # Pro garde le nom de cache d'avant
+    $cle = Get-CleImage $cle
     $base = Join-Path $cache "windows-$cle"
 }
 if ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.image) {
@@ -613,7 +627,11 @@ if ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.image) {
     $reprise = Join-Path $travail 'media-prete.txt'
     $dejaFait = $false
     if ((Test-Path $wim) -and -not $refaire.image) {
-        if (Test-Path $reprise) { $dejaFait = (Get-Content $reprise -Raw).Trim() -eq $cle }
+        if (Test-Path $reprise) {
+            $faite = (Get-Content $reprise -Raw).Trim()
+            if ($faite.EndsWith("-$empreinteLanceurs") -and (Get-VersionFichier $faite)) { $faite = Get-CleImage $faite $(if ($faite -like 'famille-*') { 'Famille' } else { 'Pro' }) }   # nom long d'avant
+            $dejaFait = $faite -eq $cle
+        }
         elseif ($file -and (Test-Path "$media\sources\install*.swm")) {   # arret d'avant cette reprise : reconnu au decoupage commence
             try { $v = Get-WindowsImage -ImagePath $wim -Index 1; $dejaFait = "$($v.Version)" -eq "10.0.$($trouve.Version)" -and $v.EditionId -eq $editionId } catch { }
         }
@@ -978,9 +996,11 @@ function Get-IdsPilote([string]$Chemin) {
 # Un pilote graphique decompresse fait plusieurs milliers de petits fichiers, tres lents a ecrire sur une cle USB : l'archive .cab de
 # Microsoft va telle quelle sur la cle (un seul fichier, environ deux fois plus petit) et Ask.cmd la decompresse sur le disque du PC.
 # En cache : paquet.cab, ses .inf (puces prises en charge) et guid.txt. complet.txt : archive d'un autre format, decompressee entierement.
+# NVIDIA et AMD : paquet.wim, refait ici par dism (bien plus rapide que makecab, qui a fait les paquet.cab des premieres versions).
+function Get-PaquetPilote([string]$Dossier) { foreach ($f in 'paquet.wim', 'paquet.cab') { $f = Join-Path $Dossier $f; if (Test-Path $f) { return $f } } }
 
 # Les telechargements et la preparation des pilotes se font plusieurs a la fois : chaque travail est un programme lance sans fenetre
-# (curl, expand, tar, makecab), sans attendre sa fin. Le script surveille, passe chaque pilote a l'etape suivante et affiche l'avancement.
+# (curl, expand, tar, dism), sans attendre sa fin. Le script surveille, passe chaque pilote a l'etape suivante et affiche l'avancement.
 function Start-Fond([string]$Programme, [string]$Arguments) {
     $i = New-Object Diagnostics.ProcessStartInfo $Programme, $Arguments
     $i.UseShellExecute = $false; $i.CreateNoWindow = $true; $i.WorkingDirectory = $cachePil
@@ -1032,14 +1052,41 @@ function Get-PageSecours([string]$Url, [string]$Corps = '') {
     } catch { $script:pannes++; Write-Host "Catalogue Microsoft : $($_.Exception.Message)"; return '' }
 }
 # Telechargement d'un seul fichier, si curl n'a pas pu : BITS, puis Invoke-WebRequest
+$script:pannesFichier = 0
 function Save-ArchivePilote([string]$Url, [string]$Fichier, [string]$Nom, [double]$Octets) {
     Remove-Item $Fichier -Force -ErrorAction SilentlyContinue
+    if ($script:pannesFichier -ge 2) { throw 'téléchargement impossible' }   # Internet coupe : pas la peine d'attendre pour chaque pilote
+    $script:pannesFichier++
     if ($Octets -gt 50MB) {
-        try { Get-GrosFichier $Url $Fichier $Octets $Nom $script:pct $script:pct; return }
+        try { Get-GrosFichier $Url $Fichier $Octets $Nom $script:pct $script:pct 60; $script:pannesFichier = 0; return }
         catch { if ("$_" -eq 'ANNULE') { throw }; Write-Host "$Nom : $_, nouvel essai"; Remove-Item $Fichier -Force -ErrorAction SilentlyContinue }
     }
-    Invoke-WebRequest $Url -OutFile $Fichier -UseBasicParsing
+    Invoke-WebRequest $Url -OutFile $Fichier -UseBasicParsing -TimeoutSec 60
+    $script:pannesFichier = 0
 }
+# Aucune attente sans fin : un programme de fond qui n'avance plus, ou qui depasse 10 minutes pour une etape, est arrete. Il avance si le
+# fichier recu grossit (telechargement), ou s'il utilise le processeur ou ecrit son fichier (autres etapes).
+function Watch-Pilote($t) {
+    if (-not $t.Proc -or $t.Proc -isnot [Diagnostics.Process]) { return }
+    $ici = Get-Date
+    if ($t.Suivi -ne $t.Proc.Id) {
+        $t.Suivi = $t.Proc.Id; $t.Debut = $ici; $t.Avance = $ici; $t.Repere = 0.0
+        Write-Host ('{0:HH:mm:ss} {1} : {2} ({3})' -f $ici, $t.P.Nom, $t.Etat, $t.Proc.ProcessName)
+    }
+    if ($t.Proc.HasExited) { return }
+    if ($t.Etat -eq 'telecharge') { $fait = $t.Lu; $pas = 1MB; $limite = [double]::MaxValue }
+    else {
+        $t.Proc.Refresh(); $fait = 0.0; $pas = 0.2; $limite = $delaiEtape
+        try { $fait = $t.Proc.TotalProcessorTime.TotalSeconds } catch { }
+        if ($t.Etat -eq 'compresse') { try { $f = [IO.File]::Open("$($t.Neuf)\paquet.wim", 'Open', 'Read', 'ReadWrite,Delete'); $fait += $f.Length / 1MB; $f.Close() } catch { } }
+    }
+    if ($fait - $t.Repere -ge $pas) { $t.Repere = $fait; $t.Avance = $ici }
+    $silence = ($ici - $t.Avance).TotalSeconds; $duree = ($ici - $t.Debut).TotalSeconds
+    if ($silence -lt $delaiSilence -and $duree -lt $limite) { return }
+    Write-Host ('{0:HH:mm:ss} {1} : {2} arrete, rien depuis {3:N0} s, etape commencee il y a {4:N0} s' -f $ici, $t.P.Nom, $t.Etat, $silence, $duree)
+    $t.Bloque = $true; Stop-Fond @($t)
+}
+$delaiSilence = 120; $delaiEtape = 600
 # Resultats d'une recherche dans le catalogue, du plus recent au plus ancien.
 # Une ligne de resultat = cellules id="<guid>_C<colonne>_R<ligne>" : 1 titre, 2 produits, 4 date, 5 version, 6 taille
 function Get-Candidats([string]$Page, [string]$MotTitre) {
@@ -1100,7 +1147,7 @@ function Convert-Archive7z([string]$Fichier, [string]$Archive) {
     } finally { $lu.Close() }
     Remove-Item $Fichier -Force
 }
-# Travail de fond pour un pilote : Etat = attente, telecharge, lit, ouvre, extrait, compresse, fini ou echec
+# Travail de fond pour un pilote : Etat = attente, telecharge, lit, ouvre, extrait, compresse, fini ou echec (Watch-Pilote le surveille)
 function Start-Extraction($t) {
     # tar de Windows 11 lit le 7z ; sinon 7-Zip ou WinRAR s'ils sont sur ce PC. Seul le pilote d'affichage est sorti.
     $archive = "$($t.Fichier).7z"; $sortie = "$($t.Neuf).extrait"
@@ -1128,22 +1175,25 @@ function Complete-Pilote($t) {
     Remove-Item $t.P.Dossier -Recurse -Force -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force -Path (Split-Path $t.P.Dossier) | Out-Null
     Move-Item $t.Neuf $t.P.Dossier
-    Remove-Item "$($t.Neuf).extrait", "$($t.Neuf).ddf" -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item "$($t.Neuf).extrait", "$($t.Neuf).log" -Recurse -Force -ErrorAction SilentlyContinue
     $t.P.Pret = $true; $t.P.Guid = $t.Guid; $t.Etat = 'fini'; $t.Proc = $null
     Write-Host "$($t.P.Nom) : $($t.Titre)"
 }
 # Le programme en cours pour ce pilote est termine : etape suivante
 function Step-Pilote($t) {
-    $code = $t.Proc.ExitCode; $officiel = $t.P.Officiel; $paquet = Join-Path $t.Neuf 'paquet.cab'
+    $code = $t.Proc.ExitCode; $officiel = $t.P.Officiel; $bloque = $t.Bloque; $t.Bloque = $false
+    if ($bloque -and $t.Etat -eq 'telecharge') { throw 'téléchargement bloqué' }
+    if ($bloque -and $t.Etat -in 'lit', 'ouvre') { throw 'ouverture du fichier bloquée' }
     if ($t.Etat -eq 'telecharge') {
         if ($code -ne 0) {
-            if ($officiel -and $t.P.Puce -eq 'AMD') { throw "téléchargement impossible (curl code $code)" }
+            if ($officiel) { throw "téléchargement impossible (curl code $code)" }
             if ((Get-Libre) -lt 500MB) { $script:pilotesSansPlace = $true; throw 'disque de ce PC presque plein' }   # un autre essai resterait bloque
             Write-Host "$($t.P.Nom) : curl code $code, nouvel essai"
             Save-ArchivePilote $t.Url $t.Fichier $t.P.Nom $t.Octets
         }
         $t.Lu = [math]::Max($t.Octets, 1.0)
         $editeur = if (-not $officiel) { 'Microsoft' } elseif ($t.P.Puce -eq 'AMD') { 'Advanced Micro Devices' } else { 'NVIDIA Corporation' }
+        if ($officiel) { Set-Detail "Vérification de $($t.P.Nom)" $script:pct }
         $sig = Get-AuthenticodeSignature $t.Fichier
         if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch $editeur) { throw "signature $editeur invalide ($($sig.Status))" }
         Remove-Item $t.Neuf -Recurse -Force -ErrorAction SilentlyContinue
@@ -1153,7 +1203,7 @@ function Step-Pilote($t) {
         else { $t.Proc = Start-Fond "$sys32\expand.exe" "`"$($t.Fichier)`" -F:* `"$($t.Neuf)`""; $t.Etat = 'ouvre' }
     }
     elseif ($t.Etat -eq 'lit') {
-        if (Get-ChildItem $t.Neuf -Recurse -Filter *.inf) { Move-Item $t.Fichier $paquet; Complete-Pilote $t }
+        if (Get-ChildItem $t.Neuf -Recurse -Filter *.inf) { Move-Item $t.Fichier (Join-Path $t.Neuf 'paquet.cab'); Complete-Pilote $t }
         else { $t.Proc = Start-Fond "$sys32\expand.exe" "`"$($t.Fichier)`" -F:* `"$($t.Neuf)`""; $t.Etat = 'ouvre' }
     }
     elseif ($t.Etat -eq 'ouvre') {
@@ -1164,18 +1214,14 @@ function Step-Pilote($t) {
     elseif ($t.Etat -eq 'extrait') {
         if ($code -ne 0 -or -not (Test-Path $t.Racine) -or -not (Get-ChildItem $t.Racine -Recurse -Filter *.inf)) { Write-Host "$($t.P.Nom) : archive non ouverte (code $code)"; Start-Extraction $t; return }
         Remove-Item "$($t.Fichier).7z" -Force
-        # Une seule archive .cab : un seul fichier a ecrire sur la cle, et Ask.cmd sait deja l'ouvrir
-        $t.Racine = (Get-Item $t.Racine).FullName
-        $lignes = @('.OPTION EXPLICIT', '.Set CabinetNameTemplate=paquet.cab', ".Set DiskDirectory1=`"$($t.Neuf)`"", '.Set MaxDiskSize=0', '.Set Cabinet=on', '.Set Compress=on',
-            '.Set CompressionType=MSZIP', '.Set FolderSizeThreshold=500000000', '.Set UniqueFiles=off', '.Set RptFileName=nul', '.Set InfFileName=nul')
-        $lignes += Get-ChildItem $t.Racine -Recurse -File | ForEach-Object { "`"$($_.FullName)`" `"$($_.FullName.Substring($t.Racine.Length + 1))`"" }
-        Set-Content "$($t.Neuf).ddf" $lignes -Encoding Default
-        $t.Proc = Start-Fond "$sys32\makecab.exe" "/F `"$($t.Neuf).ddf`""; $t.Etat = 'compresse'
+        # Une seule archive : un seul fichier a ecrire sur la cle. Ask.cmd la decompresse avec dism, comme Windows lui-meme
+        $t.Proc = Start-Fond "$sys32\dism.exe" "/Capture-Image /ImageFile:`"$($t.Neuf)\paquet.wim`" /CaptureDir:`"$($t.Racine)`" /Name:Pilote /Compress:fast /LogPath:`"$($t.Neuf).log`""; $t.Etat = 'compresse'
     }
     elseif ($t.Etat -eq 'compresse') {
+        $paquet = Join-Path $t.Neuf 'paquet.wim'
         if ($code -eq 0 -and (Test-Path $paquet)) { Get-ChildItem $t.Racine -Recurse -Filter *.inf | Copy-Item -Destination $t.Neuf }
         else {   # pas d'archive : les fichiers vont tels quels sur la cle, plus lent mais complet
-            Write-Host "makecab code $code : pilote garde en fichiers"
+            Write-Host "$($t.P.Nom) : dism code $code, pilote garde en fichiers"
             Remove-Item $paquet -Force -ErrorAction SilentlyContinue
             Get-ChildItem $t.Racine | Move-Item -Destination $t.Neuf
             Set-Content (Join-Path $t.Neuf 'complet.txt') 'fichiers'
@@ -1183,7 +1229,7 @@ function Step-Pilote($t) {
         Complete-Pilote $t
     }
 }
-function Remove-RestesPilote($t) { Remove-Item $t.Fichier, "$($t.Fichier).7z", $t.Neuf, "$($t.Neuf).extrait", "$($t.Neuf).ddf" -Recurse -Force -ErrorAction SilentlyContinue }
+function Remove-RestesPilote($t) { Remove-Item $t.Fichier, "$($t.Fichier).7z", $t.Neuf, "$($t.Neuf).extrait", "$($t.Neuf).log" -Recurse -Force -ErrorAction SilentlyContinue }
 # Place prise sur le disque pendant la preparation d'un pilote : le fichier et ce qui en est extrait. NVIDIA et AMD : installateur,
 # archive, fichiers sortis puis paquet refait, environ 5 fois le telechargement.
 function Get-PlacePilote($t) { [math]::Max($t.Octets, 1MB) * $(if ($t.P.Officiel) { 5 } elseif ($t.P.Cat -eq 'Stockage') { 4 } else { 1.2 }) }
@@ -1199,7 +1245,7 @@ function Invoke-Pilotes([object[]]$Taches, [double]$De, [double]$A) {
         { Get-ChildItem $cache -File -Filter '*.esd' }
     )
     # Un pilote NVIDIA ou AMD prend plusieurs Go pendant sa preparation : moins a la fois si le disque est presque plein
-    $maxOfficiels = if ((Get-Libre) -gt 40GB) { 4 } elseif ((Get-Libre) -gt 22GB) { 2 } else { 1 }
+    $maxOfficiels = if ((Get-Libre) -gt 40GB) { 3 } elseif ((Get-Libre) -gt 22GB) { 2 } else { 1 }
     $total = [math]::Max(1.0, ($Taches | ForEach-Object { [math]::Max($_.Octets, 1.0) } | Measure-Object -Sum).Sum)
     $chrono = [Diagnostics.Stopwatch]::StartNew(); $mesures = New-Object Collections.Queue
     # Les plus gros d'abord : ce sont eux qui font la duree totale
@@ -1209,6 +1255,7 @@ function Invoke-Pilotes([object[]]$Taches, [double]$De, [double]$A) {
     try {
         while ($true) {
             foreach ($t in $ordre) {
+                Watch-Pilote $t
                 if ($t.Proc -and $t.Proc.HasExited) {
                     try { Step-Pilote $t } catch { if ("$_" -eq 'ANNULE') { throw }; $t.Etat = 'echec'; $t.Proc = $null; $t.P.Erreur = "$_"; if ("$_" -match '^signature') { $t.P.Definitif = $true }; Write-Host "$($t.P.Nom) : $_"; Remove-RestesPilote $t }
                 }
@@ -1238,9 +1285,12 @@ function Invoke-Pilotes([object[]]$Taches, [double]$De, [double]$A) {
             $prets = $ordre.Count - $enCours.Count
             $mesures.Enqueue(@($chrono.Elapsed.TotalSeconds, $lu)); if ($mesures.Count -gt 40) { [void]$mesures.Dequeue() }
             $ancien = $mesures.Peek(); $vitesse = [math]::Max(0.0, ($lu - $ancien[1]) / [math]::Max($chrono.Elapsed.TotalSeconds - $ancien[0], 1.0))
-            $detail = if (@($enCours | Where-Object { $_.Etat -in 'attente', 'telecharge' })) {
+            $detail = if (@($enCours | Where-Object { $_.Etat -eq 'telecharge' })) {
                 '{0} sur {1} prêts - {2:N2} Go sur {3:N2} Go - {4:N0} Mo/s{5}' -f $prets, $ordre.Count, ($lu / 1GB), ($total / 1GB), ($vitesse / 1MB), $(if ($vitesse -gt 100KB) { " - reste $(Format-Duree (($total - $lu) / $vitesse))" })
-            } else { '{0} sur {1} prêts - préparation pour la clé : {2}' -f $prets, $ordre.Count, (@($enCours | Select-Object -First 2 | ForEach-Object { $_.P.Nom }) -join ', ') }
+            } else {
+                $quoi = @($enCours | Where-Object { $_.Etat -ne 'attente' } | Select-Object -First 2 | ForEach-Object { "$(if ($_.Etat -eq 'compresse') { 'compression' } else { 'décompression' }) de $($_.P.Nom)$(if ($_.Debut) { " ($(Format-Duree ((Get-Date) - $_.Debut).TotalSeconds))" })" }) -join ', '
+                '{0} sur {1} prêts - {2}' -f $prets, $ordre.Count, $quoi
+            }
             Set-Detail $detail ($De + ($A - $De) * (0.8 * $lu / $total + 0.2 * $prets / $ordre.Count))
             Start-Sleep -Milliseconds 400
         }
@@ -1256,7 +1306,7 @@ $pilotes = @(foreach ($ligne in $lignesPilotes) {
     $marque = Join-Path $d 'guid.txt'
     $g = if (Test-Path $marque) { (Get-Content $marque -Raw).Trim() } else { '' }
     # Pilote deja en cache mais decompresse (ancienne methode) : retelecharge une fois pour avoir l'archive. Stockage : charge depuis la cle.
-    $bon = $cat -eq 'Stockage' -or (Test-Path (Join-Path $d 'paquet.cab')) -or (Test-Path (Join-Path $d 'complet.txt'))
+    $bon = $cat -eq 'Stockage' -or (Get-PaquetPilote $d) -or (Test-Path (Join-Path $d 'complet.txt'))
     @{ Cat = $cat; Nom = $nom; Hwid = $hwid; Mot = $motTitre; Dossier = $d; Officiel = $hwid -in 'NVIDIA', 'AMD'; Guid = $g; Pret = $bon -and $g -ne ''; Erreur = ''; Definitif = $false
        Puce = $(if ($hwid -like 'PCI\*') { $hwid.Substring(4) } elseif ($hwid -in 'NVIDIA', 'AMD') { $hwid } else { '' }) }
 })
@@ -1346,7 +1396,7 @@ if ($aChercher) {
             if ($dejaLa[$g] -and ($p.Puce -or $p.Guid -eq $g)) { (Get-Item (Join-Path $dejaLa[$g].Dossier 'guid.txt')).LastWriteTime = Get-Date; continue }
             $q = if ($p.Puce) { $g } else { "$g $($p.Nom)" }   # puce USB : son pilote ne se reconnait pas a une puce PCI, il garde son dossier
             if ($taches.Contains($q)) { continue }
-            $taches[$q] = @{ P = $p; Guid = $g; Titre = $p.Choix.Titre; Octets = $(if ($p.Choix.Octets) { $p.Choix.Octets } elseif ($p.Cat -eq 'Video') { 400MB } else { 15MB }); Etat = 'attente'; Proc = $null; Lu = 0.0; Outil = 0; Neuf = "$($p.Dossier).tmp"; Racine = ''
+            $taches[$q] = @{ P = $p; Guid = $g; Titre = $p.Choix.Titre; Octets = $(if ($p.Choix.Octets) { $p.Choix.Octets } elseif ($p.Cat -eq 'Video') { 400MB } else { 15MB }); Etat = 'attente'; Proc = $null; Lu = 0.0; Outil = 0; Suivi = 0; Debut = $null; Avance = $null; Repere = 0.0; Bloque = $false; Neuf = "$($p.Dossier).tmp"; Racine = ''
                 Origine = $p.Origine; Fichier = Join-Path $cachePil ("telechargement-$($p.Cat)-$(Split-Path $p.Dossier -Leaf)"); Texte = '' }
         }
         if (-not $taches.Count) { continue }
@@ -1411,11 +1461,11 @@ foreach ($p in $pilotes) {
     if ($dejaPris[$g]) { continue }
     $dejaPris[$g] = $true
     $relatif = $cat + '\' + (Split-Path $dossierPilote -Leaf)
-    $paquet = Join-Path $dossierPilote 'paquet.cab'
-    if (Test-Path $paquet) { $relatif += '.cab' }
+    $paquet = Get-PaquetPilote $dossierPilote
+    if ($paquet) { $relatif += [IO.Path]::GetExtension($paquet) }
     if (-not $Preparer) {
         $surCle = Join-Path $config "Pilotes\$relatif"
-        if (Test-Path $paquet) {
+        if ($paquet) {
             New-Item -ItemType Directory -Force -Path (Split-Path $surCle) | Out-Null
             $lien = try { [McieLien]::CreateHardLink($surCle, $paquet, [IntPtr]::Zero) } catch { $false }
             if (-not $lien) { Copy-Item $paquet $surCle -Force }

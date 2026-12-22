@@ -370,8 +370,8 @@ if defined GUI >X:\suivi.txt echo 3
 >> X:\mcie-durees.txt echo PILOTES;!time!
 rem Pilotes de la cle ajoutes a Windows (non bloquant). index.txt donne la puce de chaque pilote : seuls ceux des
 rem puces de ce PC sont ajoutes (carte graphique comprise), c'est bien plus rapide que de tous les prendre.
-rem Ils sont d'abord mis ensemble sur le disque : une seule commande dism au lieu d'une par pilote. Un pilote en .cab est
-rem une archive de Microsoft, decompressee la : bien plus rapide que de lire des milliers de petits fichiers sur la cle.
+rem Ils sont d'abord mis ensemble sur le disque : une seule commande dism au lieu d'une par pilote. Un pilote en .cab ou
+rem .wim est une archive, decompressee la : bien plus rapide que de lire des milliers de petits fichiers sur la cle.
 set "EXPAND=%SystemRoot%\System32\expand.exe"
 if not exist "%EXPAND%" set "EXPAND=W:\Windows\System32\expand.exe"
 if exist "%SRC%\Pilotes\index.txt" (
@@ -389,6 +389,10 @@ if exist "%SRC%\Pilotes\index.txt" (
     if /i "%%~xb"==".cab" (
       mkdir "W:\MCIE-Pilotes\%%b"
       "!EXPAND!" "%SRC%\Pilotes\%%b" -F:* "W:\MCIE-Pilotes\%%b" > X:\expand.txt 2>&1
+      if errorlevel 1 echo Archive illisible : %%b >> "%LOG%"
+    ) else if /i "%%~xb"==".wim" (
+      mkdir "W:\MCIE-Pilotes\%%b"
+      dism /Apply-Image /ImageFile:"%SRC%\Pilotes\%%b" /Index:1 /ApplyDir:"W:\MCIE-Pilotes\%%b" > X:\expand.txt 2>&1
       if errorlevel 1 echo Archive illisible : %%b >> "%LOG%"
     ) else (
       xcopy "%SRC%\Pilotes\%%b" "W:\MCIE-Pilotes\%%b" /e /i /h /y /q >> "%LOG%" 2>&1
@@ -409,6 +413,7 @@ if exist "%SRC%\Pilotes\index.txt" (
       set "PIL=%SRC%\Pilotes\%%b"
       set "SOUS=/Recurse"
       if /i "%%~xb"==".cab" set "PIL=W:\MCIE-Pilotes\%%b"
+      if /i "%%~xb"==".wim" set "PIL=W:\MCIE-Pilotes\%%b"
       if not "%%c"=="" set "PIL=!PIL!\%%c"
       if not "%%c"=="" set "SOUS="
       dism /Image:W:\ /Add-Driver /Driver:"!PIL!" !SOUS! >> "%LOG%" 2>&1
