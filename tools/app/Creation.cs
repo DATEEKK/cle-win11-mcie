@@ -18,6 +18,10 @@ namespace Mcie
         public string[] Plan = new string[0];
         public double Pct, Cible;                // debut et fin de l'etape en cours
         public bool CleVide, AnnulationDemandee, Preparation;   // Preparation : fichiers du PC seulement, sans cle
+        public bool ArretForce { get { return force != DateTime.MinValue; } }
+        // Windows ne peut pas fermer un programme tant que la cle ne lui a pas repondu (cle lente ou abimee)
+        public bool ArretBloque { get { return ArretForce && Etat == "encours" && (DateTime.Now - force).TotalSeconds > 20; } }
+        DateTime force = DateTime.MinValue; bool scriptDemande; readonly object verrou = new object();
         public bool MiseANiveau;                                 // cle de mise a niveau : sans demarrage ni pilotes
         public string Titre = "";
         public DateTime Debut = DateTime.Now;
@@ -71,6 +75,7 @@ namespace Mcie
                     var script = Path.Combine(Outils.Repo, "tools", "Creer-Cle.ps1");
                     if (!File.Exists(script) || !File.ReadAllText(script).Contains(MiseANiveau ? "[switch]$MiseANiveau" : "[string]$Suivi"))
                         throw new Exception("La configuration de ce PC est trop ancienne. Cliquez sur « Mettre à jour » dans la carte Configuration, puis recommencez.");
+                    lock (verrou) { if (Etat != "encours") return; scriptDemande = true; }
                     if (Directory.Exists(Dossier)) foreach (var f in Directory.GetFiles(Dossier)) File.Delete(f);
                     Directory.CreateDirectory(Dossier);
                     if (AnnulationDemandee) { Finir("annule", "ANNULE"); return; }
@@ -84,8 +89,8 @@ namespace Mcie
                     Prevenir("Préparation");
                     Suivre();
                 }
-                catch (System.ComponentModel.Win32Exception e) { Finir("erreur", e.NativeErrorCode == 1223 ? "Windows a besoin de votre autorisation pour écrire sur la clé. Recommencez et répondez « Oui »." : e.Message); }
-                catch (Exception e) { Finir("erreur", e.Message); }
+                catch (System.ComponentModel.Win32Exception e) { if (AnnulationDemandee) Finir("annule", "ANNULE"); else Finir("erreur", e.NativeErrorCode == 1223 ? "Windows a besoin de votre autorisation pour écrire sur la clé. Recommencez et répondez « Oui »." : e.Message); }
+                catch (Exception e) { if (AnnulationDemandee) Finir("annule", "ANNULE"); else Finir("erreur", e.Message); }
             });
             t.IsBackground = true; t.Start();
         }
@@ -100,6 +105,8 @@ namespace Mcie
                 c.Debut = File.GetCreationTime(Chemin("suivi.txt"));
                 c.Preparation = !c.Plan.Contains("cle");
                 c.MiseANiveau = !c.Preparation && !c.Plan.Contains("pilotes");
+                c.AnnulationDemandee = File.Exists(Chemin("annuler.txt"));
+                if (File.Exists(Chemin("forcer.txt"))) c.force = File.GetLastWriteTime(Chemin("forcer.txt"));
                 c.Titre = c.Preparation ? "Fichiers du PC" : c.MiseANiveau ? "Clé de mise à niveau" : "Clé Windows 11";
                 var t = new Thread(c.Suivre); t.IsBackground = true; t.Start();
                 return c;
@@ -120,7 +127,11 @@ namespace Mcie
                 if (Etat != "encours") { Finir(Etat, Message); return; }
                 bool vivant;
                 try { vivant = processus != null ? !processus.HasExited : Vivant(pid); } catch { vivant = pid == 0 || Vivant(pid); }
-                if (!vivant && ++morts > 4) { Finir("erreur", "La création s'est arrêtée de façon inattendue."); return; }
+                if (!vivant && ++morts > 4)
+                {
+                    if (AnnulationDemandee) Finir("annule", "ANNULE"); else Finir("erreur", "La création s'est arrêtée de façon inattendue.");
+                    return;
+                }
                 if (Change != null) Change();
                 Thread.Sleep(400);
             }
@@ -154,6 +165,18 @@ namespace Mcie
         {
             AnnulationDemandee = true;
             try { Directory.CreateDirectory(Dossier); File.WriteAllText(Chemin("annuler.txt"), ""); } catch { }
+            if (Change != null) Change();
+        }
+        // Sans attendre la fin de l'etape : le script lit forcer.txt et s'arrete lui-meme en quelques secondes (tools\Arret.cs)
+        public void Forcer()
+        {
+            Annuler();
+            lock (verrou)
+            {
+                force = DateTime.Now;
+                if (pid == 0 && processus == null && !scriptDemande) { Finir("annule", "ANNULE"); return; }   // le script n'est pas encore lance
+            }
+            try { File.WriteAllText(Chemin("forcer.txt"), ""); } catch { }
             if (Change != null) Change();
         }
     }

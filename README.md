@@ -88,6 +88,8 @@ Les fichiers Windows construits (édition Pro, démarrage MCIE) sont gardés dan
 
 **La clé est relue avant d'être annoncée prête** : nombre et taille de tous les fichiers, puis contenu des fichiers de démarrage, relus sur la clé elle-même et comparés à ceux du PC. Un fichier abîmé est recopié une fois ; s'il l'est encore, la création s'arrête et le dit (clé ou port USB à changer). Sans cela, le PC à installer affichait un écran bleu « winload.efi, 0xc0000098 ». L'image Windows gardée sur le PC est contrôlée aussi, et refaite si elle est abîmée.
 
+**Arrêter une création** : « Annuler » attend la fin de l'étape en cours. Si c'est trop long, « Forcer l'arrêt » coupe tout en quelques secondes (`tools\Arret.cs`), même pendant une étape de Windows. La clé n'est à refaire que si sa copie avait commencé.
+
 **Le ménage est automatique** dans `cache\` et `travail\` : au début et en cas d'annulation, les restes des créations interrompues ; à la fin, les anciennes images Windows, le fichier de Microsoft une fois les images faites, les logiciels et pilotes retirés des listes. Les dossiers de test (`CLE`, `VM-TEST`, `VM-HYPERV`) et les ISO (`out`) ne sont jamais effacés.
 
 Options, en PowerShell administrateur :

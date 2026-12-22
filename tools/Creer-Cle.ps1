@@ -89,7 +89,8 @@ trap {
     $raison = "$_"
     if ($raison -match '0x80070070|Espace insuffisant|not enough space') { $raison = "Le disque $(Split-Path $cache -Qualifier) de ce PC est plein. Libérez de la place puis recommencez, la création reprendra où elle en était quand c'est possible." }
     if ($menagePossible) { try { Clear-Restes } catch { } }
-    if ($Suivi) { Set-Suivi -Etat $(if ("$_" -eq 'ANNULE') { 'annule' } else { 'erreur' }) -Message $raison }
+    # Arret demande : une etape coupee en route donne souvent une erreur, ce n'en est pas une
+    if ($Suivi) { Set-Suivi -Etat $(if ("$_" -eq 'ANNULE' -or (Test-Path (Join-Path $Suivi 'annuler.txt'))) { 'annule' } else { 'erreur' }) -Message $raison }
     Write-Host ''
     Write-Host "ECHEC de la creation de la cle : $_" -ForegroundColor Red
     if ($raison -ne "$_") { Write-Host $raison -ForegroundColor Yellow }
@@ -157,6 +158,8 @@ function Write-Warning([string]$Message) {
 }
 $cleEffacee = $false; $menagePossible = $false
 Set-Suivi
+# Bouton "Forcer l'arret" du logiciel : le script surveille forcer.txt a part et s'arrete meme si une etape de Windows ne rend pas la main
+if ($Suivi) { try { Add-Type -Path (Join-Path $PSScriptRoot 'Arret.cs'); [McieArret]::Surveiller($Suivi) } catch { Write-Host "Arret force indisponible : $_" } }
 # Une seule creation a la fois
 $verrou = New-Object Threading.Mutex($false, 'Global\MCIE-Creer-Cle')
 $libre = try { $verrou.WaitOne(0) } catch [Threading.AbandonedMutexException] { $true }

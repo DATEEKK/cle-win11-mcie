@@ -401,15 +401,20 @@ namespace Mcie
                 verre.Texte(g, "%", verre.Police("fin", 44), Teintes.Second, new RectangleF(x + lp + 4, r.Y + 84, 80, 60));
                 verre.Barre(g, new RectangleF(x, r.Y + 212, w, 22), (float)(pctVu / 100), chrono.Elapsed.TotalSeconds);
                 zoneBarre = new RectangleF(x - 10, r.Y + 58, w + 20, 192);
-                verre.Texte(g, c.AnnulationDemandee ? "Arrêt en cours" : c.Etape, verre.Police("gras", 20), Teintes.Texte, new RectangleF(x, r.Y + 262, w, 56), -1, -1, true);
-                float bas = r.Y + 270 + Math.Min(56, verre.Mesure(g, c.AnnulationDemandee ? "Arrêt en cours" : c.Etape, verre.Police("gras", 20), w).Height);
-                verre.Texte(g, c.AnnulationDemandee ? "Il se fait dès que l'étape en cours le permet." : c.Detail != "" ? c.Detail : "En cours…", verre.Police("normal", 14.5f), Teintes.Second, new RectangleF(x, bas, w, 24));
+                bool arret = c.AnnulationDemandee, attendCle = c.CleVide || c.Phase == "cle";
+                string etape = c.ArretForce ? "Arrêt forcé" : arret ? "Arrêt en cours" : c.Etape;
+                string detail = c.ArretBloque ? (attendCle ? "Windows attend encore la clé USB : débranchez-la, l'arrêt se fera aussitôt." : "Windows termine une écriture. Si rien ne change d'ici une minute, redémarrez le PC.")
+                    : c.ArretForce ? "Encore quelques secondes…" : arret ? "Il se fait dès que l'étape en cours le permet. Si c'est trop long, forcez l'arrêt." : c.Detail != "" ? c.Detail : "En cours…";
+                verre.Texte(g, etape, verre.Police("gras", 20), Teintes.Texte, new RectangleF(x, r.Y + 262, w, 56), -1, -1, true);
+                float bas = r.Y + 270 + Math.Min(56, verre.Mesure(g, etape, verre.Police("gras", 20), w).Height);
+                verre.Texte(g, detail, verre.Police("normal", 14.5f), Teintes.Second, new RectangleF(x, bas, w, arret ? 48 : 24), -1, -1, arret);
                 var duree = DateTime.Now - c.Debut;
                 verre.Texte(g, "En cours depuis " + (duree.TotalMinutes < 1 ? "moins d'une minute" : duree.TotalHours < 1 ? (int)duree.TotalMinutes + " min" : (int)duree.TotalHours + " h " + duree.Minutes.ToString("00")) + ". Vous pouvez réduire la fenêtre et continuer à travailler.", verre.Police("normal", 13), Teintes.Tiers, new RectangleF(x, r.Y + 372, w, 40), -1, -1, true);
-                if (!c.Preparation) verre.Texte(g, "Ne retirez pas la clé USB.", verre.Police("normal", 13), Teintes.Orange, new RectangleF(x, r.Bottom - 70, 300, 44), -1, 0);
-                Bouton(g, "arreter", new RectangleF(r.Right - 36 - 130, r.Bottom - 72, 130, 42), "Annuler", "verre", () =>
+                if (!c.Preparation && !c.ArretBloque) verre.Texte(g, "Ne retirez pas la clé USB.", verre.Police("normal", 13), Teintes.Orange, new RectangleF(x, r.Bottom - 70, 300, 44), -1, 0);
+                if (arret) Bouton(g, "forcer", new RectangleF(r.Right - 36 - 160, r.Bottom - 72, 160, 42), "Forcer l'arrêt", "rouge", () => c.Forcer(), !c.ArretForce);
+                else Bouton(g, "arreter", new RectangleF(r.Right - 36 - 130, r.Bottom - 72, 130, 42), "Annuler", "verre", () =>
                     Message(c.CleVide ? "Arrêter la création ?" : "Annuler ?", c.CleVide ? "La clé est déjà en partie écrite : elle ne sera pas utilisable et il faudra la refaire." : "Ce qui est déjà téléchargé et terminé est gardé pour la prochaine fois.",
-                        "Continuer", null, "Tout arrêter", () => c.Annuler()), !c.AnnulationDemandee);
+                        "Continuer", null, "Tout arrêter", () => c.Annuler()));
             }
             else
             {
@@ -421,7 +426,7 @@ namespace Mcie
                 if (rond.Width > 30) { using (var b = new SolidBrush(teinte)) g.FillEllipse(b, Verre.Reduit(rond, 9)); verre.Bord(g, Verre.Reduit(rond, 9), 60, 0.9f); Verre.Symbole(g, ok ? "ok" : stop ? "moins" : "attention", Verre.Reduit(rond, 25), Color.White, 4.2f); }
                 string titre = ok ? (c.Preparation ? "Les fichiers sont à jour" : "La clé est prête") : stop ? "Arrêté" : "Un problème est survenu";
                 string texte = ok ? (c.Detail != "" ? c.Detail + ". " : "") + (c.Preparation ? "Les prochaines clés les utiliseront." : c.MiseANiveau ? "Branchez-la sur un PC sous Windows 10, ouvrez la session du client et lancez MISE-A-NIVEAU-WIN11." : "Vous pouvez la retirer et installer un PC.")
-                    : (stop ? "" : c.Message + "\n") + (c.CleVide ? "La clé USB a été effacée : refaites-la avant de l'utiliser." : c.Preparation ? "Les anciens fichiers sont toujours là." : "La clé USB n'a pas été modifiée.");
+                    : (stop ? "" : c.Message + "\n") + (c.CleVide ? "La clé USB a été effacée : refaites-la avant de l'utiliser." : c.Preparation ? "Les anciens fichiers sont toujours là." : "La clé USB n'a pas été modifiée.") + (stop && c.ArretForce ? " Les fichiers de travail seront nettoyés à la prochaine création." : "");
                 verre.Texte(g, titre, verre.Police("gras", 28), Color.White, new RectangleF(x, r.Y + 176, w, 40));
                 verre.Texte(g, texte, verre.Police("normal", 14.5f), Teintes.Second, new RectangleF(x, r.Y + 220, w, 84), -1, -1, true);
                 if (c.Avertissements.Count > 0)
