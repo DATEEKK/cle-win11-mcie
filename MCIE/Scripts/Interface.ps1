@@ -1,137 +1,238 @@
 ﻿# Ce que Windows ne laisse pas regler autrement qu'a l'ecran : ce script clique a la place du technicien (UI Automation de Microsoft,
 # prevue pour les lecteurs d'ecran). Lance a part par PostInstall.ps1, qui l'arrete s'il depasse son temps : rien ne peut bloquer l'installation.
-#   -Action Messages : decoche tous les messages de « Sécurité et maintenance » (leur valeur est chiffree par Windows dans le registre)
-#   -Action Compte   : connecte le compte Office demande au debut, dans la fenetre de Microsoft
-# Derniere ligne ecrite : OK|detail ou NON|detail
-param([ValidateSet('Messages', 'Compte')][string]$Action, [string]$Adresse = '')
+#   -Action Messages : decoche tous les messages de « Sécurité et maintenance » (Windows chiffre leur valeur dans le registre)
+#   -Action Chrome   : premier lancement de Chrome : Google a l'ecran de choix du moteur (obligatoire en Europe), puis AdBlock installe et visible
+#   -Action Pdf      : choisit Adobe pour les fichiers .pdf dans Parametres > Applications par defaut (Windows protege ce choix)
+# Derniere ligne ecrite : OK|detail ou NON|detail. Chaque geste est note dans Logs\interface-<action>.log.
+param([ValidateSet('Messages', 'Chrome', 'Pdf')][string]$Action)
 . "$PSScriptRoot\Common.ps1"
+$journalEcran = Join-Path $McieLogs "interface-$Action.log"
+function Write-Geste([string]$Texte) { try { [IO.File]::AppendAllText($journalEcran, ('{0:HH:mm:ss} {1}' -f (Get-Date), $Texte) + "`r`n", [Text.Encoding]::UTF8) } catch { } }
 
 # ------------------------------------------------------------------ Lecture de l'ecran
-function Initialize-Ecran { Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes }
-function Get-Programme([int]$Id) { try { [Diagnostics.Process]::GetProcessById($Id).ProcessName } catch { '' } }
-# Elements utiles (champs, boutons, liens, cases) des fenetres de ces programmes. Une fenetre refermee pendant la lecture est ignoree.
-function Get-Elements([string[]]$Programmes, [string[]]$Genres) {
-    $ae = [Windows.Automation.AutomationElement]; $portee = [Windows.Automation.TreeScope]
+function Initialize-Ecran {
+    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
+    if (-not ('McieEcran' -as [type])) {
+        Add-Type @'
+using System; using System.Runtime.InteropServices;
+public static class McieEcran {
+    [StructLayout(LayoutKind.Sequential)] public struct Point { public int X, Y; }
+    [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+    [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(Point p);
+    [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint quoi);
+    [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr i);
+    // Clic seulement si ce point appartient bien a la fenetre voulue
+    public static bool Clic(IntPtr fenetre, int x, int y) {
+        Point p; p.X = x; p.Y = y; if (GetAncestor(WindowFromPoint(p), 2) != fenetre) return false;
+        SetCursorPos(x, y); System.Threading.Thread.Sleep(60); mouse_event(2, 0, 0, 0, UIntPtr.Zero); System.Threading.Thread.Sleep(40); mouse_event(4, 0, 0, 0, UIntPtr.Zero); return true;
+    }
+}
+'@
+    }
+    [void][McieEcran]::SetProcessDPIAware()   # memes coordonnees pour la lecture et pour les clics
+}
+# Fenetres ouvertes d'un programme : par leur classe, ou par leur titre exact. Le bureau et la barre des taches, tres longs a lire,
+# ne sont jamais parcourus.
+$fenetresParametres = 'titre:Paramètres', 'titre:Settings'
+function Get-Fenetres([string[]]$Lesquelles) {
+    $ae = [Windows.Automation.AutomationElement]
+    foreach ($q in $Lesquelles) {
+        $condition = if ($q -like 'titre:*') { New-Object Windows.Automation.PropertyCondition($ae::NameProperty, $q.Substring(6)) } else { New-Object Windows.Automation.PropertyCondition($ae::ClassNameProperty, $q) }
+        $ae::RootElement.FindAll([Windows.Automation.TreeScope]::Children, $condition)
+    }
+}
+# Elements de ces genres dans une fenetre, dans l'ordre de l'ecran
+function Get-Elements($Fenetre, [string[]]$Genres) {
+    $ae = [Windows.Automation.AutomationElement]
     $conditions = @(foreach ($g in $Genres) { New-Object Windows.Automation.PropertyCondition($ae::ControlTypeProperty, [Windows.Automation.ControlType]::$g) })
     $filtre = if ($conditions.Count -gt 1) { New-Object Windows.Automation.OrCondition(, [Windows.Automation.Condition[]]$conditions) } else { $conditions[0] }
-    foreach ($fenetre in $ae::RootElement.FindAll($portee::Children, [Windows.Automation.Condition]::TrueCondition)) {
-        try {
-            if ($Programmes -notcontains (Get-Programme $fenetre.Current.ProcessId)) { continue }
-            foreach ($x in $fenetre.FindAll($portee::Descendants, $filtre)) {
-                try {
-                    $c = $x.Current
-                    [pscustomobject]@{ Genre = $c.ControlType.ProgrammaticName -replace '^ControlType\.'; Id = $c.AutomationId; Nom = $c.Name; Secret = $c.IsPassword; Actif = $c.IsEnabled; Programme = Get-Programme $c.ProcessId; Fenetre = $fenetre.Current.NativeWindowHandle; Classe = $fenetre.Current.ClassName; Objet = $x }
-                } catch { }
-            }
-        } catch { }
+    try { $poignee = $Fenetre.Current.NativeWindowHandle; $trouves = $Fenetre.FindAll([Windows.Automation.TreeScope]::Descendants, $filtre) } catch { return }   # fenetre refermee
+    foreach ($x in $trouves) {
+        try { $c = $x.Current; [pscustomobject]@{ Genre = $c.ControlType.ProgrammaticName -replace '^ControlType\.'; Nom = "$($c.Name)"; Actif = $c.IsEnabled; Fenetre = $poignee; Objet = $x } } catch { }
     }
 }
 function Get-Motif($Element, [string]$Type) { $m = $null; if ($Element.Objet.TryGetCurrentPattern(("Windows.Automation.$Type" -as [type])::Pattern, [ref]$m)) { $m } }
-function Invoke-Element($Element) {
-    $m = Get-Motif $Element 'InvokePattern'
-    if ($m) { $m.Invoke(); return $true }
+function Test-Coche($Element) { $m = Get-Motif $Element 'TogglePattern'; [bool]($m -and "$($m.Current.ToggleState)" -eq 'On') }
+function Test-Actif($Element) { try { [bool]$Element.Objet.Current.IsEnabled } catch { $false } }
+function Show-Fenetre([int]$Poignee) { try { [void][McieEcran]::ShowWindow([IntPtr]$Poignee, 9); [void][McieEcran]::SetForegroundWindow([IntPtr]$Poignee) } catch { } }
+function Close-Fenetre($Fenetre) { try { $m = $null; if ($Fenetre.TryGetCurrentPattern([Windows.Automation.WindowPattern]::Pattern, [ref]$m)) { $m.Close() } } catch { } }
+# Trois facons d'agir sur un element, de la plus sure a la plus simple : l'action prevue par Windows, la touche Espace, la souris
+function Invoke-Commande($Element) {
+    foreach ($t in 'TogglePattern', 'InvokePattern', 'SelectionItemPattern', 'ExpandCollapsePattern') {
+        $m = Get-Motif $Element $t; if (-not $m) { continue }
+        switch ($t) { 'InvokePattern' { $m.Invoke() } 'TogglePattern' { $m.Toggle() } 'SelectionItemPattern' { $m.Select() } 'ExpandCollapsePattern' { $m.Expand() } }
+        return $true
+    }
     return $false
 }
-function Test-Coche($Element) { $m = Get-Motif $Element 'TogglePattern'; $m -and "$($m.Current.ToggleState)" -eq 'On' }
-function Switch-Case($Element) { $m = Get-Motif $Element 'TogglePattern'; if ($m) { $m.Toggle() } }
-function Set-Texte($Element, [string]$Texte) { $m = Get-Motif $Element 'ValuePattern'; if ($m -and -not $m.Current.IsReadOnly) { $m.SetValue($Texte); return $true }; return $false }
-function Close-Fenetre([int]$Poignee) { try { $m = $null; $f = [Windows.Automation.AutomationElement]::FromHandle([IntPtr]$Poignee); if ($f.TryGetCurrentPattern([Windows.Automation.WindowPattern]::Pattern, [ref]$m)) { $m.Close() } } catch { } }
+function Send-Espace($Element) {
+    Show-Fenetre $Element.Fenetre
+    $Element.Objet.SetFocus(); Start-Sleep -Milliseconds 150
+    if ([McieEcran]::GetForegroundWindow() -ne [IntPtr]$Element.Fenetre) { return $false }   # jamais de touche dans une autre fenetre
+    [Windows.Forms.SendKeys]::SendWait(' '); return $true
+}
+function Send-Clic($Element) {
+    Show-Fenetre $Element.Fenetre; Start-Sleep -Milliseconds 150
+    $r = $Element.Objet.Current.BoundingRectangle
+    if ($r.IsEmpty -or $Element.Objet.Current.IsOffscreen) { return $false }
+    return [McieEcran]::Clic([IntPtr]$Element.Fenetre, [int]($r.X + [Math]::Min(12, $r.Width / 2)), [int]($r.Y + $r.Height / 2))
+}
+$gestes = @(@('action', { param($e) Invoke-Commande $e }), @('Espace', { param($e) Send-Espace $e }), @('souris', { param($e) Send-Clic $e }))
+# Agit sur l'element jusqu'a ce que $Fait soit vrai. Renvoie le nom du geste qui a marche, '' sinon.
+function Set-Element($Element, [scriptblock]$Fait, [double]$Secondes = 2) {
+    foreach ($g in $gestes) {
+        try { $envoye = & $g[1] $Element } catch { Write-Geste "$($g[0]) sur « $($Element.Nom) » : $($_.Exception.Message)"; $envoye = $false }
+        if (-not $envoye) { continue }
+        if (Wait-Pour $Fait $Secondes) { return $g[0] }
+    }
+    return ''
+}
+function Wait-Pour([scriptblock]$Fait, [double]$Secondes) {
+    $limite = (Get-Date).AddSeconds($Secondes)
+    while ($true) { try { $r = & $Fait; if ($r) { return $r } } catch { }; if ((Get-Date) -ge $limite) { return $null }; Start-Sleep -Milliseconds 250 }
+}
+# En cas d'echec : ce qu'il y avait a l'ecran, pour corriger sans deviner
+function Write-Ecran([object[]]$Fenetres) {
+    foreach ($f in $Fenetres) {
+        try { Write-Geste "Fenetre « $($f.Current.Name) »" } catch { continue }
+        foreach ($x in @(Get-Elements $f 'CheckBox', 'RadioButton', 'Button', 'Hyperlink', 'ListItem', 'Text', 'ComboBox', 'Edit') | Select-Object -First 150) { Write-Geste "   $($x.Genre)$(if (-not $x.Actif) { ' (grise)' }) : $($x.Nom)" }
+    }
+}
 
 # ------------------------------------------------------------------ Messages de « Sécurité et maintenance »
-function Get-CasesMessages {
-    # « Modifier les paramètres du Centre de sécurité et de maintenance », dans la colonne de gauche
-    for ($i = 0; $i -lt 25; $i++) {
-        # CabinetWClass : fenetre du Panneau de configuration (le bureau et la barre des taches sont aussi dans l'explorateur)
-        $cases = @(Get-Elements 'explorer' 'CheckBox' | Where-Object Classe -eq 'CabinetWClass' | Group-Object Fenetre | Where-Object Count -ge 5 | ForEach-Object Group)
-        if ($cases) { return $cases }
-        if ($i % 8 -eq 2) {
-            $lien = Get-Elements 'explorer' 'Hyperlink', 'Button' | Where-Object { $_.Classe -eq 'CabinetWClass' -and $_.Nom -match '^(Modifier les param|Change ).*maintenance' } | Select-Object -First 1
-            if ($lien) { [void](Invoke-Element $lien) } else { Start-Process control.exe -ArgumentList '/name Microsoft.ActionCenter' }
-        }
-        Start-Sleep -Milliseconds 800
+# Ouvre la page des cases a cocher et la renvoie : @{ Fenetre; Cases }
+$lienMessages = '^(Modifier les param|Change ).*maintenance'
+function Open-Messages {
+    $lire = { foreach ($f in Get-Fenetres 'CabinetWClass') { $c = @(Get-Elements $f 'CheckBox'); if ($c.Count -ge 5) { return @{ Fenetre = $f; Cases = $c } } } }
+    $page = & $lire; if ($page) { return $page }
+    foreach ($essai in 1, 2) {
+        $lien = { foreach ($f in Get-Fenetres 'CabinetWClass') { $l = Get-Elements $f 'Hyperlink', 'Button', 'Text' | Where-Object { $_.Nom -match $lienMessages } | Select-Object -First 1; if ($l) { return $l } } }
+        $l = & $lien
+        if (-not $l) { Start-Process control.exe -ArgumentList '/name Microsoft.ActionCenter'; $l = Wait-Pour $lien 25 }
+        if (-not $l) { Write-Geste "Essai $essai : lien vers les messages introuvable"; continue }
+        $geste = Set-Element $l { & $lire } 8
+        Write-Geste "Page des messages : $(if ($geste) { "ouverte ($geste)" } else { 'pas ouverte' })"
+        $page = & $lire; if ($page) { return $page }
     }
 }
 function Disable-Messages {
-    $cases = @(Get-CasesMessages)
-    if (-not $cases) { return 'NON|la page des messages ne s''est pas ouverte' }
-    $avant = @($cases | Where-Object { Test-Coche $_ })
-    foreach ($c in $avant) { if ($c.Actif) { try { Switch-Case $c } catch { Write-McieLog "Message $($c.Nom) : $_" } } }
-    $fenetre = $cases[0].Fenetre
-    $ok = Get-Elements 'explorer' 'Button' | Where-Object { $_.Fenetre -eq $fenetre -and $_.Nom -eq 'OK' } | Select-Object -First 1
-    if (-not $ok -or -not (Invoke-Element $ok)) { Close-Fenetre $fenetre; return 'NON|bouton OK introuvable, rien n''est enregistre' }
-    # Relu apres coup : Windows a bien garde le choix
-    Start-Sleep 2
-    $cases = @(Get-CasesMessages); $reste = @($cases | Where-Object { Test-Coche $_ })
-    if ($cases) { Close-Fenetre $cases[0].Fenetre }
-    if (-not $cases) { return "NON|$($avant.Count) cases decochees, relecture impossible" }
+    $page = Open-Messages
+    if (-not $page) { Write-Ecran (Get-Fenetres 'CabinetWClass'); return 'NON|la page des messages ne s''est pas ouverte' }
+    $modifiables = @($page.Cases | Where-Object Actif)
+    $avant = @($modifiables | Where-Object { Test-Coche $_ })
+    Write-Geste "$($page.Cases.Count) cases, dont $($modifiables.Count) modifiables et $($avant.Count) cochees"
+    if (-not $avant) { Close-Fenetre $page.Fenetre; return "OK|Toutes les cases modifiables sont decochees ($($modifiables.Count))" }
+    foreach ($c in $avant) { $geste = Set-Element $c { -not (Test-Coche $c) }; Write-Geste "« $($c.Nom) » : $(if ($geste) { "decochee ($geste)" } else { 'reste cochee' })" }
+    # Le bouton OK est grise tant que Windows n'a pas vu de changement
+    $ok = Wait-Pour { Get-Elements $page.Fenetre 'Button' | Where-Object { $_.Nom -eq 'OK' -and $_.Actif } | Select-Object -First 1 } 8
+    if (-not $ok) { Write-Ecran $page.Fenetre; Close-Fenetre $page.Fenetre; return 'NON|bouton OK grise ou introuvable, rien n''est enregistre' }
+    $geste = Set-Element $ok { -not (Test-Actif $ok) -or @(Get-Elements $page.Fenetre 'CheckBox').Count -lt 5 } 5
+    Write-Geste "OK : $(if ($geste) { $geste } else { 'sans effet' })"
+    # Relu dans une nouvelle page : Windows a bien garde le choix. Les cases grisees ne se reglent pas, meme a la main.
+    Start-Sleep 2; $page = Open-Messages
+    if (-not $page) { return "NON|$($avant.Count) cases decochees, relecture impossible" }
+    $reste = @($page.Cases | Where-Object { $_.Actif -and (Test-Coche $_) })
+    if ($reste) { Write-Ecran $page.Fenetre }
+    Close-Fenetre $page.Fenetre
     if ($reste) { return "NON|encore coches : $(@($reste | ForEach-Object Nom) -join ', ')" }
-    return "OK|Toutes les cases sont decochees ($($cases.Count))"
+    return "OK|Toutes les cases modifiables sont decochees ($($modifiables.Count))"
 }
 
-# ------------------------------------------------------------------ Compte Office
-$programmesConnexion = 'WINWORD', 'Microsoft.AAD.BrokerPlugin', 'ApplicationFrameHost', 'msedgewebview2'
-function Connect-Compte([string]$Adresse, [string]$MotDePasse, [int]$Secondes = 420) {
-    $word = Join-Path $env:ProgramFiles 'Microsoft Office\root\Office16\WINWORD.EXE'
-    if (-not (Test-Path $word)) { return 'NON|Word n''est pas installe' }
-    $dejaOuverts = @(Get-Process WINWORD -ErrorAction SilentlyContinue | ForEach-Object Id)
-    Start-Process explorer.exe -ArgumentList "`"$word`""      # par l'explorateur : Word s'ouvre sans les droits d'administrateur
-    $debut = Get-Date; $adresseMise = $null; $envoi = $null; $clic = $null; $clics = 0; $demande = $false; $resultat = ''
-    while (-not $resultat) {
-        Start-Sleep -Milliseconds 1200
-        if (Test-McieCompteOffice $Adresse) { Start-Sleep 10; $resultat = 'OK|Connecte'; break }   # le temps qu'Office prenne sa licence
-        $ecoule = ((Get-Date) - $debut).TotalSeconds
-        if ($ecoule -gt $Secondes) { $resultat = $(if ($envoi) { 'NON|validation non terminee (double authentification ?)' } elseif ($adresseMise) { 'NON|la page du mot de passe n''est pas arrivee' } else { 'NON|la fenetre de connexion ne s''est pas ouverte' }); break }
-        if (-not $adresseMise -and $ecoule -gt 150) { $resultat = 'NON|la fenetre de connexion ne s''est pas ouverte'; break }
-        $tous = @(Get-Elements $programmesConnexion 'Edit', 'Button', 'Hyperlink' | Where-Object Actif)
-        $secret = @($tous | Where-Object { $_.Genre -eq 'Edit' -and $_.Secret })[0]
-        # Dans Word, seul le champ de la page de Microsoft compte : la zone de recherche est aussi un champ
-        $mail = @($tous | Where-Object { $_.Genre -eq 'Edit' -and -not $_.Secret -and ($_.Id -in 'i0116', 'usernameEntry' -or $_.Programme -in 'Microsoft.AAD.BrokerPlugin', 'msedgewebview2') })[0]
-        $suite = { param($Champ) @($tous | Where-Object { $_.Fenetre -eq $Champ.Fenetre -and $_.Genre -eq 'Button' -and ($_.Id -eq 'idSIButton9' -or $_.Nom -match '^(Suivant|Se connecter|Connexion|Next|Sign in)$') } | Sort-Object { $_.Id -ne 'idSIButton9' })[0] }
-        if ($secret) {
-            if ($envoi) {   # une seule tentative : pas de compte bloque par des essais repetes
-                if (((Get-Date) - $envoi).TotalSeconds -gt 12) { $resultat = 'NON|mot de passe refuse par Microsoft' }
-                continue
-            }
-            $bouton = & $suite $secret
-            if (-not $bouton -or -not (Set-Texte $secret $MotDePasse)) { if ($ecoule -gt 90) { $resultat = 'NON|champ du mot de passe non rempli' }; continue }
-            Start-Sleep -Milliseconds 400
-            [void](Invoke-Element $bouton); $envoi = Get-Date; $MotDePasse = ''
+# ------------------------------------------------------------------ Premier lancement de Chrome
+# Chrome demande au premier lancement de se connecter, puis (loi europeenne) de choisir un moteur de recherche. MCIE choisit Google ici ;
+# le client peut en changer dans les parametres de Chrome. AdBlock s'installe pendant ce temps, s'il y a Internet.
+$chromePasser = '^(Rester déconnecté|Utiliser .+ sans compte|Non,? merci|Ignorer|Passer|Pas maintenant|Démarrer .*Chrome|Commencer.*|Stay signed out|Use .+ without an account|No,? thanks|Skip|Not now|Start .*Chrome|Get started)$'
+$chromeValider = '^(Définir par défaut|Confirmer|Suivant|Plus|Set as default|Confirm|Next|More)$'
+function Get-FenetresChrome { foreach ($f in Get-Fenetres 'Chrome_WidgetWin_1') { try { if ((Get-Process -Id $f.Current.ProcessId).ProcessName -eq 'chrome') { $f } } catch { } } }   # Edge et d'autres ont la meme classe
+function Set-Chrome {
+    $exe = "$((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe' -ErrorAction SilentlyContinue).'(default)')"
+    if (-not $exe -or -not (Test-Path $exe)) { return 'NON|Chrome n''est pas installe' }
+    # Ouvert par l'explorateur, donc avec les droits normaux du client : le profil de Chrome lui appartient
+    $lien = Join-Path $McieRoot 'premier-lancement.lnk'
+    $l = (New-Object -ComObject WScript.Shell).CreateShortcut($lien); $l.TargetPath = $exe; $l.Arguments = '--force-renderer-accessibility'; $l.Save()
+    Start-Process explorer.exe -ArgumentList "`"$lien`""
+    $elements = { foreach ($f in Get-FenetresChrome) { Get-Elements $f 'Button', 'RadioButton', 'Edit' } }
+    $internet = [bool](Get-NetConnectionProfile -ErrorAction SilentlyContinue | Where-Object { "$($_.IPv4Connectivity) $($_.IPv6Connectivity)" -match 'Internet' })
+    $google = ''; $adblock = $false; $pages = 0; $calme = $null
+    $fin = (Get-Date).AddSeconds(110)
+    while ((Get-Date) -lt $fin) {
+        $tous = @(& $elements)
+        $radio = $tous | Where-Object { $_.Genre -eq 'RadioButton' -and $_.Actif -and $_.Nom -match '^Google\b' } | Select-Object -First 1
+        $bouton = $null
+        if ($radio) {
+            $pris = { $m = Get-Motif $radio 'SelectionItemPattern'; [bool]($m -and $m.Current.IsSelected) }
+            if (-not (& $pris)) { $geste = Set-Element $radio $pris; Write-Geste "Moteur « $($radio.Nom) » : $(if ($geste) { "choisi ($geste)" } else { 'pas confirme' })" }
+            if (& $pris) { $google = 'choisi' }
+            $bouton = & $elements | Where-Object { $_.Genre -eq 'Button' -and $_.Actif -and $_.Nom -match $chromeValider } | Select-Object -First 1
+        }
+        else { $bouton = $tous | Where-Object { $_.Genre -eq 'Button' -and $_.Actif -and $_.Nom -match $chromePasser } | Select-Object -First 1 }
+        if ($bouton) {
+            $calme = $null
+            if (++$pages -gt 15) { break }   # une page qui ne se ferme pas
+            $geste = Set-Element $bouton { -not (Test-Actif $bouton) -or $bouton.Objet.Current.IsOffscreen } 3
+            Write-Geste "Bouton « $($bouton.Nom) » : $(if ($geste) { $geste } else { 'sans effet visible' })"
             continue
         }
-        if ($envoi) {
-            # Apres le mot de passe : ce compte pour Office seulement, le PC du client n'est pas rattache a une entreprise
-            $non = @($tous | Where-Object { $_.Programme -ne 'WINWORD' -and $_.Nom -match '^(Non,.*application|No,.*app)|(cette application uniquement|this app only)$' })[0]
-            if (-not $non) { $non = @($tous | Where-Object { $_.Programme -ne 'WINWORD' -and $_.Genre -eq 'Button' -and $_.Nom -match '^(Terminé|Done)$' })[0] }
-            if ($non) { [void](Invoke-Element $non); Start-Sleep 2; continue }
-            if (-not $demande -and ((Get-Date) - $envoi).TotalSeconds -gt 25) { $demande = $true; 'ATTENTE' | Set-Content $McieAttenteCompte -Encoding ASCII }
-            continue
-        }
-        if ($mail) {
-            if ($adresseMise -and ((Get-Date) - $adresseMise).TotalSeconds -lt 20) { continue }
-            if ($adresseMise) { $resultat = 'NON|adresse refusee par Microsoft'; continue }
-            $bouton = & $suite $mail
-            if (-not $bouton -or -not (Set-Texte $mail $Adresse)) { if ($ecoule -gt 90) { $resultat = 'NON|champ de l''adresse non rempli' }; continue }
-            Start-Sleep -Milliseconds 400
-            [void](Invoke-Element $bouton); $adresseMise = Get-Date
-            continue
-        }
-        # Pas encore la page de Microsoft : bouton « Se connecter » de Word
-        if (-not $adresseMise -and $clics -lt 4 -and (-not $clic -or ((Get-Date) - $clic).TotalSeconds -gt 12)) {
-            $b = @($tous | Where-Object { $_.Programme -eq 'WINWORD' -and $_.Genre -ne 'Edit' -and $_.Nom -match '^(Se connecter|Connexion|Sign in)' })[0]
-            if ($b) { [void](Invoke-Element $b); $clic = Get-Date; $clics++ }
-        }
+        $adblock = [bool]($tous | Where-Object { $_.Nom -match 'AdBlock' })
+        $ouvert = [bool]($tous | Where-Object { $_.Genre -eq 'Edit' -and $_.Nom -match '^(Barre d.adresse|Address and search)' })
+        # Fini : la fenetre normale est la depuis 12 secondes sans rien demander, et AdBlock est en haut (il n'arrive pas sans Internet)
+        if (-not $ouvert) { $calme = $null } elseif (-not $calme) { $calme = Get-Date }
+        if ($calme -and ((Get-Date) - $calme).TotalSeconds -ge 12 -and ($adblock -or -not $internet)) { break }
+        Start-Sleep -Milliseconds 700
     }
-    # Word ouvert ici est referme ; la fenetre de Microsoft avec lui
-    Get-Process WINWORD -ErrorAction SilentlyContinue | Where-Object { $dejaOuverts -notcontains $_.Id } | Stop-Process -Force -ErrorAction SilentlyContinue
-    return $resultat
+    $fenetres = @(Get-FenetresChrome)
+    if (-not $calme -or ($internet -and -not $adblock)) { Write-Ecran $fenetres }
+    foreach ($f in $fenetres) { Close-Fenetre $f }
+    Remove-Item $lien -Force -ErrorAction SilentlyContinue
+    if (-not $calme) { return 'NON|premier lancement pas termine : ouvrir Chrome et choisir Google' }
+    $texte = if ($google) { 'Google choisi comme moteur de recherche' } else { 'Google par defaut (Chrome n''a pas demande de choix)' }
+    if ($adblock) { return "OK|$texte, AdBlock visible en haut" }
+    if (-not $internet) { return "OK|$texte ; AdBlock s'installera a la premiere connexion a Internet" }
+    return "NON|$texte, mais AdBlock n'est pas encore visible (il s'installe seul, ouvrir Chrome pour verifier)"
+}
+
+# ------------------------------------------------------------------ Adobe Reader pour les fichiers .pdf
+# Parametres > Applications > Applications par defaut > Adobe Acrobat : la ligne .pdf, Adobe dans la liste, puis « Définir par défaut »
+$boutonDefaut = '^(Définir par défaut|Définir la valeur par défaut|Set default|OK)$'
+function Set-Pdf {
+    $voulu = Get-McieProgIdAdobe
+    if (-not $voulu) { return 'NON|Adobe Reader n''est pas installe' }
+    $fait = { (Get-McieProgId '.pdf') -eq $voulu }
+    if (& $fait) { return 'OK|Deja Adobe Reader' }
+    $elements = { foreach ($f in Get-Fenetres $fenetresParametres) { Get-Elements $f 'Button', 'ListItem', 'Text', 'ComboBox', 'Hyperlink' } }
+    Start-Process "ms-settings:defaultapps?registeredAppMachine=$([Uri]::EscapeDataString((Get-McieNomAdobe)))"
+    # La ligne .pdf : un bouton qui porte ce nom, sinon le premier bouton apres le texte « .pdf »
+    $trouve = Wait-Pour {
+        $tous = @(& $elements); $motif = '(^|[\s,;(])\.pdf($|[\s,;)])'
+        $b = $tous | Where-Object { $_.Genre -ne 'Text' -and $_.Actif -and $_.Nom -match $motif } | Select-Object -First 1
+        if ($b) { return $b }
+        for ($i = 0; $i -lt $tous.Count; $i++) { if ($tous[$i].Genre -eq 'Text' -and $tous[$i].Nom -match $motif) { return $tous[($i + 1)..($i + 6)] | Where-Object { $_ -and $_.Genre -in 'Button', 'ListItem', 'ComboBox' -and $_.Actif } | Select-Object -First 1 } }
+    } 25
+    if (-not $trouve) { Write-Ecran (Get-Fenetres $fenetresParametres); return 'NON|la ligne .pdf n''est pas apparue dans les Parametres' }
+    # Seulement ce qui apparait apres le clic : la page elle-meme contient deja des lignes « Adobe »
+    $deja = @(& $elements | Where-Object Genre -eq 'ListItem' | ForEach-Object { $_.Objet.GetRuntimeId() -join '.' })
+    $liste = { & $elements | Where-Object { $_.Genre -eq 'ListItem' -and $_.Actif -and $_.Nom -match 'Adobe' -and $deja -notcontains ($_.Objet.GetRuntimeId() -join '.') } | Select-Object -First 1 }
+    $geste = Set-Element $trouve { & $liste } 6
+    Write-Geste "Ligne « $($trouve.Nom) » : $(if ($geste) { "liste ouverte ($geste)" } else { 'liste pas ouverte' })"
+    $adobe = & $liste
+    if (-not $adobe) { Write-Ecran (Get-Fenetres $fenetresParametres); return 'NON|Adobe n''est pas dans la liste de Windows' }
+    $valider = { & $elements | Where-Object { $_.Genre -eq 'Button' -and $_.Actif -and $_.Nom -match $boutonDefaut } | Select-Object -Last 1 }
+    $geste = Set-Element $adobe $valider 3
+    $bouton = & $valider
+    if ($bouton) { $geste = Set-Element $bouton $fait 6; Write-Geste "« $($bouton.Nom) » : $(if ($geste) { $geste } else { 'sans effet' })" }
+    if (Wait-Pour $fait 4) { foreach ($f in Get-Fenetres $fenetresParametres) { Close-Fenetre $f }; return 'OK|Adobe Reader choisi dans les Parametres' }
+    Write-Ecran (Get-Fenetres $fenetresParametres)
+    return 'NON|Windows n''a pas garde ce choix'
 }
 
 if (-not $Action) { return }   # charge par les tests
 try {
+    Remove-Item $journalEcran -Force -ErrorAction SilentlyContinue
     Initialize-Ecran
-    if ($Action -eq 'Messages') { Disable-Messages }
-    else {
-        $mdp = Read-McieMotCompte   # lu une fois : le fichier est efface aussitot
-        if (-not $mdp) { 'NON|mot de passe non saisi' } else { Connect-Compte $Adresse $mdp }
-    }
-} catch { "NON|$_" }
+    $r = switch ($Action) { 'Messages' { Disable-Messages } 'Chrome' { Set-Chrome } 'Pdf' { Set-Pdf } }
+    Write-Geste "$r"; "$r"
+} catch { Write-Geste "Erreur : $_ $($_.InvocationInfo.PositionMessage)"; "NON|$_" }

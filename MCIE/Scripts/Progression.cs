@@ -78,8 +78,8 @@ namespace Mcie
         }
         protected override void OnFormClosing(FormClosingEventArgs a) { if (a.CloseReason == CloseReason.UserClosing && fin == double.MaxValue) a.Cancel = true; base.OnFormClosing(a); }
 
-        // Pendant que le technicien utilise la fenetre PowerShell, ou que le compte Office se connecte : simple bandeau en bas de l'ecran, le bureau est libre
-        bool Bandeau { get { return (mode == "powershell" || mode == "compte") && fin == double.MaxValue; } }
+        // Pendant que le technicien utilise la fenetre PowerShell, ou qu'une fenetre de Windows se regle toute seule (Interface.ps1) : simple bandeau en bas de l'ecran, le bureau est libre
+        bool Bandeau { get { return (mode == "powershell" || mode == "reglage") && fin == double.MaxValue; } }
         static Rectangle Place(bool bandeau)
         {
             if (!bandeau) return Screen.PrimaryScreen.Bounds;
@@ -93,7 +93,7 @@ namespace Mcie
             var rond = new RectangleF(24, 22, 44, 44); using (var b = new SolidBrush(Teintes.Bleu)) g.FillEllipse(b, rond); verre.Bord(g, rond, 22, 0.8f);
             Verre.Symbole(g, "fleche", new RectangleF(32, 33, 18, 22), Color.White, 3f); using (var s = new Pen(Color.White, 3f)) g.DrawLine(s, 47, 53, 57, 53);
             verre.Texte(g, texte, verre.Police("gras", 18), Color.White, new RectangleF(88, 17, l - 100, 28), -1, 0);
-            verre.Texte(g, mode == "compte" ? "L'installation continue toute seule ensuite." : "L'installation se terminera ensuite et le rapport s'ouvrira.", verre.Police("normal", 14), Teintes.Second, new RectangleF(88, 45, l - 100, 24), -1, 0);
+            verre.Texte(g, mode == "reglage" ? "L'installation continue toute seule ensuite." : "L'installation se terminera ensuite et le rapport s'ouvrira.", verre.Police("normal", 14), Teintes.Second, new RectangleF(88, 45, l - 100, 24), -1, 0);
         }
 
         // ------------------------------------------------------------------ Souris (bouton « Continuer sans Internet »)

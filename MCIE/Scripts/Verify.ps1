@@ -185,7 +185,7 @@ if ($a.OFFICE -eq '365')  { Check-App 'Microsoft 365' 'Microsoft 365|Microsoft O
 if ($a.OFFICE -eq '2021') {
     Check-App 'Office 2021' 'Office.*2021'
     $actif = Test-McieOfficeActive
-    Check 'Applications' 'Office 2021 active' ($(if ($actif) { 'OK' } else { 'ATTENTION' })) 'Active' ($(if ($actif) { 'Active' } else { 'Pas encore : entrer la cle ou connecter le compte dans Word, Fichier > Compte' }))
+    Check 'Applications' 'Office 2021 active' ($(if ($actif) { 'OK' } else { 'ATTENTION' })) 'Active' ($(if ($actif) { 'Active' } else { 'Pas encore : entrer la cle dans Word, Fichier > Compte' }))
 }
 if ($a.OFFICE -eq 'LIBRE') { Check-App 'LibreOffice' 'LibreOffice \d' }
 Check-App 'AnyDesk' '^AnyDesk'
@@ -220,8 +220,8 @@ if (-not $surPlace -and ($installed | Where-Object { $_ -match 'Google Chrome' }
     $nav = Get-McieReg 'HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice' 'ProgId'
     Check 'Applications' 'Chrome navigateur par defaut' ($(if ($nav -eq 'ChromeHTML') { 'OK' } else { 'ATTENTION' })) 'ChromeHTML' $nav
     Check-Eq 'Applications' 'Chrome : barre de favoris toujours visible' 1 (Get-McieReg 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'BookmarkBarEnabled')
-    $adb = (Get-McieReg 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'ExtensionSettings') -match 'gighmmpiobklfepjocnamgkkbiglidom'
-    Check 'Applications' 'AdBlock dans Chrome' ($(if ($adb) { 'OK' } else { 'ERREUR' })) 'Installe au premier lancement de Chrome' ($(if ($adb) { 'Regle en place' } else { 'Regle absente' }))
+    $adb = Test-McieChromeRegle
+    Check 'Applications' 'AdBlock dans Chrome' ($(if ($adb) { 'OK' } else { 'ERREUR' })) 'Installe et visible en haut' ($(if ($adb) { 'Regle en place' } else { 'Regle absente' }))
 }
 
 if (-not $surPlace -and (Get-McieProgIdAdobe)) {

@@ -112,10 +112,14 @@ function Set-McieReglagesMachine([switch]$SurPlace) {
 # Reglages de Chrome quand c'est MCIE qui l'installe
 function Set-McieChrome {
     Set-McieReg 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'BookmarkBarEnabled' 1   # barre de favoris toujours visible
-    # AdBlock (Chrome Web Store) : installe au premier lancement de Chrome et epingle a droite de la barre d'adresse.
-    # normal_installed : l'utilisateur peut le desactiver.
-    Set-McieReg 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'ExtensionSettings' '{"gighmmpiobklfepjocnamgkkbiglidom":{"installation_mode":"normal_installed","update_url":"https://clients2.google.com/service/update2/crx","toolbar_pin":"force_pinned"}}' String
+    # AdBlock (Chrome Web Store) : installe au premier lancement de Chrome (fait par PostInstall.ps1) et epingle a droite de la barre d'adresse.
+    # force_installed : avec normal_installed, Chrome attendait l'accord de l'utilisateur et AdBlock restait invisible (premier test sur
+    # un vrai PC). L'utilisateur peut le mettre en pause sur un site, pas le retirer.
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'ExtensionSettings' '{"gighmmpiobklfepjocnamgkkbiglidom":{"installation_mode":"force_installed","update_url":"https://clients2.google.com/service/update2/crx","toolbar_pin":"force_pinned"}}' String
 }
+
+# Chrome a ete installe et regle par MCIE (pas celui qu'un client avait deja)
+function Test-McieChromeRegle { (Get-McieReg 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'ExtensionSettings') -match 'gighmmpiobklfepjocnamgkkbiglidom.*force_installed' }
 
 # Mise a niveau d'un PC client (reponse MODE=MISEANIVEAU) : ce qui existait avant, releve avant la migration (MiseANiveau.ps1) puis
 # compare a la fin (Verify.ps1). Rien n'est modifie : lecture seule.
@@ -305,59 +309,20 @@ function Set-McieCleOffice([string]$Cle) {
     return "cle acceptee, activation a terminer dans Word$(if ($r -match '0x[0-9A-Fa-f]{8}') { " ($($Matches[0]))" })"
 }
 
-# Compte Office demande au debut (adresse et mot de passe). Le mot de passe n'est en clair dans answers.ini que jusqu'au premier demarrage :
-# il est alors chiffre par Windows pour ce PC, dans un fichier reserve aux administrateurs, efface des qu'il est lu (Interface.ps1).
-$Global:McieMotCompte = Join-Path $McieRoot 'compte.bin'
-$Global:McieAttenteCompte = Join-Path $McieLogs 'compte-attente.txt'
-function Protect-McieMotCompte {
-    $f = Join-Path $McieRoot 'answers.ini'
-    if (-not (Test-Path $f)) { return }
-    $lignes = @(Get-Content -LiteralPath $f)
-    $hexa = @($lignes | Where-Object { $_ -match '^MDP_365=[0-9A-Fa-f]+$' })[0]
-    if ($hexa) {
-        try {
-            Add-Type -AssemblyName System.Security
-            $hexa = $hexa.Substring(8)
-            $clair = [byte[]]@(for ($i = 0; $i + 1 -lt $hexa.Length; $i += 2) { [Convert]::ToByte($hexa.Substring($i, 2), 16) })
-            [IO.File]::WriteAllBytes($McieMotCompte, [byte[]]@())
-            icacls.exe $McieMotCompte /inheritance:r /grant:r '*S-1-5-18:F' '*S-1-5-32-544:F' 2>&1 | Out-Null
-            [IO.File]::WriteAllBytes($McieMotCompte, [Security.Cryptography.ProtectedData]::Protect($clair, $null, 'LocalMachine'))
-        } catch { Write-McieLog "Mot de passe du compte Office non garde : $_" ERREUR; Remove-McieMotCompte }
-    }
-    if ($lignes -match '^MDP_365=') { Set-Content -LiteralPath $f @($lignes | Where-Object { $_ -notmatch '^MDP_365=' }) -Encoding UTF8 }
-}
-function Read-McieMotCompte {
-    if (-not (Test-Path $McieMotCompte)) { return '' }
-    try {
-        Add-Type -AssemblyName System.Security
-        return [Text.Encoding]::UTF8.GetString([Security.Cryptography.ProtectedData]::Unprotect([IO.File]::ReadAllBytes($McieMotCompte), $null, 'LocalMachine'))
-    } catch { Write-McieLog 'Mot de passe du compte Office illisible' ERREUR; return '' }
-    finally { Remove-McieMotCompte }
-}
-function Remove-McieMotCompte {
-    if (-not (Test-Path $McieMotCompte)) { return }
-    try { [IO.File]::WriteAllBytes($McieMotCompte, (New-Object byte[] ([int](Get-Item $McieMotCompte).Length))) } catch { }
-    Remove-Item -LiteralPath $McieMotCompte -Force -ErrorAction SilentlyContinue
-}
-# Office note chaque compte connecte dans le profil de l'utilisateur
-function Test-McieCompteOffice([string]$Adresse) {
-    [bool]@(Get-ChildItem 'HKCU:\Software\Microsoft\Office\16.0\Common\Identity\Identities' -ErrorAction SilentlyContinue | Where-Object { (Get-McieReg $_.PSPath 'EmailAddress') -eq $Adresse }).Count
-}
 # Lance Interface.ps1 a part et rend sa reponse : @{ Ok; Detail }. Arrete au bout de $Secondes, quoi qu'il arrive.
-function Invoke-McieInterface([string]$Action, [int]$Secondes, [string]$Adresse = '', [scriptblock]$Pendant = {}) {
+# Son journal (interface-<action>.log, dans Logs) dit ou il s'est arrete.
+function Invoke-McieInterface([string]$Action, [int]$Secondes) {
     $sortie = Join-Path $McieLogs "interface-$Action.txt"
-    Remove-Item $sortie, $McieAttenteCompte -Force -ErrorAction SilentlyContinue
-    $arguments = "-NoProfile -ExecutionPolicy Bypass -MTA -File `"$PSScriptRoot\Interface.ps1`" -Action $Action" + $(if ($Adresse) { " -Adresse `"$Adresse`"" })
+    Remove-Item $sortie -Force -ErrorAction SilentlyContinue
     try {
-        $p = Start-Process powershell.exe -WindowStyle Hidden -PassThru -RedirectStandardOutput $sortie -ArgumentList $arguments -ErrorAction Stop
-        $fin = (Get-Date).AddSeconds($Secondes)
-        while (-not $p.WaitForExit(1000)) { & $Pendant; if ((Get-Date) -gt $fin) { $p.Kill(); return @{ Ok = $false; Detail = 'pas de reponse de Windows a temps' } } }
+        $p = Start-Process powershell.exe -WindowStyle Hidden -PassThru -RedirectStandardOutput $sortie -ArgumentList "-NoProfile -ExecutionPolicy Bypass -MTA -File `"$PSScriptRoot\Interface.ps1`" -Action $Action" -ErrorAction Stop
+        if (-not $p.WaitForExit(1000 * $Secondes)) { $p.Kill(); return @{ Ok = $false; Detail = "arrete au bout de $Secondes s : $(Get-Content (Join-Path $McieLogs "interface-$Action.log") -ErrorAction SilentlyContinue | Select-Object -Last 1)" } }
         $p.WaitForExit()
         $reponse = "$(Get-Content $sortie -ErrorAction SilentlyContinue | Where-Object { $_ -match '^(OK|NON)\|' } | Select-Object -Last 1)"
         if (-not $reponse) { return @{ Ok = $false; Detail = 'pas de reponse' } }
         return @{ Ok = $reponse -like 'OK|*'; Detail = $reponse -replace '^(OK|NON)\|' }
     } catch { return @{ Ok = $false; Detail = "$_" } }
-    finally { Remove-Item $sortie, $McieAttenteCompte -Force -ErrorAction SilentlyContinue }
+    finally { Remove-Item $sortie -Force -ErrorAction SilentlyContinue }
 }
 
 # Icones a garder visibles a cote de l'heure (les autres restent derriere la fleche)
@@ -569,6 +534,8 @@ function Get-McieAnyDesk([int]$Secondes = 0) {
 
 # Lecteur PDF. Type de document d'Adobe Reader ('' s'il n'est pas installe) : version 64 bits, puis 32 bits.
 function Get-McieProgIdAdobe { foreach ($p in 'Acrobat.Document.DC', 'AcroExch.Document.DC') { if (Test-Path "HKLM:\SOFTWARE\Classes\$p") { return $p } }; return '' }
+# Nom sous lequel Adobe est inscrit dans les applications par defaut de Windows
+function Get-McieNomAdobe { @((Get-Item 'HKLM:\SOFTWARE\RegisteredApplications' -ErrorAction SilentlyContinue).Property | Where-Object { $_ -match 'Acrobat|Adobe.*Reader' }) + 'Adobe Acrobat' | Select-Object -First 1 }
 # Type de document que Windows ouvre vraiment pour une extension dans la session en cours
 function Get-McieProgId([string]$Extension) {
     if (-not ('McieAssoc' -as [type])) {

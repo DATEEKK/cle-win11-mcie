@@ -19,14 +19,14 @@ namespace Mcie
         [DllImport("kernel32.dll")] static extern uint SetThreadExecutionState(uint etat);
         readonly string racine, cleARetirer;
         Cle cle; Poste poste; readonly Reponses rep = new Reponses();
-        readonly TextBox champTag, champMail, champMdp, champCle;
+        readonly TextBox champTag, champCle;
         string erreurClient = "", erreurGlpi = "";
 
         public Fenetre(string dossier, string suite) : base(980, 680, "MCIE - Mise à niveau vers Windows 11")
         {
             racine = dossier; cleARetirer = suite; ordre = new[] { "examen", "bloque", "questions", "avance" };
             champTag = NouveauChamp("tag", 100, false, false, "Rechercher une entreprise"); champTag.TextChanged += delegate { vise = 0; defil = 0; Invalidate(); };
-            champMail = NouveauChamp("mail", 120, false, false, "Ex. : contact@dupont.fr"); champMdp = NouveauChamp("mdp", 64, false, true, "Mot de passe"); champCle = NouveauChamp("cle", 40, false, false, "XXXXX-XXXXX-XXXXX-XXXXX-XXXXX");
+            champCle = NouveauChamp("cle", 40, false, false, "XXXXX-XXXXX-XXXXX-XXXXX-XXXXX");
             page = suite == null ? "examen" : "avance";
             if (suite != null) etape = 1;
         }
@@ -182,7 +182,7 @@ namespace Mcie
             if (erreurClient != "") { Invalidate(); return; }
             if (!AvecGlpi) rep.Glpi = false;
             if (rep.Glpi && rep.Tag == "") { erreurGlpi = "Choisissez l'entreprise."; FeuilleEntreprise(null); return; }
-            if (rep.Office == "365" || rep.Office == "2021") FeuilleOffice(); else FeuilleRecap();
+            if (rep.Office == "2021" && cle.CleOffice == "") FeuilleOffice(); else { rep.CleOffice = ""; FeuilleRecap(); }
         }
 
         // ------------------------------------------------------------------ Feuilles
@@ -233,40 +233,32 @@ namespace Mcie
         protected override bool Touche(Keys k) { if (champTag.Visible && (k == Keys.Down || k == Keys.Up)) { Defiler(k == Keys.Down ? 1 : -1, true); return true; } return false; }
         protected override void OnMouseWheel(MouseEventArgs a) { base.OnMouseWheel(a); if (champTag.Visible) Defiler(a.Delta > 0 ? -2 : 2, false); }
 
-        // Microsoft 365 ou Office 2021 : le compte (adresse, mot de passe), et la cle de produit d'Office 2021 si la cle USB n'en a pas
+        // Office 2021 : la cle de produit, si la cle USB n'en a pas
         void FeuilleOffice()
         {
-            bool avecCle = rep.Office == "2021" && cle.CleOffice == ""; string erreurCle = "", erreurMail = "";
-            Action passer = () => { rep.Compte365 = rep.MotDePasse = rep.CleOffice = ""; champMail.Text = champMdp.Text = champCle.Text = ""; FeuilleRecap(); };
+            string erreurCle = "";
+            Action passer = () => { rep.CleOffice = champCle.Text = ""; FeuilleRecap(); };
             Action valider = () =>
             {
-                string mail = champMail.Text.Trim(), produit = avecCle ? Regex.Replace(champCle.Text.ToUpperInvariant(), "[^A-Z0-9]", "") : ""; erreurCle = erreurMail = "";
-                if (produit != "" && produit.Length != 25) erreurCle = "Une clé a 25 lettres et chiffres.";
-                if (mail == "" && champMdp.Text != "") erreurMail = "Indiquez l'adresse de ce compte.";
-                else if (mail != "" && !Regex.IsMatch(mail, @"^[^@\s""=]+@[^@\s""=.][^@\s""=]*\.[^@\s""=.]+$")) erreurMail = "Cette adresse est incomplète.";
-                if (erreurCle != "" || erreurMail != "") { Invalidate(); return; }
-                rep.Compte365 = mail; rep.MotDePasse = champMdp.Text; rep.CleOffice = produit == "" ? "" : string.Join("-", Enumerable.Range(0, 5).Select(i => produit.Substring(i * 5, 5)));
+                var produit = Regex.Replace(champCle.Text.ToUpperInvariant(), "[^A-Z0-9]", ""); erreurCle = produit != "" && produit.Length != 25 ? "Une clé a 25 lettres et chiffres." : "";
+                if (erreurCle != "") { Invalidate(); return; }
+                rep.CleOffice = produit == "" ? "" : string.Join("-", Enumerable.Range(0, 5).Select(i => produit.Substring(i * 5, 5)));
                 FeuilleRecap();
             };
-            champMdp.UseSystemPasswordChar = true;
             Ouvrir(new Feuille
             {
-                Largeur = 560, Hauteur = avecCle ? 458 : 370,
-                Entree = () => { if (champMail.Focused && champMail.Text.Trim() != "" && champMdp.Text == "") ChampActif("mdp"); else valider(); },
+                Largeur = 560, Hauteur = 260, Entree = valider,
                 Dessin = (g, r) =>
                 {
-                    float x = r.X + 30, w = r.Width - 60, y = r.Y + 112;
-                    verre.Texte(g, rep.Office == "365" ? "Compte Microsoft 365" : "Office 2021", verre.Police("gras", 21), Teintes.Texte, new RectangleF(x, r.Y + 24, w, 30)); verre.Texte(g, "Facultatif", verre.Police("normal", 13.5f), Teintes.Tiers, new RectangleF(x, r.Y + 30, w, 24), 1);
-                    verre.Texte(g, avecCle ? "Une clé de produit, ou le compte Microsoft qui possède la licence. Le mot de passe est effacé du PC après la connexion." : "Office sera connecté à ce compte sur le bureau. Le mot de passe est effacé du PC après la connexion.", verre.Police("normal", 14), Teintes.Second, new RectangleF(x, r.Y + 58, w, 42), -1, -1, true);
-                    if (avecCle) { Titre(g, "Clé de produit", x, y, w, erreurCle); Champ(g, "cle", new RectangleF(x, y + 24, w, 46), erreurCle != ""); y += 88; }
-                    Titre(g, "Adresse du compte", x, y, w, erreurMail); Champ(g, "mail", new RectangleF(x, y + 24, w, 46), erreurMail != ""); y += 88;
-                    Titre(g, "Mot de passe du compte", x, y, w); Champ(g, "mdp", new RectangleF(x, y + 24, w - 122, 46));
-                    Bouton(g, "of-voir", new RectangleF(x + w - 110, y + 25, 110, 44), champMdp.UseSystemPasswordChar ? "Afficher" : "Masquer", "verre", () => { champMdp.UseSystemPasswordChar = !champMdp.UseSystemPasswordChar; Invalidate(); }, true, 14); y += 98;
+                    float x = r.X + 30, w = r.Width - 60, y = r.Y + 94;
+                    verre.Texte(g, "Office 2021", verre.Police("gras", 21), Teintes.Texte, new RectangleF(x, r.Y + 24, w, 30)); verre.Texte(g, "Facultatif", verre.Police("normal", 13.5f), Teintes.Tiers, new RectangleF(x, r.Y + 30, w, 24), 1);
+                    verre.Texte(g, "La clé de produit sera entrée et activée après la mise à niveau.", verre.Police("normal", 14), Teintes.Second, new RectangleF(x, r.Y + 58, w, 24));
+                    Titre(g, "Clé de produit", x, y, w, erreurCle); Champ(g, "cle", new RectangleF(x, y + 24, w, 46), erreurCle != ""); y += 98;
                     Bouton(g, "of-non", new RectangleF(x, y, 130, 44), "Retour", "verre", Echapper, true, 15); Bouton(g, "of-ignorer", new RectangleF(x + 142, y, 130, 44), "Ignorer", "verre", passer, true, 15);
                     Bouton(g, "of-oui", new RectangleF(x + 284, y, w - 284, 44), "Continuer", "accent", valider, true, 15);
                 }
             });
-            ChampActif(avecCle ? "cle" : "mail");
+            ChampActif("cle");
         }
 
         void FeuilleRecap()
@@ -274,7 +266,7 @@ namespace Mcie
             var ajout = cle.Logiciels.Where(l => !l.Present && rep.Apps.Contains(l.Num) && l.SurCle && (l.Type != "bitdefender" || (LienDuProfil != "" && poste.AutreAntivirus == ""))).Select(l => l.Nom).ToList();
             // Coche mais impossible pour ce profil : retire, pour que le rapport ne le reclame pas
             foreach (var l in cle.Logiciels) if (!l.Present && !ajout.Contains(l.Nom)) rep.Apps.Remove(l.Num);
-            if (rep.Office != "AUCUNE") ajout.Insert(0, (rep.Office == "365" ? "Microsoft 365" : rep.Office == "2021" ? "Office 2021" : "LibreOffice") + (rep.Office != "LIBRE" && rep.Compte365 != "" ? " (compte saisi)" : ""));
+            if (rep.Office != "AUCUNE") ajout.Insert(0, (rep.Office == "365" ? "Microsoft 365" : rep.Office == "2021" ? "Office 2021" : "LibreOffice"));
             if (!poste.AnyDesk) ajout.Add("AnyDesk"); if (!rep.Particulier) ajout.Add("Aide MCIE");
             double besoin = Copie.Lister(cle, rep).Sum(f => (double)f.Octets) / 1e9 + Poste.Place;
             if (poste.Libre < besoin) { Message("Pas assez de place", string.Format("Avec ces choix, il faut {0:0} Go libres sur C:, il y en a {1:0}. Choisissez « Aucune » en bureautique, ou libérez de la place.", Math.Ceiling(besoin), poste.Libre), "Retour", null); return; }

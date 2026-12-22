@@ -12,9 +12,8 @@ $a = Get-McieAnswers
 Remove-Item (Join-Path $McieLogs 'relance-disque.txt') -Force -ErrorAction SilentlyContinue
 $pc = $a.NOMPC.ToUpper()
 
-# Copie pour le rapport final, sans la cle Office ni le compte : ils s'effacent avec answers.ini a la fin
-Protect-McieMotCompte
-$a.GetEnumerator() | Where-Object { $_.Key -notin 'CLE_OFFICE2021', 'COMPTE_365', 'MDP_365' } |
+# Copie pour le rapport final, sans la cle Office : elle s'efface avec answers.ini a la fin
+$a.GetEnumerator() | Where-Object { $_.Key -ne 'CLE_OFFICE2021' } |
     ForEach-Object { '{0}={1}' -f $_.Key, $_.Value } |
     Set-Content -LiteralPath (Join-Path $McieLogs 'attendu.ini') -Encoding UTF8
 
@@ -108,7 +107,7 @@ $lignes = @()
 if ($chrome) { $lignes += '.htm', '.html', 'http', 'https' | ForEach-Object { "  <Association Identifier=`"$_`" ProgId=`"ChromeHTML`" ApplicationName=`"Google Chrome`" />" } }
 if ($adobe) {
     $pdf = Get-McieProgIdAdobe
-    if ($pdf) { $lignes += "  <Association Identifier=`".pdf`" ProgId=`"$pdf`" ApplicationName=`"Adobe Acrobat`" />" }
+    if ($pdf) { $lignes += "  <Association Identifier=`".pdf`" ProgId=`"$pdf`" ApplicationName=`"$(Get-McieNomAdobe)`" />" }
     else { Write-McieLog 'Adobe Reader : type de document PDF introuvable, pas d''association' ERREUR }
 }
 if ($lignes) {

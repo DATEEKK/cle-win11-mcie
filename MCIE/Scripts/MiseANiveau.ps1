@@ -25,8 +25,8 @@ function Clear-Migration {
 switch ($Etape) {
     'Avant' {
         try {
-            # Copie des reponses pour le rapport, sans la cle Office ni l'adresse du compte (comme Specialize.ps1)
-            $a.GetEnumerator() | Where-Object { $_.Key -notin 'CLE_OFFICE2021', 'COMPTE_365', 'MDP_365' } | ForEach-Object { '{0}={1}' -f $_.Key, $_.Value } |
+            # Copie des reponses pour le rapport, sans la cle Office (comme Specialize.ps1)
+            $a.GetEnumerator() | Where-Object { $_.Key -ne 'CLE_OFFICE2021' } | ForEach-Object { '{0}={1}' -f $_.Key, $_.Value } |
                 Set-Content -LiteralPath (Join-Path $McieLogs 'attendu.ini') -Encoding UTF8 -ErrorAction Stop
             Get-McieEtatClient | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $McieEtatAvant -Encoding UTF8 -ErrorAction Stop
             Get-Demarrage | Set-Content -LiteralPath $demarrage -Encoding ASCII -ErrorAction Stop

@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Security.Cryptography;
+
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -15,7 +15,7 @@ namespace Mcie
 {
     class Reponses
     {
-        public string Profil = "", Office = "AUCUNE", Compte365 = "", MotDePasse = "", CleOffice = "", Tag = "", NomEntreprise = "";      // Profil : PRO, CONTRAT ou PARTICULIER
+        public string Profil = "", Office = "AUCUNE", CleOffice = "", Tag = "", NomEntreprise = "";      // Profil : PRO, CONTRAT ou PARTICULIER
         public bool Secours = true, PowerShell, Glpi, ToutesApps; public readonly HashSet<string> Apps = new HashSet<string>();
         public bool Particulier { get { return Profil == "PARTICULIER"; } }
     }
@@ -134,15 +134,10 @@ namespace Mcie
             var l = new List<string> { "MODE=MISEANIVEAU", "UTILISATEUR=" + p.Session, "NOMPC=" + p.Nom };
             if (!r.Particulier) { l.Add("CLIENT=" + r.Profil); l.Add("ADMIN_SECOURS=" + (r.Secours ? "OUI" : "NON")); }
             l.Add("OFFICE=" + r.Office); l.Add("APPS=" + string.Join(" ", cle.Logiciels.Where(a => r.Apps.Contains(a.Num)).Select(a => a.Num))); l.Add("POWERSHELL=" + (r.PowerShell ? "OUI" : "NON"));
-            bool office = r.Office == "365" || r.Office == "2021"; if (office && r.Compte365 != "") l.Add("COMPTE_365=" + r.Compte365);
             if (r.Office == "2021" && r.CleOffice != "") l.Add("CLE_OFFICE2021=" + r.CleOffice);
             l.Add("GLPI=" + (r.Glpi ? "OUI" : "NON")); if (r.Glpi) l.Add("GLPI_TAG=" + r.Tag);
             l.AddRange(new[] { "EDITION_WINDOWS=" + p.Edition, "COMPTE=" + p.Compte, "COMPTE_SID=" + p.Sid, "FOND=" + (p.FondClient ? "CLIENT" : "MCIE"), "VERROU=" + (p.VerrouClient ? "CLIENT" : "MCIE"), "BUILD_AVANT=" + p.Build, "WINDOWS_AVANT=" + p.Windows, "IMAGE=" + cle.Index(p.Edition) });
             File.WriteAllLines(Path.Combine(Lieux.Mcie, "answers.ini"), l, new UTF8Encoding(true));
-            // Mot de passe du compte Office : chiffre par Windows pour ce PC, jamais en clair sur le disque. Meme fichier que Protect-McieMotCompte
-            // (Common.ps1), efface des qu'il est lu
-            if (office && r.Compte365 != "" && r.MotDePasse != "")
-                File.WriteAllBytes(Path.Combine(Lieux.Mcie, "compte.bin"), ProtectedData.Protect(Encoding.UTF8.GetBytes(r.MotDePasse), null, DataProtectionScope.LocalMachine));
         }
     }
 

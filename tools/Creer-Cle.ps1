@@ -1407,7 +1407,7 @@ $pilotes = @(foreach ($ligne in $lignesPilotes) {
     # Pilote deja en cache mais decompresse (ancienne methode) : retelecharge une fois pour avoir l'archive. Stockage : charge depuis la cle.
     $bon = $cat -eq 'Stockage' -or (Get-PaquetPilote $d) -or (Test-Path (Join-Path $d 'complet.txt'))
     @{ Cat = $cat; Nom = $nom; Hwid = $hwid; Mot = $motTitre; Dossier = $d; Officiel = $hwid -in 'NVIDIA', 'AMD'; Guid = $g; Pret = $bon -and $g -ne ''; Erreur = ''; Definitif = $false
-       Puce = $(if ($hwid -like 'PCI\*') { $hwid.Substring(4) } elseif ($hwid -in 'NVIDIA', 'AMD') { $hwid } else { '' }) }
+       Puce = $(if ($hwid -like 'PCI\*' -and $hwid -notlike '*&REV_*') { $hwid.Substring(4) } elseif ($hwid -in 'NVIDIA', 'AMD') { $hwid } else { '' }) }
 })
 # Cle de 16 Go : Windows, Office et les logiciels la remplissent deja, ces gros pilotes seraient telecharges pour rien
 if ($usb -and $usb.Size -lt 20GB -and @($pilotes | Where-Object { $_.Officiel })) {
@@ -1565,11 +1565,13 @@ foreach ($p in $pilotes) {
     if ($cat -eq 'Video' -and -not $officiel -and $videoCouvert[$p.Puce]) { Write-Host "$nom : deja pris en charge par un autre pilote de la cle"; continue }
     # Plusieurs puces peuvent avoir le meme pilote : copie une seule fois
     $g = (Get-Content (Join-Path $dossierPilote 'guid.txt') -Raw).Trim()
-    if ($dejaPris[$g]) { continue }
-    $dejaPris[$g] = $true
+    # Puce reconnue a sa revision (&REV_) : son audio AMD a la meme reference sur tous les Ryzen, avec un pilote different par generation
+    $revision = if ($p.Hwid -like '*&REV_*') { $p.Hwid.Substring(4) }
+    if ($dejaPris[$g]) { if ($revision) { $indexPilotes.Add("$revision;$($dejaPris[$g])") }; continue }
     $relatif = $cat + '\' + (Split-Path $dossierPilote -Leaf)
     $paquet = Get-PaquetPilote $dossierPilote
     if ($paquet) { $relatif += [IO.Path]::GetExtension($paquet) }
+    $dejaPris[$g] = $relatif
     if (-not $Preparer) {
         $surCle = Join-Path $config "Pilotes\$relatif"
         if ($paquet) {
@@ -1588,7 +1590,7 @@ foreach ($p in $pilotes) {
         Write-Host "$nom : $(@($infDe.Keys | ForEach-Object { $_.Substring(0, 17) } | Sort-Object -Unique).Count) puces prises en charge"
         continue
     }
-    $ids = @(Get-IdsPilote $dossierPilote)
+    $ids = @(if ($revision) { $revision } else { Get-IdsPilote $dossierPilote })
     # Stockage (demarrage du PC) et adaptateurs USB (branches plus tard) : toujours ajoutes
     if ($cat -eq 'Stockage' -or -not $ids) { $indexPilotes.Add("TOUS;$relatif") }
     else { foreach ($id in $ids) { $indexPilotes.Add("$id;$relatif") } }

@@ -5,6 +5,9 @@
 # Video = pilotes graphiques, pour avoir la bonne resolution des le premier affichage. Un pilote sert a beaucoup de puces :
 # une puce deja prise par un pilote precedent n'est pas retelechargee. Seul le pilote de la carte du PC est ajoute a Windows.
 # Une puce absente du catalogue donne juste un avertissement dans CREER-CLE.
+# AMD PSP = "Controleur de codage/decodage PCI", AMD audio = "Controleur multimedia" (&REV_ : un pilote par generation de Ryzen).
+# Intel MEI = "Controleur de communications PCI simplifie" ; SMBus, thermique, PMT et GNA = "Peripherique PCI". Les memes sur toutes les marques.
+# Ce qui manque encore une fois Windows installe est cherche sur le PC par MCIE\Scripts\Pilotes.ps1.
 # NVIDIA et AMD : pilotes generalistes du fabricant, le moins possible (environ 1 Go chacun). Windows Update les met a jour sur les PC.
 #   NVIDIA;adresse du fichier. 581.80 est la derniere version qui prend toutes les cartes, des GTX 750 aux RTX 50, PC portables compris
 #     (les suivantes ne prennent plus les GTX 700, 900 et 10, ou seulement elles).
@@ -44,6 +47,24 @@ Divers;Intel Serial IO I2C 11e gen (pave tactile);PCI\VEN_8086&DEV_A0E8;System
 Divers;Intel Serial IO I2C 12e-13e gen (pave tactile);PCI\VEN_8086&DEV_51E8;System
 Divers;Intel Serial IO I2C 12e-14e gen bureau;PCI\VEN_8086&DEV_7ACC;System
 Divers;Intel Serial IO I2C Core Ultra (pave tactile);PCI\VEN_8086&DEV_7E78;System
+Divers;AMD PSP;PCI\VEN_1022&DEV_15DF;SecurityDevices|PSP|System
+Divers;AMD audio Ryzen 2000-3000;PCI\VEN_1022&DEV_15E2&REV_00;System
+Divers;AMD audio Ryzen 4000-5000;PCI\VEN_1022&DEV_15E2&REV_01;System
+Divers;AMD audio Ryzen 6000-7035;PCI\VEN_1022&DEV_15E2&REV_60;System
+Divers;AMD audio Ryzen 7040-8040;PCI\VEN_1022&DEV_15E2&REV_63;System
+Divers;AMD audio Ryzen AI;PCI\VEN_1022&DEV_15E2&REV_70;System
+Divers;Intel MEI;PCI\VEN_8086&DEV_A0E0;System
+Divers;Intel thermique 11e gen;PCI\VEN_8086&DEV_9A03;System
+Divers;Intel thermique 12e gen et plus;PCI\VEN_8086&DEV_461D;System
+Divers;Intel SMBus 11e gen;PCI\VEN_8086&DEV_A0A3;System
+Divers;Intel SMBus 12e-13e gen;PCI\VEN_8086&DEV_51A3;System
+Divers;Intel SMBus 12e-13e gen bureau;PCI\VEN_8086&DEV_7AA3;System
+Divers;Intel SMBus 13e-14e gen bureau;PCI\VEN_8086&DEV_7A23;System
+Divers;Intel SMBus N95-N305;PCI\VEN_8086&DEV_54A3;System
+Divers;Intel SMBus Core Ultra;PCI\VEN_8086&DEV_7E22;System
+Divers;Intel PMT 12e gen;PCI\VEN_8086&DEV_467D;System
+Divers;Intel PMT Core Ultra;PCI\VEN_8086&DEV_7D0D;System
+Divers;Intel GNA;PCI\VEN_8086&DEV_464F;System
 Video;Intel Iris Xe 12e-13e gen;PCI\VEN_8086&DEV_46A6;Display
 Video;Intel UHD 12e-14e gen bureau;PCI\VEN_8086&DEV_4680;Display
 Video;Intel UHD N95-N100-N305;PCI\VEN_8086&DEV_46D1;Display
