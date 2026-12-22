@@ -35,7 +35,14 @@ rem --- Pilotes de stockage (Intel RST / VMD) : sans eux le disque n'apparait pa
 rem Charges avant tout le reste : ils peuvent changer la numerotation des disques.
 if exist "%SRC%\Pilotes\Stockage" (
   echo   Chargement des pilotes de stockage...
-  for /r "%SRC%\Pilotes\Stockage" %%f in (*.inf) do drvload "%%f" >> "%LOG%" 2>&1
+  for /r "%SRC%\Pilotes\Stockage" %%f in (*.inf) do drvload "%%f" >> "%LOG%" 2>&1 && set "PILOTE_DISQUE=1"
+)
+rem Un pilote charge : ses disques peuvent mettre quelques secondes a apparaitre. Sans cette attente, un PC avec un second disque
+rem ne proposerait que celui-la.
+echo rescan> X:\dp-relire.txt
+if defined PILOTE_DISQUE (
+  ping -n 5 127.0.0.1 >nul
+  diskpart /s X:\dp-relire.txt >nul 2>&1
 )
 
 rem --- Securite : la cle USB est reperee pour ne jamais l'effacer ---
@@ -67,6 +74,8 @@ for %%d in (C D E F G H I J K L M N O P Q R S T U V Y Z) do if not defined ENCOU
 if defined ENCOURS call :ENCOURS
 
 rem --- Disques internes (tous sauf la cle et les autres disques USB) ---
+set "TOUR=0"
+:DISQUES
 echo list disk > X:\dp-list.txt
 diskpart /s X:\dp-list.txt > X:\dp-list-out.txt
 set "NBDISK=0"
@@ -84,6 +93,14 @@ if "%NBDISK%"=="0" for %%d in (%LISTE_SD%) do (
   if not defined CIBLE set "CIBLE=%%d"
 )
 if not defined LISTE set "LISTE=%LISTE_SD%"
+rem Aucun : le disque est peut-etre lent a repondre, nouvelle recherche pendant une vingtaine de secondes
+if "%NBDISK%"=="0" if %TOUR% lss 5 (
+  set /a TOUR+=1
+  if "%TOUR%"=="0" echo   Recherche du disque du PC...
+  ping -n 5 127.0.0.1 >nul
+  diskpart /s X:\dp-relire.txt >nul 2>&1
+  goto DISQUES
+)
 echo Disques internes :%LISTE% >> "%LOG%"
 if "%NBDISK%"=="0" (
   color 4F
@@ -355,8 +372,19 @@ if defined GUI (
 ) else (
   dism /Apply-Image %IMG% /Index:1 /ApplyDir:W:\
 )
-if errorlevel 1 call :ECHEC "Echec de l'installation de l'image Windows (dism)"
+if not errorlevel 1 goto IMAGE_OK
+rem Une lecture ratee de la cle (faux contact, cle qui chauffe) : tout est repris une fois depuis le partitionnement
+if defined SECOND call :ECHEC "Echec de l'installation de l'image Windows (dism)"
+set "SECOND=1"
+echo Echec de dism, second essai >> "%LOG%"
+if defined GUI type X:\dism.txt >> "%LOG%"
+echo   La cle a ete mal lue : second essai...
+ping -n 6 127.0.0.1 >nul
+goto PARTITION
+:IMAGE_OK
 echo dism OK >> "%LOG%"
+rem Dossier de travail de dism sur le disque : la memoire de l'installeur est trop petite pour les gros pilotes
+mkdir W:\MCIE-Temp 2>nul
 
 if defined GUI >X:\suivi.txt echo 3
 >> X:\mcie-durees.txt echo PILOTES;!time!
@@ -387,7 +415,7 @@ if exist "%SRC%\Pilotes\index.txt" (
       if errorlevel 1 echo Archive illisible : %%b >> "%LOG%"
     ) else if /i "%%~xb"==".wim" (
       mkdir "W:\MCIE-Pilotes\%%b"
-      dism /Apply-Image /ImageFile:"%SRC%\Pilotes\%%b" /Index:1 /ApplyDir:"W:\MCIE-Pilotes\%%b" > X:\expand.txt 2>&1
+      dism /Apply-Image /ImageFile:"%SRC%\Pilotes\%%b" /Index:1 /ApplyDir:"W:\MCIE-Pilotes\%%b" /ScratchDir:W:\MCIE-Temp > X:\expand.txt 2>&1
       if errorlevel 1 echo Archive illisible : %%b >> "%LOG%"
     ) else (
       xcopy "%SRC%\Pilotes\%%b" "W:\MCIE-Pilotes\%%b" /e /i /h /y /q >> "%LOG%" 2>&1
@@ -397,7 +425,7 @@ if exist "%SRC%\Pilotes\index.txt" (
     if not "%%c"=="" for /f "delims=" %%i in ('dir /b /s "W:\MCIE-Pilotes\%%b\*.inf"') do if /i not "%%~nxi"=="%%c" del /f /q "%%i"
   )
   if defined PRIS if not defined UN_PAR_UN (
-    dism /Image:W:\ /Add-Driver /Driver:W:\MCIE-Pilotes /Recurse >> "%LOG%" 2>&1
+    dism /Image:W:\ /Add-Driver /Driver:W:\MCIE-Pilotes /Recurse /ScratchDir:W:\MCIE-Temp >> "%LOG%" 2>&1
     if errorlevel 1 set "UN_PAR_UN=1"
   )
   rem Copie ou ajout groupe en erreur : chaque pilote est ajoute a part, un pilote refuse ne gene pas les autres
@@ -411,15 +439,16 @@ if exist "%SRC%\Pilotes\index.txt" (
       if /i "%%~xb"==".wim" set "PIL=W:\MCIE-Pilotes\%%b"
       if not "%%c"=="" set "PIL=!PIL!\%%c"
       if not "%%c"=="" set "SOUS="
-      dism /Image:W:\ /Add-Driver /Driver:"!PIL!" !SOUS! >> "%LOG%" 2>&1
+      dism /Image:W:\ /Add-Driver /Driver:"!PIL!" !SOUS! /ScratchDir:W:\MCIE-Temp >> "%LOG%" 2>&1
     )
   )
   if exist W:\MCIE-Pilotes rmdir /s /q W:\MCIE-Pilotes
 )
 if not exist "%SRC%\Pilotes\index.txt" if exist "%SRC%\Pilotes" (
   echo   Ajout des pilotes...
-  dism /Image:W:\ /Add-Driver /Driver:"%SRC%\Pilotes" /Recurse >> "%LOG%" 2>&1
+  dism /Image:W:\ /Add-Driver /Driver:"%SRC%\Pilotes" /Recurse /ScratchDir:W:\MCIE-Temp >> "%LOG%" 2>&1
 )
+if exist W:\MCIE-Temp rmdir /s /q W:\MCIE-Temp
 
 if defined GUI >X:\suivi.txt echo 4
 >> X:\mcie-durees.txt echo DEMARRAGE;!time!
@@ -463,6 +492,14 @@ for /f "usebackq eol=# tokens=1,4 delims=;" %%a in ("%MCIE%\apps.txt") do (
   if not defined VOULU >> X:\exclure.txt echo %%b
 )
 xcopy "%MCIE%" W:\MCIE\ /e /i /h /y /q /exclude:X:\exclure.txt >> "%LOG%" 2>&1
+rem Fichier mal lu : tout est recopie, en sautant seulement ce qui reste illisible. Il manquerait alors un logiciel, dit dans le rapport
+if errorlevel 1 (
+  echo Copie de la configuration incomplete, second essai >> "%LOG%"
+  ping -n 4 127.0.0.1 >nul
+  xcopy "%MCIE%" W:\MCIE\ /e /i /h /y /q /c /exclude:X:\exclure.txt >> "%LOG%" 2>&1
+)
+rem Sans ces fichiers, Windows demarrerait sans aucun reglage : mieux vaut le dire maintenant
+for %%f in (config.ini apps.txt Scripts\Common.ps1 Scripts\Specialize.ps1 Scripts\PostInstall.ps1 Scripts\Verify.ps1) do if not exist "W:\MCIE\%%f" call :ECHEC "Copie de la cle incomplete (%%f)"
 mkdir W:\MCIE\Logs 2>nul
 set "ANS=W:\MCIE\answers.ini"
 if defined GUI (
