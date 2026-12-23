@@ -37,6 +37,32 @@ if ($LASTEXITCODE -eq 0) {
     Write-McieLog "Menu Demarrer : pas d'ouverture automatique (code $noteDemarrer, profil par defaut referme : $($LASTEXITCODE -eq 0))"
 } else { Write-McieLog "Menu Demarrer : profil par defaut non lu, code $LASTEXITCODE" ERREUR }
 
+# --- Chrome et Adobe Reader : installes avant la creation du compte pour devenir le navigateur et le lecteur PDF par defaut ---
+# Windows protege ces choix : la seule methode officielle est un fichier d'associations, applique a chaque NOUVEAU compte.
+# Les logiciels doivent donc etre deja la a la premiere ouverture de session (PostInstall.ps1 les installe s'ils ont manque ici).
+# Chrome est lance maintenant et s'installe pendant le retrait des applications Windows ; Adobe ensuite (Windows n'installe qu'un .msi a la fois).
+function Start-McieAvantCompte([string]$Motif) {
+    $app = Get-McieApps | Where-Object { $_.Nom -match $Motif -and @("$($a.APPS)" -split '\s+') -contains $_.Num } | Select-Object -First 1
+    if (-not $app) { return $null }
+    $fichier = Join-Path $McieRoot $app.Valeur; $lance = $null
+    if (Test-Path $fichier) {
+        try {
+            # jamais plus de 10 minutes : l'installation de Windows attend ici
+            $lance = if ($fichier -match '\.msi$') { Start-McieInstalleur msiexec.exe "/i `"$fichier`" $($app.Args)" 10 -SansAttendre } else { Start-McieInstalleur $fichier $app.Args 10 -SansAttendre }
+        } catch { Write-McieLog "$($app.Nom) : $_" ERREUR }
+    }
+    return @{ Nom = $app.Nom; Lance = $lance }
+}
+function Wait-McieAvantCompte($Suivi) {
+    if (-not $Suivi) { return $false }
+    if ($Suivi.Lance) {
+        try { $p = Wait-McieInstalleur $Suivi.Lance; Write-McieLog "$($Suivi.Nom) : installeur code $($p.ExitCode)" $(if ($p.ExitCode -in 0, 3010) { 'OK' } else { 'ERREUR' }) }
+        catch { Write-McieLog "$($Suivi.Nom) : $_" ERREUR }
+    }
+    return $true
+}
+$chromeLance = Start-McieAvantCompte 'Chrome'
+
 # --- Applications Windows retirees ---
 Get-AppxProvisionedPackage -Online | Where-Object { $McieAppsRetirees -contains $_.DisplayName } | ForEach-Object {
     $p = $_
@@ -82,24 +108,9 @@ Set-McieReg $strat 'StartLayoutFile' (Join-Path $oem 'TaskbarLayoutModification.
 Set-McieReg $strat 'LockedStartLayout' 1
 Write-McieLog "Barre des taches : Explorateur$(if ($avecAide) { ' et Aide MCIE' })"
 
-# --- Chrome et Adobe Reader : installes avant la creation du compte pour devenir le navigateur et le lecteur PDF par defaut ---
-# Windows protege ces choix : la seule methode officielle est un fichier d'associations, applique a chaque NOUVEAU compte.
-# Les logiciels doivent donc etre deja la a la premiere ouverture de session (PostInstall.ps1 les installe s'ils ont manque ici).
-function Install-McieAvantCompte([string]$Motif) {
-    $app = Get-McieApps | Where-Object { $_.Nom -match $Motif -and @("$($a.APPS)" -split '\s+') -contains $_.Num } | Select-Object -First 1
-    if (-not $app) { return $false }
-    $fichier = Join-Path $McieRoot $app.Valeur
-    if (Test-Path $fichier) {
-        try {
-            # jamais plus de 10 minutes : l'installation de Windows attend ici
-            $p = if ($fichier -match '\.msi$') { Start-McieInstalleur msiexec.exe "/i `"$fichier`" $($app.Args)" 10 } else { Start-McieInstalleur $fichier $app.Args 10 }
-            Write-McieLog "$($app.Nom) : installeur code $($p.ExitCode)" $(if ($p.ExitCode -in 0, 3010) { 'OK' } else { 'ERREUR' })
-        } catch { Write-McieLog "$($app.Nom) : $_" ERREUR }
-    }
-    return $true
-}
-$chrome = Install-McieAvantCompte 'Chrome'
-$adobe = Install-McieAvantCompte 'Adobe'
+# --- Fin de Chrome, puis Adobe Reader : programmes par defaut des comptes crees ensuite ---
+$chrome = Wait-McieAvantCompte $chromeLance
+$adobe = Wait-McieAvantCompte (Start-McieAvantCompte 'Adobe')
 $lignes = @()
 if ($chrome) { $lignes += '.htm', '.html', 'http', 'https' | ForEach-Object { "  <Association Identifier=`"$_`" ProgId=`"ChromeHTML`" ApplicationName=`"Google Chrome`" />" } }
 if ($adobe) {

@@ -5,6 +5,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading.Tasks;
 using Microsoft.Win32.SafeHandles;
 
 public static class McieFat32
@@ -69,26 +70,8 @@ public static class McieFat32
     // Contenu compare octet par octet. Une erreur de lecture compte comme une difference.
     public static bool Identiques(string original, string copie)
     {
-        try
-        {
-            using (var a = new FileStream(original, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.SequentialScan))
-            using (var b = new FileStream(copie, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.SequentialScan))
-            {
-                if (a.Length != b.Length) return false;
-                byte[] x = new byte[1 << 20], y = new byte[1 << 20];
-                while (true)
-                {
-                    int n = Remplir(a, x);
-                    if (n != Remplir(b, y)) return false;
-                    if (n == 0) return true;
-                    for (int i = 0; i < n; i++) if (x[i] != y[i]) return false;
-                }
-            }
-        }
-        catch (IOException) { return false; }
-        catch (UnauthorizedAccessException) { return false; }
+        using (var c = new McieComparaison(original, copie)) { while (c.Suite()) { } return c.Pareil; }
     }
-    static int Remplir(Stream s, byte[] t) { int fait = 0, n; while (fait < t.Length && (n = s.Read(t, fait, t.Length - fait)) > 0) fait += n; return fait; }
 
     public static void Ecrire(Stream s, long octets, long debut, string nom, uint numero)
     {
@@ -134,4 +117,47 @@ public static class McieFat32
     }
     static void Poser(Stream s, long secteur, byte[] b) { s.Seek(secteur * Secteur, SeekOrigin.Begin); s.Write(b, 0, b.Length); }
     static void Mettre(byte[] b, int ou, long valeur, int octets) { for (int i = 0; i < octets; i++) b[ou + i] = (byte)(valeur >> (8 * i)); }
+}
+
+// Comparaison de deux fichiers, morceau par morceau pour que la barre d'avancement suive. Les deux sont lus en meme temps : la duree est celle de la cle.
+public sealed class McieComparaison : IDisposable
+{
+    const int Taille = 4 << 20;
+    byte[] x, y;
+    FileStream a, b;
+    public bool Pareil { get; private set; }                    // valable une fois que Suite a rendu false
+    public long Lu { get; private set; }
+
+    public McieComparaison(string original, string copie)
+    {
+        try
+        {
+            a = Ouvrir(original); b = Ouvrir(copie);
+            Pareil = a.Length == b.Length;
+            x = new byte[Math.Min(Taille, a.Length + 1)]; y = new byte[x.Length];
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+    static FileStream Ouvrir(string f) { return new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.SequentialScan); }
+
+    // true : ce morceau est identique, il en reste. false : fini, ou difference trouvee
+    public bool Suite()
+    {
+        if (!Pareil) return false;
+        var cle = Task.Factory.StartNew(() => Remplir(b, y));
+        int n = Remplir(a, x), m = cle.Result;
+        Pareil = n >= 0 && n == m;
+        for (int i = 0; Pareil && i < n; i++) if (x[i] != y[i]) Pareil = false;
+        if (Pareil) Lu += n;
+        return Pareil && n == x.Length;
+    }
+    // -1 : lecture impossible
+    static int Remplir(Stream s, byte[] t)
+    {
+        try { int fait = 0, n; while (fait < t.Length && (n = s.Read(t, fait, t.Length - fait)) > 0) fait += n; return fait; }
+        catch (IOException) { return -1; }
+        catch (UnauthorizedAccessException) { return -1; }
+    }
+    public void Dispose() { if (a != null) a.Dispose(); if (b != null) b.Dispose(); }
 }
