@@ -435,7 +435,7 @@ elseif ($a.OFFICE -in '365', '2021' -and -not (Test-McieALaMain "Office $($a.OFF
             # Office efface des fichiers temporaires en route : la barre ne recule pas, et la duree montre que l'installation avance
             $fait = [Math]::Max($fait, (Get-McieTaille $dossierOffice))
             $f = if ($attendu -gt 0) { [Math]::Min(0.97, $fait / $attendu) } else { 0 }
-            Set-McieProgression (12 + [int](28 * $f)) (12 + [int](28 * $f) + 2) ("Installation d'Office $($a.OFFICE)" + $(if ($chronoOffice.Elapsed.TotalMinutes -ge 1) { " (depuis $([int][Math]::Floor($chronoOffice.Elapsed.TotalMinutes)) min)" }) + $(if ("$(Get-Content (Join-Path $McieLogs 'precharge.txt') -ErrorAction SilentlyContinue)" -like '*;installation') { ', mises à jour en même temps' }))
+            Set-McieProgression (12 + [int](28 * $f)) (12 + [int](28 * $f) + 2) ("Installation d'Office $($a.OFFICE)" + $(if ($chronoOffice.Elapsed.TotalMinutes -ge 1) { " (depuis $([int][Math]::Floor($chronoOffice.Elapsed.TotalMinutes)) min)" }) + $(if ($precharge -and -not $precharge.HasExited -and (Test-McieMajEnCours)) { ', mises à jour en même temps' }))
         }
         while ($true) {
             $p = Start-Process $odt -ArgumentList "/configure `"$xml`"" -PassThru -WindowStyle Hidden
@@ -753,8 +753,15 @@ if ($enLigne) {
     if ($avecBitdefender) { Add-Action 'Bitdefender' $false 'Pas d''Internet : non installe' }
 }
 # Lu par Verify.ps1 : sans feu vert, le rapport est marque "provisoire"
-@("VERIFIEES=$(if ($majVerifiees) { 'oui' } else { 'non' })", "RESTANTES=$($majRestantes -join ' / ')", "REPOSEES=$($majReposees -join ' / ')", "FACULTATIFS=$McieFacultatifs", "DATE=$(Get-Date -Format 'dd/MM/yyyy HH:mm')") |
-    Set-Content (Join-Path $McieLogs 'maj-etat.txt') -Encoding UTF8
+function Save-McieEtatMaj {
+    @("VERIFIEES=$(if ($majVerifiees) { 'oui' } else { 'non' })", "RESTANTES=$($majRestantes -join ' / ')", "REPOSEES=$($majReposees -join ' / ')", "FACULTATIFS=$McieFacultatifs", "DATE=$(Get-Date -Format 'dd/MM/yyyy HH:mm')") |
+        Set-Content (Join-Path $McieLogs 'maj-etat.txt') -Encoding UTF8
+}
+Save-McieEtatMaj
+# La page Windows Update garde l'ancienne liste apres une installation faite par ce script : comme un clic sur « Rechercher des mises a jour »,
+# en arriere-plan. Elle affiche alors « Vous etes a jour », et ce que Microsoft reserve a ce bouton est vu par la derniere recherche plus bas.
+function Update-MciePageMaj { try { Start-Process "$env:SystemRoot\System32\UsoClient.exe" -ArgumentList 'StartInteractiveScan' -WindowStyle Hidden -ErrorAction Stop } catch { Write-McieLog "Page Windows Update non actualisee : $_" } }
+if ($majVerifiees) { Update-MciePageMaj }
 
 # ---------------------------------------------------------------- 8 bis. Agent GLPI (client "Contrat", s'il a ete coche)
 # Memes parametres que le script d'installation de MCIE, avec le TAG de l'entreprise choisi au debut : le PC arrive dans la bonne
@@ -783,6 +790,27 @@ try {
     Checkpoint-Computer -Description $cfg.POINT_RESTAURATION -RestorePointType MODIFY_SETTINGS -ErrorAction Stop
     Add-Action 'Point de restauration' $true $cfg.POINT_RESTAURATION
 } catch { Add-Action 'Point de restauration' $false "$_" }
+
+# ---------------------------------------------------------------- 9 bis. Derniere recherche de mises a jour, juste avant la fin
+# Un pilote peut n'etre propose qu'une fois celui d'un autre composant en place, ou quelques minutes apres le reste.
+if ($majVerifiees) {
+    Set-McieProgression 96 96 'Dernière recherche de mises à jour et de pilotes'
+    Start-McieEtape 'Mises à jour : dernière recherche'
+    try {
+        for ($i = 1; $i -le 3; $i++) {
+            $toutes = @(Find-McieMaj)
+            $aFaire = @($toutes | Where-Object { -not $_.Bloquee -and ($_.Importante -or $_.Essais -lt 2) })
+            if (-not $aFaire) { break }
+            $r = Install-McieListe $aFaire 96 96
+            Add-Action 'Mises a jour Windows et pilotes (derniere recherche)' ($r.Echecs.Count -eq 0) ("{0} installee(s) sur {1} : {2}" -f $r.Installees, $aFaire.Count, (@($aFaire | ForEach-Object Titre) -join ' / '))
+            if ($r.Redemarrage) { Restart-McieInstallation }
+            Update-MciePageMaj
+        }
+        $majRestantes = @($toutes | Where-Object { $_.Importante -and -not $_.DejaInstallee } | ForEach-Object Titre)
+        $majReposees = @($toutes | Where-Object { $_.Importante -and $_.DejaInstallee } | ForEach-Object Titre)
+        Save-McieEtatMaj
+    } catch { Write-McieLog "Derniere recherche de mises a jour : $_" ERREUR }
+}
 
 # ---------------------------------------------------------------- 10. Fenetre PowerShell administrateur pour le technicien
 # Seulement si la case a ete cochee au debut. Vide, sur toutes les editions. L'installation attend qu'elle soit fermee, puis fait la verification et le rapport.
