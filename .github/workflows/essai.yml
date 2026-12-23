@@ -15,4 +15,4 @@ jobs:
         env:
           JETON: ${{ github.token }}
           MARQUE: essai-b-Copie
-        run: .\tests\essai-reel\Copie.ps1
+        run: .\tests\essai-reel\Catalogue.ps1
