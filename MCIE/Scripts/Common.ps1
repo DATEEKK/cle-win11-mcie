@@ -287,6 +287,14 @@ function Get-McieVeille {
     return ($reste -join ', ')
 }
 
+# Taille d'un dossier pendant qu'un installeur y travaille : un fichier efface pendant la lecture arrete Get-ChildItem, meme avec
+# SilentlyContinue. Une simple mesure ne doit jamais arreter l'installation : au pire, elle rend la taille deja comptee.
+function Get-McieTaille([string]$Dossier) {
+    $s = 0.0
+    try { Get-ChildItem -LiteralPath $Dossier -Recurse -File -Force -ErrorAction SilentlyContinue | ForEach-Object { $s += $_.Length } } catch { }
+    return $s
+}
+
 # Cle Office 2021 saisie au debut : entree puis activee avec l'outil d'Office (ospp.vbs). Renvoie '' si Office est active, sinon la raison.
 function Get-McieOspp { "$env:ProgramFiles\Microsoft Office\Office16\OSPP.VBS", "$env:ProgramFiles\Microsoft Office\root\Office16\OSPP.VBS" | Where-Object { Test-Path $_ } | Select-Object -First 1 }
 # Une option d'ospp.vbs, arretee au bout de 2 minutes si elle ne repond pas : l'installation n'attend jamais Office
@@ -324,6 +332,19 @@ function Invoke-McieInterface([string]$Action, [int]$Secondes) {
     } catch { return @{ Ok = $false; Detail = "$_" } }
     finally { Remove-Item $sortie -Force -ErrorAction SilentlyContinue }
 }
+
+# Lance un programme par l'explorateur, donc avec les droits normaux du client : ce script, lui, est administrateur
+function Start-McieCommeClient([string]$Exe, [string]$Options = '') {
+    $lien = Join-Path $McieRoot "lancer-$([IO.Path]::GetFileNameWithoutExtension($Exe)).lnk"
+    $l = (New-Object -ComObject WScript.Shell).CreateShortcut($lien); $l.TargetPath = $Exe; $l.Arguments = $Options; $l.Save()
+    Start-Process explorer.exe -ArgumentList "`"$lien`""
+    Start-Sleep 4; Remove-Item $lien -Force -ErrorAction SilentlyContinue
+}
+
+# Applications Windows retirees : par Specialize.ps1, puis une seconde fois a la fin (Office ou une mise a jour peut en ramener une)
+$Global:McieAppsRetirees = 'MicrosoftCorporationII.MicrosoftFamily', 'Microsoft.WindowsFeedbackHub', 'Microsoft.GetHelp',
+    'Microsoft.BingNews', 'Microsoft.OutlookForWindows', 'MicrosoftCorporationII.QuickAssist',
+    'Microsoft.SkypeApp', 'Microsoft.MicrosoftSolitaireCollection', 'Microsoft.Wallet'
 
 # Icones a garder visibles a cote de l'heure (les autres restent derriere la fleche)
 function Get-McieIconesHeure {

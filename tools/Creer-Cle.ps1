@@ -511,7 +511,7 @@ function Get-FichierWindows([switch]$Vite) {
         try {
             Remove-Item $cab, $liste -Force -ErrorAction SilentlyContinue
             if ($source -eq 'actuel') { Save-Catalogue $cab $(if ($Vite) { 10 } else { 60 }) } else { Invoke-WebRequest $CatalogUrl -OutFile $cab -UseBasicParsing -TimeoutSec 120 }
-            & expand.exe $cab $liste | Out-Null   # expand refuse un dossier cible contenant le .cab
+            & "$env:SystemRoot\System32\expand.exe" $cab $liste | Out-Null   # expand refuse un dossier cible contenant le .cab
             [xml]$catalog = Get-Content $liste -Raw
             $tous = @($catalog.SelectNodes('//File') | Where-Object { $_.LanguageCode -eq $Langue -and $_.Architecture -eq 'x64' -and $_.FileName -match 'CLIENTCONSUMER' })
             if (-not $tous) { throw "aucun fichier Windows 11 x64 '$Langue'" }
@@ -955,10 +955,10 @@ function Get-AdresseAppli([string]$Source) {
         # Service utilise par la page de telechargement d'Adobe pour les entreprises (installeur complet, sans offre McAfee)
         $q = 'lang=fr&site=enterprise&os=Windows%2011&country=FR&nativeOs=Windows%2010&api_key=dc-get-adobereader-cdn'
         $r = Invoke-RestMethod "https://rdc.adobe.io/reader/products?$q" -Headers @{ 'x-api-key' = 'dc-get-adobereader-cdn' } -TimeoutSec 60
-        $prod = @($r.products.reader | Where-Object { $_.displayName -match '64' })[0]
-        if (-not $prod) { throw 'version d''Adobe Reader introuvable' }
-        $n = "$($prod.version)" -replace '\D', ''
-        if ($n.Length -eq 12) { $n = $n.Substring(2) }   # 2025.001.20521 -> 2500120521
+        # Depuis fin 2026, Adobe ne cite plus que la version 32 bits ici : le numero est le meme pour les deux, l'adresse demande la 64 bits
+        $n = @($r.products.reader | ForEach-Object { "$($_.version)" -replace '\D', '' } | ForEach-Object { if ($_.Length -eq 12) { $_.Substring(2) } else { $_ } } |   # 2025.001.20521 -> 2500120521
+            Where-Object Length -eq 10 | Sort-Object -Descending)[0]
+        if (-not $n) { throw 'version d''Adobe Reader introuvable' }
         return "https://ardownload2.adobe.com/pub/adobe/acrobat/win/AcrobatDC/$n/AcroRdrDCx64${n}_fr_FR.exe"
     }
     $page, $motif = $Source.Trim() -split '\s+', 2
@@ -967,6 +967,24 @@ function Get-AdresseAppli([string]$Source) {
     $m = [regex]::Match($rep.Content, 'href="([^"]*?' + $motif + ')"', 'IgnoreCase')
     if (-not $m.Success) { throw "lien introuvable sur $page" }
     return [Uri]::new($rep.BaseResponse.ResponseUri, $m.Groups[1].Value).AbsoluteUri
+}
+# Un site qui n'envoie plus rien est abandonne apres 30 secondes et rappele (LibreOffice donne alors un autre serveur), sans reprendre du debut.
+# Le dernier essai accepte une connexion tres lente. curl n'aboutit pas (proxy d'entreprise...) : l'autre facon de telecharger.
+function Save-Fichier([string]$Url, [string]$Fichier) {
+    Remove-Item -LiteralPath $Fichier -Force -ErrorAction SilentlyContinue
+    $prog = "$env:SystemRoot\System32\curl.exe"
+    if (Test-Path $prog) {
+        foreach ($debit in 200000, 200000, 5000) {
+            Test-Annulation
+            $suite = if (Test-Path -LiteralPath $Fichier) { '--continue-at', '-' } else { @() }
+            & $prog --fail --location --silent --connect-timeout 20 --speed-limit $debit --speed-time 30 --user-agent 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' @suite --output $Fichier $Url
+            if ($LASTEXITCODE -eq 0) { return }
+            Write-Host "Telechargement interrompu (curl, code $LASTEXITCODE), nouvel essai"
+            if ($LASTEXITCODE -notin 18, 28, 56) { Remove-Item -LiteralPath $Fichier -Force -ErrorAction SilentlyContinue }   # seule une coupure en route peut etre reprise
+        }
+        Remove-Item -LiteralPath $Fichier -Force -ErrorAction SilentlyContinue
+    }
+    Invoke-WebRequest $Url -OutFile $Fichier -UseBasicParsing -TimeoutSec 60
 }
 function Test-Signature([string]$Fichier, [string]$Editeur = '.') {
     $sig = Get-AuthenticodeSignature -LiteralPath $Fichier
@@ -1007,7 +1025,7 @@ foreach ($app in $aPrendre) {
                     Write-Host "$($app.Nom) : meme version sur le site, rien a changer"
                     continue
                 }
-                Invoke-WebRequest $source -OutFile $tmp -UseBasicParsing -TimeoutSec 60
+                Save-Fichier $source $tmp
                 $signe = Test-Signature $tmp
             } catch {
                 # Secours : meme installeur officiel par winget, sur le PC qui cree la cle
@@ -1058,7 +1076,9 @@ if (-not $Preparer) { try {
         if ($pris) { Copy-Item -LiteralPath $pris.FullName $anydesk; Write-Host "AnyDesk : $($pris.FullName) garde dans prive\AnyDesk.exe" }
         else {
             Write-Warning 'AnyDesk : votre fichier est introuvable dans Telechargements, version officielle du site utilisee (pour mettre la votre : prive\AnyDesk.exe).'
-            Invoke-WebRequest 'https://download.anydesk.com/AnyDesk.exe' -OutFile (Join-Path $cacheApps 'AnyDesk.exe') -UseBasicParsing -TimeoutSec 60
+            $neufAny = Join-Path $cacheApps 'neuf-AnyDesk.exe'
+            Save-Fichier 'https://download.anydesk.com/AnyDesk.exe' $neufAny
+            Move-Item -LiteralPath $neufAny (Join-Path $cacheApps 'AnyDesk.exe') -Force
         }
     }
     $src = if (Test-Path $anydesk) { $anydesk } else { Join-Path $cacheApps 'AnyDesk.exe' }
@@ -1098,7 +1118,7 @@ if (-not $Preparer -and $Edition -eq 'Pro') { try {
     $msiGlpi = Join-Path $cacheApps "GLPI-Agent-$glpiVersion-x64.msi"
     if (-not (Test-Path $msiGlpi) -or (Get-FileHash $msiGlpi -Algorithm SHA256).Hash -ne $glpiEmpreinte) {
         Set-Detail 'GLPI Agent' $script:pct
-        Invoke-WebRequest "https://github.com/glpi-project/glpi-agent/releases/download/$glpiVersion/GLPI-Agent-$glpiVersion-x64.msi" -OutFile $msiGlpi -UseBasicParsing -TimeoutSec 60
+        Save-Fichier "https://github.com/glpi-project/glpi-agent/releases/download/$glpiVersion/GLPI-Agent-$glpiVersion-x64.msi" $msiGlpi
         if ((Get-FileHash $msiGlpi -Algorithm SHA256).Hash -ne $glpiEmpreinte) { Remove-Item $msiGlpi -Force; throw 'fichier telecharge different de la version officielle attendue' }
     }
     $dossierGlpi = Join-Path $config 'MCIE\GLPI'
@@ -1714,8 +1734,12 @@ function Get-VersionOffice {
     try {
         Remove-Dossier $d; New-Item -ItemType Directory -Force -Path $d | Out-Null
         Invoke-WebRequest 'https://officecdn.microsoft.com/pr/492350f6-3a01-4f97-b9c0-c7c6ddf67d60/Office/Data/v64.cab' -OutFile "$d\v64.cab" -UseBasicParsing -TimeoutSec 30
-        & expand.exe "$d\v64.cab" '-F:VersionDescriptor.xml' $d | Out-Null
-        return [regex]::Match((Get-Content "$d\VersionDescriptor.xml" -Raw), '<Available\s[^>]*\bBuild="(\d+(?:\.\d+){3})"').Groups[1].Value
+        & "$env:SystemRoot\System32\expand.exe" "$d\v64.cab" '-F:VersionDescriptor.xml' $d | Out-Null
+        # I640Version = version telechargee. Build est parfois celle, bien plus ancienne, des PC sous Windows 7
+        $x = Get-Content "$d\VersionDescriptor.xml" -Raw
+        $v = [regex]::Match($x, '<Available\s[^>]*\bI640Version="(\d+(?:\.\d+){3})"').Groups[1].Value
+        if (-not $v) { $v = [regex]::Match($x, '<Available\s[^>]*\bBuild="(\d+(?:\.\d+){3})"').Groups[1].Value }
+        return $v
     } catch { Write-Host "Version d'Office chez Microsoft : $_"; return '' }
     finally { try { Remove-Dossier $d } catch { } }
 }
@@ -1740,9 +1764,13 @@ if ($refaire.office -or -not $dejaLa -or -not (Test-Path $odt)) { try {
 # Taille d'un dossier en cours d'ecriture. La taille donnee par Get-ChildItem n'avance qu'a la fermeture de chaque fichier : lue dans le fichier ouvert
 function Get-TailleReelle([string]$Dossier) {
     $s = 0.0
-    foreach ($f in Get-ChildItem $Dossier -Recurse -File -Force -ErrorAction SilentlyContinue) {
-        try { $flux = [IO.File]::Open($f.FullName, 'Open', 'Read', 'ReadWrite, Delete'); $s += $flux.Length; $flux.Close() } catch { $s += $f.Length }
-    }
+    # Un fichier efface pendant la lecture arrete Get-ChildItem, meme avec SilentlyContinue : une mesure ne doit jamais arreter le telechargement
+    try {
+        Get-ChildItem $Dossier -Recurse -File -Force -ErrorAction SilentlyContinue | ForEach-Object {
+            $f = $_
+            try { $flux = [IO.File]::Open($f.FullName, 'Open', 'Read', 'ReadWrite, Delete'); $s += $flux.Length; $flux.Close() } catch { $s += $f.Length }
+        }
+    } catch { }
     return $s
 }
 # Office se met a jour tout seul sur chaque PC une fois au bureau : inutile de retelecharger

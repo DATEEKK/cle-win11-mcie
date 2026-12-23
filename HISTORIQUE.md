@@ -5,6 +5,15 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 
 ## Pro
 
+### 23 décembre 2026
+- Installation essayée en entier sur un vrai Windows, de la création de la clé au rapport
+- « Sécurité et maintenance » : les cases sont vraiment décochées, et vérifiées
+- Chrome : Google est choisi tout seul sur la page des moteurs de recherche
+- Office 365 n'ajoute plus le nouvel Outlook à côté de l'Outlook habituel
+- PC qui redémarre sur la clé au lieu du disque : il attend le retrait de la clé, il ne repose plus les questions
+- Le rapport montre en premier ce qu'il faut regarder, et signale chaque étape qui n'a pas abouti
+- Office n'est plus jamais arrêté trop tôt, et son installation est refaite toute seule si elle échoue
+
 ### 22 décembre 2026
 - Vérification complète : une installation coupée (panne de courant, redémarrage) reprend toute seule là où elle en était
 - Démarrage sur la clé : la clé et les disques lents à répondre sont attendus et recherchés à nouveau, au lieu d'un écran d'erreur
@@ -34,6 +43,15 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 
 ## Famille
 
+### 23 décembre 2026
+- Installation essayée en entier sur un vrai Windows, de la création de la clé au rapport
+- « Sécurité et maintenance » : les cases sont vraiment décochées, et vérifiées
+- Chrome : Google est choisi tout seul sur la page des moteurs de recherche
+- Office 365 n'ajoute plus le nouvel Outlook à côté de l'Outlook habituel
+- PC qui redémarre sur la clé au lieu du disque : il attend le retrait de la clé, il ne repose plus les questions
+- Le rapport montre en premier ce qu'il faut regarder, et signale chaque étape qui n'a pas abouti
+- Office n'est plus jamais arrêté trop tôt, et son installation est refaite toute seule si elle échoue
+
 ### 22 décembre 2026
 - Vérification complète : une installation coupée (panne de courant, redémarrage) reprend toute seule là où elle en était
 - Démarrage sur la clé : la clé et les disques lents à répondre sont attendus et recherchés à nouveau, au lieu d'un écran d'erreur
@@ -56,6 +74,13 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 - Première version de la clé Windows 11 Famille, sans compte de secours
 
 ## Mise à niveau
+
+### 23 décembre 2026
+- Migration essayée en entier sur un vrai Windows 10, de la création de la clé au rapport
+- « Sécurité et maintenance » : les cases sont vraiment décochées, et vérifiées
+- Le menu Démarrer ne cache plus l'écran d'avancement
+- Le rapport montre en premier ce qu'il faut regarder, et signale chaque étape qui n'a pas abouti
+- Office n'est plus jamais arrêté trop tôt, et son installation est refaite toute seule si elle échoue
 
 ### 22 décembre 2026
 - Vérification complète : une mise à niveau coupée reprend toute seule, et un logiciel qui bloque est passé puis signalé

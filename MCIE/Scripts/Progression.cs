@@ -186,9 +186,20 @@ namespace Mcie
                 foreach (Form f in autresEcrans) if (f.Visible == Bandeau) f.Visible = !Bandeau;
                 if (!IsWindowVisible(Handle)) { ShowWindow(Handle, 5); SetForegroundWindow(Handle); }
                 SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0013);
+                if (!Bandeau) FermerMenuDemarrer();
                 foreach (Form f in autresEcrans) if (f.IsHandleCreated && f.Visible) { if (f.WindowState != FormWindowState.Normal) f.WindowState = FormWindowState.Normal; SetWindowPos(f.Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0013); }
             }
             catch { }
+        }
+
+        // Windows ouvre tout seul le menu Demarrer a la premiere ouverture de session, par-dessus cette page (vu apres une mise a niveau) :
+        // la touche Echap le referme. Rien n'est envoye a une autre fenetre.
+        static void FermerMenuDemarrer()
+        {
+            uint pid; GetWindowThreadProcessId(GetForegroundWindow(), out pid); if (pid == 0) return;
+            string nom; using (var p = Process.GetProcessById((int)pid)) nom = p.ProcessName;
+            if (nom != "StartMenuExperienceHost" && nom != "SearchHost") return;
+            keybd_event(27, 0, 0, UIntPtr.Zero); keybd_event(27, 0, 2, UIntPtr.Zero);
         }
 
         // ------------------------------------------------------------------ Dessin
@@ -290,6 +301,9 @@ namespace Mcie
         }
 
         [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+        [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+        [DllImport("user32.dll")] static extern void keybd_event(byte touche, byte code, uint options, UIntPtr info);
         [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
         [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
         [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr apres, int x, int y, int cx, int cy, uint flags);

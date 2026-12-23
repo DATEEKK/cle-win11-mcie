@@ -57,7 +57,7 @@
       <RunSynchronous>
         <RunSynchronousCommand wcm:action="add">
           <Order>1</Order>
-          <Path>powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\MCIE\Scripts\Specialize.ps1</Path>
+          <Path>powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File C:\MCIE\Scripts\Specialize.ps1</Path>
         </RunSynchronousCommand>
       </RunSynchronous>
     </component>

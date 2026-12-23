@@ -124,7 +124,7 @@ Check-Eq 'Securite' 'SmartScreen Edge desactive' 0 (Get-McieReg 'HKLM:\SOFTWARE\
 if (-not $surPlace) {
 Check-Eq 'Securite' 'Scripts PowerShell autorises' 'RemoteSigned' (Get-ExecutionPolicy -Scope LocalMachine)
 $maxAge = (net.exe accounts | Select-String 'maxim' | Select-Object -First 1)
-Check 'Securite' 'Mots de passe sans expiration' ($(if ("$maxAge" -match 'Illimit|Unlimited|Jamais|Never') { 'OK' } else { 'ATTENTION' })) 'Illimite' ("$maxAge".Trim())
+Check 'Securite' 'Mots de passe sans expiration' ($(if ("$maxAge" -match 'Illimit|Unlimited|Jamais|Never|Pas de limite') { 'OK' } else { 'ATTENTION' })) 'Illimite' ("$maxAge".Trim())
 }
 Check-Eq 'Windows' 'Edge : demarrage anticipe (non)' 0 (Get-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'StartupBoostEnabled')
 Check-Eq 'Windows' 'Edge : arriere-plan (non)' 0 (Get-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'BackgroundModeEnabled')
@@ -162,7 +162,7 @@ if ($edition -eq 'Famille') {
 if (-not $surPlace) {
 $edgeLnk = Test-Path 'C:\Users\Public\Desktop\Microsoft Edge.lnk'
 Check 'Windows' 'Raccourci Edge sur le bureau' ($(if ($edgeLnk) { 'ATTENTION' } else { 'OK' })) 'Absent' ($(if ($edgeLnk) { 'Present' } else { 'Absent' }))
-$restantes = @(Get-AppxPackage -AllUsers -ErrorAction SilentlyContinue | Where-Object { $_.Name -in 'MicrosoftCorporationII.MicrosoftFamily', 'Microsoft.WindowsFeedbackHub', 'Microsoft.GetHelp', 'Microsoft.BingNews', 'Microsoft.OutlookForWindows', 'MicrosoftCorporationII.QuickAssist', 'Microsoft.SkypeApp', 'Microsoft.MicrosoftSolitaireCollection', 'Microsoft.Wallet' } | ForEach-Object Name | Sort-Object -Unique)
+$restantes = @(Get-AppxPackage -AllUsers -ErrorAction SilentlyContinue | Where-Object { $McieAppsRetirees -contains $_.Name } | ForEach-Object Name | Sort-Object -Unique)
 Check 'Windows' 'Applications Windows retirees' ($(if ($restantes.Count -eq 0) { 'OK' } else { 'ATTENTION' })) 'Aucune restante' ($(if ($restantes.Count -eq 0) { 'Aucune restante' } else { $restantes -join ', ' }))
 }
 
@@ -171,7 +171,7 @@ $rp = Get-ComputerRestorePoint -ErrorAction SilentlyContinue | Where-Object Desc
 Check 'Sauvegarde' 'Protection du systeme sur C:' ($(if (Get-ComputerRestorePoint -ErrorAction SilentlyContinue) { 'OK' } else { 'ERREUR' })) 'Activee' ($(if (Get-ComputerRestorePoint -ErrorAction SilentlyContinue) { 'Activee' } else { 'Aucun point / desactivee' }))
 $storage = (vssadmin list shadowstorage /for=C: 2>$null | Select-String 'Maximum|maximal') -join ' '
 Check 'Sauvegarde' 'Espace max points de restauration' ($(if ($storage) { 'OK' } else { 'ATTENTION' })) $cfg.PROTECTION_MAX ($storage.Trim())
-Check 'Sauvegarde' 'Point de restauration final' ($(if ($rp) { 'OK' } else { 'ERREUR' })) $cfg.POINT_RESTAURATION ($(if ($rp) { "Cree le $($rp.ConvertToDateTime($rp.CreationTime))" } else { 'Absent' }))
+Check 'Sauvegarde' 'Point de restauration final' ($(if ($rp) { 'OK' } else { 'ERREUR' })) $cfg.POINT_RESTAURATION ($(if ($rp) { "Cree le $($rp.ConvertToDateTime($rp.CreationTime).ToString('dd/MM/yyyy HH:mm'))" } else { 'Absent' }))
 
 # ------------------------------------------------------------ Applications
 $installed = @(Get-McieInstalles)
@@ -243,6 +243,12 @@ $base = @($cartes | Where-Object { $_.Name -match 'Microsoft Basic Display|Carte
 $res = $cartes | Where-Object CurrentHorizontalResolution | Select-Object -First 1
 Check 'Mises a jour' 'Pilote graphique' ($(if ($base) { 'ERREUR' } else { 'OK' })) 'Pilote du constructeur' "$(@($cartes | ForEach-Object Name) -join ', ') - $($res.CurrentHorizontalResolution) x $($res.CurrentVerticalResolution)"
 
+# ------------------------------------------------------------ Etapes de l'installation qui ont echoue
+# Sans cette ligne, le rapport disait « conforme » alors qu'une etape sans verification propre n'avait pas abouti
+$actionsCsv = Join-Path $McieLogs 'actions.csv'
+$actions = @(if (Test-Path $actionsCsv) { Import-Csv $actionsCsv })
+foreach ($g in $actions | Group-Object Etape) { $r = $g.Group[-1]; if ($r.Ok -ne 'True') { Check 'Installation' $r.Etape 'ATTENTION' 'Reussi' $r.Detail } }
+
 # ------------------------------------------------------------ Rapport HTML
 $ok  = @($checks | Where-Object Etat -eq 'OK').Count
 $warn = @($checks | Where-Object Etat -eq 'ATTENTION').Count
@@ -250,13 +256,12 @@ $err = @($checks | Where-Object Etat -eq 'ERREUR').Count
 $verdict = if (-not $majOk) { 'RAPPORT PROVISOIRE : mises a jour Windows et pilotes non verifiees' } elseif ($err -eq 0) { if ($surPlace) { 'Mise a niveau conforme' } else { 'Installation conforme' } } else { "$err point(s) a corriger" }
 $logoB64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $McieRoot 'Assets\logo-mcie-07.jpg')))
 $enc = { param($s) [System.Net.WebUtility]::HtmlEncode("$s") }
-$rows = foreach ($c in $checks) {
-    "<tr class='$($c.Etat)'><td>$(& $enc $c.Categorie)</td><td>$(& $enc $c.Nom)</td><td>$(& $enc $c.Attendu)</td><td>$(& $enc $c.Constate)</td><td class='etat'>$($c.Etat)</td></tr>"
+$libelles = @{ Systeme = 'Système'; Securite = 'Sécurité'; 'Mises a jour' = 'Mises à jour'; Conserve = 'Conservé' }
+# Ce qu'il faut regarder en premier : les erreurs, puis les points d'attention
+$rows = foreach ($c in @($checks | Where-Object Etat -eq 'ERREUR') + @($checks | Where-Object Etat -eq 'ATTENTION') + @($checks | Where-Object Etat -eq 'OK')) {
+    "<tr class='$($c.Etat)'><td class='cat'>$(& $enc $(if ($libelles[$c.Categorie]) { $libelles[$c.Categorie] } else { $c.Categorie }))</td><td>$(& $enc $c.Nom)</td><td>$(& $enc $c.Attendu)</td><td>$(& $enc $c.Constate)</td><td class='etat'>$($c.Etat)</td></tr>"
 }
-$actionsCsv = Join-Path $McieLogs 'actions.csv'
-$actionRows = if (Test-Path $actionsCsv) {
-    foreach ($r in Import-Csv $actionsCsv) { "<li class='$(if ($r.Ok -eq 'True') {'OK'} else {'ERREUR'})'>$(& $enc $r.Etape) : $(& $enc $r.Detail)</li>" }
-}
+$actionRows = foreach ($r in $actions) { "<li class='$(if ($r.Ok -eq 'True') {'OK'} else {'ERREUR'})'>$(& $enc $r.Etape) : $(& $enc $r.Detail)</li>" }
 # Duree de chaque etape, de la preparation du disque a la fin de l'installation
 $durees = @(Get-McieDurees)
 $texteDuree = { param([TimeSpan]$t) if ($t.TotalHours -ge 1) { '{0} h {1:00} min' -f [Math]::Floor($t.TotalHours), $t.Minutes } elseif ($t.TotalMinutes -ge 1) { '{0} min {1:00} s' -f $t.Minutes, $t.Seconds } else { "$($t.Seconds) s" } }
@@ -276,8 +281,8 @@ h1{margin:0;font-size:24px} .meta{color:#aaa;font-size:14px}
 .v-ok{background:#12391f;color:#7ee2a0}.v-ko{background:#4a1515;color:#ff9b9b}
 .anydesk{font-size:22px;font-weight:bold;margin:0 0 20px;padding:12px 16px;border-radius:6px;background:#1d1d1d}
 table{border-collapse:collapse;width:100%;font-size:14px}
-th,td{padding:6px 10px;border-bottom:1px solid #2a2a2a;text-align:left;vertical-align:top}
-th{background:#1d1d1d} .etat{font-weight:bold}
+th,td{padding:6px 10px;border-bottom:1px solid #2a2a2a;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+th{background:#1d1d1d} th,.cat,.etat{white-space:nowrap} .etat{font-weight:bold}
 table.durees{width:auto;min-width:420px}
 tr.OK .etat{color:#5fd38a} tr.ATTENTION .etat{color:#f2c14e} tr.ERREUR .etat{color:#ff6b6b}
 li.OK{color:#bbb} li.ERREUR{color:#ff6b6b}
@@ -289,7 +294,7 @@ $(& $enc $os.Caption) $($os.Version) $(if ($surPlace) { "&middot; Avant : $(& $e
 </div></header>
 <div class="verdict $(if ($err -eq 0) {'v-ok'} else {'v-ko'})">$verdict &mdash; $ok OK, $warn attention, $err erreur(s)</div>
 <div class="anydesk">$(& $enc $ligneAnyDesk)</div>
-<table><tr><th>Categorie</th><th>Controle</th><th>Attendu</th><th>Constate</th><th>Etat</th></tr>
+<table><tr><th>Catégorie</th><th>Contrôle</th><th>Attendu</th><th>Constaté</th><th>État</th></tr>
 $($rows -join "`n")
 </table>
 $blocDurees

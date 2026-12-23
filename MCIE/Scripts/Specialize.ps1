@@ -38,10 +38,7 @@ if ($LASTEXITCODE -eq 0) {
 } else { Write-McieLog "Menu Demarrer : profil par defaut non lu, code $LASTEXITCODE" ERREUR }
 
 # --- Applications Windows retirees ---
-$appx = 'MicrosoftCorporationII.MicrosoftFamily', 'Microsoft.WindowsFeedbackHub', 'Microsoft.GetHelp',
-        'Microsoft.BingNews', 'Microsoft.OutlookForWindows', 'MicrosoftCorporationII.QuickAssist',
-        'Microsoft.SkypeApp', 'Microsoft.MicrosoftSolitaireCollection', 'Microsoft.Wallet'
-Get-AppxProvisionedPackage -Online | Where-Object { $appx -contains $_.DisplayName } | ForEach-Object {
+Get-AppxProvisionedPackage -Online | Where-Object { $McieAppsRetirees -contains $_.DisplayName } | ForEach-Object {
     $p = $_
     try { Remove-AppxProvisionedPackage -Online -PackageName $p.PackageName -ErrorAction Stop | Out-Null; Write-McieLog "Retire : $($p.DisplayName)" }
     catch { Write-McieLog "Retrait $($p.DisplayName) : $_" ERREUR }

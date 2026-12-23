@@ -14,8 +14,10 @@ function Initialize-Ecran {
     Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
     if (-not ('McieEcran' -as [type])) {
         Add-Type @'
-using System; using System.Runtime.InteropServices;
+using System; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Text;
+public class McieBouton { public IntPtr Poignee; public string Nom; public bool Case, Actif; }
 public static class McieEcran {
+    delegate bool Visite(IntPtr h, IntPtr p);
     [StructLayout(LayoutKind.Sequential)] public struct Point { public int X, Y; }
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
@@ -25,9 +27,45 @@ public static class McieEcran {
     [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint quoi);
     [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr i);
+    [StructLayout(LayoutKind.Sequential)] public struct Cadre { public int Gauche, Haut, Droite, Bas; }
+    [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr h, Visite v, IntPtr p);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+    [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] static extern bool IsWindowEnabled(IntPtr h);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Cadre c);
+    [DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, IntPtr l, uint f, uint ms, out IntPtr r);
+    [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr apres, int x, int y, int l, int t, uint f);
+    // Cases a cocher et boutons classiques contenus dans une fenetre, dans l'ordre de la page
+    public static List<McieBouton> Boutons(IntPtr fenetre) {
+        var liste = new List<McieBouton>();
+        EnumChildWindows(fenetre, (h, p) => {
+            var classe = new StringBuilder(64); GetClassName(h, classe, 64);
+            if (classe.ToString() != "Button" || !IsWindowVisible(h)) return true;
+            var nom = new StringBuilder(256); GetWindowText(h, nom, 256); int genre = GetWindowLong(h, -16) & 0xF;
+            liste.Add(new McieBouton { Poignee = h, Nom = nom.ToString(), Case = genre == 2 || genre == 3, Actif = IsWindowEnabled(h) }); return true;
+        }, IntPtr.Zero);
+        return liste;
+    }
+    public static bool Coche(IntPtr h) { IntPtr r; SendMessageTimeout(h, 0x00F0, IntPtr.Zero, IntPtr.Zero, 2, 3000, out r); return r == (IntPtr)1; }
+    // Clic de souris sur une case ou un bouton : seulement s'il est vraiment visible a cet endroit
+    public static bool ClicBouton(IntPtr h) {
+        Cadre c; if (!GetWindowRect(h, out c)) return false;
+        Point p; p.X = c.Gauche + Math.Min((c.Bas - c.Haut) / 2, (c.Droite - c.Gauche) / 2); p.Y = (c.Haut + c.Bas) / 2;
+        return WindowFromPoint(p) == h && Clic(GetAncestor(h, 2), p.X, p.Y);
+    }
+    // Molette au-dessus de la page, pour amener la suite a l'ecran
+    public static void Descendre(IntPtr fenetre, int crans) {
+        Cadre c; if (!GetWindowRect(fenetre, out c)) return;
+        Point p; p.X = (c.Gauche + c.Droite) / 2; p.Y = (c.Haut + c.Bas) / 2; if (GetAncestor(WindowFromPoint(p), 2) != fenetre) return;
+        SetCursorPos(p.X, p.Y); mouse_event(0x0800, 0, 0, unchecked((uint)(-120 * crans)), UIntPtr.Zero);
+    }
+    // Fenetre voulue, ou boite de dialogue ouverte par elle (page de choix du moteur de Chrome)
+    public static bool Contient(IntPtr fenetre, IntPtr h) { return h != IntPtr.Zero && (GetAncestor(h, 2) == fenetre || GetAncestor(h, 3) == fenetre); }
     // Clic seulement si ce point appartient bien a la fenetre voulue
     public static bool Clic(IntPtr fenetre, int x, int y) {
-        Point p; p.X = x; p.Y = y; if (GetAncestor(WindowFromPoint(p), 2) != fenetre) return false;
+        Point p; p.X = x; p.Y = y; if (!Contient(fenetre, WindowFromPoint(p))) return false;
         SetCursorPos(x, y); System.Threading.Thread.Sleep(60); mouse_event(2, 0, 0, 0, UIntPtr.Zero); System.Threading.Thread.Sleep(40); mouse_event(4, 0, 0, 0, UIntPtr.Zero); return true;
     }
 }
@@ -72,7 +110,7 @@ function Invoke-Commande($Element) {
 function Send-Espace($Element) {
     Show-Fenetre $Element.Fenetre
     $Element.Objet.SetFocus(); Start-Sleep -Milliseconds 150
-    if ([McieEcran]::GetForegroundWindow() -ne [IntPtr]$Element.Fenetre) { return $false }   # jamais de touche dans une autre fenetre
+    if (-not [McieEcran]::Contient([IntPtr]$Element.Fenetre, [McieEcran]::GetForegroundWindow())) { return $false }   # jamais de touche dans une autre fenetre
     [Windows.Forms.SendKeys]::SendWait(' '); return $true
 }
 function Send-Clic($Element) {
@@ -104,42 +142,72 @@ function Write-Ecran([object[]]$Fenetres) {
 }
 
 # ------------------------------------------------------------------ Messages de « Sécurité et maintenance »
-# Ouvre la page des cases a cocher et la renvoie : @{ Fenetre; Cases }
+# Les cases de cette page sont des cases Windows classiques, que UI Automation ne presente pas comme telles : elles sont lues directement.
+# Windows n'enregistre le choix que s'il vient de vrais clics de souris (vu sur un vrai Windows 11 26H2, le 23/12/2026).
 $lienMessages = '^(Modifier les param|Change ).*maintenance'
+function Get-PageMessages {
+    foreach ($f in Get-Fenetres 'CabinetWClass') {
+        try { $h = [IntPtr]$f.Current.NativeWindowHandle } catch { continue }
+        $boutons = @([McieEcran]::Boutons($h)); $cases = @($boutons | Where-Object Case)
+        if ($cases.Count -ge 5) { return @{ Fenetre = $f; Poignee = $h; Cases = $cases; Ok = $boutons | Where-Object { -not $_.Case -and $_.Nom -eq 'OK' } | Select-Object -First 1 } }
+    }
+}
 function Open-Messages {
-    $lire = { foreach ($f in Get-Fenetres 'CabinetWClass') { $c = @(Get-Elements $f 'CheckBox'); if ($c.Count -ge 5) { return @{ Fenetre = $f; Cases = $c } } } }
-    $page = & $lire; if ($page) { return $page }
+    $page = Get-PageMessages; if ($page) { return $page }
     foreach ($essai in 1, 2) {
         $lien = { foreach ($f in Get-Fenetres 'CabinetWClass') { $l = Get-Elements $f 'Hyperlink', 'Button', 'Text' | Where-Object { $_.Nom -match $lienMessages } | Select-Object -First 1; if ($l) { return $l } } }
         $l = & $lien
         if (-not $l) { Start-Process control.exe -ArgumentList '/name Microsoft.ActionCenter'; $l = Wait-Pour $lien 25 }
         if (-not $l) { Write-Geste "Essai $essai : lien vers les messages introuvable"; continue }
-        $geste = Set-Element $l { & $lire } 8
+        $geste = Set-Element $l { Get-PageMessages } 8
         Write-Geste "Page des messages : $(if ($geste) { "ouverte ($geste)" } else { 'pas ouverte' })"
-        $page = & $lire; if ($page) { return $page }
+        $page = Get-PageMessages; if ($page) { Start-Sleep 1; return Get-PageMessages }
     }
 }
+# Devant tout le reste, en haut de l'ecran et au-dessus du bandeau de progression, qui cacherait le bouton OK
+function Set-PlacePage([IntPtr]$Poignee) {
+    [void][McieEcran]::ShowWindow($Poignee, 9)
+    $z = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea; $k = [Math]::Max(1, [Windows.Forms.Screen]::PrimaryScreen.Bounds.Height / 1080)
+    [void][McieEcran]::SetWindowPos($Poignee, [IntPtr](-1), $z.X, $z.Y, [int][Math]::Min($z.Width, 1100 * $k), [int]($z.Height - 116 * $k), 0x40)
+    [void][McieEcran]::SetForegroundWindow($Poignee); Start-Sleep -Milliseconds 700
+}
+# Clique une case ou un bouton ; s'il n'est pas a l'ecran, fait defiler la page
+function Invoke-BoutonPage($Page, $Bouton) {
+    foreach ($i in 0..8) {
+        if ([McieEcran]::ClicBouton($Bouton.Poignee)) { return $true }
+        if ($i -eq 4) { Set-PlacePage $Page.Poignee } else { [McieEcran]::Descendre($Page.Poignee, $(if ($i -lt 4) { 2 } else { -2 })); Start-Sleep -Milliseconds 350 }
+    }
+    return $false
+}
 function Disable-Messages {
-    $page = Open-Messages
-    if (-not $page) { Write-Ecran (Get-Fenetres 'CabinetWClass'); return 'NON|la page des messages ne s''est pas ouverte' }
-    $modifiables = @($page.Cases | Where-Object Actif)
-    $avant = @($modifiables | Where-Object { Test-Coche $_ })
-    Write-Geste "$($page.Cases.Count) cases, dont $($modifiables.Count) modifiables et $($avant.Count) cochees"
-    if (-not $avant) { Close-Fenetre $page.Fenetre; return "OK|Toutes les cases modifiables sont decochees ($($modifiables.Count))" }
-    foreach ($c in $avant) { $geste = Set-Element $c { -not (Test-Coche $c) }; Write-Geste "« $($c.Nom) » : $(if ($geste) { "decochee ($geste)" } else { 'reste cochee' })" }
-    # Le bouton OK est grise tant que Windows n'a pas vu de changement
-    $ok = Wait-Pour { Get-Elements $page.Fenetre 'Button' | Where-Object { $_.Nom -eq 'OK' -and $_.Actif } | Select-Object -First 1 } 8
-    if (-not $ok) { Write-Ecran $page.Fenetre; Close-Fenetre $page.Fenetre; return 'NON|bouton OK grise ou introuvable, rien n''est enregistre' }
-    $geste = Set-Element $ok { -not (Test-Actif $ok) -or @(Get-Elements $page.Fenetre 'CheckBox').Count -lt 5 } 5
-    Write-Geste "OK : $(if ($geste) { $geste } else { 'sans effet' })"
-    # Relu dans une nouvelle page : Windows a bien garde le choix. Les cases grisees ne se reglent pas, meme a la main.
-    Start-Sleep 2; $page = Open-Messages
-    if (-not $page) { return "NON|$($avant.Count) cases decochees, relecture impossible" }
-    $reste = @($page.Cases | Where-Object { $_.Actif -and (Test-Coche $_) })
-    if ($reste) { Write-Ecran $page.Fenetre }
+    foreach ($tour in 1, 2, 3) {
+        $page = Open-Messages
+        if (-not $page) {
+            Write-Ecran (Get-Fenetres 'CabinetWClass')
+            foreach ($f in Get-Fenetres 'CabinetWClass') { try { if ($f.Current.Name -match 'Sécurité et maintenance|Security and Maintenance') { Close-Fenetre $f } } catch { } }
+            return 'NON|la page des messages ne s''est pas ouverte'
+        }
+        # Relu dans une nouvelle page a chaque tour : Windows a bien garde le choix. Les cases grisees ne se reglent pas, meme a la main.
+        $modifiables = @($page.Cases | Where-Object Actif); $cochees = @($modifiables | Where-Object { [McieEcran]::Coche($_.Poignee) })
+        Write-Geste "Tour $tour : $($page.Cases.Count) cases, dont $($modifiables.Count) modifiables et $($cochees.Count) cochees$(if ($cochees) { " : $(@($cochees | ForEach-Object Nom) -join ', ')" })"
+        if (-not $cochees) { Close-Fenetre $page.Fenetre; return "OK|Toutes les cases modifiables sont decochees ($($modifiables.Count))" }
+        if ($tour -eq 3) { break }
+        Set-PlacePage $page.Poignee
+        foreach ($c in $cochees) {
+            $clic = Invoke-BoutonPage $page $c
+            $vide = $clic -and (Wait-Pour { -not [McieEcran]::Coche($c.Poignee) } 2)
+            Write-Geste "« $($c.Nom) » : $(if ($vide) { 'decochee' } elseif ($clic) { 'reste cochee apres le clic' } else { 'pas atteinte' })"
+        }
+        if (-not $page.Ok) { Write-Geste 'Bouton OK introuvable' }
+        else {
+            $clic = Invoke-BoutonPage $page $page.Ok
+            Write-Geste "OK : $(if (-not $clic) { 'pas atteint' } elseif (Wait-Pour { -not (Get-PageMessages) } 6) { 'page refermee' } else { 'sans effet' })"
+        }
+        foreach ($f in Get-Fenetres 'CabinetWClass') { try { if ($f.Current.NativeWindowHandle -eq [int64]$page.Poignee) { Close-Fenetre $f } } catch { } }
+        Start-Sleep 2
+    }
     Close-Fenetre $page.Fenetre
-    if ($reste) { return "NON|encore coches : $(@($reste | ForEach-Object Nom) -join ', ')" }
-    return "OK|Toutes les cases modifiables sont decochees ($($modifiables.Count))"
+    return "NON|encore coches : $(@($cochees | ForEach-Object Nom) -join ', ')"
 }
 
 # ------------------------------------------------------------------ Premier lancement de Chrome
@@ -148,6 +216,22 @@ function Disable-Messages {
 $chromePasser = '^(Rester déconnecté|Utiliser .+ sans compte|Non,? merci|Ignorer|Passer|Pas maintenant|Démarrer .*Chrome|Commencer.*|Stay signed out|Use .+ without an account|No,? thanks|Skip|Not now|Start .*Chrome|Get started)$'
 $chromeValider = '^(Définir par défaut|Confirmer|Suivant|Plus|Set as default|Confirm|Next|More)$'
 function Get-FenetresChrome { foreach ($f in Get-Fenetres 'Chrome_WidgetWin_1') { try { if ((Get-Process -Id $f.Current.ProcessId).ProcessName -eq 'chrome') { $f } } catch { } } }   # Edge et d'autres ont la meme classe
+# Chrome ne donne pas de nom aux boutons de sa page de choix : le nom du moteur est sur la ligne qui contient le bouton
+function Get-ChoixGoogle {
+    foreach ($f in Get-FenetresChrome) {
+        foreach ($x in Get-Elements $f 'RadioButton') {
+            $ligne = ''; try { $ligne = "$([Windows.Automation.TreeWalker]::ControlViewWalker.GetParent($x.Objet).Current.Name)" } catch { }
+            if ($x.Actif -and ($x.Nom -match '^Google\b' -or $ligne -match '^Google\b')) { $x.Nom = 'Google'; return $x }
+        }
+    }
+}
+function Get-ValiderChoix($Radio) {
+    $w = [Windows.Automation.TreeWalker]::ControlViewWalker; $page = $w.GetParent($Radio.Objet)
+    while ($page -and $page.Current.ControlType -ne [Windows.Automation.ControlType]::Document) { $page = $w.GetParent($page) }
+    if (-not $page) { return }
+    $b = Wait-Pour { Get-Elements $page 'Button' | Where-Object { $_.Actif -and $_.Nom -match $chromeValider } | Select-Object -First 1 } 3
+    if ($b) { $b.Fenetre = $Radio.Fenetre; $b }
+}
 function Set-Chrome {
     $exe = "$((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe' -ErrorAction SilentlyContinue).'(default)')"
     if (-not $exe -or -not (Test-Path $exe)) { return 'NON|Chrome n''est pas installe' }
@@ -161,13 +245,13 @@ function Set-Chrome {
     $fin = (Get-Date).AddSeconds(110)
     while ((Get-Date) -lt $fin) {
         $tous = @(& $elements)
-        $radio = $tous | Where-Object { $_.Genre -eq 'RadioButton' -and $_.Actif -and $_.Nom -match '^Google\b' } | Select-Object -First 1
+        $radio = Get-ChoixGoogle
         $bouton = $null
         if ($radio) {
             $pris = { $m = Get-Motif $radio 'SelectionItemPattern'; [bool]($m -and $m.Current.IsSelected) }
             if (-not (& $pris)) { $geste = Set-Element $radio $pris; Write-Geste "Moteur « $($radio.Nom) » : $(if ($geste) { "choisi ($geste)" } else { 'pas confirme' })" }
-            if (& $pris) { $google = 'choisi' }
-            $bouton = & $elements | Where-Object { $_.Genre -eq 'Button' -and $_.Actif -and $_.Nom -match $chromeValider } | Select-Object -First 1
+            # Le bouton de cette page seulement : Chrome propose aussi, ailleurs dans sa fenetre, de devenir le lecteur PDF par defaut
+            if (& $pris) { $google = 'choisi'; $bouton = Get-ValiderChoix $radio }
         }
         else { $bouton = $tous | Where-Object { $_.Genre -eq 'Button' -and $_.Actif -and $_.Nom -match $chromePasser } | Select-Object -First 1 }
         if ($bouton) {
@@ -180,7 +264,7 @@ function Set-Chrome {
         $adblock = [bool]($tous | Where-Object { $_.Nom -match 'AdBlock' })
         $ouvert = [bool]($tous | Where-Object { $_.Genre -eq 'Edit' -and $_.Nom -match '^(Barre d.adresse|Address and search)' })
         # Fini : la fenetre normale est la depuis 12 secondes sans rien demander, et AdBlock est en haut (il n'arrive pas sans Internet)
-        if (-not $ouvert) { $calme = $null } elseif (-not $calme) { $calme = Get-Date }
+        if (-not $ouvert -or $radio) { $calme = $null } elseif (-not $calme) { $calme = Get-Date }
         if ($calme -and ((Get-Date) - $calme).TotalSeconds -ge 12 -and ($adblock -or -not $internet)) { break }
         Start-Sleep -Milliseconds 700
     }
