@@ -481,16 +481,17 @@ function Get-ImageEdition([string]$Image, [string]$Id) {
 }
 # Cle Pro ou Famille : son edition seulement. Cle de mise a niveau : les deux, car un PC garde la sienne. Presque tout est commun : quelques
 # centaines de Mo en plus.
+# Compression rapide : image prete deux fois plus vite sur ce PC et un peu plus vite posee sur les autres, pour 7 % de place en plus sur la cle.
 function Export-Editions([string]$Source, [string]$Cible, [double]$De, [double]$A, [double]$Octets) {
     $milieu = if ($MiseANiveau) { $De + 0.8 * ($A - $De) } else { $A }
     $i = Get-ImageEdition $Source $editionId
     Write-Host "Edition : $($i.ImageName) - version $($i.Version)"
     Step "Préparation de $nomEdition, l'étape la plus longue" image $De $milieu $Cible $Octets
-    Export-WindowsImage -SourceImagePath $Source -SourceIndex $i.ImageIndex -DestinationImagePath $Cible -CompressionType max | Out-Null
+    Export-WindowsImage -SourceImagePath $Source -SourceIndex $i.ImageIndex -DestinationImagePath $Cible -CompressionType fast | Out-Null
     if ($MiseANiveau) {
         Step 'Ajout de Windows 11 Famille' image $milieu $A
         $i = Get-ImageEdition $Source 'Core'
-        Export-WindowsImage -SourceImagePath $Source -SourceIndex $i.ImageIndex -DestinationImagePath $Cible -CompressionType max | Out-Null
+        Export-WindowsImage -SourceImagePath $Source -SourceIndex $i.ImageIndex -DestinationImagePath $Cible -CompressionType fast | Out-Null
     }
 }
 
@@ -684,8 +685,9 @@ function Save-OutilOffice {
         Move-Item "$odt.tmp" $odt -Force
     } catch { Remove-Item "$odt.tmp" -Force -ErrorAction SilentlyContinue; throw }
 }
-function Start-Office {
-    Remove-Dossier $neufOffice
+# -Suite : apres une coupure, l'outil garde ce qui est deja arrive et ne prend que le reste
+function Start-Office([switch]$Suite) {
+    if (-not $Suite) { Remove-Dossier $neufOffice }
     New-Item -ItemType Directory -Force -Path $neufOffice | Out-Null
     [xml]$doc = Get-Content (Join-Path $repo 'MCIE\Office\office-365.xml')
     $doc.Configuration.Add.SetAttribute('SourcePath', $neufOffice)
@@ -1833,9 +1835,11 @@ if ($dejaLa -and -not $refaire.office) {
     # L'outil Office n'affiche rien : la barre suit la taille du dossier telecharge (environ 3,3 Go)
     Step 'Téléchargement d''Office' office 0 0.95
     Clear-Inutile 5GB @({ Get-Item (Join-Path $travail 'media'), (Join-Path $travail 'iso') -ErrorAction SilentlyContinue }, { Get-ChildItem $cache -File -Filter '*.esd' })
+    # Une coupure chez Microsoft ou de la connexion (code 32 par exemple) : trois essais. Sans cela, la cle partait sans Office
+    for ($essai = 1; ; $essai++) {
     $bloque = $false; $avant = 0.0; $dernier = Get-Date
-    $dl = if ($officeAvance) { $officeAvance } else { Start-Office }
-    $p = $dl.P; $chrono = $dl.Chrono
+    $dl = if ($officeAvance) { $officeAvance } else { Start-Office -Suite:($essai -eq 2) }
+    $p = $dl.P; $chrono = $dl.Chrono; $officeAvance = $null
     try {
         while (-not $p.WaitForExit(2000)) {
             $fait = Get-TailleReelle $neufOffice
@@ -1851,13 +1855,18 @@ if ($dejaLa -and -not $refaire.office) {
         }
     } catch { cmd /c "taskkill /PID $($p.Id) /T /F >nul 2>&1"; throw }
     Write-Progress -Id 1 -ParentId 0 -Activity 'Téléchargement d''Office' -Completed
-    if (-not $bloque -and $p.ExitCode -eq 0 -and (Test-Path "$neufOffice\Office\Data")) {
+    $recu = -not $bloque -and $p.ExitCode -eq 0 -and (Test-Path "$neufOffice\Office\Data")
+    if ($recu -or $essai -ge 3 -or ($bloque -and $essai -ge 2) -or (Get-Libre) -lt 1GB) { break }
+    Write-Host "Office : telechargement arrete ($(if ($bloque) { 'plus rien recu' } else { "code $($p.ExitCode)" })), essai $($essai + 1)"
+    Start-Sleep 15
+    }
+    if ($recu) {
         Remove-Dossier "$cacheOffice\Office"
         Move-Item "$neufOffice\Office" "$cacheOffice\Office"
         $script:remplaces++
         Get-ChildItem "$cacheOffice\Office\Data" -Directory | ForEach-Object { $_.LastWriteTime = Get-Date }
     } else { Write-Warning "Téléchargement d'Office : $(if ($bloque) { 'plus rien reçu depuis 15 minutes' } elseif ((Get-Libre) -lt 1GB) { 'disque de ce PC plein' } else { "code $($p.ExitCode)" })$(if (Test-Path "$cacheOffice\Office\Data") { ', version déjà sur le PC utilisée' })." }
-    Remove-Dossier $neufOffice; $officeAvance = $null
+    Remove-Dossier $neufOffice
 }
 if (Test-Path $odt) {
     # Une seule version gardee : la plus recente

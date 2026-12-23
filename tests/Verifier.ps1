@@ -17,6 +17,18 @@ Resultat 'Scripts PowerShell sans erreur de syntaxe' @(foreach ($f in $fichiers 
     $err = $null; [void][Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$null, [ref]$err)
     foreach ($e in $err) { "$($f.Name) ligne $($e.Extent.StartLineNumber) : $($e.Message)" }
 })
+# Une fonction ecrite dans un "if" n'existe pas quand ce "if" est saute : l'appeler plus loin echouerait, par exemple apres un redemarrage
+Resultat 'Fonctions toujours definies avant leur appel' @(foreach ($f in $fichiers | Where-Object { $_.Extension -eq '.ps1' -and $_.FullName -match '[\\/](MCIE|tools)[\\/]' }) {
+    $arbre = [Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$null, [ref]$null)
+    $fonctions = @($arbre.FindAll({ param($x) $x -is [Management.Automation.Language.FunctionDefinitionAst] }, $true))
+    $appels = @($arbre.FindAll({ param($x) $x -is [Management.Automation.Language.CommandAst] }, $true))
+    foreach ($d in $fonctions) {
+        $si = $null; $p = $d.Parent
+        while ($p -and $p -isnot [Management.Automation.Language.FunctionDefinitionAst]) { if ($p -is [Management.Automation.Language.IfStatementAst]) { $si = $p }; $p = $p.Parent }
+        if (-not $si -or $p -or @($fonctions | Where-Object { $_.Name -eq $d.Name }).Count -gt 1) { continue }
+        foreach ($a in $appels) { if ($a.GetCommandName() -eq $d.Name -and ($a.Extent.StartOffset -lt $si.Extent.StartOffset -or $a.Extent.StartOffset -gt $si.Extent.EndOffset)) { "$($f.Name) ligne $($a.Extent.StartLineNumber) : $($d.Name) n'est definie que dans le bloc de la ligne $($si.Extent.StartLineNumber)" } }
+    }
+})
 Resultat 'Accents lisibles par Windows' @(foreach ($f in $fichiers | Where-Object { $_.Extension -in '.ps1', '.cs' }) {
     $o = [IO.File]::ReadAllBytes($f.FullName)
     if (-not ($o.Length -ge 3 -and $o[0] -eq 0xEF -and $o[1] -eq 0xBB -and $o[2] -eq 0xBF) -and @($o | Where-Object { $_ -gt 127 } | Select-Object -First 1).Count) { "$($f.Name) : accents sans marque UTF-8" }
@@ -52,6 +64,26 @@ Resultat 'Version du logiciel' @(
     $source = [regex]::Match((Lire 'tools\app\McieCle.cs'), 'AssemblyVersion\("(\d+\.\d+\.\d+)').Groups[1].Value
     $publiee = (Lire 'appli\version.txt').Trim()
     if ($source -ne $publiee) { "source $source, version publiee $publiee" }
+)
+# Mises a jour : ce que Windows Update propose, tel qu'il le presente (releve sur un vrai Windows 11 le 23/12/2026), et ce que l'installation doit en faire
+Resultat 'Tri des mises a jour' @(
+    $arbre = [Management.Automation.Language.Parser]::ParseFile((Join-Path $repo ('MCIE\Scripts\Common.ps1' -replace '\\', [IO.Path]::DirectorySeparatorChar)), [ref]$null, [ref]$null)
+    . ([scriptblock]::Create(($arbre.FindAll({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Get-McieMisesAJour' }, $true) | Select-Object -First 1).Extent.Text))
+    function Write-McieLog { }
+    $essaisFaits = @{ 'f' = 3; 'g' = 3; 'g-ok' = 3 }
+    function Read-McieIni { $essaisFaits }
+    $maj = { param($id, $type, $titre, $kb, $question) [pscustomobject]@{ Identity = [pscustomobject]@{ UpdateID = $id }; Type = $type; Title = $titre; BrowseOnly = $false; DriverClass = 'System'; MaxDownloadSize = 1; KBArticleIDs = @($kb); Categories = @(); InstallationBehavior = [pscustomobject]@{ CanRequestUserInput = $question } } }
+    $proposees = @(
+        (& $maj 'a' 2 'INTEL - System - 10.1.30.4' @() $true), (& $maj 'b' 2 'Advanced Micro Devices, Inc driver update for AMD SMBus' @() $true),
+        (& $maj 'c' 1 'Mise a jour pour Microsoft Defender Antivirus plateforme anti-programme malveillant - Ko4052623' '4052623' $false),
+        (& $maj 'd' 1 'Mise a jour pour Windows Security platform - KB5007651' '5007651' $false),
+        (& $maj 'e' 1 'Mise a jour de la selection disjointe pour Microsoft Defender Antivirus - 2267602 Ko' '2267602' $false),
+        (& $maj 'f' 1 'Mise a jour refusee' '1' $false), (& $maj 'g' 1 'Mise a jour reposee' '2' $false), (& $maj 'h' 1 'Logiciel qui pose une question' '3' $true))
+    $chercheur = [pscustomobject]@{} | Add-Member ScriptMethod Search { param($c) [pscustomobject]@{ ResultCode = 2; Updates = $(if ($c -match 'Optional') { @() } else { $proposees }) } } -PassThru
+    $r = Get-McieMisesAJour ([pscustomobject]@{} | Add-Member ScriptMethod CreateUpdateSearcher { $chercheur } -PassThru)
+    $lu = @{}; foreach ($x in $r) { $lu[$x.Id] = "$(if ($x.Bloquee) { 'laissee' } else { 'a installer' })$(if (-not $x.Importante) { ', du jour' })$(if ($x.DejaInstallee) { ', deja installee' })" }
+    $voulu = @{ a = 'a installer'; b = 'a installer'; c = 'a installer'; d = 'a installer'; e = 'a installer, du jour'; f = 'laissee'; g = 'laissee, deja installee'; h = 'laissee' }
+    foreach ($k in $voulu.Keys | Sort-Object) { if ($lu[$k] -ne $voulu[$k]) { "$(($proposees | Where-Object { $_.Identity.UpdateID -eq $k }).Title) : $($lu[$k]) au lieu de $($voulu[$k])" } }
 )
 # Le depot est public
 $secrets = 'ghp_[A-Za-z0-9]{20}', 'github_pat_[A-Za-z0-9_]{20}', '-----BEGIN [A-Z ]*PRIVATE KEY', '(?m)^\s*(WIFI_MDP|MDP_ADMIN2|CLE_WINDOWS|CLE_OFFICE2021|LIEN_BITDEFENDER\w*|GLPI_SERVEUR)[ \t]*=[ \t]*[^\s#;$''")]'

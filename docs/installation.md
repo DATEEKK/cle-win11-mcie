@@ -20,7 +20,7 @@ Retour au [sommaire](../README.md)
 2. **Installation de Windows** sans aucun clic et **sans Internet** : le disque interne est effacé (la clé et les disques USB ne sont jamais proposés), en UEFI ou en BIOS selon le PC, les pilotes de la clé sont ajoutés (stockage Intel RST/VMD et AMD RAID, carte graphique Intel / AMD / NVIDIA, Wi-Fi, Ethernet, pavé tactile, processeur de sécurité et audio AMD, composants Intel ; seulement ceux qui correspondent au PC), Windows est installé en français (clavier AZERTY, fuseau de Paris), sans compte Microsoft, et les écrans d'accueil sont sautés.
 3. **Première ouverture de session** (automatique) :
    - le fond d'écran LOGO MCIE 07 est appliqué en mode centré, ainsi que sur l'écran de verrouillage,
-   - le mode sombre est activé pour Windows et pour les applications,
+   - les couleurs sont réglées en « Personnalisé » : Windows en sombre (barre des tâches, menu Démarrer), applications en clair,
    - le menu Démarrer ne s'ouvre plus tout seul à l'arrivée sur le bureau,
    - les effets visuels sont réglés en mode personnalisé comme sur les captures, et l'assistance à distance est désactivée,
    - la protection du système est activée sur C: (10 % maximum),

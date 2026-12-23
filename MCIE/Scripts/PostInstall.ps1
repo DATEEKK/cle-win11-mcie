@@ -149,6 +149,9 @@ if ($a.ADMIN_SECOURS -eq 'NON') {   # decoche au debut de l'installation
     Add-Action 'Compte administrateur MCIE07' $false 'Mot de passe absent de la cle : verifier le token GitHub dans CREER-CLE puis refaire la cle'
 }
 
+# Reponse a Precharger-Maj.ps1 : "oui", il installe les mises a jour en arriere-plan ; "non", ce script le fait plus tard
+function Set-McieFeuVert([string]$Reponse) { [IO.File]::WriteAllText((Join-Path $McieLogs 'feu-vert.txt'), $Reponse) }
+function Test-McieMajEnCours { "$(Get-Content (Join-Path $McieLogs 'precharge.txt') -Encoding UTF8 -ErrorAction SilentlyContinue)" -like '*;installation' }
 function Install-McieMsi([string]$Fichier, [string]$Options) {
     for ($i = 0; $i -lt 10; $i++) {
         $p = Start-McieInstalleur msiexec.exe "/i `"$Fichier`" $Options" 30
@@ -184,7 +187,6 @@ if (-not $surPlace) {
     } catch { Write-McieLog "Memoire et disque du PC non lus : $_" }
     Write-McieLog "Mises a jour pendant l'installation d'Office : $(if ($enMemeTemps) { 'oui' } else { 'non' })"
 }
-function Set-McieFeuVert([string]$Reponse) { [IO.File]::WriteAllText((Join-Path $McieLogs 'feu-vert.txt'), $Reponse) }
 
 if (-not $surPlace) {
 # ---------------------------------------------------------------- 0 bis. Compte de l'utilisateur (cree sans mot de passe par unattend.xml)
@@ -226,10 +228,10 @@ function Set-McieWallpaper {
 }
 Set-McieWallpaper
 
-# Couleurs : mode personnalise, Windows sombre + applications sombres
+# Couleurs : mode personnalise, Windows sombre + applications claires (Pro, Famille et mise a niveau)
 $pers = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
 Set-McieReg $pers 'SystemUsesLightTheme' 0
-Set-McieReg $pers 'AppsUseLightTheme' 0
+Set-McieReg $pers 'AppsUseLightTheme' 1
 
 # Ecran de verrouillage : image MCIE (reflet en verre), sans Windows a la une. Mise a niveau : celui du client reste s'il est personnalise
 $cdm = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
@@ -244,7 +246,7 @@ Set-McieReg $cdm 'RotatingLockScreenOverlayEnabled' 0
 # Pas d'ecran "Finissons de configurer votre appareil" ni de bienvenue apres les mises a jour et redemarrages
 Set-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement' 'ScoobeSystemSettingEnabled' 0
 Set-McieReg $cdm 'SubscribedContent-310093Enabled' 0
-Add-Action 'Apparence' $true $(if ($a.FOND -eq 'CLIENT') { "Fond d'ecran du client garde, mode sombre" } else { 'Fond d''ecran centre, mode sombre, ecran de verrouillage' })
+Add-Action 'Apparence' $true $(if ($a.FOND -eq 'CLIENT') { "Fond d'ecran du client garde, Windows sombre, applications claires" } else { 'Fond d''ecran centre, Windows sombre, applications claires, ecran de verrouillage' })
 
 # Effets visuels : appliques maintenant, puis une seconde fois a la fin (mises a jour et redemarrages peuvent en defaire)
 Set-McieEffets
@@ -433,7 +435,7 @@ elseif ($a.OFFICE -in '365', '2021' -and -not (Test-McieALaMain "Office $($a.OFF
             # Office efface des fichiers temporaires en route : la barre ne recule pas, et la duree montre que l'installation avance
             $fait = [Math]::Max($fait, (Get-McieTaille $dossierOffice))
             $f = if ($attendu -gt 0) { [Math]::Min(0.97, $fait / $attendu) } else { 0 }
-            Set-McieProgression (12 + [int](28 * $f)) (12 + [int](28 * $f) + 2) ("Installation d'Office $($a.OFFICE)" + $(if ($chronoOffice.Elapsed.TotalMinutes -ge 1) { " (depuis $([int][Math]::Floor($chronoOffice.Elapsed.TotalMinutes)) min)" }) + $(if ("$(Get-Content (Join-Path $McieLogs 'precharge.txt') -ErrorAction SilentlyContinue)" -like '*;installation') { ', mises à jour en même temps' }))
+            Set-McieProgression (12 + [int](28 * $f)) (12 + [int](28 * $f) + 2) ("Installation d'Office $($a.OFFICE)" + $(if ($chronoOffice.Elapsed.TotalMinutes -ge 1) { " (depuis $([int][Math]::Floor($chronoOffice.Elapsed.TotalMinutes)) min)" }) + $(if ($precharge -and -not $precharge.HasExited -and (Test-McieMajEnCours)) { ', mises à jour en même temps' }))
         }
         while ($true) {
             $p = Start-Process $odt -ArgumentList "/configure `"$xml`"" -PassThru -WindowStyle Hidden
@@ -463,6 +465,16 @@ elseif ($a.OFFICE -in '365', '2021' -and -not (Test-McieALaMain "Office $($a.OFF
             }
             if (++$echecs -ge 2) { break }
             Write-McieLog "Office $($a.OFFICE) : code $($p.ExitCode), deuxieme essai" ERREUR
+            # Les mises a jour l'ont peut-etre gene : celles deja en cours finissent d'abord, les autres viendront apres lui. Le deuxieme essai se fait seul
+            if ($enMemeTemps -and $precharge -and -not $precharge.HasExited) {
+                if (-not (Test-McieMajEnCours)) { Set-McieFeuVert 'non'; Start-Sleep 5 }
+                if (Test-McieMajEnCours) {
+                    Write-McieLog "Office $($a.OFFICE) : attente de la fin des mises a jour deja lancees"
+                    Set-McieProgression $script:pctMax $script:pctMax "Office attend la fin des mises à jour"
+                    while (-not $precharge.HasExited -and $chronoOffice.Elapsed.TotalMinutes -lt 85) { Start-Sleep 5 }
+                }
+                $chronoOffice.Restart()
+            }
             # Une cle de produit refusee peut arreter toute l'installation : elle est entree plus loin, une fois Office en place
             $doc.Configuration.Add.Product.RemoveAttribute('PIDKEY'); $doc.Save($xml)
             Start-Sleep 20
@@ -662,7 +674,7 @@ function Install-McieBitdefender {
 if (-not $Reprise) { try { Save-McieReprise 0 "$($etat.POWERSHELL)" } catch { Write-McieLog "Reprise automatique indisponible : $_" ERREUR } }
 
 $finMaj = 88
-$majVerifiees = $false; $majRestantes = @()
+$majVerifiees = $false; $majRestantes = @(); $majReposees = @()
 if ($enLigne) {
     Start-Service wuauserv -ErrorAction SilentlyContinue
     # Fin de ce qui a commence en arriere-plan : telechargement, et installation si elle a eu le feu vert
@@ -692,7 +704,6 @@ if ($enLigne) {
         $autre = Get-McieAutreAntivirus
         if ($autre) { $bitdefenderFait = $true; Add-Action 'Bitdefender' $false "non installe : $autre est deja sur ce PC (le retirer d'abord)" }
     }
-    $premier = $tour -eq 0
     try {
         while ($tour -lt 15) {
             $de = [Math]::Max(45, $script:pctMax)
@@ -701,13 +712,14 @@ if ($enLigne) {
             Start-McieEtape 'Mises à jour : recherche'
             $toutes = @(Find-McieMaj)
             $tour++
-            $aFaire = @($toutes | Where-Object { -not $_.Bloquee -and ($_.Importante -or $premier) })
-            $premier = $false
+            # Celles du jour (definitions, outil de suppression) : deux essais au plus, elles ne doivent pas faire tourner la boucle
+            $aFaire = @($toutes | Where-Object { -not $_.Bloquee -and ($_.Importante -or $_.Essais -lt 2) })
             if ($aFaire.Count -eq 0) {
                 # Plus rien a installer. Un redemarrage en attente peut cacher la suite : on redemarre et on recherche encore.
                 if ((New-Object -ComObject Microsoft.Update.SystemInfo).RebootRequired -and $etat.ATTENTE -ne '1') { Restart-McieInstallation -Attente }
                 if (-not $bitdefenderFait) { Install-McieBitdefender; $bitdefenderFait = $true; continue }   # puis derniere recherche
-                $majRestantes = @($toutes | Where-Object Importante | ForEach-Object Titre)
+                $majRestantes = @($toutes | Where-Object { $_.Importante -and -not $_.DejaInstallee } | ForEach-Object Titre)
+                $majReposees = @($toutes | Where-Object { $_.Importante -and $_.DejaInstallee } | ForEach-Object Titre)
                 $majVerifiees = $true
                 break
             }
@@ -718,7 +730,7 @@ if ($enLigne) {
         }
         if (-not $majVerifiees) { Add-Action 'Mises a jour Windows et pilotes' $false 'Encore des mises a jour apres 15 tours : terminer dans Parametres > Windows Update' }
         elseif ($majRestantes) { Add-Action 'Mises a jour Windows et pilotes' $false ('Refusees par Windows apres 3 essais : ' + ($majRestantes -join ' / ')) }
-        else { Add-Action 'Mises a jour Windows et pilotes' $true "Derniere recherche a $(Get-Date -Format 'HH:mm') : plus rien a installer$(if ($McieFacultatifs -eq 'oui') { ', pilotes facultatifs compris' })" }
+        else { Add-Action 'Mises a jour Windows et pilotes' $true "Derniere recherche a $(Get-Date -Format 'HH:mm') : plus rien a installer$(if ($McieFacultatifs -eq 'oui') { ', pilotes facultatifs compris' })$(if ($majReposees) { " ; installees, mais Windows les propose encore : $($majReposees -join ' / ')" })" }
     } catch { Add-Action 'Mises a jour Windows et pilotes' $false "Erreur : $_ (Parametres > Windows Update pour terminer)" }
     if (-not $bitdefenderFait) { Install-McieBitdefender }
     # Materiel que Windows Update a laisse sans pilote : cherche dans le catalogue de Microsoft avec l'identifiant de la puce
@@ -741,8 +753,15 @@ if ($enLigne) {
     if ($avecBitdefender) { Add-Action 'Bitdefender' $false 'Pas d''Internet : non installe' }
 }
 # Lu par Verify.ps1 : sans feu vert, le rapport est marque "provisoire"
-@("VERIFIEES=$(if ($majVerifiees) { 'oui' } else { 'non' })", "RESTANTES=$($majRestantes -join ' / ')", "FACULTATIFS=$McieFacultatifs", "DATE=$(Get-Date -Format 'dd/MM/yyyy HH:mm')") |
-    Set-Content (Join-Path $McieLogs 'maj-etat.txt') -Encoding UTF8
+function Save-McieEtatMaj {
+    @("VERIFIEES=$(if ($majVerifiees) { 'oui' } else { 'non' })", "RESTANTES=$($majRestantes -join ' / ')", "REPOSEES=$($majReposees -join ' / ')", "FACULTATIFS=$McieFacultatifs", "DATE=$(Get-Date -Format 'dd/MM/yyyy HH:mm')") |
+        Set-Content (Join-Path $McieLogs 'maj-etat.txt') -Encoding UTF8
+}
+Save-McieEtatMaj
+# La page Windows Update garde l'ancienne liste apres une installation faite par ce script : comme un clic sur « Rechercher des mises a jour »,
+# en arriere-plan. Elle affiche alors « Vous etes a jour », et ce que Microsoft reserve a ce bouton est vu par la derniere recherche plus bas.
+function Update-MciePageMaj { try { Start-Process "$env:SystemRoot\System32\UsoClient.exe" -ArgumentList 'StartInteractiveScan' -WindowStyle Hidden -ErrorAction Stop } catch { Write-McieLog "Page Windows Update non actualisee : $_" } }
+if ($majVerifiees) { Update-MciePageMaj }
 
 # ---------------------------------------------------------------- 8 bis. Agent GLPI (client "Contrat", s'il a ete coche)
 # Memes parametres que le script d'installation de MCIE, avec le TAG de l'entreprise choisi au debut : le PC arrive dans la bonne
@@ -771,6 +790,27 @@ try {
     Checkpoint-Computer -Description $cfg.POINT_RESTAURATION -RestorePointType MODIFY_SETTINGS -ErrorAction Stop
     Add-Action 'Point de restauration' $true $cfg.POINT_RESTAURATION
 } catch { Add-Action 'Point de restauration' $false "$_" }
+
+# ---------------------------------------------------------------- 9 bis. Derniere recherche de mises a jour, juste avant la fin
+# Un pilote peut n'etre propose qu'une fois celui d'un autre composant en place, ou quelques minutes apres le reste.
+if ($majVerifiees) {
+    Set-McieProgression 96 96 'Dernière recherche de mises à jour et de pilotes'
+    Start-McieEtape 'Mises à jour : dernière recherche'
+    try {
+        for ($i = 1; $i -le 3; $i++) {
+            $toutes = @(Find-McieMaj)
+            $aFaire = @($toutes | Where-Object { -not $_.Bloquee -and ($_.Importante -or $_.Essais -lt 2) })
+            if (-not $aFaire) { break }
+            $r = Install-McieListe $aFaire 96 96
+            Add-Action 'Mises a jour Windows et pilotes (derniere recherche)' ($r.Echecs.Count -eq 0) ("{0} installee(s) sur {1} : {2}" -f $r.Installees, $aFaire.Count, (@($aFaire | ForEach-Object Titre) -join ' / '))
+            if ($r.Redemarrage) { Restart-McieInstallation }
+            Update-MciePageMaj
+        }
+        $majRestantes = @($toutes | Where-Object { $_.Importante -and -not $_.DejaInstallee } | ForEach-Object Titre)
+        $majReposees = @($toutes | Where-Object { $_.Importante -and $_.DejaInstallee } | ForEach-Object Titre)
+        Save-McieEtatMaj
+    } catch { Write-McieLog "Derniere recherche de mises a jour : $_" ERREUR }
+}
 
 # ---------------------------------------------------------------- 10. Fenetre PowerShell administrateur pour le technicien
 # Seulement si la case a ete cochee au debut. Vide, sur toutes les editions. L'installation attend qu'elle soit fermee, puis fait la verification et le rapport.

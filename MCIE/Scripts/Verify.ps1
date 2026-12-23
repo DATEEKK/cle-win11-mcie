@@ -87,7 +87,7 @@ Check-Eq 'Apparence' 'Fond d''ecran centre' '0' (Get-McieReg 'HKCU:\Control Pane
 }
 $pers = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
 Check-Eq 'Apparence' 'Mode Windows sombre' 0 (Get-McieReg $pers 'SystemUsesLightTheme')
-Check-Eq 'Apparence' 'Mode applications sombre' 0 (Get-McieReg $pers 'AppsUseLightTheme')
+Check-Eq 'Apparence' 'Mode applications clair' 1 (Get-McieReg $pers 'AppsUseLightTheme')
 if ($a.VERROU -ne 'CLIENT') {
 $csp = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\PersonalizationCSP'
 Check-Eq 'Apparence' 'Ecran de verrouillage' 'C:\Windows\Web\Wallpaper\MCIE\verrouillage-mcie.jpg' (Get-McieReg $csp 'LockScreenImagePath')
@@ -232,8 +232,8 @@ if (-not $surPlace -and (Get-McieProgIdAdobe)) {
 # ------------------------------------------------------------ Mises a jour et ecran
 $majEtat = Read-McieIni (Join-Path $McieLogs 'maj-etat.txt')
 $majOk = $majEtat.VERIFIEES -eq 'oui'
-Check 'Mises a jour' 'Windows et pilotes' ($(if ($majOk -and -not $majEtat.RESTANTES) { 'OK' } else { 'ERREUR' })) 'Plus rien a installer' `
-    ($(if (-not $majOk) { 'Non verifie jusqu''au bout' } elseif ($majEtat.RESTANTES) { "Refusees par Windows : $($majEtat.RESTANTES)" } else { "Aucune restante (recherche du $($majEtat.DATE))" }))
+Check 'Mises a jour' 'Windows et pilotes' ($(if (-not $majOk -or $majEtat.RESTANTES) { 'ERREUR' } elseif ($majEtat.REPOSEES) { 'ATTENTION' } else { 'OK' })) 'Plus rien a installer' `
+    ($(if (-not $majOk) { 'Non verifie jusqu''au bout' } elseif ($majEtat.RESTANTES) { "Refusees par Windows : $($majEtat.RESTANTES)" } elseif ($majEtat.REPOSEES) { "Installees, mais Windows les propose encore : $($majEtat.REPOSEES)" } else { "Aucune restante (recherche du $($majEtat.DATE))" }))
 $facultatifs = $majOk -and $majEtat.FACULTATIFS -eq 'oui'
 Check 'Mises a jour' 'Pilotes facultatifs' ($(if ($facultatifs) { 'OK' } else { 'ATTENTION' })) 'Tous installes' ($(if ($facultatifs) { 'Verifies par la derniere recherche' } else { 'Non verifies : Parametres > Windows Update > Options avancees > Mises a jour facultatives' }))
 $sansPilote = @(Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode=28' -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Name) ($($_.DeviceID))" })
