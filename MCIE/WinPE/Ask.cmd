@@ -591,10 +591,13 @@ echo :BOUCLE
 echo ping -n 3 127.0.0.1 ^>nul
 echo if exist %SRC%\sources\boot.wim goto BOUCLE
 echo wpeutil reboot
+echo ping -n 61 127.0.0.1 ^>nul
 ) > X:\attente.cmd
 echo.
 echo   RETIREZ LA CLE USB : le PC redemarrera tout seul sur Windows.
-X:\attente.cmd
+rem Dans un cmd a part : lance directement depuis un "call :ENCOURS", Windows chercherait le repere ENCOURS dans attente.cmd,
+rem ne le trouverait pas, et reviendrait aux questions. "exit" sur la meme ligne : deja lu quand la cle est retiree.
+cmd /c X:\attente.cmd & exit
 
 rem ----------------------------------------------------------------------
 rem  :DISQUE numero -> ajoute le disque a LISTE s'il n'est ni la cle ni un disque USB (a LISTE_SD si c'est une carte SD ou une memoire eMMC)

@@ -10,7 +10,8 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 - « Sécurité et maintenance » : les cases sont vraiment décochées, et vérifiées
 - Chrome : Google est choisi tout seul sur la page des moteurs de recherche
 - Office 365 n'ajoute plus le nouvel Outlook à côté de l'Outlook habituel
-- Le rapport signale chaque étape qui n'a pas abouti
+- PC qui redémarre sur la clé au lieu du disque : il attend le retrait de la clé, il ne repose plus les questions
+- Le rapport montre en premier ce qu'il faut regarder, et signale chaque étape qui n'a pas abouti
 
 ### 22 décembre 2026
 - Vérification complète : une installation coupée (panne de courant, redémarrage) reprend toute seule là où elle en était
@@ -46,7 +47,8 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 - « Sécurité et maintenance » : les cases sont vraiment décochées, et vérifiées
 - Chrome : Google est choisi tout seul sur la page des moteurs de recherche
 - Office 365 n'ajoute plus le nouvel Outlook à côté de l'Outlook habituel
-- Le rapport signale chaque étape qui n'a pas abouti
+- PC qui redémarre sur la clé au lieu du disque : il attend le retrait de la clé, il ne repose plus les questions
+- Le rapport montre en premier ce qu'il faut regarder, et signale chaque étape qui n'a pas abouti
 
 ### 22 décembre 2026
 - Vérification complète : une installation coupée (panne de courant, redémarrage) reprend toute seule là où elle en était
@@ -75,7 +77,7 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 - Migration essayée en entier sur un vrai Windows 10, de la création de la clé au rapport
 - « Sécurité et maintenance » : les cases sont vraiment décochées, et vérifiées
 - Le menu Démarrer ne cache plus l'écran d'avancement
-- Le rapport signale chaque étape qui n'a pas abouti
+- Le rapport montre en premier ce qu'il faut regarder, et signale chaque étape qui n'a pas abouti
 
 ### 22 décembre 2026
 - Vérification complète : une mise à niveau coupée reprend toute seule, et un logiciel qui bloque est passé puis signalé
