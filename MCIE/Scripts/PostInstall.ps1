@@ -778,6 +778,15 @@ if ($surPlace) {
 }
 # Raccourci Edge recree par une mise a jour d'Edge pendant les mises a jour
 if (-not $surPlace) { Remove-Item 'C:\Users\Public\Desktop\Microsoft Edge.lnk', (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Microsoft Edge.lnk') -Force -ErrorAction SilentlyContinue }
+# Applications Windows revenues pendant l'installation : Office 365 ramene le nouvel Outlook
+if (-not $surPlace) {
+    foreach ($p in @(Get-AppxPackage -AllUsers -ErrorAction SilentlyContinue | Where-Object { $McieAppsRetirees -contains $_.Name })) {
+        try {
+            Get-AppxProvisionedPackage -Online | Where-Object DisplayName -eq $p.Name | Remove-AppxProvisionedPackage -Online -AllUsers -ErrorAction Stop | Out-Null
+            Remove-AppxPackage -AllUsers -Package $p.PackageFullName -ErrorAction Stop; Write-McieLog "Retire de nouveau : $($p.Name)"
+        } catch { Write-McieLog "Retrait $($p.Name) : $_" ERREUR }
+    }
+}
 # Options de performances et mise en veille (toutes les editions), puis reglages propres aux cles Famille
 Set-McieEffets
 Set-McieVeille

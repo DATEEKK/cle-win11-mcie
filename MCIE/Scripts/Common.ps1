@@ -325,6 +325,11 @@ function Invoke-McieInterface([string]$Action, [int]$Secondes) {
     finally { Remove-Item $sortie -Force -ErrorAction SilentlyContinue }
 }
 
+# Applications Windows retirees : par Specialize.ps1, puis une seconde fois a la fin (Office ou une mise a jour peut en ramener une)
+$Global:McieAppsRetirees = 'MicrosoftCorporationII.MicrosoftFamily', 'Microsoft.WindowsFeedbackHub', 'Microsoft.GetHelp',
+    'Microsoft.BingNews', 'Microsoft.OutlookForWindows', 'MicrosoftCorporationII.QuickAssist',
+    'Microsoft.SkypeApp', 'Microsoft.MicrosoftSolitaireCollection', 'Microsoft.Wallet'
+
 # Icones a garder visibles a cote de l'heure (les autres restent derriere la fleche)
 function Get-McieIconesHeure {
     if ((Get-McieConfig).EDITION -eq 'Famille') {
