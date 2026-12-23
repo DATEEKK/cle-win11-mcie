@@ -306,7 +306,7 @@ namespace Mcie
 
         void Lancer()
         {
-            arret = false; etat = "encours"; etape = 0; fraction = 0; detail = ""; Aller("avance"); try { SetThreadExecutionState(0x80000001); } catch { }
+            arret = false; etat = "encours"; etape = 0; fraction = 0; detail = ""; Aller("avance"); try { SetThreadExecutionState(0x80000003); } catch { }
             Fil(() =>
             {
                 try
@@ -334,7 +334,7 @@ namespace Mcie
         {
             try
             {
-                try { SetThreadExecutionState(0x80000001); } catch { }
+                try { SetThreadExecutionState(0x80000003); } catch { }
                 // Sans retirer la cle, le PC demarrerait dessus au lieu de continuer
                 while (Directory.Exists(Path.Combine(cleARetirer + Path.DirectorySeparatorChar, "MCIE"))) { if (arret) { Nettoyer(); Ici(() => { etat = "arrete"; Close(); }); return; } Thread.Sleep(700); }
                 Ici(() => { etape = 2; fraction = 0; detail = "Relevé des réglages du client"; Invalidate(); });
