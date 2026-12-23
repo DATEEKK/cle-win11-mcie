@@ -357,6 +357,13 @@ if ($a.OFFICE -eq 'LIBRE') {
     } else { Add-Action 'LibreOffice' $false 'Installeur absent de la cle (relancer CREER-CLE avec Internet)' }
 }
 function Test-McieOfficeLa { Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Winword.exe' }
+# Son installation est-elle finie ? Office le note dans le registre (il peut encore faire des taches de fond, qui bloquent son installeur)
+function Test-McieOfficeFini {
+    $c2r = 'HKLM:\SOFTWARE\Microsoft\Office\ClickToRun'
+    if ("$(Get-McieReg $c2r 'LastScenario') $(Get-McieReg $c2r 'LastScenarioResult')" -eq 'INSTALL Success') { return $true }
+    $taches = Get-Item "$c2r\Scenario\INSTALL\TasksState" -ErrorAction SilentlyContinue
+    return [bool]($taches -and @($taches.GetValueNames() | Where-Object { $_ -like 'LASTRUN:*' -and $taches.GetValue($_) -eq 'TASKSTATE_COMPLETED' }))
+}
 # Reprise apres une coupure : Office est la et ses fichiers d'installation deja effaces, il n'y a plus rien a faire
 $officeFait = $a.OFFICE -in '365', '2021' -and (Test-McieOfficeLa) -and -not (Test-Path (Join-Path $McieRoot 'Office\Office\Data'))
 if ($officeFait) { Add-Action "Office $($a.OFFICE)" $true 'deja installe' }
@@ -378,7 +385,7 @@ elseif ($a.OFFICE -in '365', '2021' -and -not (Test-McieALaMain "Office $($a.OFF
         # Avancement reel : taille deja installee comparee a la taille attendue (environ 1,6 fois les fichiers sources)
         $attendu = 1.6 * (Get-McieTaille (Join-Path $source 'Office'))
         $dossierOffice = Join-Path $env:ProgramFiles 'Microsoft Office'
-        $chronoOffice = [Diagnostics.Stopwatch]::StartNew(); $fait = 0.0; $echecs = 0; $dejaDit = $false
+        $chronoOffice = [Diagnostics.Stopwatch]::StartNew(); $fait = 0.0; $echecs = 0; $dejaDit = $false; $officeOk = $false
         $attendre = {   # 10 secondes, puis la barre avance
             if ($chronoOffice.Elapsed.TotalMinutes -gt 90) { throw 'installeur encore en cours au bout de 90 min' }
             Start-Sleep 10
@@ -392,9 +399,10 @@ elseif ($a.OFFICE -in '365', '2021' -and -not (Test-McieALaMain "Office $($a.OFF
             $null = $p.Handle   # sans cela, PowerShell 5.1 ne donne pas le code de fin
             while (-not $p.HasExited) { . $attendre }
             $p.WaitForExit()
-            if ($p.ExitCode -eq 0 -and (Test-McieOfficeLa)) { break }
+            if ($p.ExitCode -eq 0 -and (Test-McieOfficeLa)) { $officeOk = $true; break }
             # 17003 : Office s'installe deja. Apres une coupure de courant, il reprend tout seul des le demarrage : on attend qu'il ait fini
             if ($p.ExitCode -eq 17003) {
+                if ((Test-McieOfficeLa) -and (Test-McieOfficeFini)) { $officeOk = $true; break }
                 if (-not $dejaDit) { Write-McieLog "Office $($a.OFFICE) : a repris tout seul son installation, attente de la fin"; $dejaDit = $true }
                 . $attendre; . $attendre
                 continue
@@ -405,7 +413,7 @@ elseif ($a.OFFICE -in '365', '2021' -and -not (Test-McieALaMain "Office $($a.OFF
             $doc.Configuration.Add.Product.RemoveAttribute('PIDKEY'); $doc.Save($xml)
             Start-Sleep 20
         }
-        Add-Action "Office $($a.OFFICE)" ($p.ExitCode -eq 0 -and (Test-McieOfficeLa)) ("installe depuis la cle en {0:N0} min, code {1}" -f $chronoOffice.Elapsed.TotalMinutes, $p.ExitCode)
+        Add-Action "Office $($a.OFFICE)" $officeOk ("installe depuis la cle en {0:N0} min, code {1}" -f $chronoOffice.Elapsed.TotalMinutes, $p.ExitCode)
     } catch { Add-Action "Office $($a.OFFICE)" $false "$_" }
     Set-McieEnCours "Office $($a.OFFICE)" -Fini
 }
