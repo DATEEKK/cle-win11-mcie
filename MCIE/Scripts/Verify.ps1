@@ -256,8 +256,10 @@ $err = @($checks | Where-Object Etat -eq 'ERREUR').Count
 $verdict = if (-not $majOk) { 'RAPPORT PROVISOIRE : mises a jour Windows et pilotes non verifiees' } elseif ($err -eq 0) { if ($surPlace) { 'Mise a niveau conforme' } else { 'Installation conforme' } } else { "$err point(s) a corriger" }
 $logoB64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $McieRoot 'Assets\logo-mcie-07.jpg')))
 $enc = { param($s) [System.Net.WebUtility]::HtmlEncode("$s") }
-$rows = foreach ($c in $checks) {
-    "<tr class='$($c.Etat)'><td>$(& $enc $c.Categorie)</td><td>$(& $enc $c.Nom)</td><td>$(& $enc $c.Attendu)</td><td>$(& $enc $c.Constate)</td><td class='etat'>$($c.Etat)</td></tr>"
+$libelles = @{ Systeme = 'Système'; Securite = 'Sécurité'; 'Mises a jour' = 'Mises à jour'; Conserve = 'Conservé' }
+# Ce qu'il faut regarder en premier : les erreurs, puis les points d'attention
+$rows = foreach ($c in @($checks | Where-Object Etat -eq 'ERREUR') + @($checks | Where-Object Etat -eq 'ATTENTION') + @($checks | Where-Object Etat -eq 'OK')) {
+    "<tr class='$($c.Etat)'><td class='cat'>$(& $enc $(if ($libelles[$c.Categorie]) { $libelles[$c.Categorie] } else { $c.Categorie }))</td><td>$(& $enc $c.Nom)</td><td>$(& $enc $c.Attendu)</td><td>$(& $enc $c.Constate)</td><td class='etat'>$($c.Etat)</td></tr>"
 }
 $actionRows = foreach ($r in $actions) { "<li class='$(if ($r.Ok -eq 'True') {'OK'} else {'ERREUR'})'>$(& $enc $r.Etape) : $(& $enc $r.Detail)</li>" }
 # Duree de chaque etape, de la preparation du disque a la fin de l'installation
@@ -280,7 +282,7 @@ h1{margin:0;font-size:24px} .meta{color:#aaa;font-size:14px}
 .anydesk{font-size:22px;font-weight:bold;margin:0 0 20px;padding:12px 16px;border-radius:6px;background:#1d1d1d}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{padding:6px 10px;border-bottom:1px solid #2a2a2a;text-align:left;vertical-align:top;overflow-wrap:anywhere}
-th{background:#1d1d1d} .etat{font-weight:bold;white-space:nowrap}
+th{background:#1d1d1d} th,.cat,.etat{white-space:nowrap} .etat{font-weight:bold}
 table.durees{width:auto;min-width:420px}
 tr.OK .etat{color:#5fd38a} tr.ATTENTION .etat{color:#f2c14e} tr.ERREUR .etat{color:#ff6b6b}
 li.OK{color:#bbb} li.ERREUR{color:#ff6b6b}
@@ -292,7 +294,7 @@ $(& $enc $os.Caption) $($os.Version) $(if ($surPlace) { "&middot; Avant : $(& $e
 </div></header>
 <div class="verdict $(if ($err -eq 0) {'v-ok'} else {'v-ko'})">$verdict &mdash; $ok OK, $warn attention, $err erreur(s)</div>
 <div class="anydesk">$(& $enc $ligneAnyDesk)</div>
-<table><tr><th>Categorie</th><th>Controle</th><th>Attendu</th><th>Constate</th><th>Etat</th></tr>
+<table><tr><th>Catégorie</th><th>Contrôle</th><th>Attendu</th><th>Constaté</th><th>État</th></tr>
 $($rows -join "`n")
 </table>
 $blocDurees

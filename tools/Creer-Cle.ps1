@@ -1764,9 +1764,13 @@ if ($refaire.office -or -not $dejaLa -or -not (Test-Path $odt)) { try {
 # Taille d'un dossier en cours d'ecriture. La taille donnee par Get-ChildItem n'avance qu'a la fermeture de chaque fichier : lue dans le fichier ouvert
 function Get-TailleReelle([string]$Dossier) {
     $s = 0.0
-    foreach ($f in Get-ChildItem $Dossier -Recurse -File -Force -ErrorAction SilentlyContinue) {
-        try { $flux = [IO.File]::Open($f.FullName, 'Open', 'Read', 'ReadWrite, Delete'); $s += $flux.Length; $flux.Close() } catch { $s += $f.Length }
-    }
+    # Un fichier efface pendant la lecture arrete Get-ChildItem, meme avec SilentlyContinue : une mesure ne doit jamais arreter le telechargement
+    try {
+        Get-ChildItem $Dossier -Recurse -File -Force -ErrorAction SilentlyContinue | ForEach-Object {
+            $f = $_
+            try { $flux = [IO.File]::Open($f.FullName, 'Open', 'Read', 'ReadWrite, Delete'); $s += $flux.Length; $flux.Close() } catch { $s += $f.Length }
+        }
+    } catch { }
     return $s
 }
 # Office se met a jour tout seul sur chaque PC une fois au bureau : inutile de retelecharger
