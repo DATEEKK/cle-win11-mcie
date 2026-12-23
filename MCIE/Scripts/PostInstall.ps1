@@ -149,6 +149,8 @@ if ($a.ADMIN_SECOURS -eq 'NON') {   # decoche au debut de l'installation
     Add-Action 'Compte administrateur MCIE07' $false 'Mot de passe absent de la cle : verifier le token GitHub dans CREER-CLE puis refaire la cle'
 }
 
+# Reponse a Precharger-Maj.ps1 : "oui", il installe les mises a jour en arriere-plan ; "non", ce script le fait plus tard
+function Set-McieFeuVert([string]$Reponse) { [IO.File]::WriteAllText((Join-Path $McieLogs 'feu-vert.txt'), $Reponse) }
 function Install-McieMsi([string]$Fichier, [string]$Options) {
     for ($i = 0; $i -lt 10; $i++) {
         $p = Start-McieInstalleur msiexec.exe "/i `"$Fichier`" $Options" 30
@@ -184,7 +186,6 @@ if (-not $surPlace) {
     } catch { Write-McieLog "Memoire et disque du PC non lus : $_" }
     Write-McieLog "Mises a jour pendant l'installation d'Office : $(if ($enMemeTemps) { 'oui' } else { 'non' })"
 }
-function Set-McieFeuVert([string]$Reponse) { [IO.File]::WriteAllText((Join-Path $McieLogs 'feu-vert.txt'), $Reponse) }
 
 if (-not $surPlace) {
 # ---------------------------------------------------------------- 0 bis. Compte de l'utilisateur (cree sans mot de passe par unattend.xml)
