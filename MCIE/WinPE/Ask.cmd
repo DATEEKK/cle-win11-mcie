@@ -363,6 +363,29 @@ if not exist W:\ (
 )
 if not exist W:\ call :ECHEC "Echec du partitionnement"
 
+rem ---------------- Logiciels choisis, copies en meme temps que Windows ----------------
+rem Seulement ce qui a ete choisi : les fichiers d'Office (3 Go), LibreOffice et les applis non voulues restent sur la cle
+> X:\exclure.txt echo \MCIE\WinPE\
+rem La liste des entreprises clientes ne doit jamais rester sur le PC d'un client. L'agent GLPI : seulement s'il est choisi
+>> X:\exclure.txt echo \MCIE\GLPI\tags.txt
+if not "%GLPI%"=="OUI" >> X:\exclure.txt echo \MCIE\GLPI\
+if not "%OFFICE%"=="365" if not "%OFFICE%"=="2021" >> X:\exclure.txt echo \MCIE\Office\Office\
+if not "%OFFICE%"=="LIBRE" >> X:\exclure.txt echo \MCIE\LibreOffice\
+for /f "usebackq eol=# tokens=1,4 delims=;" %%a in ("%MCIE%\apps.txt") do (
+  set "VOULU="
+  for %%n in (!APPS_MCIE!) do if "%%n"=="%%a" set "VOULU=1"
+  if not defined VOULU >> X:\exclure.txt echo %%b
+)
+rem La copie de Windows attend surtout le processeur : la cle a le temps de donner aussi les logiciels. Le code de fin est ecrit dans
+rem X:\copie-finie.txt, attendu plus bas. Second essai apres une lecture ratee : l'un apres l'autre, pour menager la cle.
+del X:\copie-finie.txt >nul 2>&1
+(
+echo @echo off
+echo xcopy "%MCIE%" W:\MCIE\ /e /i /h /y /q /exclude:X:\exclure.txt ^> X:\copie.txt 2^>^&1
+echo ^>X:\copie-finie.txt echo %%errorlevel%%
+) > X:\copie.cmd
+if not defined SECOND start "" /b cmd /c X:\copie.cmd
+
 rem ---------------- Installation de Windows ----------------
 echo   Installation de Windows (10 a 20 minutes)...
 if defined GUI >X:\suivi.txt echo 2
@@ -376,6 +399,7 @@ if not errorlevel 1 goto IMAGE_OK
 rem Une lecture ratee de la cle (faux contact, cle qui chauffe) : tout est repris une fois depuis le partitionnement
 if defined SECOND call :ECHEC "Echec de l'installation de l'image Windows (dism)"
 set "SECOND=1"
+call :FIN_COPIE
 echo Echec de dism, second essai >> "%LOG%"
 if defined GUI type X:\dism.txt >> "%LOG%"
 echo   La cle a ete mal lue : second essai...
@@ -476,24 +500,14 @@ call :UNATTEND "%SRC%\autounattend.xml" W:\Windows\Panther\unattend.xml
 if not exist W:\Windows\Panther\unattend.xml call :ECHEC "Copie de autounattend.xml impossible"
 echo unattend.xml ecrit pour le compte !USERNAME_MCIE! et le PC !PC_MCIE! >> "%LOG%"
 
-rem Seulement ce qui a ete choisi : les fichiers d'Office (3 Go), LibreOffice et les applis non voulues restent sur la cle
 if defined GUI >X:\suivi.txt echo 5
 >> X:\mcie-durees.txt echo LOGICIELS;!time!
 echo   Copie de la configuration et des logiciels choisis...
-> X:\exclure.txt echo \MCIE\WinPE\
-rem La liste des entreprises clientes ne doit jamais rester sur le PC d'un client. L'agent GLPI : seulement s'il est choisi
->> X:\exclure.txt echo \MCIE\GLPI\tags.txt
-if not "%GLPI%"=="OUI" >> X:\exclure.txt echo \MCIE\GLPI\
-if not "%OFFICE%"=="365" if not "%OFFICE%"=="2021" >> X:\exclure.txt echo \MCIE\Office\Office\
-if not "%OFFICE%"=="LIBRE" >> X:\exclure.txt echo \MCIE\LibreOffice\
-for /f "usebackq eol=# tokens=1,4 delims=;" %%a in ("%MCIE%\apps.txt") do (
-  set "VOULU="
-  for %%n in (!APPS_MCIE!) do if "%%n"=="%%a" set "VOULU=1"
-  if not defined VOULU >> X:\exclure.txt echo %%b
-)
-xcopy "%MCIE%" W:\MCIE\ /e /i /h /y /q /exclude:X:\exclure.txt >> "%LOG%" 2>&1
+if defined SECOND cmd /c X:\copie.cmd
+call :FIN_COPIE
+type X:\copie.txt >> "%LOG%" 2>nul
 rem Fichier mal lu : tout est recopie, en sautant seulement ce qui reste illisible. Il manquerait alors un logiciel, dit dans le rapport
-if errorlevel 1 (
+if not "%COPIE%"=="0" (
   echo Copie de la configuration incomplete, second essai >> "%LOG%"
   ping -n 4 127.0.0.1 >nul
   xcopy "%MCIE%" W:\MCIE\ /e /i /h /y /q /c /exclude:X:\exclure.txt >> "%LOG%" 2>&1
@@ -532,7 +546,7 @@ echo.
 echo   OK, le PC va redemarrer sur Windows (disque interne), la suite est automatique.
 echo   Vous pouvez retirer la cle USB.
 if "%FW%"=="BIOS" echo   Si le PC redemarre quand meme sur la cle, retirez-la : il repartira sur Windows.
-ping -n 11 127.0.0.1 >nul
+if "%FW%"=="BIOS" (ping -n 11 127.0.0.1 >nul) else ping -n 5 127.0.0.1 >nul
 wpeutil reboot
 endlocal
 exit /b 0
@@ -670,6 +684,14 @@ echo.
 pause
 wpeutil shutdown
 exit
+
+rem  :FIN_COPIE -> attend la fin de la copie des logiciels. COPIE : son code (0 = tout est copie)
+:FIN_COPIE
+set "COPIE="
+if exist X:\copie-finie.txt set /p "COPIE=" < X:\copie-finie.txt
+if defined COPIE exit /b 0
+ping -n 2 127.0.0.1 >nul
+goto FIN_COPIE
 
 rem  :IMAGE lecteur -> IMG et IMGSRC si le lecteur contient l'image Windows
 :IMAGE

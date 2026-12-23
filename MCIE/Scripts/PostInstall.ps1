@@ -149,13 +149,42 @@ if ($a.ADMIN_SECOURS -eq 'NON') {   # decoche au debut de l'installation
     Add-Action 'Compte administrateur MCIE07' $false 'Mot de passe absent de la cle : verifier le token GitHub dans CREER-CLE puis refaire la cle'
 }
 
+function Install-McieMsi([string]$Fichier, [string]$Options) {
+    for ($i = 0; $i -lt 10; $i++) {
+        $p = Start-McieInstalleur msiexec.exe "/i `"$Fichier`" $Options" 30
+        if ($p.ExitCode -ne 1618) { break }   # 1618 : une autre installation est en cours
+        Start-Sleep 20
+    }
+    return $p
+}
+# Chrome installe par MCIE : premier lancement fait ici (moteur Google, AdBlock visible). Jamais dans le Chrome qu'un client avait deja.
+# Fait pendant l'installation d'Office s'il y a deja Internet. -Dernier : a la fin, seulement si ce n'est pas encore bon.
+function Set-McieChromePret([switch]$Dernier) {
+    if (-not (Test-McieChromeRegle) -or -not (Test-McieInstalle 'Google Chrome') -or @($results | Where-Object { $_.Etape -eq 'Google Chrome' -and $_.Ok -and $_.Detail -notlike 'installeur*' -and $_.Detail -notlike 'deja*' })) { return }
+    Set-McieProgression $script:pctMax $script:pctMax 'Réglage de Google Chrome' 'reglage'
+    $r = Invoke-McieInterface 'Chrome' 180
+    if ($r.Ok -or $Dernier) { Add-Action 'Google Chrome' $r.Ok $r.Detail } else { Write-McieLog "Google Chrome : $($r.Detail)" }
+}
+
 # Le menu Demarrer ne s'ouvre plus tout seul a l'arrivee sur le bureau (voir Specialize.ps1)
 Set-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'StartShownOnUpgrade' 1
 
 if (-not $Reprise) {   # ===== Premiere ouverture de session (pas apres un redemarrage des mises a jour)
 
-# Telechargement des mises a jour en arriere-plan pendant les installations depuis la cle
-$precharge = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSScriptRoot\Precharger-Maj.ps1`""
+# Telechargement des mises a jour en arriere-plan pendant les installations depuis la cle. Leur installation commence pendant celle d'Office ou de
+# LibreOffice, si le PC peut faire les deux a la fois (4 processeurs, 8 Go de memoire, pas de disque dur). Mise a niveau : tout reste l'un apres l'autre.
+Remove-Item (Join-Path $McieLogs 'feu-vert.txt'), (Join-Path $McieLogs 'precharge-fait.txt'), (Join-Path $McieLogs 'precharge.txt') -Force -ErrorAction SilentlyContinue
+$precharge = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSScriptRoot\Precharger-Maj.ps1`" -Parent $PID"
+$enMemeTemps = $false
+if (-not $surPlace) {
+    try {
+        $m = Get-CimInstance Win32_ComputerSystem -ErrorAction Stop
+        $disqueC = (Get-Partition -DriveLetter C -ErrorAction Stop).DiskNumber
+        $enMemeTemps = $m.NumberOfLogicalProcessors -ge 4 -and $m.TotalPhysicalMemory -ge 7GB -and -not (Get-PhysicalDisk | Where-Object { $_.DeviceId -eq "$disqueC" -and $_.MediaType -eq 'HDD' })
+    } catch { Write-McieLog "Memoire et disque du PC non lus : $_" }
+    Write-McieLog "Mises a jour pendant l'installation d'Office : $(if ($enMemeTemps) { 'oui' } else { 'non' })"
+}
+function Set-McieFeuVert([string]$Reponse) { [IO.File]::WriteAllText((Join-Path $McieLogs 'feu-vert.txt'), $Reponse) }
 
 if (-not $surPlace) {
 # ---------------------------------------------------------------- 0 bis. Compte de l'utilisateur (cree sans mot de passe par unattend.xml)
@@ -282,13 +311,24 @@ if ($cfg.CLE_WINDOWS) {
 
 # ---------------------------------------------------------------- 4. Applications (depuis la cle, sans Internet)
 Write-McieLog 'Applications' ETAPE
-function Install-McieMsi([string]$Fichier, [string]$Options) {
-    for ($i = 0; $i -lt 10; $i++) {
-        $p = Start-McieInstalleur msiexec.exe "/i `"$Fichier`" $Options" 30
-        if ($p.ExitCode -ne 1618) { break }   # 1618 : une autre installation est en cours
-        Start-Sleep 20
-    }
-    return $p
+# Bureau : apparence appliquee, puis messages de « Sécurité et maintenance ». Chrome est regle a la suite s'il y a deja Internet. Fait pendant l'installation
+# d'Office, qui n'affiche rien ; sinon juste apres les logiciels.
+$bureauFait = $false
+function Set-McieBureau {
+    $script:bureauFait = $true
+    # Redemarrage de l'explorateur pour appliquer l'apparence, puis fond d'ecran remis (voir plus haut)
+    # Raccourci Edge supprime du bureau (recree par Edge a sa premiere mise a jour)
+    if (-not $surPlace) { Remove-Item 'C:\Users\Public\Desktop\Microsoft Edge.lnk', (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Microsoft Edge.lnk') -Force -ErrorAction SilentlyContinue }
+    Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
+    Start-Sleep 10
+    Set-McieWallpaper
+    # Epingles appliquees (Explorateur, et Aide MCIE sur Pro) : verrou de la barre des taches leve, l'utilisateur peut epingler ensuite.
+    # Les nouveaux comptes gardent la disposition OEM (LayoutXMLPath).
+    if (-not $surPlace) { Remove-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Explorer' -Name 'LockedStartLayout', 'StartLayoutFile' -ErrorAction SilentlyContinue }
+    # Messages de « Sécurité et maintenance » decoches des maintenant, puis verifies a la fin (un antivirus ou une mise a jour peut en remettre)
+    Set-McieProgression $script:pctMax $script:pctMax 'Réglage de « Sécurité et maintenance »' 'reglage'
+    $r = Invoke-McieInterface 'Messages' 150
+    Write-McieLog "Messages de securite et maintenance : $($r.Detail)" $(if ($r.Ok) { 'OK' } else { 'ERREUR' })
 }
 Set-McieProgression 4 5 'Installation des applications'
 Start-McieEtape 'Applications'
@@ -349,6 +389,7 @@ if ($a.OFFICE -eq 'LIBRE') {
     if (Test-McieInstalle 'LibreOffice \d') { Add-Action 'LibreOffice' $true 'deja installe' }
     elseif (Test-McieALaMain 'LibreOffice') { }
     elseif (Test-Path $msi) {
+        if ($enMemeTemps) { Set-McieFeuVert 'oui' }
         Set-McieEnCours 'LibreOffice'
         # En francais, ouvre aussi les fichiers Word / Excel / PowerPoint, sans recherche de mise a jour au demarrage
         $p = Install-McieMsi $msi '/qn /norestart ALLUSERS=1 CREATEDESKTOPLINK=1 REGISTER_ALL_MSO_TYPES=1 ISCHECKFORPRODUCTUPDATES=0 UI_LANGS=fr RebootYesNo=No'
@@ -388,16 +429,29 @@ elseif ($a.OFFICE -in '365', '2021' -and -not (Test-McieALaMain "Office $($a.OFF
         $chronoOffice = [Diagnostics.Stopwatch]::StartNew(); $fait = 0.0; $echecs = 0; $dejaDit = $false; $officeOk = $false
         $attendre = {   # 10 secondes, puis la barre avance
             if ($chronoOffice.Elapsed.TotalMinutes -gt 90) { throw 'installeur encore en cours au bout de 90 min' }
-            Start-Sleep 10
+            if ($p.HasExited) { Start-Sleep 10 } else { [void]$p.WaitForExit(10000) }
             # Office efface des fichiers temporaires en route : la barre ne recule pas, et la duree montre que l'installation avance
             $fait = [Math]::Max($fait, (Get-McieTaille $dossierOffice))
             $f = if ($attendu -gt 0) { [Math]::Min(0.97, $fait / $attendu) } else { 0 }
-            Set-McieProgression (12 + [int](28 * $f)) (12 + [int](28 * $f) + 2) ("Installation d'Office $($a.OFFICE)" + $(if ($chronoOffice.Elapsed.TotalMinutes -ge 1) { " (depuis $([int][Math]::Floor($chronoOffice.Elapsed.TotalMinutes)) min)" }))
+            Set-McieProgression (12 + [int](28 * $f)) (12 + [int](28 * $f) + 2) ("Installation d'Office $($a.OFFICE)" + $(if ($chronoOffice.Elapsed.TotalMinutes -ge 1) { " (depuis $([int][Math]::Floor($chronoOffice.Elapsed.TotalMinutes)) min)" }) + $(if ("$(Get-Content (Join-Path $McieLogs 'precharge.txt') -ErrorAction SilentlyContinue)" -like '*;installation') { ', mises à jour en même temps' }))
         }
         while ($true) {
             $p = Start-Process $odt -ArgumentList "/configure `"$xml`"" -PassThru -WindowStyle Hidden
             $null = $p.Handle   # sans cela, PowerShell 5.1 ne donne pas le code de fin
-            while (-not $p.HasExited) { . $attendre }
+            # Apres une coupure, il arrive qu'Office soit pret mais que son installeur reste ouvert (tache en ligne) : 3 minutes, puis on continue sans lui
+            $pret = $null
+            # Office n'affiche rien : le bureau et Chrome sont regles pendant ce temps, puis les mises a jour s'installent en meme temps que lui
+            if (-not $surPlace -and -not $bureauFait) {
+                try { Set-McieBureau; if (Test-McieInternet) { Set-McieChromePret } } catch { Write-McieLog "Reglages pendant Office : $_" ERREUR }
+                if ($enMemeTemps) { Set-McieFeuVert 'oui' }
+            }
+            while (-not $p.HasExited) {
+                . $attendre
+                if (-not ((Test-McieOfficeLa) -and (Test-McieOfficeFini))) { $pret = $null; continue }
+                if ($null -eq $pret) { $pret = $chronoOffice.Elapsed.TotalMinutes }
+                elseif ($chronoOffice.Elapsed.TotalMinutes - $pret -ge 3) { break }
+            }
+            if (-not $p.HasExited) { $officeOk = $true; Write-McieLog "Office $($a.OFFICE) : pret, son installeur reste ouvert, on continue sans l'attendre"; break }
             $p.WaitForExit()
             if ($p.ExitCode -eq 0 -and (Test-McieOfficeLa)) { $officeOk = $true; break }
             # 17003 : Office s'installe deja. Apres une coupure de courant, il reprend tout seul des le demarrage : on attend qu'il ait fini
@@ -413,7 +467,7 @@ elseif ($a.OFFICE -in '365', '2021' -and -not (Test-McieALaMain "Office $($a.OFF
             $doc.Configuration.Add.Product.RemoveAttribute('PIDKEY'); $doc.Save($xml)
             Start-Sleep 20
         }
-        Add-Action "Office $($a.OFFICE)" $officeOk ("installe depuis la cle en {0:N0} min, code {1}" -f $chronoOffice.Elapsed.TotalMinutes, $p.ExitCode)
+        Add-Action "Office $($a.OFFICE)" $officeOk ("installe depuis la cle en {0:N0} min, code {1}" -f $chronoOffice.Elapsed.TotalMinutes, $(if ($p.HasExited) { $p.ExitCode } else { 'en cours' }))
     } catch { Add-Action "Office $($a.OFFICE)" $false "$_" }
     Set-McieEnCours "Office $($a.OFFICE)" -Fini
 }
@@ -436,19 +490,7 @@ if ($a.OFFICE -ne 'LIBRE' -or (Test-McieInstalle 'LibreOffice \d')) { Remove-Ite
 # ---------------------------------------------------------------- 6. Bureau
 Set-McieProgression 40 42 'Préparation du bureau'
 Start-McieEtape 'Bureau'
-# Redemarrage de l'explorateur pour appliquer l'apparence, puis fond d'ecran remis (voir plus haut)
-# Raccourci Edge supprime du bureau (recree par Edge a sa premiere mise a jour)
-if (-not $surPlace) { Remove-Item 'C:\Users\Public\Desktop\Microsoft Edge.lnk', (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Microsoft Edge.lnk') -Force -ErrorAction SilentlyContinue }
-Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
-Start-Sleep 10
-Set-McieWallpaper
-# Epingles appliquees (Explorateur, et Aide MCIE sur Pro) : verrou de la barre des taches leve, l'utilisateur peut epingler ensuite.
-# Les nouveaux comptes gardent la disposition OEM (LayoutXMLPath).
-if (-not $surPlace) { Remove-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Explorer' -Name 'LockedStartLayout', 'StartLayoutFile' -ErrorAction SilentlyContinue }
-# Messages de « Sécurité et maintenance » decoches des maintenant, puis verifies a la fin (un antivirus ou une mise a jour peut en remettre)
-Set-McieProgression 42 42 'Réglage de « Sécurité et maintenance »' 'reglage'
-$r = Invoke-McieInterface 'Messages' 150
-Write-McieLog "Messages de securite et maintenance : $($r.Detail)" $(if ($r.Ok) { 'OK' } else { 'ERREUR' })
+if (-not $bureauFait) { Set-McieBureau }
 $results | Export-Csv $actionsCsv -NoTypeInformation -Encoding UTF8
 
 }   # ===== fin de la premiere ouverture de session
@@ -528,41 +570,6 @@ function Find-McieMaj {
         finally { Stop-McieGarde }
     }
 }
-# Garde-temps : un pilote ou une mise a jour peut bloquer Windows Update sans fin, et ce script attendrait alors pour toujours. Passe le delai, le PC
-# redemarre et l'installation reprend. Quatre redemarrages de ce genre au plus, notes dans garde.txt.
-$fichierGarde = Join-Path $McieLogs 'garde.txt'
-if (-not ('McieGarde' -as [type])) {
-    try { Add-Type -ErrorAction Stop @'
-using System;
-using System.Diagnostics;
-using System.IO;
-using System.Text;
-using System.Threading;
-public static class McieGarde {
-    static Timer minuterie;
-    public static void Armer(int minutes, string dossier, string quoi, string arret) {
-        Desarmer();
-        minuterie = new Timer(delegate {
-            string ligne = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " [ERREUR] Rien depuis " + minutes + " min, redemarrage du PC : " + quoi + "\r\n";
-            foreach (string f in new[] { "garde.txt", "mcie.log" }) try { File.AppendAllText(Path.Combine(dossier, f), ligne, Encoding.UTF8); } catch { }
-            try { Process.Start(new ProcessStartInfo("shutdown.exe", arret) { UseShellExecute = false, CreateNoWindow = true }); } catch { }
-        }, null, minutes * 60000L, Timeout.Infinite);
-    }
-    public static void Desarmer() { Timer t = minuterie; minuterie = null; if (t != null) t.Dispose(); }
-}
-'@ } catch { Write-McieLog "Garde-temps indisponible : $_" ERREUR }
-}
-function Start-McieGarde([int]$Minutes, [string]$Quoi) {
-    if (-not ('McieGarde' -as [type]) -or @(Get-Content -LiteralPath $fichierGarde -ErrorAction SilentlyContinue).Count -ge 4) { return }
-    [McieGarde]::Armer($Minutes, $McieLogs, $Quoi, $(if ($surPlace) { '/g /f /t 0' } else { '/r /f /t 0' }))
-}
-function Stop-McieGarde { if ('McieGarde' -as [type]) { [McieGarde]::Desarmer() } }
-# Essais d'une mise a jour, gardes d'un redemarrage a l'autre : ecartee au bout de 3
-function Add-McieEssai([string]$Id, [int]$Nombre) {
-    $essais = Read-McieIni $McieEssaisMaj
-    $essais[$Id] = [Math]::Max(0, [int]$essais[$Id] + $Nombre)
-    @($essais.Keys | ForEach-Object { "$_=$($essais[$_])" }) | Set-Content $McieEssaisMaj -Encoding ASCII
-}
 # Telecharge puis installe la liste. Avancement au poids : telechargement (s'il en reste) sur la premiere moitie de la plage.
 function Install-McieListe([object[]]$Liste, [int]$De, [int]$Jusqua) {
     $total = ($Liste | Measure-Object Taille -Sum).Sum
@@ -592,23 +599,9 @@ function Install-McieListe([object[]]$Liste, [int]$De, [int]$Jusqua) {
         $n++
         Set-McieProgression (& $pos ($partDl + (1 - $partDl) * $cumul / $total)) (& $pos ($partDl + (1 - $partDl) * ($cumul + $m.Taille) / $total)) "Installation des mises à jour ($n/$($Liste.Count)) : $(& $court $m.Titre)"
         $cumul += $m.Taille
-        # Essai note avant l'installation : une mise a jour qui revient sans cesse est ecartee au bout de 3 fois
-        Add-McieEssai $m.Id 1
-        $code = $null
-        if ($m.Maj.IsDownloaded) {
-            for ($i = 1; $i -le 3 -and $null -eq $code; $i++) {
-                try {
-                    $lot = New-Object -ComObject Microsoft.Update.UpdateColl; [void]$lot.Add($m.Maj)
-                    $inst = $session.CreateUpdateInstaller(); $inst.Updates = $lot
-                    try { $inst.ForceQuiet = $true } catch { }
-                    Start-McieGarde $(if ($m.Pilote) { 45 } else { 180 }) "installation de $($m.Titre)"
-                    try { $r = $inst.Install() } finally { Stop-McieGarde }
-                    $code = $r.ResultCode
-                    if ($r.RebootRequired) { $redemarrage = $true }
-                } catch { Write-McieLog "Installation $($m.Titre) (essai $i) : $_" ERREUR; Start-Sleep 30 }   # Windows Update occupe
-            }
-        }
-        if ($code -in 2, 3) { $ok++ } else { $echecs += $m.Titre }
+        $r = Install-McieMaj $session $m
+        if ($r.Ok) { $ok++ } else { $echecs += $m.Titre }
+        if ($r.Redemarrage) { $redemarrage = $true }
     }
     return @{ Installees = $ok; Echecs = $echecs; Redemarrage = $redemarrage }
 }
@@ -672,17 +665,27 @@ $finMaj = 88
 $majVerifiees = $false; $majRestantes = @()
 if ($enLigne) {
     Start-Service wuauserv -ErrorAction SilentlyContinue
-    # Fin du telechargement commence en arriere-plan
+    # Fin de ce qui a commence en arriere-plan : telechargement, et installation si elle a eu le feu vert
     if (-not $Reprise -and $precharge) {
+        if (-not (Test-Path (Join-Path $McieLogs 'feu-vert.txt'))) { Set-McieFeuVert 'non' }
         Start-McieEtape 'Mises à jour : téléchargement'
-        $limite = (Get-Date).AddMinutes(60)
+        $limite = (Get-Date).AddMinutes(60); $installe = $false
         while (-not $precharge.HasExited -and (Get-Date) -lt $limite) {
-            $n, $sur, $quoi = "$(Get-Content (Join-Path $McieLogs 'precharge.txt') -Encoding UTF8 -ErrorAction SilentlyContinue)" -split ';', 3
-            if ([int]$sur -gt 0) { $x = 45 + [int](12 * ([int]$n - 1) / [int]$sur); Set-McieProgression $x ($x + 1) "Téléchargement des mises à jour ($n/$sur) : $quoi" }
+            $n, $sur, $quoi, $phase = "$(Get-Content (Join-Path $McieLogs 'precharge.txt') -Encoding UTF8 -ErrorAction SilentlyContinue)" -split ';', 4
+            # Jamais arretee en route : son propre garde-temps redemarre le PC si une mise a jour bloque
+            if ($phase -and -not $installe) { $installe = $true; $limite = (Get-Date).AddHours(6); Start-McieEtape 'Mises à jour : installation' }
+            if ($phase) { $x = 57 + [int](18 * ([int]$n - 1) / [int]$sur); Set-McieProgression $x ($x + 1) "Installation des mises à jour ($n/$sur) : $quoi" }
+            elseif ([int]$sur -gt 0) { $x = 45 + [int](12 * ([int]$n - 1) / [int]$sur); Set-McieProgression $x ($x + 1) "Téléchargement des mises à jour ($n/$sur) : $quoi" }
             else { Set-McieProgression 45 46 'Recherche des mises à jour Windows et des pilotes' }
             Start-Sleep 3
         }
         if (-not $precharge.HasExited) { Stop-Process -Id $precharge.Id -Force -ErrorAction SilentlyContinue }
+        $avance = Read-McieIni (Join-Path $McieLogs 'precharge-fait.txt')
+        if ($avance.TOTAL) {
+            $tour = 1
+            Add-Action "Mises a jour Windows et pilotes (tour 1)" (-not $avance.ECHECS) ("{0} installee(s) sur {1} pendant les logiciels{2}" -f $avance.INSTALLEES, $avance.TOTAL, $(if ($avance.ECHECS) { " ; a reessayer : $($avance.ECHECS)" }))
+            if ($avance.REDEMARRAGE -eq '1') { Restart-McieInstallation }
+        }
     }
     $bitdefenderFait = -not $avecBitdefender -or (Test-McieInstalle $motifBitdefender)
     if (-not $bitdefenderFait -and $surPlace) {
@@ -801,7 +804,7 @@ $cfgPc = Join-Path $McieRoot 'config.ini'
 if (Test-Path $cfgPc) { (Get-Content $cfgPc) -replace '^MDP_ADMIN2=.*', 'MDP_ADMIN2=' -replace '^LIEN_BITDEFENDER=.+', 'LIEN_BITDEFENDER=retire' -replace '^WIFI_MDP=.*', 'WIFI_MDP=' | Set-Content $cfgPc -Encoding UTF8 }
 # Lanceur de la cle inutile sur le PC (et il pourrait etre pris pour la cle lors d'une reinstallation)
 Remove-Item (Join-Path $McieRoot 'WinPE') -Recurse -Force -ErrorAction SilentlyContinue
-Remove-Item (Join-Path $McieRoot 'Installeurs'), (Join-Path $McieRoot 'GLPI'), $McieEssaisMaj, (Join-Path $McieLogs 'precharge.txt') -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item (Join-Path $McieRoot 'Installeurs'), (Join-Path $McieRoot 'GLPI'), $McieEssaisMaj, (Join-Path $McieLogs 'precharge.txt'), (Join-Path $McieLogs 'precharge-fait.txt'), (Join-Path $McieLogs 'feu-vert.txt') -Recurse -Force -ErrorAction SilentlyContinue
 if ($surPlace) {
     icacls.exe $McieRoot /reset /T /C /Q 2>&1 | Out-Null   # dossier reserve aux administrateurs pendant la migration
     Remove-Item (Join-Path $McieRoot 'MISE-A-NIVEAU-WIN11.exe'), (Join-Path $McieRoot 'MiseANiveau') -Recurse -Force -ErrorAction SilentlyContinue
@@ -825,12 +828,8 @@ Set-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Notifications\Setti
 Set-McieProgression 97 97 'Réglage de « Sécurité et maintenance »' 'reglage'
 $r = Invoke-McieInterface 'Messages' 240
 Add-Action 'Messages de securite et maintenance' $r.Ok $r.Detail
-# Chrome installe par MCIE : premier lancement fait ici (moteur Google, AdBlock visible). Jamais dans le Chrome qu'un client avait deja.
-if ((Test-McieChromeRegle) -and (Test-McieInstalle 'Google Chrome')) {
-    Set-McieProgression 97 97 'Réglage de Google Chrome' 'reglage'
-    $r = Invoke-McieInterface 'Chrome' 180
-    Add-Action 'Google Chrome' $r.Ok $r.Detail
-}
+# Chrome : deja regle pendant Office, sauf s'il n'y avait pas encore Internet
+Set-McieChromePret -Dernier
 # Adobe Reader pour les .pdf, si Windows n'a pas pris le choix fait pendant l'installation. Mise a niveau : le choix du client reste.
 if (-not $surPlace -and (Get-McieProgIdAdobe) -and (Get-McieProgId '.pdf') -ne (Get-McieProgIdAdobe)) {
     Set-McieProgression 97 97 'Réglage du lecteur PDF' 'reglage'

@@ -503,13 +503,20 @@ function Set-McieHeure {
 }
 # Lance un installeur et attend sa fin, programmes qu'il ouvre compris (comme Start-Process -Wait), mais jamais plus de $Minutes :
 # un installeur bloque ne doit pas arreter toute l'installation. ExitCode contient alors un texte.
-function Start-McieInstalleur([string]$Fichier, [string]$Options, [int]$Minutes = 20, [switch]$Visible) {
+# -SansAttendre : rend la main tout de suite, Wait-McieInstalleur attend la fin plus tard.
+function Start-McieInstalleur([string]$Fichier, [string]$Options, [int]$Minutes = 20, [switch]$Visible, [switch]$SansAttendre) {
     $h = @{ FilePath = $Fichier; PassThru = $true }
     if ($Options) { $h.ArgumentList = $Options }
     if (-not $Visible) { $h.WindowStyle = 'Hidden' }
     $p = Start-Process @h
     $null = $p.Handle   # sans cela, PowerShell 5.1 ne donne pas le code de fin
-    $famille = @{ [int]$p.Id = $true }; $debut = (Get-Date).AddSeconds(-5); $chrono = [Diagnostics.Stopwatch]::StartNew()
+    $lance = @{ P = $p; Debut = (Get-Date).AddSeconds(-5); Chrono = [Diagnostics.Stopwatch]::StartNew(); Minutes = $Minutes }
+    if ($SansAttendre) { return $lance }
+    return Wait-McieInstalleur $lance
+}
+function Wait-McieInstalleur($Lance) {
+    $p = $Lance.P; $debut = $Lance.Debut; $chrono = $Lance.Chrono; $Minutes = $Lance.Minutes
+    $famille = @{ [int]$p.Id = $true }
     while ($chrono.Elapsed.TotalMinutes -lt $Minutes) {
         $enfants = 0
         foreach ($x in @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Sort-Object CreationDate)) {
@@ -630,6 +637,60 @@ function Get-McieMisesAJour($Session) {
         }
     })
     return @($liste | Sort-Object Ordre)
+}
+# Essais d'une mise a jour, gardes d'un redemarrage a l'autre : ecartee au bout de 3
+function Add-McieEssai([string]$Id, [int]$Nombre) {
+    $essais = Read-McieIni $McieEssaisMaj
+    $essais[$Id] = [Math]::Max(0, [int]$essais[$Id] + $Nombre)
+    @($essais.Keys | ForEach-Object { "$_=$($essais[$_])" }) | Set-Content $McieEssaisMaj -Encoding ASCII
+}
+# Garde-temps : un pilote ou une mise a jour peut bloquer Windows Update sans fin, et le script attendrait alors pour toujours. Passe le delai, le PC
+# redemarre et l'installation reprend. Quatre redemarrages de ce genre au plus, notes dans garde.txt.
+function Start-McieGarde([int]$Minutes, [string]$Quoi) {
+    if (-not ('McieGarde' -as [type])) {
+        try { Add-Type -ErrorAction Stop @'
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Text;
+using System.Threading;
+public static class McieGarde {
+    static Timer minuterie;
+    public static void Armer(int minutes, string dossier, string quoi, string arret) {
+        Desarmer();
+        minuterie = new Timer(delegate {
+            string ligne = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " [ERREUR] Rien depuis " + minutes + " min, redemarrage du PC : " + quoi + "\r\n";
+            foreach (string f in new[] { "garde.txt", "mcie.log" }) try { File.AppendAllText(Path.Combine(dossier, f), ligne, Encoding.UTF8); } catch { }
+            try { Process.Start(new ProcessStartInfo("shutdown.exe", arret) { UseShellExecute = false, CreateNoWindow = true }); } catch { }
+        }, null, minutes * 60000L, Timeout.Infinite);
+    }
+    public static void Desarmer() { Timer t = minuterie; minuterie = null; if (t != null) t.Dispose(); }
+}
+'@ } catch { Write-McieLog "Garde-temps indisponible : $_" ERREUR; return }
+    }
+    if (@(Get-Content -LiteralPath (Join-Path $McieLogs 'garde.txt') -ErrorAction SilentlyContinue).Count -ge 4) { return }
+    [McieGarde]::Armer($Minutes, $McieLogs, $Quoi, $(if ($surPlace) { '/g /f /t 0' } else { '/r /f /t 0' }))
+}
+function Stop-McieGarde { if ('McieGarde' -as [type]) { [McieGarde]::Desarmer() } }
+# Installe une mise a jour deja telechargee. Trois essais : Windows Update peut etre occupe. Rend @{ Ok; Redemarrage }
+function Install-McieMaj($Session, [object]$Maj) {
+    # Essai note avant l'installation : une mise a jour qui revient sans cesse est ecartee au bout de 3 fois
+    Add-McieEssai $Maj.Id 1
+    $code = $null; $redemarrage = $false
+    if ($Maj.Maj.IsDownloaded) {
+        for ($i = 1; $i -le 3 -and $null -eq $code; $i++) {
+            try {
+                $lot = New-Object -ComObject Microsoft.Update.UpdateColl; [void]$lot.Add($Maj.Maj)
+                $inst = $Session.CreateUpdateInstaller(); $inst.Updates = $lot
+                try { $inst.ForceQuiet = $true } catch { }
+                Start-McieGarde $(if ($Maj.Pilote) { 45 } else { 180 }) "installation de $($Maj.Titre)"
+                try { $r = $inst.Install() } finally { Stop-McieGarde }
+                $code = $r.ResultCode
+                if ($r.RebootRequired) { $redemarrage = $true }
+            } catch { Write-McieLog "Installation $($Maj.Titre) (essai $i) : $_" ERREUR; Start-Sleep 30 }
+        }
+    }
+    return @{ Ok = $code -in 2, 3; Redemarrage = $redemarrage }
 }
 function Save-McieMaj([object]$Maj) {
     # Accepte la licence si besoin, telecharge, et rend $true si la mise a jour est prete a installer
