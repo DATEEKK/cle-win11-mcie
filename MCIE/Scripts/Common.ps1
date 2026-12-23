@@ -600,9 +600,12 @@ public static class McieAssoc {
 
 # Mises a jour a faire : logiciels Windows (cumulatives, securite, .NET, nouvelle version de Windows) et tous les pilotes,
 # meme "facultatifs" (page Mises a jour facultatives de Windows Update). Pas les preversions (BrowseOnly). Les pilotes graphiques passent en premier (resolution de l'ecran).
-# Importante = compte pour le feu vert du rapport ; les definitions antivirus et l'outil de suppression de logiciels
-# malveillants reviennent chaque jour, ils sont installes mais ne bloquent pas le rapport.
-# Bloquee = deja essayee 3 fois sans disparaitre de la liste : signalee dans le rapport au lieu de tourner en boucle.
+# Importante = compte pour le feu vert du rapport ; les definitions antivirus (2267602) et l'outil de suppression de logiciels
+# malveillants (890830) reviennent chaque jour, ils sont installes mais ne bloquent pas le rapport. La plateforme de Defender (4052623) et
+# celle de Securite Windows (5007651) n'en font pas partie : elles arrivent souvent a la deuxieme recherche et restaient dans Windows Update.
+# Bloquee = deja essayee 3 fois sans disparaitre de la liste (DejaInstallee : Windows dit pourtant l'avoir installee) : signalee dans le
+# rapport au lieu de tourner en boucle. Un logiciel qui poserait une question a l'ecran n'est pas essaye non plus ; pour un pilote, Windows
+# met cette mention sur presque tous ceux d'Intel et d'AMD pour le chipset alors qu'ils s'installent sans rien demander.
 $Global:McieEssaisMaj = Join-Path $McieLogs 'maj-essais.txt'
 function Get-McieMisesAJour($Session) {
     $essais = Read-McieIni $McieEssaisMaj
@@ -626,12 +629,12 @@ function Get-McieMisesAJour($Session) {
         if ($vues["$($u.Identity.UpdateID)"]) { continue }
         $vues["$($u.Identity.UpdateID)"] = $true
         $pilote = $u.Type -eq 2
-        $cats = @($u.Categories | ForEach-Object { "$($_.CategoryID)".ToLower() })
-        $quotidienne = $cats -contains 'e0789628-ce08-4437-be74-2495b842f43b' -or "$($u.Title)" -match 'KB890830'
+        $quotidienne = -not $pilote -and "$(@($u.KBArticleIDs) -join ' ') $($u.Title)" -match '\b(KB)?(2267602|890830)\b'
         $classe = if ($pilote) { "$($u.DriverClass)" } else { '' }
         [pscustomobject]@{
             Maj = $u; Id = "$($u.Identity.UpdateID)"; Titre = "$($u.Title)"; Pilote = $pilote; Importante = -not $quotidienne
-            Bloquee = ([int]$essais["$($u.Identity.UpdateID)"] -ge 3) -or $u.InstallationBehavior.CanRequestUserInput
+            Bloquee = ([int]$essais["$($u.Identity.UpdateID)"] -ge 3) -or (-not $pilote -and $u.InstallationBehavior.CanRequestUserInput)
+            DejaInstallee = [int]$essais["$($u.Identity.UpdateID)-ok"] -ge 1; Essais = [int]$essais["$($u.Identity.UpdateID)"]
             Taille = [Math]::Max(1.0, [double]$u.MaxDownloadSize)
             Ordre = $(if ($classe -match 'Display') { 0 } elseif ($pilote) { 1 } else { 2 })
         }
@@ -690,6 +693,7 @@ function Install-McieMaj($Session, [object]$Maj) {
             } catch { Write-McieLog "Installation $($Maj.Titre) (essai $i) : $_" ERREUR; Start-Sleep 30 }
         }
     }
+    if ($code -in 2, 3) { Add-McieEssai "$($Maj.Id)-ok" 1 }
     return @{ Ok = $code -in 2, 3; Redemarrage = $redemarrage }
 }
 function Save-McieMaj([object]$Maj) {

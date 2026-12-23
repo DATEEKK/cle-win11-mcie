@@ -228,10 +228,10 @@ function Set-McieWallpaper {
 }
 Set-McieWallpaper
 
-# Couleurs : mode personnalise, Windows sombre + applications sombres
+# Couleurs : mode personnalise, Windows sombre + applications claires (Pro, Famille et mise a niveau)
 $pers = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
 Set-McieReg $pers 'SystemUsesLightTheme' 0
-Set-McieReg $pers 'AppsUseLightTheme' 0
+Set-McieReg $pers 'AppsUseLightTheme' 1
 
 # Ecran de verrouillage : image MCIE (reflet en verre), sans Windows a la une. Mise a niveau : celui du client reste s'il est personnalise
 $cdm = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
@@ -246,7 +246,7 @@ Set-McieReg $cdm 'RotatingLockScreenOverlayEnabled' 0
 # Pas d'ecran "Finissons de configurer votre appareil" ni de bienvenue apres les mises a jour et redemarrages
 Set-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement' 'ScoobeSystemSettingEnabled' 0
 Set-McieReg $cdm 'SubscribedContent-310093Enabled' 0
-Add-Action 'Apparence' $true $(if ($a.FOND -eq 'CLIENT') { "Fond d'ecran du client garde, mode sombre" } else { 'Fond d''ecran centre, mode sombre, ecran de verrouillage' })
+Add-Action 'Apparence' $true $(if ($a.FOND -eq 'CLIENT') { "Fond d'ecran du client garde, Windows sombre, applications claires" } else { 'Fond d''ecran centre, Windows sombre, applications claires, ecran de verrouillage' })
 
 # Effets visuels : appliques maintenant, puis une seconde fois a la fin (mises a jour et redemarrages peuvent en defaire)
 Set-McieEffets
@@ -674,7 +674,7 @@ function Install-McieBitdefender {
 if (-not $Reprise) { try { Save-McieReprise 0 "$($etat.POWERSHELL)" } catch { Write-McieLog "Reprise automatique indisponible : $_" ERREUR } }
 
 $finMaj = 88
-$majVerifiees = $false; $majRestantes = @()
+$majVerifiees = $false; $majRestantes = @(); $majReposees = @()
 if ($enLigne) {
     Start-Service wuauserv -ErrorAction SilentlyContinue
     # Fin de ce qui a commence en arriere-plan : telechargement, et installation si elle a eu le feu vert
@@ -704,7 +704,6 @@ if ($enLigne) {
         $autre = Get-McieAutreAntivirus
         if ($autre) { $bitdefenderFait = $true; Add-Action 'Bitdefender' $false "non installe : $autre est deja sur ce PC (le retirer d'abord)" }
     }
-    $premier = $tour -eq 0
     try {
         while ($tour -lt 15) {
             $de = [Math]::Max(45, $script:pctMax)
@@ -713,13 +712,14 @@ if ($enLigne) {
             Start-McieEtape 'Mises à jour : recherche'
             $toutes = @(Find-McieMaj)
             $tour++
-            $aFaire = @($toutes | Where-Object { -not $_.Bloquee -and ($_.Importante -or $premier) })
-            $premier = $false
+            # Celles du jour (definitions, outil de suppression) : deux essais au plus, elles ne doivent pas faire tourner la boucle
+            $aFaire = @($toutes | Where-Object { -not $_.Bloquee -and ($_.Importante -or $_.Essais -lt 2) })
             if ($aFaire.Count -eq 0) {
                 # Plus rien a installer. Un redemarrage en attente peut cacher la suite : on redemarre et on recherche encore.
                 if ((New-Object -ComObject Microsoft.Update.SystemInfo).RebootRequired -and $etat.ATTENTE -ne '1') { Restart-McieInstallation -Attente }
                 if (-not $bitdefenderFait) { Install-McieBitdefender; $bitdefenderFait = $true; continue }   # puis derniere recherche
-                $majRestantes = @($toutes | Where-Object Importante | ForEach-Object Titre)
+                $majRestantes = @($toutes | Where-Object { $_.Importante -and -not $_.DejaInstallee } | ForEach-Object Titre)
+                $majReposees = @($toutes | Where-Object { $_.Importante -and $_.DejaInstallee } | ForEach-Object Titre)
                 $majVerifiees = $true
                 break
             }
@@ -730,7 +730,7 @@ if ($enLigne) {
         }
         if (-not $majVerifiees) { Add-Action 'Mises a jour Windows et pilotes' $false 'Encore des mises a jour apres 15 tours : terminer dans Parametres > Windows Update' }
         elseif ($majRestantes) { Add-Action 'Mises a jour Windows et pilotes' $false ('Refusees par Windows apres 3 essais : ' + ($majRestantes -join ' / ')) }
-        else { Add-Action 'Mises a jour Windows et pilotes' $true "Derniere recherche a $(Get-Date -Format 'HH:mm') : plus rien a installer$(if ($McieFacultatifs -eq 'oui') { ', pilotes facultatifs compris' })" }
+        else { Add-Action 'Mises a jour Windows et pilotes' $true "Derniere recherche a $(Get-Date -Format 'HH:mm') : plus rien a installer$(if ($McieFacultatifs -eq 'oui') { ', pilotes facultatifs compris' })$(if ($majReposees) { " ; installees, mais Windows les propose encore : $($majReposees -join ' / ')" })" }
     } catch { Add-Action 'Mises a jour Windows et pilotes' $false "Erreur : $_ (Parametres > Windows Update pour terminer)" }
     if (-not $bitdefenderFait) { Install-McieBitdefender }
     # Materiel que Windows Update a laisse sans pilote : cherche dans le catalogue de Microsoft avec l'identifiant de la puce
@@ -753,7 +753,7 @@ if ($enLigne) {
     if ($avecBitdefender) { Add-Action 'Bitdefender' $false 'Pas d''Internet : non installe' }
 }
 # Lu par Verify.ps1 : sans feu vert, le rapport est marque "provisoire"
-@("VERIFIEES=$(if ($majVerifiees) { 'oui' } else { 'non' })", "RESTANTES=$($majRestantes -join ' / ')", "FACULTATIFS=$McieFacultatifs", "DATE=$(Get-Date -Format 'dd/MM/yyyy HH:mm')") |
+@("VERIFIEES=$(if ($majVerifiees) { 'oui' } else { 'non' })", "RESTANTES=$($majRestantes -join ' / ')", "REPOSEES=$($majReposees -join ' / ')", "FACULTATIFS=$McieFacultatifs", "DATE=$(Get-Date -Format 'dd/MM/yyyy HH:mm')") |
     Set-Content (Join-Path $McieLogs 'maj-etat.txt') -Encoding UTF8
 
 # ---------------------------------------------------------------- 8 bis. Agent GLPI (client "Contrat", s'il a ete coche)
