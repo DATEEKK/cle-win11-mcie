@@ -397,7 +397,15 @@ elseif ($a.OFFICE -in '365', '2021' -and -not (Test-McieALaMain "Office $($a.OFF
         while ($true) {
             $p = Start-Process $odt -ArgumentList "/configure `"$xml`"" -PassThru -WindowStyle Hidden
             $null = $p.Handle   # sans cela, PowerShell 5.1 ne donne pas le code de fin
-            while (-not $p.HasExited) { . $attendre }
+            # Apres une coupure, il arrive qu'Office soit pret mais que son installeur reste ouvert (tache en ligne) : 3 minutes, puis on continue sans lui
+            $pret = $null
+            while (-not $p.HasExited) {
+                . $attendre
+                if (-not ((Test-McieOfficeLa) -and (Test-McieOfficeFini))) { $pret = $null; continue }
+                if ($null -eq $pret) { $pret = $chronoOffice.Elapsed.TotalMinutes }
+                elseif ($chronoOffice.Elapsed.TotalMinutes - $pret -ge 3) { break }
+            }
+            if (-not $p.HasExited) { $officeOk = $true; Write-McieLog "Office $($a.OFFICE) : pret, son installeur reste ouvert, on continue sans l'attendre"; break }
             $p.WaitForExit()
             if ($p.ExitCode -eq 0 -and (Test-McieOfficeLa)) { $officeOk = $true; break }
             # 17003 : Office s'installe deja. Apres une coupure de courant, il reprend tout seul des le demarrage : on attend qu'il ait fini
@@ -413,7 +421,7 @@ elseif ($a.OFFICE -in '365', '2021' -and -not (Test-McieALaMain "Office $($a.OFF
             $doc.Configuration.Add.Product.RemoveAttribute('PIDKEY'); $doc.Save($xml)
             Start-Sleep 20
         }
-        Add-Action "Office $($a.OFFICE)" $officeOk ("installe depuis la cle en {0:N0} min, code {1}" -f $chronoOffice.Elapsed.TotalMinutes, $p.ExitCode)
+        Add-Action "Office $($a.OFFICE)" $officeOk ("installe depuis la cle en {0:N0} min, code {1}" -f $chronoOffice.Elapsed.TotalMinutes, $(if ($p.HasExited) { $p.ExitCode } else { 'en cours' }))
     } catch { Add-Action "Office $($a.OFFICE)" $false "$_" }
     Set-McieEnCours "Office $($a.OFFICE)" -Fini
 }
