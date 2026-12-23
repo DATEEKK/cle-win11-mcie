@@ -28,9 +28,10 @@ function Get-McieCandidats([string]$Page) {
         if (-not $res[$g]) { $res[$g] = @{ Guid = $g } }
         $res[$g][[int]$m.Groups[2].Value] = ([regex]::Replace($m.Groups[3].Value, '<[^>]+>', ' ') -replace '\s+', ' ').Trim()
     }
-    # Pilote fait seulement pour la version 26H1 (28000, quelques nouveaux PC) : refuse par les autres versions
+    # Pilote fait seulement pour la version 26H1 (28000, quelques nouveaux PC) ou pour une version plus recente que celle du PC : refuse par Windows
     $build = [Environment]::OSVersion.Version.Build
-    $autre = { param($t) $v = @([regex]::Matches($t, 'version\s+(\d\dH\d)', 'IgnoreCase') | ForEach-Object { $_.Groups[1].Value.ToUpper() }); $v -and $build -lt 28000 -and -not @($v | Where-Object { $_ -ne '26H1' -and $_ -le '26H2' }) }
+    $nomPc = "$((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction SilentlyContinue).DisplayVersion)"
+    $autre = { param($t) $v = @([regex]::Matches($t, 'version\s+(\d\dH\d)', 'IgnoreCase') | ForEach-Object { $_.Groups[1].Value.ToUpper() }); $v -and $nomPc -match '^\d\dH\d$' -and -not @($v | Where-Object { $_ -le $nomPc -and ($_ -ne '26H1' -or $build -ge 28000) }) }
     $bons = @($res.Values | Where-Object { "$($_[1]) $($_[2])" -notmatch 'ARM64' -and $_[2] -match 'Windows 11' -and -not (& $autre $_[2]) })
     $bons += @($res.Values | Where-Object { "$($_[1]) $($_[2])" -notmatch 'ARM64|Server' -and $_[2] -match 'Windows 10' -and $_[2] -notmatch 'Windows 11' })
     $tous = @($bons | ForEach-Object {
