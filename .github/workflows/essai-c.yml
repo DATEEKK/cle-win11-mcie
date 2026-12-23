@@ -1,20 +1,20 @@
-name: Essai du controle
+name: Essai du mode texte
 on:
   push:
     branches: [essai-c2]
 permissions:
-  contents: write
+  contents: read
 jobs:
-  realtek:
+  texte:
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
-      - name: Catalogue
+      - name: Questions en mode texte
         shell: powershell
-        run: .\tests\essai-reel\Realtek.ps1
-      - uses: actions/upload-artifact@v6
-        with:
-          name: essai
-          path: README.md
-          retention-days: 1
+        run: |
+          foreach ($r in "`r`n`r`n", "N`r`n1 5`r`n", "o`r`n0`r`n") { [IO.File]::WriteAllText("$PWD\rep.txt", $r); cmd /c "tests\essai-reel\texte.cmd < rep.txt" 2>&1 | Tee-Object -Append D:\texte.txt }
+          (Get-Content MCIE\apps.txt) -notmatch '^5;' | Set-Content MCIE\apps-sans.txt
+          (Get-Content tests\essai-reel\texte.cmd) -replace 'apps\.txt', 'apps-sans.txt' | Set-Content tests\essai-reel\texte2.cmd
+          [IO.File]::WriteAllText("$PWD\rep.txt", "`r`n`r`n"); cmd /c "tests\essai-reel\texte2.cmd < rep.txt" 2>&1 | Tee-Object -Append D:\texte.txt
+          Remove-Item MCIE\apps-sans.txt, rep.txt, tests\essai-reel\texte2.cmd
