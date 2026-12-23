@@ -380,13 +380,14 @@ elseif ($a.OFFICE -in '365', '2021' -and -not (Test-McieALaMain "Office $($a.OFF
         # Avancement reel : taille deja installee comparee a la taille attendue (environ 1,6 fois les fichiers sources)
         $attendu = 1.6 * [double]((Get-ChildItem (Join-Path $source 'Office') -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum)
         $dossierOffice = Join-Path $env:ProgramFiles 'Microsoft Office'
-        $chronoOffice = [Diagnostics.Stopwatch]::StartNew()
+        $chronoOffice = [Diagnostics.Stopwatch]::StartNew(); $fait = 0.0
         while (-not $p.HasExited) {
             if ($chronoOffice.Elapsed.TotalMinutes -gt 90) { throw 'installeur encore en cours au bout de 90 min' }
             Start-Sleep 10
-            $fait = [double]((Get-ChildItem $dossierOffice -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum)
+            # Office efface des fichiers temporaires en route : la barre ne recule pas, et la duree montre que l'installation avance
+            $fait = [Math]::Max($fait, [double]((Get-ChildItem $dossierOffice -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum))
             $f = if ($attendu -gt 0) { [Math]::Min(0.97, $fait / $attendu) } else { 0 }
-            Set-McieProgression (12 + [int](28 * $f)) (12 + [int](28 * $f) + 2) ("Installation d'Office $($a.OFFICE) ({0:N1} Go)" -f ($fait / 1GB))
+            Set-McieProgression (12 + [int](28 * $f)) (12 + [int](28 * $f) + 2) ("Installation d'Office $($a.OFFICE)" + $(if ($chronoOffice.Elapsed.TotalMinutes -ge 1) { " (depuis $([int][Math]::Floor($chronoOffice.Elapsed.TotalMinutes)) min)" }))
         }
         $p.WaitForExit()
         Add-Action "Office $($a.OFFICE)" ($p.ExitCode -eq 0) ("installe depuis la cle en {0:N0} min, code {1}" -f ((Get-Date) - $debutOffice).TotalMinutes, $p.ExitCode)
