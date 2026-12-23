@@ -1,0 +1,47 @@
+﻿09:34:13 Machine : AMD EPYC 7763 64-Core Processor                , Microsoft Windows Server 2025 Datacenter
+09:34:22 Creation de la cle Pro, tour 1
+09:34:27    0.48 % Recherche de la dernière version de Windows 11
+09:34:32    1.70 % Téléchargement de Windows 11
+09:39:42    20.16 % Vérification du fichier téléchargé
+09:39:53    21.77 % Préparation des fichiers d'installation (1/2)
+09:39:58    23.71 % Préparation des fichiers d'installation (2/2)
+09:42:08    26.61 % Préparation de Windows 11 Pro, l'étape la plus longue
+09:56:55    41.61 % Ajout du démarrage MCIE
+09:57:30    44.03 % Découpage pour la clé USB
+09:58:31    45.97 % Google Chrome
+09:58:36    46.64 % VLC
+09:58:41    47.98 % Adobe Reader
+09:58:51    49.33 % AnyDesk
+09:58:56    50.00 % Pilotes
+10:03:06    59.68 % Téléchargement d'Office
+10:03:51    71.17 % Ajout d'Office
+10:03:56    71.77 % Formatage de la clé
+10:04:01    72.96 % Copie de Windows sur la clé (E:)
+10:04:51    84.74 % Copie des logiciels et pilotes sur la clé (E:)
+10:05:41    99.44 % Vérification de la clé
+10:05:46    100.00 % Terminé
+10:05:52 Tour 1 : code 0, 31 min 29 s, etat fini 
+10:12:55    MESURE image compression rapide, preparation : 391.5 s 7.99 Go
+10:16:02    MESURE pose de Windows, compression max, essai 1 : 179.7 s code 0
+10:19:00    MESURE pose de Windows, compression rapide, essai 1 : 166.4 s code 0
+10:21:51    MESURE pose de Windows, compression max, essai 2 : 159.8 s code 0
+10:24:49    MESURE pose de Windows, compression rapide, essai 2 : 166.9 s code 0
+10:25:00    Wi-Fi Intel : 7 paquets, 3 differents : Wifi\Intel_AX200.cab, Wifi\Intel_AX201_11e_gen.cab, Wifi\Intel_BE200.cab
+10:25:01    Wifi\Intel_AX200.cab : Netwtw08.INF 01/06/2026,24.20.0.4 ;DATE HAS TO BE IN FOLLOWING FORMAT MM/DD/YYYY ; Netwtw6e.INF 01/06/2026,24.20.0.4 ;DATE HAS TO BE IN FOLLOWING FORMAT MM/DD/YYYY
+10:25:02    Wifi\Intel_AX201_11e_gen.cab : Netwtw08.INF 04/13/2026,24.40.0.4 ;DATE HAS TO BE IN FOLLOWING FORMAT MM/DD/YYYY ; Netwtw6e.INF 04/13/2026,24.40.0.4 ;DATE HAS TO BE IN FOLLOWING FORMAT MM/DD/YYYY
+10:25:02    Wifi\Intel_AX210-AX211.cab : Netwtw08.INF 04/13/2026,24.40.0.4 ;DATE HAS TO BE IN FOLLOWING FORMAT MM/DD/YYYY ; Netwtw6e.INF 04/13/2026,24.40.0.4 ;DATE HAS TO BE IN FOLLOWING FORMAT MM/DD/YYYY
+10:25:03    Wifi\Intel_AX211_12e_gen.cab : Netwtw08.INF 04/13/2026,24.40.0.4 ;DATE HAS TO BE IN FOLLOWING FORMAT MM/DD/YYYY ; Netwtw6e.INF 04/13/2026,24.40.0.4 ;DATE HAS TO BE IN FOLLOWING FORMAT MM/DD/YYYY
+10:25:03    Wifi\Intel_BE200.cab : Netwtw08.INF 07/29/2026,24.70.0.3 ;DATE HAS TO BE IN FOLLOWING FORMAT MM/DD/YYYY ; Netwtw6e.INF 07/29/2026,24.70.0.3 ;DATE HAS TO BE IN FOLLOWING FORMAT MM/DD/YYYY
+10:25:04    Wifi\Intel_BE201_Core_Ultra_200.cab : Netwtw08.INF 07/29/2026,24.70.0.3 ;DATE HAS TO BE IN FOLLOWING FORMAT MM/DD/YYYY ; Netwtw6e.INF 07/29/2026,24.70.0.3 ;DATE HAS TO BE IN FOLLOWING FORMAT MM/DD/YYYY
+10:25:04    Wifi\Intel_Core_Ultra.cab : Netwtw08.INF 04/13/2026,24.40.0.4 ;DATE HAS TO BE IN FOLLOWING FORMAT MM/DD/YYYY ; Netwtw6e.INF 04/13/2026,24.40.0.4 ;DATE HAS TO BE IN FOLLOWING FORMAT MM/DD/YYYY
+10:25:30    MESURE pilotes d'un portable Intel, huit paquets Wi-Fi : decompression : 21.9 s 47 inf
+10:26:23    MESURE pilotes d'un portable Intel, huit paquets Wi-Fi : ajout a Windows : 53.7 s code 0
+10:26:51    MESURE pilotes d'un portable Intel, sans doublon : decompression : 21.1 s 39 inf
+10:27:40    MESURE pilotes d'un portable Intel, sans doublon : ajout a Windows : 48.7 s code 0
+10:28:06    MESURE pilotes d'un portable Intel, le plus recent : decompression : 19.2 s 35 inf
+10:28:46    MESURE pilotes d'un portable Intel, le plus recent : ajout a Windows : 40.0 s code 0
+10:29:11    MESURE pilotes d'un portable Intel, aucun Wi-Fi : decompression : 17.8 s 33 inf
+10:29:47    MESURE pilotes d'un portable Intel, aucun Wi-Fi : ajout a Windows : 35.8 s code 0
+10:30:04    MESURE Adobe : decompression seule : 13.2 s abcpy.ini 0 Mo, AcroPro.msi 11 Mo, AcroRdrDCx64Upd2600322210.msp 700 Mo, Core.cab 491 Mo, Languages.cab 12 Mo, setup.exe 1 Mo, setup.ini 0 Mo
+10:30:28    MESURE copie des logiciels choisis (Office, applis) : 23.8 s 4.62 Go
+10:30:28 Mesures terminees
