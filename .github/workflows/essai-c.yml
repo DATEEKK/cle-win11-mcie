@@ -21,5 +21,5 @@ jobs:
           .\tools\Creer-Cle.ps1 -Preparer -Rafraichir pilotes *> D:\sortie.txt
           $j = Get-ChildItem cache\journaux\*.txt | ForEach-Object { Get-Content $_.FullName -Encoding UTF8 }
           $j | Where-Object { $_ -match 'reponse utilisable|Pilotes a telecharger|WARNING' } | ForEach-Object { "INFO $_" }
+          $j | Where-Object { $_ -match '^(AMD|Intel|Realtek|MediaTek|Qualcomm|Motorcomm).* : .*\(?\d+\.\d+' -and $_ -notmatch 'telecharge|lit \(' } | Sort-Object | ForEach-Object { "TITRE $_" }
           Get-ChildItem cache\pilotes -Recurse -Filter guid.txt | ForEach-Object { "LIGNE $($_.Directory.Name) $((Get-Content $_.FullName -Raw).Trim())" } | Sort-Object
-          Get-Content cache\pilotes\memes.txt | ForEach-Object { "MEME $_" }
