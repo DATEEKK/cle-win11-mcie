@@ -22,6 +22,8 @@ Write-McieLog "Nom du PC attendu : $pc (actuel : $env:COMPUTERNAME)"
 
 # --- Pas de compte Microsoft ni de reseau obligatoire pendant l'accueil ---
 Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\OOBE' 'BypassNRO' 1
+# Premiere ouverture de session : sans l'animation « Bonjour », le bureau arrive plus vite (reglage officiel de Windows)
+Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' 'EnableFirstLogonAnimation' 0
 
 # --- Reglages de Windows (Common.ps1, les memes pour la mise a niveau d'un PC client) ---
 Set-McieReglagesMachine
