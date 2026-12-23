@@ -818,6 +818,9 @@ if ($cfg.EDITION -eq 'Famille') {
 }
 # Icones toujours visibles a cote de l'heure
 $heure = @(Get-McieIconesHeure)
+# Mise a niveau : l'Aide MCIE vient d'etre installee, son icone ne s'ouvrirait qu'a la prochaine ouverture de session
+$exeAide = Join-Path $env:ProgramFiles 'MCIE Aide\MCIE-Aide.exe'
+if (($heure | Where-Object Nom -eq 'Aide MCIE') -and (Test-Path $exeAide) -and -not (Get-Process MCIE-Aide -ErrorAction SilentlyContinue)) { Start-McieCommeClient $exeAide '/barre' }
 $vues = @(Show-McieIconesHeure $heure)
 $absentes = @($heure | Where-Object { $vues -notcontains $_.Nom } | ForEach-Object Nom)
 Add-Action "Icones a cote de l'heure" ($absentes.Count -eq 0) ($(if ($absentes) { "Pas encore apparues : $($absentes -join ', ') (Parametres > Personnalisation > Barre des taches)" } else { $vues -join ', ' }))
@@ -838,7 +841,12 @@ if (-not $surPlace) {
 Set-McieProgression 100 100 'Terminé'
 Start-Sleep 4   # l'ecran de progression se ferme, puis le rapport s'ouvre
 $rapport = Get-ChildItem $McieLogs -Filter 'Rapport-MCIE-*.html' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
-if ($rapport) { Start-Process $rapport.FullName }
+if ($rapport) {
+    # Ouvert dans Chrome, sinon dans Edge : apres une mise a niveau, Windows demanderait d'abord avec quel programme ouvrir le fichier
+    $nav = 'chrome.exe', 'msedge.exe' | ForEach-Object { "$((Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\$_" -ErrorAction SilentlyContinue).'(default)')".Trim('"') } |
+        Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+    if ($nav) { Start-McieCommeClient $nav "`"$($rapport.FullName)`"" } else { Start-Process $rapport.FullName }
+}
 # Windows n'a pas pris Chrome ou Adobe par defaut : page des parametres ouverte, il reste un clic a faire
 $aChoisir = @()
 if ((Test-McieInstalle 'Google Chrome') -and (Get-McieReg 'HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice' 'ProgId') -ne 'ChromeHTML') { $aChoisir += 'Google Chrome' }

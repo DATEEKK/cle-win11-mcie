@@ -325,6 +325,14 @@ function Invoke-McieInterface([string]$Action, [int]$Secondes) {
     finally { Remove-Item $sortie -Force -ErrorAction SilentlyContinue }
 }
 
+# Lance un programme par l'explorateur, donc avec les droits normaux du client : ce script, lui, est administrateur
+function Start-McieCommeClient([string]$Exe, [string]$Options = '') {
+    $lien = Join-Path $McieRoot "lancer-$([IO.Path]::GetFileNameWithoutExtension($Exe)).lnk"
+    $l = (New-Object -ComObject WScript.Shell).CreateShortcut($lien); $l.TargetPath = $Exe; $l.Arguments = $Options; $l.Save()
+    Start-Process explorer.exe -ArgumentList "`"$lien`""
+    Start-Sleep 4; Remove-Item $lien -Force -ErrorAction SilentlyContinue
+}
+
 # Applications Windows retirees : par Specialize.ps1, puis une seconde fois a la fin (Office ou une mise a jour peut en ramener une)
 $Global:McieAppsRetirees = 'MicrosoftCorporationII.MicrosoftFamily', 'Microsoft.WindowsFeedbackHub', 'Microsoft.GetHelp',
     'Microsoft.BingNews', 'Microsoft.OutlookForWindows', 'MicrosoftCorporationII.QuickAssist',
