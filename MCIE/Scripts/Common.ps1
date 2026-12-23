@@ -679,7 +679,7 @@ function Stop-McieGarde { if ('McieGarde' -as [type]) { [McieGarde]::Desarmer() 
 function Install-McieMaj($Session, [object]$Maj) {
     # Essai note avant l'installation : une mise a jour qui revient sans cesse est ecartee au bout de 3 fois
     Add-McieEssai $Maj.Id 1
-    $code = $null; $redemarrage = $false
+    $code = $null; $redemarrage = $false; $attentes = 0
     if ($Maj.Maj.IsDownloaded) {
         for ($i = 1; $i -le 3 -and $null -eq $code; $i++) {
             try {
@@ -690,10 +690,20 @@ function Install-McieMaj($Session, [object]$Maj) {
                 try { $r = $inst.Install() } finally { Stop-McieGarde }
                 $code = $r.ResultCode
                 if ($r.RebootRequired) { $redemarrage = $true }
+                if ($code -notin 2, 3) {
+                    $motif = try { $r.GetUpdateResult(0).HResult } catch { 0 }
+                    # 0x80240016 : Windows attend un redemarrage, ou installe deja autre chose de lui-meme. Chacun son tour, 3 minutes au plus.
+                    if ($motif -eq -2145124330) {
+                        if ((New-Object -ComObject Microsoft.Update.SystemInfo).RebootRequired) { $redemarrage = $true }
+                        elseif ($attentes -lt 18) { $attentes++; $code = $null; $i--; Start-Sleep 10; continue }
+                    }
+                    Write-McieLog ('Installation {0} : refusee pour le moment (0x{1:X8})' -f $Maj.Titre, $motif)
+                }
             } catch { Write-McieLog "Installation $($Maj.Titre) (essai $i) : $_" ERREUR; Start-Sleep 30 }
         }
     }
     if ($code -in 2, 3) { Add-McieEssai "$($Maj.Id)-ok" 1 }
+    if ($attentes) { Write-McieLog "Installation $($Maj.Titre) : a attendu $($attentes * 10) s la fin d'une autre installation de Windows" }
     return @{ Ok = $code -in 2, 3; Redemarrage = $redemarrage }
 }
 function Save-McieMaj([object]$Maj) {

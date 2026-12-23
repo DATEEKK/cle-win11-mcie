@@ -247,7 +247,12 @@ Check 'Mises a jour' 'Pilote graphique' ($(if ($base) { 'ERREUR' } else { 'OK' }
 # Sans cette ligne, le rapport disait « conforme » alors qu'une etape sans verification propre n'avait pas abouti
 $actionsCsv = Join-Path $McieLogs 'actions.csv'
 $actions = @(if (Test-Path $actionsCsv) { Import-Csv $actionsCsv })
-foreach ($g in $actions | Group-Object Etape) { $r = $g.Group[-1]; if ($r.Ok -ne 'True') { Check 'Installation' $r.Etape 'ATTENTION' 'Reussi' $r.Detail } }
+foreach ($g in $actions | Group-Object Etape) {
+    $r = $g.Group[-1]
+    # Mise a jour refusee a un tour puis installee au suivant : la derniere recherche (controle « Windows et pilotes ») a le dernier mot
+    if ($majOk -and $r.Etape -like 'Mises a jour Windows et pilotes (*') { continue }
+    if ($r.Ok -ne 'True') { Check 'Installation' $r.Etape 'ATTENTION' 'Reussi' $r.Detail }
+}
 
 # ------------------------------------------------------------ Rapport HTML
 $ok  = @($checks | Where-Object Etat -eq 'OK').Count
