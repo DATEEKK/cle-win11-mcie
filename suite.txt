@@ -1,0 +1,17 @@
+﻿3:45:25 PM 0|2026-12-23 16:40:45 [OK] Mise a niveau preparee : Windows 10 Pro 22H2, session PC-CLIENT\Client
+3:55:06 PM 0|2026-12-23 16:55:00 [OK] Windows 11 installe, suite prete pour l'ouverture de session
+3:55:54 PM 0|2026-12-23 16:55:48 [OK] Windows 11 en place (build 26300)
+3:56:10 PM 0|2026-12-23 16:56:02 [INFO] Installation de Google Chrome
+3:56:55 PM 0|2026-12-23 16:56:51 [INFO] Installation de WinRAR
+3:57:10 PM 0|2026-12-23 16:56:58 [INFO] Installation de Adobe Reader
+3:57:25 PM 0|2026-12-23 16:57:10 [OK] Telechargement d'avance : 4 mise(s) a jour
+3:59:21 PM 0|2026-12-23 16:59:18 [ETAPE] Office 365
+4:04:38 PM 0|2026-12-23 17:04:37 [OK] Office 365 : installe depuis la cle en 5 min, code 0
+4:05:07 PM 0|2026-12-23 17:05:04 [ETAPE] Reseau et mises a jour
+4:07:31 PM 0|2026-12-23 17:07:23 [OK] Mises a jour Windows et pilotes (tour 1) : 3 installee(s) sur 3
+4:08:00 PM 0|2026-12-23 17:07:52 [OK] Mises a jour Windows et pilotes (tour 2) : 1 installee(s) sur 1
+4:08:44 PM 0|2026-12-23 17:08:41 [ETAPE] Point de restauration
+4:08:58 PM 0|2026-12-23 17:08:52 [OK] Point de restauration : MCIE - Mise a niveau terminee
+4:09:44 PM 0|2026-12-23 17:09:32 [OK] Messages de securite et maintenance : Toutes les cases modifiables sont decochees (11)
+4:10:27 PM 0|2026-12-23 17:10:18 [ETAPE] Verification finale
+4:10:41 PM 1|2026-12-23 17:10:39 [OK] Rapport : C:\MCIE\Logs\Rapport-MCIE-PC-CLIENT-20261223-1710.html (Mise a niveau conforme)

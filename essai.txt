@@ -1,0 +1,32 @@
+﻿15:15:11 Creation de la cle de mise a niveau
+15:15:16    1.79 % Téléchargement de Windows 11
+15:15:41    22.32 % Vérification du fichier téléchargé
+15:15:51    24.11 % Préparation des fichiers d'installation (1/2)
+15:16:16    29.46 % Préparation de Windows 11 Pro, l'étape la plus longue
+15:20:26    42.75 % Ajout de Windows 11 Famille
+15:21:21    48.75 % Découpage pour la clé USB
+15:22:11    51.64 % VLC
+15:22:16    52.38 % WinRAR
+15:22:21    53.13 % Adobe Reader
+15:22:36    53.87 % LibreOffice
+15:22:46    68.75 % Formatage de la clé
+15:22:56    69.96 % Copie de Windows sur la clé (E:)
+15:23:57    90.36 % Copie des logiciels sur la clé (E:)
+15:24:17    99.38 % Vérification de la clé
+15:24:22    100.00 % Terminé
+15:24:22 Cle : code 0, 9 min, etat fini 
+15:24:22 Windows 10 : attente du telechargement
+15:24:22 Windows 10 : 19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_fr-fr.esd http://dl.delivery.mp.microsoft.com/filestreamingservice/files/46aa3f45-b934-4249-8b84-60970767fb82/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_fr-fr.esd / code 0
+15:24:32 Windows 10 : image 9 Windows 10 Professionnel
+15:26:21 Creation de la machine virtuelle
+15:30:52 Dans la machine : Microsoft Windows 10 Professionnel 10.0.19045.0
+15:32:07 Client pret, en attente de commandes
+15:32:08 commande 1 : function Souris([int]$X, [int]$Y) { $m = Get-CimAssociatedInstance (Get-Vmw) -ResultClassName Msvm_SyntheticMouse; Invoke-CimMethod $m -MethodName SetAbsolutePosition -Arguments @{ horizontalPosition = $X; verticalPosition = $Y } | Out-Null; Start-Sleep -Milliseconds 400; [void](Invoke-CimMethod $m -MethodName ClickButton -Arguments @{ buttonIndex = [uint32]1 }) }; Dans-Vm { $l = (Get-Volume | Where-Object { $_.DriveLetter -and (Test-Path "$($_.DriveLetter):\MISE-A-NIVEAU-WIN11.exe") }).DriveLetter; cmd /c 'net use'; ipconfig | Out-String; $a = New-ScheduledTaskAction -Execute "${l}:\MISE-A-NIVEAU-WIN11.exe"; $p = New-ScheduledTaskPrincipal -UserId Client -LogonType Interactive -RunLevel Highest; Register-ScheduledTask essai -Action $a -Principal $p -Force | Out-Null; Start-ScheduledTask essai; Start-Sleep 10; Get-Process MISE* | Out-String }; Save-Ecran $etat\ecran.jpg
+15:32:29 commande 2 : Start-Sleep 5; Save-Ecran $etat\ecran.jpg; Souris 304 230; Start-Sleep 2; Souris 772 229; Start-Sleep 2; Save-Ecran $etat\choix.jpg
+15:33:31 commande 3 : Souris 1197 392; Start-Sleep 3; Souris 304 230; Start-Sleep 2; Souris 772 229; Start-Sleep 2; Save-Ecran $etat\ecran.jpg
+15:34:18 commande 4 : Souris 306 320; Start-Sleep 1; Save-Ecran $etat\choix.jpg; Souris 875 674; Start-Sleep 5; Save-Ecran $etat\ecran.jpg; Souris 727 528; Start-Sleep 6; Save-Ecran $etat\ecran.jpg
+15:34:33 commande 5 : $b = (Get-Date).AddMinutes(6); do { Start-Sleep 6; Save-Ecran $etat\ecran.jpg; $f = try { Dans-Vm { [int](Test-Path C:\MCIE-W11); (Get-ChildItem C:\MCIE-W11 -Recurse -File -EA 0 | Measure-Object Length -Sum).Sum / 1GB } } catch { 0 }; "$(Get-Date -Format T) $f" } while ((Get-Date) -lt $b -and [double]$f[1] -lt 9.4)
+15:40:40 commande 6 : Get-VMHardDiskDrive $vm | Where-Object Path -like "*cle.vhdx" | Remove-VMHardDiskDrive; (Get-VMHardDiskDrive $vm).Path; $b = (Get-Date).AddMinutes(3); do { Start-Sleep 10; Save-Ecran $etat\ecran.jpg } while ((Get-Date) -lt $b)
+15:45:10 commande 7 : $b = (Get-Date).AddMinutes(45); $av = ''; do { Start-Sleep 12; Save-Ecran $etat\ecran.jpg; $l = try { Dans-Vm { "$(@(Get-ChildItem C:\MCIE\Logs\Rapport*.html -EA 0).Count)|$(Get-Content C:\MCIE\Logs\mcie.log -Tail 1 -Encoding UTF8 -EA 0)" } } catch { '' }; if ($l -and $l -ne $av) { $av = $l; "$(Get-Date -Format T) $l"; Add-Content "$etat\suite.txt" "$(Get-Date -Format T) $l" -Encoding UTF8 } } while ((Get-Date) -lt $b -and $l -notmatch '^[1-9]')
+16:10:48 commande 8 : Dans-Vm { Get-Content C:\MCIE\Logs\durees.txt -EA 0; Get-Content C:\MCIE\Logs\mcie.log -Encoding UTF8; Get-ChildItem C:\MCIE\Logs -File | ForEach-Object { "$($_.Name) $($_.Length)" }; Get-NetIPAddress -AddressFamily IPv4 | Where-Object PrefixOrigin -ne 'WellKnown' | ForEach-Object { "ip $($_.IPAddress)/$($_.PrefixLength) $($_.PrefixOrigin)" }; Get-DnsClientServerAddress -AddressFamily IPv4 | Where-Object ServerAddresses | ForEach-Object { "dns $($_.ServerAddresses)" }; reg query 'HKU' | ForEach-Object { reg query "$_\Network" 2>$null }; $r = (Get-ChildItem C:\MCIE\Logs\Rapport*.html | Select-Object -Last 1); $t = (Get-Content $r.FullName -Raw -Encoding UTF8) -replace '</tr>', "`n" -replace '<[^>]+>', ' ' -replace '[ \t]+', ' '; ($t -split "`n") | Where-Object { $_ -match 'Conserv|ATTENTION|ERREUR|jour|Apparence|clair' }; $s = New-Object -ComObject Microsoft.Update.Session; $q = $s.CreateUpdateSearcher(); foreach ($u in $q.Search('IsInstalled=0 and IsHidden=0').Updates) { "reste : $($u.Title) | choix $($u.BrowseOnly) | $($u.Type)" }; foreach ($u in $q.Search("IsInstalled=0 and Type='Driver'").Updates) { "pilote restant : $($u.Title)" } }
+16:11:34 commande 9 : Dans-Vm { "facture : $((Get-Content C:\Users\Client\Documents\Compta\factures.txt -EA 0) -join ' / ')"; "bureau : $((Get-ChildItem C:\Users\Client\Desktop -EA 0).Name -join ', ')"; $r = Get-Partition -DiskNumber 0 | ForEach-Object { "$($_.Type) $([int]($_.Size/1MB)) Mo" }; $r; reagentc /info | Select-String ':' | ForEach-Object { "$_" } }

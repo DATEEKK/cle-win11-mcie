@@ -1,0 +1,29 @@
+﻿Les nouvelles connexions seront mémorisées.
+
+
+État         Local     Distant                   Réseau
+
+-------------------------------------------------------------------------------
+Non disponib Z:        \\localhost\Partage       Microsoft Windows Network
+La commande s'est terminée correctement.
+
+
+Configuration IP de Windows
+
+
+Carte Ethernet Ethernet :
+
+   Suffixe DNS propre à la connexion. . . : 
+   Adresse IPv6 de liaison locale. . . . .: fe80::c4de:a09d:3dd1:4bf4%2
+   Adresse IPv4. . . . . . . . . . . . . .: 192.168.77.60
+   Masque de sous-réseau. . . . . . . . . : 255.255.255.0
+   Passerelle par défaut. . . . . . . . . : 192.168.77.1
+
+
+Handles  NPM(K)    PM(K)      WS(K)     CPU(s)     Id  SI ProcessName                                                  
+-------  ------    -----      -----     ------     --  -- -----------                                                  
+    288      26    19168      37196       0,72   5212   2 MISE-A-NIVEAU-WIN11                                          
+
+
+
+

@@ -1,0 +1,17 @@
+﻿facture : a garder
+bureau : Documents.lnk, Microsoft Edge.lnk, Téléchargements.lnk
+Reserved 16 Mo
+System 260 Mo
+Basic 101125 Mo
+Recovery 997 Mo
+Information :
+    État WinRE :        Enabled
+    Emplacement WinRE :       \\?\GLOBALROOT\device\harddisk0\partition4\Recovery\WindowsRE
+    Identificateur des données de configuration de démarrage (BCD) : 303222f3-fee5-11f1-8ac5-000d3aa6746c
+    Emplacement de l'image de récupération :   
+    Index de l'image de récupération :       0
+    Emplacement de l'image personnalisée :   
+    Index de l'image personnalisée :         0
+    Version de Windows RE :        10.0.26100.10247
+REAGENTC.EXE : opération réussie.
+

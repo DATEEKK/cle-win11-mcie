@@ -1,0 +1,78 @@
+WARNING: Pas de token GitHub valable : rÇglages de l'entreprise pris dans le fichier 
+config-prive.ini de ce PC, peut-àtre anciens.
+
+=== VÇrification de la clÇ USB ===
+
+Number FriendlyName      Taille (Go)
+------ ------------      -----------
+     2 Msft Virtual Disk          29
+
+
+La cle 'Msft Virtual Disk' (29 Go) va etre effacee, sauf son dossier Rapports.
+
+=== Recherche de la derniäre version de Windows 11 ===
+Version trouvee : 26300.10251.261209-2346.26h2_ge_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_fr-fr.esd (6.1 Go)
+
+=== TÇlÇchargement de Windows 11 ===
+
+=== VÇrification du fichier tÇlÇchargÇ ===
+Empreinte correcte.
+Office : telechargement commence pendant la preparation de Windows
+
+=== PrÇparation des fichiers d'installation (1/2) ===
+Contenu du fichier : 1 Windows Setup Media, 2 Microsoft Windows PE (amd64), 3 Microsoft Windows Setup (amd64), 4 Windows 11 Famille, 5 Windows 11 Famille N, 6 Windows 11 Famille Unilingue, 7 Windowsˇ11 êducation, 8 Windows 11 êducation N, 9 Windows 11 Professionnel, 10 Windows 11 Professionnel N ; utilises : 1, 2, 3
+Edition : Windows 11 Professionnel - version 10.0.26300.10251
+
+=== PrÇparation de Windows 11 Pro, l'Çtape la plus longue ===
+
+=== Ajout de Windows 11 Famille ===
+
+=== DÇcoupage pour la clÇ USB ===
+
+=== Ajout de la configuration MCIE ===
+Compte de secours : MCIE07 sera cree sur les PC.
+WARNING: Bitdefender : pas de lien (LIEN_BITDEFENDER) lu sur GitHub, il ne sera pas propose.
+
+=== Google Chrome ===
+Google Chrome : 169 Mo, signe par Google LLC
+
+=== VLC ===
+VLC : 60 Mo, signe par VideoLAN
+
+=== WinRAR ===
+WinRAR : 4 Mo, signe par win.rar GmbH
+
+=== Adobe Reader ===
+Adobe Reader : 694 Mo, signe par Adobe Inc.
+
+=== LibreOffice ===
+LibreOffice : 359 Mo, signe par The Document Foundation
+
+=== AnyDesk ===
+WARNING: AnyDesk : votre fichier est introuvable dans Telechargements, version officielle du site 
+utilisee (pour mettre la votre : prive\AnyDesk.exe).
+AnyDesk : sur la cle
+GLPI Agent 1.20 : sur la cle, 2 entreprises
+
+=== Office ===
+
+=== TÇlÇchargement d'Office ===
+
+=== Ajout d'Office ===
+Office 16.0.20625.20254 : 3.3 Go
+Cle non reconnue, elle sera formatee : No MSFT_Partition objects found with property 'DiskNumber' equal to '2'.  Verify the value of the property and retry.
+
+=== Formatage de la clÇ ===
+Cle de mise a niveau : pas de demarrage
+
+=== Copie de Windows sur la clÇ (E:) ===
+8.36 Go copies en 0 min 57 s
+
+=== Copie des logiciels sur la clÇ (E:) ===
+4.62 Go copies en 0 min 21 s
+
+=== VÇrification de la clÇ ===
+1103 fichier(s) relu(s) sur la cle : identiques
+
+Cle de mise a niveau prete (E:). Version : 26300.10251.261209-2346.26h2_ge_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_fr-fr.esd
+Termine en 9 min 09 s.
