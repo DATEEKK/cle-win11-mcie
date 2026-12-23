@@ -378,20 +378,28 @@ elseif ($a.OFFICE -in '365', '2021' -and -not (Test-McieALaMain "Office $($a.OFF
         # Avancement reel : taille deja installee comparee a la taille attendue (environ 1,6 fois les fichiers sources)
         $attendu = 1.6 * (Get-McieTaille (Join-Path $source 'Office'))
         $dossierOffice = Join-Path $env:ProgramFiles 'Microsoft Office'
-        $chronoOffice = [Diagnostics.Stopwatch]::StartNew(); $fait = 0.0
-        foreach ($essaiOffice in 1, 2) {
+        $chronoOffice = [Diagnostics.Stopwatch]::StartNew(); $fait = 0.0; $echecs = 0; $dejaDit = $false
+        $attendre = {   # 10 secondes, puis la barre avance
+            if ($chronoOffice.Elapsed.TotalMinutes -gt 90) { throw 'installeur encore en cours au bout de 90 min' }
+            Start-Sleep 10
+            # Office efface des fichiers temporaires en route : la barre ne recule pas, et la duree montre que l'installation avance
+            $fait = [Math]::Max($fait, (Get-McieTaille $dossierOffice))
+            $f = if ($attendu -gt 0) { [Math]::Min(0.97, $fait / $attendu) } else { 0 }
+            Set-McieProgression (12 + [int](28 * $f)) (12 + [int](28 * $f) + 2) ("Installation d'Office $($a.OFFICE)" + $(if ($chronoOffice.Elapsed.TotalMinutes -ge 1) { " (depuis $([int][Math]::Floor($chronoOffice.Elapsed.TotalMinutes)) min)" }))
+        }
+        while ($true) {
             $p = Start-Process $odt -ArgumentList "/configure `"$xml`"" -PassThru -WindowStyle Hidden
             $null = $p.Handle   # sans cela, PowerShell 5.1 ne donne pas le code de fin
-            while (-not $p.HasExited) {
-                if ($chronoOffice.Elapsed.TotalMinutes -gt 90) { throw 'installeur encore en cours au bout de 90 min' }
-                Start-Sleep 10
-                # Office efface des fichiers temporaires en route : la barre ne recule pas, et la duree montre que l'installation avance
-                $fait = [Math]::Max($fait, (Get-McieTaille $dossierOffice))
-                $f = if ($attendu -gt 0) { [Math]::Min(0.97, $fait / $attendu) } else { 0 }
-                Set-McieProgression (12 + [int](28 * $f)) (12 + [int](28 * $f) + 2) ("Installation d'Office $($a.OFFICE)" + $(if ($chronoOffice.Elapsed.TotalMinutes -ge 1) { " (depuis $([int][Math]::Floor($chronoOffice.Elapsed.TotalMinutes)) min)" }))
-            }
+            while (-not $p.HasExited) { . $attendre }
             $p.WaitForExit()
-            if (($p.ExitCode -eq 0 -and (Test-McieOfficeLa)) -or $essaiOffice -eq 2) { break }
+            if ($p.ExitCode -eq 0 -and (Test-McieOfficeLa)) { break }
+            # 17003 : Office s'installe deja. Apres une coupure de courant, il reprend tout seul des le demarrage : on attend qu'il ait fini
+            if ($p.ExitCode -eq 17003) {
+                if (-not $dejaDit) { Write-McieLog "Office $($a.OFFICE) : a repris tout seul son installation, attente de la fin"; $dejaDit = $true }
+                . $attendre; . $attendre
+                continue
+            }
+            if (++$echecs -ge 2) { break }
             Write-McieLog "Office $($a.OFFICE) : code $($p.ExitCode), deuxieme essai" ERREUR
             # Une cle de produit refusee peut arreter toute l'installation : elle est entree plus loin, une fois Office en place
             $doc.Configuration.Add.Product.RemoveAttribute('PIDKEY'); $doc.Save($xml)
