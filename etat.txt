@@ -1,6 +1,7 @@
 DATE=2026-12-23
-RESULTAT=PROBLEME
-PROBLEME=Pilotes : plus aucun pilote dans le catalogue de Microsoft : Realtek RTL8168-8111
+RESULTAT=OK
+INFO=AMD Radeon RX 5000 a 9000 et Ryzen recents : la page d'AMD ne donne plus d'adresse, version connue utilisée
+INFO=AMD Radeon Vega, RX 400-500 et Ryzen 2000-5000 : la page d'AMD ne donne plus d'adresse, version connue utilisée
 WINDOWS=26H2;26300.10251;2026-12-09
 WINDOWS_FIN=2028-10-10
 WINDOWS_NOUVEAU=
