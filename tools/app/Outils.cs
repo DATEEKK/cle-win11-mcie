@@ -67,7 +67,7 @@ namespace Mcie
         // Ligne « NOM=valeur » de MCIE\config.ini de la configuration, "" si absente
         public static string Reglage(string nom)
         {
-            try { return File.ReadAllLines(Path.Combine(Repo, @"MCIE\config.ini")).Where(l => l.StartsWith(nom + "=")).Select(l => l.Substring(nom.Length + 1).Trim()).FirstOrDefault() ?? ""; }
+            try { return File.ReadAllLines(Path.Combine(Repo, "MCIE", "config.ini")).Where(l => l.StartsWith(nom + "=")).Select(l => l.Substring(nom.Length + 1).Trim()).FirstOrDefault() ?? ""; }
             catch { return ""; }
         }
 

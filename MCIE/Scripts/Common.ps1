@@ -327,7 +327,7 @@ function Test-McieVbs { (Test-Path "$env:SystemRoot\System32\cscript.exe") -and 
 function Get-McieLicences([string]$Application) { @(Get-CimInstance SoftwareLicensingProduct -Filter "ApplicationID='$Application' AND PartialProductKey IS NOT NULL" -ErrorAction SilentlyContinue) }
 # Rend '' si c'est fait, sinon la raison. -Cle vide : activation seulement.
 function Set-McieLicence([string]$Application, [string]$Cle, [switch]$SansActiver) {
-    $code = { param($e) if ("$($e.Exception.Message)" -match '0x[0-9A-Fa-f]{8}') { " ($($Matches[0]))" } elseif ($e.Exception.HResult) { ' (0x{0:X8})' -f $e.Exception.HResult } }
+    $code = { param($e) $n = try { $e.Exception.ErrorData.CimInstanceProperties['error_Code'].Value } catch { }; if (-not $n) { $n = $e.Exception.StatusCode }; if ($n) { ' (0x{0:X8})' -f [uint32]$n } }
     if ($Cle) {
         try {
             $service = Get-CimInstance SoftwareLicensingService -ErrorAction Stop
