@@ -7,8 +7,8 @@
 # Une puce absente du catalogue donne juste un avertissement dans CREER-CLE.
 # AMD PSP = "Controleur de codage/decodage PCI" : un seul pilote pour tous les Ryzen, Athlon et A. AMD audio = "Controleur multimedia"
 # (&REV_ : un pilote par generation de Ryzen). AMD SMBus = "Controleur de bus SM", capteurs et NPU = "Peripherique PCI".
-# Intel MEI (6e generation a Core Ultra 300) et TXE (Celeron, Pentium, Atom : "Controleur de codage/decodage PCI" sur les anciens)
-# = "Controleur de communications PCI simplifie" ; SMBus, thermique, PMT, GNA et NPU = "Peripherique PCI". Les memes sur toutes les marques.
+# Intel MEI et TXE (Celeron et Pentium) = "Controleur de communications PCI simplifie" ; SMBus, thermique, PMT, GNA et NPU = "Peripherique PCI". Les memes sur toutes les marques.
+# PC Intel : a partir de la 8e generation (2017). Aucun pilote qui ne servirait qu'aux generations d'avant ; Windows Update s'en occupe.
 # Mot "Intel" pour les SMBus : le catalogue y melange des pilotes de pave tactile Synaptics et ELAN.
 # Ce qui manque encore une fois Windows installe est cherche sur le PC par MCIE\Scripts\Pilotes.ps1.
 # NVIDIA et AMD : pilotes generalistes du fabricant, le moins possible (environ 1 Go chacun). Windows Update les met a jour sur les PC.
@@ -65,10 +65,7 @@ Divers;AMD NPU Ryzen 7040-8040;PCI\VEN_1022&DEV_1502;ComputeAccelerator
 Divers;AMD NPU Ryzen AI;PCI\VEN_1022&DEV_17F0;ComputeAccelerator
 Divers;Intel MEI;PCI\VEN_8086&DEV_A0E0;System
 Divers;Intel TXE Celeron-Pentium J4000-N4000;PCI\VEN_8086&DEV_319A;System
-Divers;Intel TXE Celeron-Pentium N3300-N4200;PCI\VEN_8086&DEV_5A9A;System
-Divers;Intel TXE Celeron-Pentium N3000-N3700 et Atom x5;PCI\VEN_8086&DEV_2298;System|Trusted
-Divers;Intel TXE Celeron-Pentium N2800-J1900;PCI\VEN_8086&DEV_0F18;Trusted
-Divers;Intel thermique 6e-9e gen;PCI\VEN_8086&DEV_1903;System
+Divers;Intel thermique 8e-9e gen;PCI\VEN_8086&DEV_1903;System
 Divers;Intel thermique 11e gen;PCI\VEN_8086&DEV_9A03;System
 Divers;Intel thermique 12e gen et plus;PCI\VEN_8086&DEV_461D;System
 Divers;Intel SMBus 8e-9e gen bureau;PCI\VEN_8086&DEV_A323;Intel
@@ -95,8 +92,7 @@ Video;Intel Arc Core Ultra 200;PCI\VEN_8086&DEV_64A0;Display
 Video;Intel UHD Celeron N5095-N5105;PCI\VEN_8086&DEV_4E55;Display
 Video;Intel UHD 10e gen;PCI\VEN_8086&DEV_9BC5;Display
 Video;Intel UHD 8e-9e gen;PCI\VEN_8086&DEV_3E92;Display
-Video;Intel HD 7e gen;PCI\VEN_8086&DEV_5916;Display
-Video;Intel HD 6e gen;PCI\VEN_8086&DEV_1912;Display
+Video;Intel UHD 8e gen portables;PCI\VEN_8086&DEV_5917;Display
 Video;Intel UHD Celeron J4125-N4020;PCI\VEN_8086&DEV_3185;Display
 Video;NVIDIA GeForce GTX 750 a RTX 50;NVIDIA;https://us.download.nvidia.com/Windows/581.80/581.80-desktop-win10-win11-64bit-international-dch-whql.exe
 Video;AMD Radeon RX 5000 a 9000 et Ryzen recents;AMD;https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-rx/radeon-rx-7000-series/amd-radeon-rx-7600-xt.html|win11-c|https://drivers.amd.com/drivers/whql-amd-software-adrenalin-edition-26.12.1-win11-c.exe

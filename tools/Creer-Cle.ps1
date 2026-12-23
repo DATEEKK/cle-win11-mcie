@@ -88,6 +88,7 @@ try { Start-Transcript -Path $journal -Force | Out-Null } catch { }
 trap {
     $raison = "$_"
     if ($raison -match '0x80070070|Espace insuffisant|not enough space') { $raison = "Le disque $(Split-Path $cache -Qualifier) de ce PC est plein. Libérez de la place puis recommencez, la création reprendra où elle en était quand c'est possible." }
+    if ($officeAvance) { cmd /c "taskkill /PID $($officeAvance.P.Id) /T /F >nul 2>&1" }
     if ($menagePossible) { try { Clear-Restes } catch { } }
     # Arret demande : une etape coupee en route donne souvent une erreur, ce n'en est pas une
     if ($Suivi) { Set-Suivi -Etat $(if ("$_" -eq 'ANNULE' -or (Test-Path (Join-Path $Suivi 'annuler.txt'))) { 'annule' } else { 'erreur' }) -Message $raison }
@@ -156,7 +157,7 @@ function Write-Warning([string]$Message) {
     $script:nbAvertis++
     if ($Suivi) { try { [IO.File]::AppendAllText((Join-Path $Suivi 'avertissements.txt'), ($Message -replace '\s+', ' ') + "`r`n", [Text.Encoding]::UTF8) } catch { } }
 }
-$cleEffacee = $false; $menagePossible = $false
+$cleEffacee = $false; $menagePossible = $false; $officeAvance = $null
 Set-Suivi
 # Bouton "Forcer l'arret" du logiciel : le script surveille forcer.txt a part et s'arrete meme si une etape de Windows ne rend pas la main
 if ($Suivi) { try { Add-Type -Path (Join-Path $PSScriptRoot 'Arret.cs'); [McieArret]::Surveiller($Suivi) } catch { Write-Host "Arret force indisponible : $_" } }
@@ -374,24 +375,31 @@ function Format-Duree([double]$s) {
 # $De / $A : pourcentage global de debut et de fin de l'etape. -Direct : ecriture sans cache Windows
 # (cle USB) : la barre suit la vraie vitesse de la cle et rien ne reste en attente a la fin.
 function Copy-Dossier([string]$Source, [string]$Cible, [string]$Libelle, [double]$De, [double]$A, [switch]$Direct) {
-    $fichiers = @(Get-ChildItem $Source -Recurse -File -Force)
-    $total = [double](($fichiers | Measure-Object Length -Sum).Sum)
+    $racine = (Resolve-Path $Source).Path.TrimEnd('\')
+    Copy-Fichiers @(Get-ChildItem $racine -Recurse -File -Force | ForEach-Object { @{ De = $_; Vers = Join-Path $Cible $_.FullName.Substring($racine.Length).TrimStart('\') } }) $Libelle $De $A -Direct:$Direct
+}
+# Meme chose pour une liste de fichiers : De (fichier du PC) et Vers (son chemin complet sur la cle)
+function Copy-Fichiers([object[]]$Liste, [string]$Libelle, [double]$De, [double]$A, [switch]$Direct) {
+    $total = [double](($Liste | ForEach-Object { $_.De.Length } | Measure-Object -Sum).Sum)
     if ($total -le 0) { $total = 1 }
     $fait = 0.0
     $chrono = [Diagnostics.Stopwatch]::StartNew()
     $dernier = -1000
-    $buffer = New-Object byte[] (4MB)
-    $options = if ($Direct) { [IO.FileOptions]::WriteThrough } else { [IO.FileOptions]::SequentialScan }
-    $racine = (Resolve-Path $Source).Path.TrimEnd('\')
-    foreach ($f in $fichiers) {
-        $dest = Join-Path $Cible $f.FullName.Substring($racine.Length).TrimStart('\')
+    $plein = New-Object byte[] (4MB); $vide = New-Object byte[] (4MB)
+    foreach ($x in $Liste) {
+        $f = $x.De; $dest = $x.Vers
         [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($dest))   # New-Item refuse la racine d'un lecteur (D:\)
-        $in = [IO.File]::OpenRead($f.FullName)
+        # Petits fichiers : par la memoire de Windows, ils sont relus sur la cle a la fin. Gros fichiers : la suite est lue sur le PC pendant l'ecriture
+        $options = if ($Direct -and $f.Length -ge 1MB) { [IO.FileOptions]::WriteThrough } else { [IO.FileOptions]::SequentialScan }
+        $in = New-Object IO.FileStream($f.FullName, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read, 4096, [IO.FileOptions]::SequentialScan)
         try {
             $out = New-Object IO.FileStream($dest, [IO.FileMode]::Create, [IO.FileAccess]::Write, [IO.FileShare]::None, 1MB, $options)
             try {
-                while (($n = $in.Read($buffer, 0, $buffer.Length)) -gt 0) {
-                    $out.Write($buffer, 0, $n)
+                if ($f.Length -gt $plein.Length) { $out.SetLength($f.Length) }     # place reservee d'un coup, au lieu d'agrandir le fichier a chaque morceau
+                $n = $in.Read($plein, 0, $plein.Length)
+                while ($n -gt 0) {
+                    $suite = $in.ReadAsync($vide, 0, $vide.Length)
+                    $out.Write($plein, 0, $n)
                     $fait += $n
                     if ($chrono.ElapsedMilliseconds - $dernier -ge 500) {
                         $dernier = $chrono.ElapsedMilliseconds
@@ -404,6 +412,7 @@ function Copy-Dossier([string]$Source, [string]$Cible, [string]$Libelle, [double
                         Set-Detail $detail ($De + ($A - $De) * $frac)
                         $Host.UI.RawUI.WindowTitle = "MCIE $glob % - $Libelle"
                     }
+                    $n = $suite.GetAwaiter().GetResult(); $plein, $vide = $vide, $plein
                 }
             } finally { $out.Dispose() }
         } finally { $in.Dispose() }
@@ -662,6 +671,39 @@ function Set-Demarrage([string]$Media) {
     Write-Host "Demarrage de la cle : signature Secure Boot $voulu."
 }
 
+# --- Office : outil officiel de Microsoft (Office Deployment Tool), puis ses fichiers d'installation (environ 3,3 Go), telecharges a part : la version
+# en cache n'est remplacee qu'une fois la nouvelle complete. Premiere creation sur ce PC : lance des la preparation de Windows, qui ne sert pas d'Internet.
+$cacheOffice = Join-Path $cache 'office'; $neufOffice = Join-Path $cache 'office-neuf'
+$odt = Join-Path $cacheOffice 'setup.exe'
+function Save-OutilOffice {
+    New-Item -ItemType Directory -Force -Path $cacheOffice | Out-Null
+    try {
+        Invoke-WebRequest 'https://officecdn.microsoft.com/pr/wsus/setup.exe' -OutFile "$odt.tmp" -UseBasicParsing -TimeoutSec 60
+        $sig = Get-AuthenticodeSignature "$odt.tmp"
+        if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'Microsoft') { throw "signature Microsoft invalide ($($sig.Status))" }
+        Move-Item "$odt.tmp" $odt -Force
+    } catch { Remove-Item "$odt.tmp" -Force -ErrorAction SilentlyContinue; throw }
+}
+function Start-Office {
+    Remove-Dossier $neufOffice
+    New-Item -ItemType Directory -Force -Path $neufOffice | Out-Null
+    [xml]$doc = Get-Content (Join-Path $repo 'MCIE\Office\office-365.xml')
+    $doc.Configuration.Add.SetAttribute('SourcePath', $neufOffice)
+    $doc.Configuration.Add.RemoveAttribute('AllowCdnFallback')
+    $xmlDl = Join-Path $cacheOffice 'telechargement.xml'
+    $doc.Save($xmlDl)
+    $p = Start-Process $odt -ArgumentList "/download `"$xmlDl`"" -PassThru -NoNewWindow
+    $null = $p.Handle   # sans cela, PowerShell 5.1 ne donne pas le code de fin
+    return @{ P = $p; Chrono = [Diagnostics.Stopwatch]::StartNew() }
+}
+function Start-OfficeAvance {
+    if (-not (Test-Etape office) -or (Test-Path "$cacheOffice\Office\Data") -or (Get-Libre) -lt 40GB) { return }
+    $avant = $ProgressPreference; $ProgressPreference = 'SilentlyContinue'
+    try { Save-OutilOffice; $script:officeAvance = Start-Office; Write-Host "Office : telechargement commence pendant la preparation de Windows" }
+    catch { Write-Host "Office : telechargement d'avance impossible ($_), il sera fait plus tard" }
+    finally { $ProgressPreference = $avant }
+}
+
 $ancienCatalogueSeul = $PSBoundParameters.ContainsKey('CatalogUrl')
 if (Test-Etape image) {   # ===== Windows (saute si seuls d'autres fichiers sont a rafraichir)
 if ($MiseANiveau -and -not $refaire.image -and -not (Get-ImagePrete)) {
@@ -795,6 +837,7 @@ if ($prete -or ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.imag
         $i = Get-Item $esd
         '{0}|{1}|{2}' -f $expected, $i.Length, $i.LastWriteTimeUtc.Ticks | Set-Content $marque -Encoding ASCII
 
+        Start-OfficeAvance
         # Le fichier ESD contient : 1 = fichiers du support, 2 = WinPE, 3 = Setup, puis les editions
         Step "Préparation des fichiers d'installation (1/2)" image 0 0.08
         Expand-WindowsImage -ImagePath $esd -Index 1 -ApplyPath $media | Out-Null
@@ -1664,6 +1707,7 @@ if ($aChercher) {
 # Ajout a la cle et index des puces
 $videoCouvert = @{}                                             # puces graphiques deja prises par un pilote de la cle
 $dejaPris = @{}
+$parTaille = @{}                                                # paquets deja sur la cle, par categorie et taille
 $couvertes = if (@($pilotes | Where-Object { -not $_.Pret })) { Get-PucesCouvertes } else { @{} }
 $prisAilleurs = @{}; foreach ($p in $pilotes) { if ($p.Pret) { $prisAilleurs[$p.Guid] = $true } }
 $absents = @(); $aPreparer = @()
@@ -1688,6 +1732,18 @@ foreach ($p in $pilotes) {
     $relatif = $cat + '\' + (Split-Path $dossierPilote -Leaf)
     $paquet = Get-PaquetPilote $dossierPilote
     if ($paquet) { $relatif += [IO.Path]::GetExtension($paquet) }
+    # Le catalogue donne parfois le meme fichier sous plusieurs references (Wi-Fi Intel, audio AMD) : une seule copie sur la cle, et un seul ajout par PC
+    if ($paquet -and -not $officiel) {
+        $q = "$cat;$((Get-Item -LiteralPath $paquet).Length)"
+        $jumeau = if ($parTaille[$q]) { $h = (Get-FileHash -LiteralPath $paquet -Algorithm SHA256).Hash; $parTaille[$q] | Where-Object { (Get-FileHash -LiteralPath $_.Paquet -Algorithm SHA256).Hash -eq $h } | Select-Object -First 1 }
+        if ($jumeau) {
+            Write-Host "$nom : meme fichier que $($jumeau.Nom), une seule copie sur la cle"
+            $dejaPris[$g] = $jumeau.Relatif
+            if ($revision) { $indexPilotes.Add("$revision;$($jumeau.Relatif)") }
+            continue
+        }
+        $parTaille[$q] = @($parTaille[$q] | Where-Object { $_ }) + @{ Nom = $nom; Paquet = $paquet; Relatif = $relatif }
+    }
     $dejaPris[$g] = $relatif
     if (-not $Preparer) {
         $surCle = Join-Path $config "Pilotes\$relatif"
@@ -1724,9 +1780,7 @@ if ($indexPilotes.Count -and -not $Preparer) { Set-Content (Join-Path $config 'P
 # d'Office est retelechargee. 365 et 2021 (canal Current) utilisent les memes fichiers.
 if (Test-Etape office) {   # ===== Office
 Step 'Office' office 0
-$cacheOffice = Join-Path $cache 'office'
 New-Item -ItemType Directory -Force -Path $cacheOffice | Out-Null
-$odt = Join-Path $cacheOffice 'setup.exe'
 $dejaLa = @(Get-ChildItem "$cacheOffice\Office\Data" -Directory -ErrorAction SilentlyContinue | Where-Object Name -match '^\d+\.\d+')
 # Derniere version d'Office (canal Current, celui des fichiers office-*.xml), lue dans le petit fichier que l'outil Office consulte lui-meme. '' si illisible.
 function Get-VersionOffice {
@@ -1751,13 +1805,9 @@ if ($refaire.office -and -not $forcer -and $dejaLa -and (Test-Path $odt)) {
         $dejaLa[0].LastWriteTime = Get-Date; $refaire.office = $false
     }
 }
-if ($refaire.office -or -not $dejaLa -or -not (Test-Path $odt)) { try {
-    Invoke-WebRequest 'https://officecdn.microsoft.com/pr/wsus/setup.exe' -OutFile "$odt.tmp" -UseBasicParsing -TimeoutSec 60
-    $sig = Get-AuthenticodeSignature "$odt.tmp"
-    if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'Microsoft') { throw "signature Microsoft invalide ($($sig.Status))" }
-    Move-Item "$odt.tmp" $odt -Force
-} catch {
-    Remove-Item "$odt.tmp" -Force -ErrorAction SilentlyContinue
+# Telechargement d'avance arrete en route (connexion...) : il est refait
+if ($officeAvance -and $officeAvance.P.HasExited -and ($officeAvance.P.ExitCode -ne 0 -or -not (Test-Path "$neufOffice\Office\Data"))) { Write-Host "Office : telechargement d'avance arrete (code $($officeAvance.P.ExitCode))"; $officeAvance = $null }
+if (-not $officeAvance -and ($refaire.office -or -not $dejaLa -or -not (Test-Path $odt))) { try { Save-OutilOffice } catch {
     if (Test-Path $odt) { Write-Warning "Outil Office : telechargement impossible ($_), version en cache utilisee." }
     else { Write-Warning "Outil Office : telechargement impossible ($_)." }
 } }
@@ -1780,22 +1830,12 @@ if ($dejaLa -and -not $refaire.office) {
     Add-Ancien 'Office' $ageOffice 120
     Write-Host ("Office en cache ({0}, {1:N0} jours) reutilise : pas de telechargement. Les PC le mettent a jour une fois au bureau." -f $dejaLa[0].Name, $ageOffice)
 } elseif (Test-Path $odt) {
-    # Telecharge a part : la version en cache n'est remplacee qu'une fois la nouvelle complete
-    $neufOffice = Join-Path $cache 'office-neuf'
-    Remove-Dossier $neufOffice
-    New-Item -ItemType Directory -Force -Path $neufOffice | Out-Null
-    [xml]$doc = Get-Content (Join-Path $repo 'MCIE\Office\office-365.xml')
-    $doc.Configuration.Add.SetAttribute('SourcePath', $neufOffice)
-    $doc.Configuration.Add.RemoveAttribute('AllowCdnFallback')
-    $xmlDl = Join-Path $cacheOffice 'telechargement.xml'
-    $doc.Save($xmlDl)
     # L'outil Office n'affiche rien : la barre suit la taille du dossier telecharge (environ 3,3 Go)
     Step 'Téléchargement d''Office' office 0 0.95
     Clear-Inutile 5GB @({ Get-Item (Join-Path $travail 'media'), (Join-Path $travail 'iso') -ErrorAction SilentlyContinue }, { Get-ChildItem $cache -File -Filter '*.esd' })
     $bloque = $false; $avant = 0.0; $dernier = Get-Date
-    $p = Start-Process $odt -ArgumentList "/download `"$xmlDl`"" -PassThru -NoNewWindow
-    $null = $p.Handle   # sans cela, PowerShell 5.1 ne donne pas le code de fin
-    $chrono = [Diagnostics.Stopwatch]::StartNew()
+    $dl = if ($officeAvance) { $officeAvance } else { Start-Office }
+    $p = $dl.P; $chrono = $dl.Chrono
     try {
         while (-not $p.WaitForExit(2000)) {
             $fait = Get-TailleReelle $neufOffice
@@ -1817,7 +1857,7 @@ if ($dejaLa -and -not $refaire.office) {
         $script:remplaces++
         Get-ChildItem "$cacheOffice\Office\Data" -Directory | ForEach-Object { $_.LastWriteTime = Get-Date }
     } else { Write-Warning "Téléchargement d'Office : $(if ($bloque) { 'plus rien reçu depuis 15 minutes' } elseif ((Get-Libre) -lt 1GB) { 'disque de ce PC plein' } else { "code $($p.ExitCode)" })$(if (Test-Path "$cacheOffice\Office\Data") { ', version déjà sur le PC utilisée' })." }
-    Remove-Dossier $neufOffice
+    Remove-Dossier $neufOffice; $officeAvance = $null
 }
 if (Test-Path $odt) {
     # Une seule version gardee : la plus recente
@@ -1847,6 +1887,71 @@ $commit = try { $ErrorActionPreference = 'Continue'; $h = (git -c 'safe.director
 function Copy-Config([string]$Cible) {
     robocopy $config $Cible /E /NFL /NDL /NJH /NJS /R:1 /W:1 | Out-Null
     if ($LASTEXITCODE -ge 8) { throw "Erreur de copie de la configuration MCIE (robocopy code $LASTEXITCODE)" }
+}
+
+# --- Cle deja faite par ce logiciel : remise a jour sans etre formatee. Au moindre doute, elle est refaite entierement comme une cle neuve.
+# Sa lettre, si elle est en bon etat et utilise toute sa capacite. Sinon ''.
+function Get-CleMcie([string]$NomVolume) {
+    try {
+        $d = Get-Disk -Number $usb.Number; $p = @(Get-Partition -DiskNumber $usb.Number)
+        if ($d.PartitionStyle -ne 'MBR' -or $d.IsOffline -or $d.IsReadOnly -or $p.Count -ne 1 -or $p[0].IsActive -eq [bool]$MiseANiveau -or "$($p[0].DriveLetter)" -notmatch '^[A-Z]$') { return '' }
+        $l = "$($p[0].DriveLetter)"; $v = Get-Volume -DriveLetter $l
+        if ("$($v.FileSystem)" -ne 'FAT32' -or $v.FileSystemLabel -ne $NomVolume -or $v.Size -lt 0.95 * [math]::Min([double]$d.Size, 2TB - 16MB) -or -not (Test-Path "$l`:\MCIE\version.txt")) { return '' }
+        $c = Start-Process "$env:SystemRoot\System32\chkdsk.exe" "$l`:" -WindowStyle Hidden -PassThru; $null = $c.Handle
+        if (-not $c.WaitForExit(180000)) { $c.Kill(); return '' }
+        if ($c.ExitCode -ne 0) { Write-Host "Cle : systeme de fichiers abime (chkdsk $($c.ExitCode)), elle sera formatee"; return '' }
+        return $l
+    } catch { Write-Host "Cle non reconnue, elle sera formatee : $_"; return '' }
+}
+# Compare la cle avec ce qu'elle doit contenir. Chaque fichier est relu sur la cle, octet par octet : ni son nom ni sa date ne suffisent.
+# Rend ce qu'il faut effacer et ecrire. $null : trop de differences, la refaire entierement est plus rapide.
+function Compare-Cle([string]$Lettre) {
+    [void][McieFat32]::Relacher($Lettre)
+    $limite = (Get-Date).AddSeconds(15)
+    while (-not (Test-Path "$Lettre`:\MCIE\version.txt") -and (Get-Date) -lt $limite) { Start-Sleep -Milliseconds 500 }   # Windows remonte la cle
+    $prevu = @{}
+    foreach ($d in $base, $config) {
+        $racine = (Resolve-Path $d).Path.TrimEnd('\'); $sous = if ($d -eq $base) { $sousDossier } else { '' }
+        foreach ($f in Get-ChildItem $racine -Recurse -File -Force) { $rel = $f.FullName.Substring($racine.Length); if ($rel -ne '\pret.txt') { $prevu["$sous$rel"] = $f } }
+    }
+    $plan = @{ Effacer = [Collections.Generic.List[string]]::new(); Ecrire = [Collections.Generic.List[object]]::new(); Relus = @{}; Octets = 0.0 }
+    $ajoute = { param($rel) $plan.Ecrire.Add(@{ De = $prevu[$rel]; Vers = "$Lettre`:$rel" }); $plan.Octets += $prevu[$rel].Length }
+    $aLire = [Collections.Generic.List[string]]::new(); $vus = @{}
+    foreach ($f in @(Get-ChildItem "$Lettre`:\" -Force | Where-Object { $_.Name -notin 'Rapports', 'System Volume Information' } | ForEach-Object { if ($_.PSIsContainer) { Get-ChildItem $_.FullName -Recurse -File -Force } else { $_ } })) {
+        $rel = $f.FullName.Substring(2); $vus[$rel] = $true
+        if ($prevu[$rel] -and $prevu[$rel].Length -eq $f.Length) { $aLire.Add($rel); continue }
+        $plan.Effacer.Add($f.FullName)
+        if ($prevu[$rel]) { & $ajoute $rel }
+    }
+    foreach ($rel in $prevu.Keys) { if (-not $vus[$rel]) { & $ajoute $rel } }
+    $total = [math]::Max(1.0, [double](($aLire | ForEach-Object { $prevu[$_].Length } | Measure-Object -Sum).Sum)); $lu = 0.0
+    $chrono = [Diagnostics.Stopwatch]::StartNew(); $dernier = -1000
+    foreach ($rel in $aLire) {
+        if ($plan.Octets -gt 0.6 * $besoin) { Write-Host ('Cle tres differente ({0:N1} Go a ecrire) : elle est refaite entierement' -f ($plan.Octets / 1GB)); return $null }
+        $c = New-Object McieComparaison $prevu[$rel].FullName, "$Lettre`:$rel"
+        try {
+            while ($c.Suite()) {
+                if ($chrono.ElapsedMilliseconds - $dernier -lt 500) { continue }
+                $dernier = $chrono.ElapsedMilliseconds
+                $vitesse = [math]::Max(1.0, ($lu + $c.Lu) / $chrono.Elapsed.TotalSeconds); $frac = ($lu + $c.Lu) / $total
+                $detail = '{0:N2} Go relus sur {1:N2} Go - {2:N0} Mo/s - reste {3}' -f (($lu + $c.Lu) / 1GB), ($total / 1GB), ($vitesse / 1MB), (Format-Duree (($total - $lu - $c.Lu) / $vitesse))
+                Write-Progress -Id 1 -ParentId 0 -Activity 'Comparaison de la clé avec les fichiers du PC' -PercentComplete ([int](100 * [math]::Min(1.0, $frac))) -Status $detail
+                Set-Detail $detail (Get-Pct cle (0.6 * $frac))
+            }
+            if ($c.Pareil) { $plan.Relus["$Lettre`:$rel"] = $true } else { $plan.Effacer.Add("$Lettre`:$rel"); & $ajoute $rel }
+        } finally { $c.Dispose() }
+        $lu += $prevu[$rel].Length
+    }
+    Write-Progress -Id 1 -ParentId 0 -Activity 'Comparaison de la clé avec les fichiers du PC' -Completed
+    if ($plan.Octets -gt 0.6 * $besoin) { return $null }
+    Write-Host ('{0:N2} Go relus sur la cle en {1} : {2} fichier(s) a effacer, {3} a ecrire ({4:N2} Go)' -f ($total / 1GB), (Format-Duree $chrono.Elapsed.TotalSeconds), $plan.Effacer.Count, $plan.Ecrire.Count, ($plan.Octets / 1GB))
+    return $plan
+}
+# Retire de la cle ce que Compare-Cle a trouve en trop ou different, et les dossiers devenus vides
+function Clear-Cle([string]$Lettre, $Plan) {
+    foreach ($f in $Plan.Effacer) { [IO.File]::SetAttributes($f, 'Normal'); [IO.File]::Delete($f) }
+    $dossiers = @(Get-ChildItem "$Lettre`:\" -Directory -Force | Where-Object { $_.Name -notin 'Rapports', 'System Volume Information' } | ForEach-Object { $_; Get-ChildItem $_.FullName -Recurse -Directory -Force })
+    foreach ($d in $dossiers | Sort-Object { $_.FullName.Length } -Descending) { if (-not [IO.Directory]::GetFileSystemEntries($d.FullName).Length) { $d.Attributes = 'Directory'; [IO.Directory]::Delete($d.FullName) } }
 }
 
 # ------------------------------------------------------------------ 4. ISO (optionnel)
@@ -1907,6 +2012,17 @@ elseif ($usb) {
     $trop = @(Get-ChildItem $base, $config -Recurse -File -Force | Where-Object Length -ge 4GB)
     if ($trop) { throw "Le fichier $($trop[0].Name) dépasse 4 Go, le maximum pour une clé qui démarre un PC. La clé n'a pas été effacée." }
     if ($besoin -gt $place) { throw ("cle trop petite : {0:N1} Go necessaires, {1:N1} Go disponibles. Elle n'a pas ete effacee." -f ($besoin / 1GB), ($place / 1GB)) }
+    if (-not ('McieFat32' -as [type])) { Add-Type -Path (Join-Path $PSScriptRoot 'Fat32.cs') }
+    $nomVolume = if ($MiseANiveau) { 'MCIE_W10W11' } else { 'WIN11_MCIE' }   # 11 lettres au plus en FAT32
+    $letter = Get-CleMcie $nomVolume; $plan = $null
+    if ($letter) {
+        Step 'Comparaison de la clé avec les fichiers du PC' cle 0 0.6
+        try {
+            $plan = Compare-Cle $letter
+            if ($plan) { $cleEffacee = $true; Set-Suivi; Clear-Cle $letter $plan }
+        } catch { if ("$_" -eq 'ANNULE') { throw }; Write-Host "Cle a refaire entierement : $_"; $plan = $null }
+    }
+    if (-not $plan) {   # ===== cle neuve, d'une autre sorte ou abimee : formatee
     Step 'Formatage de la clé' cle 0 0.03
     # Cle hors ligne ou protegee par Windows (pas par un interrupteur) : remise en etat avant d'etre effacee
     if ($usb.IsOffline) { Set-Disk -Number $usb.Number -IsOffline $false }
@@ -1921,7 +2037,7 @@ elseif ($usb) {
     $style = (Get-Disk -Number $usb.Number).PartitionStyle
     if ($style -eq 'RAW') { Initialize-Disk -Number $usb.Number -PartitionStyle MBR }
     elseif ($style -ne 'MBR') { Set-Disk -Number $usb.Number -PartitionStyle MBR }
-    $part = $null; $nomVolume = if ($MiseANiveau) { 'MCIE_W10W11' } else { 'WIN11_MCIE' }   # 11 lettres au plus en FAT32
+    $part = $null
     $size = [math]::Min((Get-Disk -Number $usb.Number).LargestFreeExtent, 2TB - 16MB)
     # Lettre de la cle. Windows n'en donne pas quand le montage automatique est coupe sur ce PC : elle est alors demandee
     function Get-LettreCle([int]$Numero) {
@@ -1934,7 +2050,6 @@ elseif ($usb) {
         throw 'Windows ne donne pas de lettre à la clé. Débranchez-la, rebranchez-la sur un autre port USB, puis recommencez.'
     }
     # Toute la capacite de la cle. Au-dela de 32 Go, Windows refuse de formater en FAT32 (mais lit tres bien le resultat) : fait par Fat32.cs
-    if (-not ('McieFat32' -as [type])) { Add-Type -Path (Join-Path $PSScriptRoot 'Fat32.cs') }
     if ($size -gt 32GB -and $usb.LogicalSectorSize -eq 512) {
         try {
             $part = New-Partition -DiskNumber $usb.Number -Size $size -IsActive:(-not $MiseANiveau) -AssignDriveLetter -MbrType FAT32
@@ -1958,12 +2073,17 @@ elseif ($usb) {
         Format-Volume -Partition $part -FileSystem FAT32 -NewFileSystemLabel $nomVolume -Confirm:$false | Out-Null
     }
     $letter = Get-LettreCle $part.PartitionNumber
+    }   # ===== fin du formatage
     # Secteur de demarrage pour les anciens PC (BIOS / Legacy / CSM) ; les PC UEFI demarrent sur efi\boot
     $bootsect = Join-Path $base 'boot\bootsect.exe'
     if ($MiseANiveau) { Write-Host 'Cle de mise a niveau : pas de demarrage' }
     elseif (Test-Path $bootsect) { & $bootsect /nt60 "$letter`:" /force /mbr | Out-Null }
     else { Write-Warning 'bootsect.exe introuvable : la cle ne demarrera qu''en UEFI.' }
 
+    if ($plan) {
+        Step "Copie des fichiers changés sur la clé ($letter`:)" cle 0.6 0.98
+        if ($plan.Ecrire.Count) { Copy-Fichiers $plan.Ecrire.ToArray() "Copie des fichiers changés sur la clé ($letter`:)" (Get-Pct cle 0.6) (Get-Pct cle 0.98) -Direct }
+    } else {
     # Les deux copies sont comptees au poids : la barre avance au rythme reel de la cle
     $part = [double]((Get-ChildItem $base -Recurse -File -Force | Measure-Object Length -Sum).Sum) / [math]::Max($besoin, 1.0)
     $milieu = 0.03 + 0.95 * $part
@@ -1973,12 +2093,14 @@ elseif ($usb) {
     $quoi = if ($MiseANiveau) { 'logiciels' } else { 'logiciels et pilotes' }
     Step "Copie des $quoi sur la clé ($letter`:)" cle $milieu 0.98
     Copy-Dossier $config "$letter`:\" "Copie des $quoi sur la clé ($letter`:)" (Get-Pct cle $milieu) (Get-Pct cle 0.98) -Direct
+    }
     if (Test-Path -LiteralPath $attente) {
         try { Write-Host "Rapports remis sur la cle : $(Copy-Rapports $attente "$letter`:\Rapports")"; Remove-Dossier $attente }
         catch { Write-Warning "Les rapports n'ont pas pu être remis sur la clé ($_). Ils sont gardés sur ce PC : $attente" }
     }
-    # Tout est bien ecrit : nombre de fichiers et taille compares avec l'original. Les fichiers de demarrage sont en plus relus sur la cle et
-    # compares octet par octet : un seul abime donne un ecran bleu "winload.efi 0xc0000098" sur le PC (le reste est controle par Windows a l'installation).
+    # Tout est bien ecrit : nombre de fichiers et taille compares avec l'original. Les fichiers de demarrage et les petits fichiers sont en plus relus sur la
+    # cle et compares octet par octet : un seul abime donne un ecran bleu "winload.efi 0xc0000098" sur le PC (le reste est controle par Windows a l'installation).
+    # Cle remise a jour sans formatage : tout ce qui n'a pas deja ete relu l'est maintenant.
     Step 'Vérification de la clé' cle 0.98 1
     $aRelire = [Collections.Generic.List[object]]::new()
     foreach ($d in $base, $config) {
@@ -1988,7 +2110,8 @@ elseif ($usb) {
             if ($rel -eq '\pret.txt') { continue }
             $sur = New-Object IO.FileInfo "$letter`:$sous$rel"
             if (-not $sur.Exists -or $sur.Length -ne $f.Length) { throw "Fichier mal copié sur la clé : $rel. La clé est peut-être défectueuse." }
-            if ($(if ($d -eq $base) { $rel -notmatch '^\\sources\\install' } else { $rel -match '^\\(autounattend\.xml|MCIE\\(WinPE|Scripts)\\.+|[^\\]+\.exe)$' })) { $aRelire.Add(@{ De = $f.FullName; Vers = $sur.FullName; Nom = $rel }) }
+            if ($plan -and $plan.Relus[$sur.FullName]) { continue }
+            if ($plan -or $f.Length -lt 1MB -or $(if ($d -eq $base) { $rel -notmatch '^\\sources\\install' } else { $rel -match '^\\(autounattend\.xml|MCIE\\(WinPE|Scripts)\\.+|[^\\]+\.exe)$' })) { $aRelire.Add(@{ De = $f.FullName; Vers = $sur.FullName; Nom = $rel }) }
         }
     }
     for ($essai = 1; $aRelire.Count; $essai++) {
@@ -1996,7 +2119,7 @@ elseif ($usb) {
         $limite = (Get-Date).AddSeconds(15)
         while (-not (Test-Path -LiteralPath $aRelire[0].Vers) -and (Get-Date) -lt $limite) { Start-Sleep -Milliseconds 500 }   # Windows remonte la cle
         $abimes = @(foreach ($x in $aRelire) { if (-not [McieFat32]::Identiques($x.De, $x.Vers)) { $x } })
-        if (-not $abimes) { Write-Host "Fichiers de demarrage relus sur la cle : identiques$(if ($essai -gt 1) { ' apres une seconde copie' })"; break }
+        if (-not $abimes) { Write-Host "$($aRelire.Count) fichier(s) relu(s) sur la cle : identiques$(if ($essai -gt 1) { ' apres une seconde copie' })"; break }
         Write-Host "Relecture $essai : $($abimes.Count) fichier(s) abime(s) : $(@($abimes | Select-Object -First 10 | ForEach-Object { $_.Nom }) -join ', ')"
         if ($essai -ge 2) { throw "La clé USB abîme les fichiers ($($abimes[0].Nom)). Prenez une autre clé, ou un autre port USB de ce PC, puis recommencez." }
         foreach ($x in $abimes) { [IO.File]::Copy($x.De, $x.Vers, $true) }
