@@ -1,0 +1,3 @@
+﻿Pas de token GitHub valable : réglages de l'entreprise pris dans le fichier config-prive.ini de ce PC, peut-être anciens.
+Bitdefender : pas de lien (LIEN_BITDEFENDER) lu sur GitHub, il ne sera pas proposé.
+AnyDesk : votre fichier est introuvable dans Téléchargements, version officielle du site utilisée (pour mettre la vôtre : prive\AnyDesk.exe).

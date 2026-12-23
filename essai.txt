@@ -1,0 +1,43 @@
+﻿15:58:45 Essai de Windows 11 26H2 sur Microsoft Windows Server 2025 Datacenter, INTEL(R) XEON(R) PLATINUM 8573C
+15:58:58    0.48 % Recherche de la dernière version de Windows 11
+15:59:03    3.99 % Téléchargement de Windows 11
+15:59:33    20.16 % Vérification du fichier téléchargé
+15:59:38    21.77 % Préparation des fichiers d'installation (1/2)
+15:59:48    23.71 % Préparation des fichiers d'installation (2/2)
+16:02:13    26.61 % Préparation de Windows 11 Pro, l'étape la plus longue
+16:09:29    41.61 % Ajout du démarrage MCIE
+16:09:59    44.03 % Découpage pour la clé USB
+16:11:14    46.64 % VLC
+16:11:19    47.31 % WinRAR
+16:11:24    47.98 % Adobe Reader
+16:11:34    48.66 % LibreOffice
+16:11:39    49.33 % AnyDesk
+16:11:44    50.00 % Pilotes
+16:18:20    71.77 % Formatage de la clé
+16:18:30    72.66 % Copie de Windows sur la clé (E:)
+16:20:10    85.06 % Copie des logiciels et pilotes sur la clé (E:)
+16:22:00    99.44 % Vérification de la clé
+16:22:10    100.00 % Terminé
+16:22:10    message : Pas de token GitHub valable : réglages de l'entreprise pris dans le fichier config-prive.ini de ce PC, peut-être anciens.
+16:22:10    message : Bitdefender : pas de lien (LIEN_BITDEFENDER) lu sur GitHub, il ne sera pas proposé.
+16:22:10    message : AnyDesk : votre fichier est introuvable dans Téléchargements, version officielle du site utilisée (pour mettre la vôtre : prive\AnyDesk.exe).
+16:22:11 Cle creee en 23 min : Cle creee le 23/12/2026 16:18 - Edition : Pro - Windows : 26300.10251.261209-2346.26h2_ge_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_fr-fr.esd - config : commit a882c12
+16:25:58 Machine virtuelle demarree
+16:27:27 Installation de Windows commencee
+16:39:41    0|2026-12-23 17:39:39 [INFO] Installation de VLC
+16:39:58    0|2026-12-23 17:39:54 [OK] Adobe Reader : deja installe
+16:40:17    0|2026-12-23 17:40:11 [ETAPE] Office 365
+16:40:47    0|2026-12-23 17:40:40 [OK] Messages de securite et maintenance : Toutes les cases modifiables sont decochees (10)
+16:41:18    0|2026-12-23 17:41:11 [OK] Google Chrome : Google choisi comme moteur de recherche, AdBlock visible en haut
+16:42:48    0|2026-12-23 17:42:39 [OK] Telechargement d'avance : 4 mise(s) a jour
+16:46:10    0|2026-12-23 17:46:06 [OK] Installation d'avance : 4 mise(s) a jour sur 4
+16:47:38    0|2026-12-23 17:47:27 [OK] Mises a jour Windows et pilotes (tour 1) : 4 installee(s) sur 4 pendant les logiciels
+16:48:20    0|2026-12-23 17:48:10 [OK] Mises a jour Windows et pilotes (tour 2) : 1 installee(s) sur 1
+16:48:35    0|2026-12-23 17:48:21 [ETAPE] Agent GLPI
+16:49:06    0|2026-12-23 17:48:59 [ETAPE] Point de restauration
+16:49:19    0|2026-12-23 17:49:16 [OK] Point de restauration : MCIE - Installation terminee
+16:49:47    0|2026-12-23 17:49:43 [ETAPE] Verification finale
+16:50:16    1|2026-12-23 17:50:15 [OK] Rapport : C:\MCIE\Logs\Rapport-MCIE-PC-ESSAI-20261223-1750.html (Installation conforme)
+16:51:21    ATTENTION Système | Activation Windows | Active | Notification | ATTENTION
+16:51:31 Recuperation : 1500 Mo, 625 Mo libres, active : True. Windows installe : 26300 26H2
+16:51:31 Resultat : OK, cle en 29 min, PC en 24 min, 0 erreur(s)
