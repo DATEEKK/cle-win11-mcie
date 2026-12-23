@@ -831,7 +831,10 @@ if ($a.POWERSHELL -eq 'OUI' -and $etat.POWERSHELL -ne 'fait') {
 # ---------------------------------------------------------------- 11. Nettoyage
 Set-McieProgression 96 97 'Finalisation'
 Start-McieEtape 'Finalisation'
-Unregister-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Confirm:$false -ErrorAction SilentlyContinue
+# PC coupe pendant la derniere minute : tout est installe, la session suivante fait seulement le rapport
+$suite = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PSScriptRoot\Verify.ps1`" -Open"
+try { Set-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Action $suite -ErrorAction Stop | Out-Null }
+catch { Unregister-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Confirm:$false -ErrorAction SilentlyContinue }
 Remove-Item $fichierEtat -Force -ErrorAction SilentlyContinue
 if (-not $surPlace) {   # mise a niveau : une ouverture de session automatique reglee par le client reste
     $wl = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
@@ -900,6 +903,7 @@ if ($enLigne) { Set-McieProgression 97 98 'Lecture de l''identifiant AnyDesk'; [
 Set-McieProgression 98 99 'Vérification finale'
 Start-McieEtape '#FIN'
 & "$PSScriptRoot\Verify.ps1"
+Unregister-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Confirm:$false -ErrorAction SilentlyContinue
 if ($cfg.EDITION -eq 'Famille') { Remove-McieWifi $cfg.WIFI_SSID }   # plus besoin d'Internet : le PC part chez le client sans le Wi-Fi de l'atelier
 # Icones rangees en dernier : la resolution de l'ecran est definitive. Mise a niveau : le bureau du client garde son rangement
 if (-not $surPlace) {
