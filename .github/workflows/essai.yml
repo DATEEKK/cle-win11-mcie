@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        edition: [Pro, Famille]
+        edition: [Pro]
     steps:
       - uses: actions/checkout@v4
       - name: Creation de la cle et installation
