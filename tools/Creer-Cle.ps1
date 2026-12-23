@@ -1330,6 +1330,8 @@ function Get-Candidats([string]$Page, [string]$MotTitre) {
         if (-not $res[$g]) { $res[$g] = @{ Guid = $g } }
         $res[$g][[int]$m.Groups[2].Value] = ([regex]::Replace($m.Groups[3].Value, '<[^>]+>', ' ') -replace '\s+', ' ').Trim()
     }
+    $vides = @($res.Values | Where-Object { "$($_[6])" -match '^0 KB' })   # retire par le fabricant : encore dans la liste, sans fichier
+    foreach ($r in $vides) { $res.Remove($r.Guid) }
     # Pilote Windows 11 de preference ; sinon pilote "Windows 10 et ulterieur" (beaucoup de puces Ethernet Realtek n'ont que ca)
     $bons = @($res.Values | Where-Object { $_[2] -match 'Windows 11' -and $_[1] -match $MotTitre -and "$($_[1]) $($_[2])" -notmatch 'ARM64' -and (Test-BonWindows $_[2]) })
     if (-not $bons) { $bons = @($res.Values | Where-Object { $_[2] -match 'Windows 10' -and $_[2] -notmatch 'Server' -and $_[1] -match $MotTitre -and "$($_[1]) $($_[2])" -notmatch 'ARM64' }) }
