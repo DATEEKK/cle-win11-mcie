@@ -1,0 +1,49 @@
+﻿09:48:32 Machine : AMD EPYC 9V74 80-Core Processor                , Microsoft Windows Server 2025 Datacenter
+09:48:33 Code publie : dc9a273 Office : on n'attend plus son installeur quand Office est déjà prêt
+09:48:42 Creation de la cle Famille, tour 1
+09:48:47    0.48 % Recherche de la dernière version de Windows 11
+09:48:53    1.95 % Téléchargement de Windows 11
+09:49:53    20.16 % Vérification du fichier téléchargé
+09:49:58    21.77 % Préparation des fichiers d'installation (1/2)
+09:50:03    23.71 % Préparation des fichiers d'installation (2/2)
+09:51:38    26.61 % Préparation de Windows 11 Famille, l'étape la plus longue
+10:03:50    41.61 % Ajout du démarrage MCIE
+10:04:15    44.03 % Découpage pour la clé USB
+10:05:10    46.64 % VLC
+10:05:15    47.31 % WinRAR
+10:05:20    47.98 % Adobe Reader
+10:05:55    48.66 % LibreOffice
+10:06:10    50.00 % Pilotes
+10:10:31    59.68 % Téléchargement d'Office
+10:11:11    71.17 % Ajout d'Office
+10:11:16    71.77 % Formatage de la clé
+10:11:26    73.72 % Copie de Windows sur la clé (E:)
+10:12:07    84.33 % Copie des logiciels et pilotes sur la clé (E:)
+10:12:57    99.44 % Vérification de la clé
+10:13:02    100.00 % Terminé
+10:13:02 Tour 1 : code 0, 24 min 19 s, etat fini 
+10:13:02 Creation de la cle Famille, tour 2
+10:13:07    0.00 % Vérification de la clé USB
+10:13:22    6.25 % Adobe Reader
+10:13:32    7.08 % AnyDesk
+10:13:37    7.50 % Pilotes
+10:13:42    12.50 % Formatage de la clé
+10:13:47    16.42 % Copie de Windows sur la clé (E:)
+10:14:27    53.63 % Copie des logiciels et pilotes sur la clé (E:)
+10:15:17    98.25 % Vérification de la clé
+10:15:22    100.00 % Terminé
+10:15:22 Tour 2 : code 0, 2 min 20 s, etat fini 
+10:15:22 Creation de la machine virtuelle
+10:18:33    disque cree
+10:18:35    machine de generation 1 creee
+10:18:36    disques branches, cle limitee a 100 Mo/s
+10:18:43 Machine virtuelle demarree, en attente de commandes
+10:18:49 commande 1 : 'pret'
+10:20:35 commande 2 : Souris 360 222; Texte 'Client Un'; Souris 360 327; Texte 'PC-UN'; Start-Sleep 1; Save-Ecran $etat\avant.jpg; Souris 919 706; Start-Sleep 3; Souris 742 558; Start-Sleep 4; Save-Ecran $etat\ecran.jpg
+10:20:48 commande 3 : $dep = Get-Date; $butee = $dep.AddMinutes(25); do { Start-Sleep 5; Save-Ecran $etat\ecran.jpg; $ev = Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-Hyper-V-Worker-Admin'; StartTime = $dep } -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'reset' } | Select-Object -First 1 } while (-not $ev -and (Get-Date) -lt $butee); "$($ev.TimeCreated) $($ev.Id) $($ev.Message)"; Passer-Disque
+10:42:31 commande 4 : Stop-VM $vm -Force -ErrorAction SilentlyContinue; if ((Get-VM $vm).State -ne 'Off') { Stop-VM $vm -TurnOff -Force }; $dv = Mount-VHD D:\vm\disque.vhdx -Passthru | Get-Disk; Start-Sleep 3; $lp = (Get-Partition -DiskNumber $dv.Number | Where-Object { $_.Size -gt 20GB }).DriveLetter; @(Get-ChildItem "${lp}:\MCIE\Logs" -File) + @(Get-ChildItem "${lp}:\" -Filter *.html) | Where-Object Length -lt 3MB | ForEach-Object { Copy-Item $_.FullName "$etat\avant-$($_.Name)" }; (Get-ChildItem "${lp}:\" -Force).Name -join ', '; (Get-ChildItem "${lp}:\MCIE" -Force).Name -join ', '; Dismount-VHD D:\vm\disque.vhdx
+10:42:41 commande 5 : Stop-VM $vm -TurnOff -Force; Start-Sleep 3; Get-VMHardDiskDrive $vm | Remove-VMHardDiskDrive; Remove-Item D:\vm\disque.vhdx -Force; Set-Location $env:GITHUB_WORKSPACE; cmd /c 'git fetch -q --depth 1 origin essai-b-scripts 2>&1 && git checkout -q FETCH_HEAD -- MCIE/Scripts MCIE/WinPE 2>&1 && git log -1 --oneline FETCH_HEAD 2>&1'; $dk = Mount-VHD D:\vm\cle.vhdx -Passthru | Get-Disk; Start-Sleep 3; $lk = (Get-Partition -DiskNumber $dk.Number | Where-Object DriveLetter | Select-Object -First 1).DriveLetter; $chg = 0; foreach ($d in 'Scripts', 'WinPE') { Get-ChildItem "MCIE\$d" -File | ForEach-Object { $c = "${lk}:\MCIE\$d\$($_.Name)"; if (-not (Test-Path $c) -or (Get-FileHash $c).Hash -ne (Get-FileHash $_.FullName).Hash) { Copy-Item $_.FullName $c -Force; $chg++; "change : $d\$($_.Name)" } } }; "$chg fichier(s) change(s) sur la cle"; Dismount-VHD D:\vm\cle.vhdx; New-VHD D:\vm\disque.vhdx -SizeBytes 64GB -Dynamic | Out-Null; if ((Get-VM $vm).Generation -eq 1) { Add-VMHardDiskDrive -VMName $vm -ControllerType IDE -ControllerNumber 0 -ControllerLocation 0 -Path D:\vm\cle.vhdx; Add-VMHardDiskDrive -VMName $vm -ControllerType IDE -ControllerNumber 0 -ControllerLocation 1 -Path D:\vm\disque.vhdx } else { Add-VMHardDiskDrive -VMName $vm -ControllerType SCSI -ControllerNumber 0 -ControllerLocation 0 -Path D:\vm\disque.vhdx; Add-VMHardDiskDrive -VMName $vm -ControllerType SCSI -ControllerNumber 0 -ControllerLocation 1 -Path D:\vm\cle.vhdx; Set-VMFirmware $vm -BootOrder (Get-VMHardDiskDrive $vm -ControllerLocation 0), (Get-VMHardDiskDrive $vm -ControllerLocation 1) }; Get-VMHardDiskDrive $vm | Where-Object Path -like '*cle.vhdx' | Set-VMHardDiskDrive -MaximumIOPS 12800; Start-VM $vm; Dire 'nouvelle installation'
+10:42:52 nouvelle installation
+10:42:52 commande 6 : Start-Sleep 80; Souris 360 222; Texte 'Client Un'; Souris 360 327; Texte 'PC-UN'; Start-Sleep 1; Save-Ecran $etat\avant.jpg; Souris 919 706; Start-Sleep 3; Souris 742 558; Start-Sleep 4; Save-Ecran $etat\ecran.jpg
+10:44:25 commande 7 : $dep = Get-Date; $butee = $dep.AddMinutes(25); do { Start-Sleep 5; Save-Ecran $etat\ecran.jpg; $ev = Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-Hyper-V-Worker-Admin'; StartTime = $dep } -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'reset' } | Select-Object -First 1 } while (-not $ev -and (Get-Date) -lt $butee); "$($ev.TimeCreated) $($ev.Id) $($ev.Message)"; Passer-Disque
+11:01:54 commande 8 : Stop-VM $vm -Force -ErrorAction SilentlyContinue; if ((Get-VM $vm).State -ne 'Off') { Stop-VM $vm -TurnOff -Force }; $dv = Mount-VHD D:\vm\disque.vhdx -Passthru | Get-Disk; Start-Sleep 3; $lp = (Get-Partition -DiskNumber $dv.Number | Where-Object { $_.Size -gt 20GB }).DriveLetter; @(Get-ChildItem "${lp}:\MCIE\Logs" -File) + @(Get-ChildItem "${lp}:\" -Filter *.html) | Where-Object Length -lt 3MB | ForEach-Object { Copy-Item $_.FullName "$etat\apres-$($_.Name)" }; (Get-ChildItem "${lp}:\" -Force).Name -join ', '; (Get-ChildItem "${lp}:\MCIE" -Force).Name -join ', '; Dismount-VHD D:\vm\disque.vhdx

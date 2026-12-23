@@ -1,0 +1,87 @@
+﻿**********************
+Début de la transcription Windows PowerShell
+Heure de début : 20261223113033
+Nom d'utilisateur : PC-UN\Client Un
+Utilisateur runAs :  PC-UN\Client Un
+Nom de la configuration : 
+Ordinateur : PC-UN (Microsoft Windows NT 10.0.26300.0)
+Application hôte : C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File C:\MCIE\Scripts\PostInstall.ps1
+ID de processus : 8496
+PSVersion: 5.1.26100.10248
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10248
+BuildVersion: 10.0.26100.10248
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+2026-12-23 11:30:45 [ETAPE] Apparence
+2026-12-23 11:30:46 [OK] Apparence : Fond d'ecran centre, mode sombre, ecran de verrouillage
+2026-12-23 11:30:49 [OK] Effets visuels : Parametres personnalises appliques
+2026-12-23 11:30:49 [OK] Assistance a distance : Desactivee
+2026-12-23 11:30:49 [OK] Bureau et barre des taches : Recherche en grand, icones Ce PC / Documents / Telechargements
+2026-12-23 11:30:49 [OK] Raccourcis du bureau : Ce PC, Documents, Telechargements, Corbeille ; barre des taches : programmes par defaut retires
+2026-12-23 11:30:49 [ETAPE] Protection du systeme
+2026-12-23 11:30:49 [OK] Protection du systeme : Activee sur C: (max 10%)
+2026-12-23 11:30:50 [ETAPE] Applications
+2026-12-23 11:30:50 [OK] Google Chrome : deja installe
+2026-12-23 11:30:50 [INFO] Installation de VLC
+2026-12-23 11:30:59 [OK] VLC : installeur de la cle (VLC.msi) code 0
+2026-12-23 11:30:59 [INFO] Installation de WinRAR
+2026-12-23 11:31:00 [OK] WinRAR : installeur de la cle (WinRAR.exe) code 0
+2026-12-23 11:31:00 [OK] Adobe Reader : deja installe
+2026-12-23 11:31:14 [OK] AnyDesk : installe, demarre avec Windows
+2026-12-23 11:31:14 [ETAPE] Office 365
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : La propriété LastScenario n'existe pas dans le chemin d'accès HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun. »
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : La propriété LastScenarioResult n'existe pas dans le chemin d'accès HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun. »
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : La propriété LastScenario n'existe pas dans le chemin d'accès HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun. »
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : La propriété LastScenarioResult n'existe pas dans le chemin d'accès HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun. »
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : La propriété LastScenario n'existe pas dans le chemin d'accès HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun. »
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : La propriété LastScenarioResult n'existe pas dans le chemin d'accès HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun. »
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : La propriété LastScenario n'existe pas dans le chemin d'accès HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun. »
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : La propriété LastScenarioResult n'existe pas dans le chemin d'accès HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun. »
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : La propriété LastScenario n'existe pas dans le chemin d'accès HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun. »
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : La propriété LastScenarioResult n'existe pas dans le chemin d'accès HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun. »
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : La propriété LastScenario n'existe pas dans le chemin d'accès HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun. »
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : La propriété LastScenarioResult n'existe pas dans le chemin d'accès HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun. »
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : La propriété LastScenario n'existe pas dans le chemin d'accès HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun. »
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : La propriété LastScenarioResult n'existe pas dans le chemin d'accès HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun. »
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : La propriété LastScenario n'existe pas dans le chemin d'accès HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun. »
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : La propriété LastScenarioResult n'existe pas dans le chemin d'accès HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun. »
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : La propriété LastScenario n'existe pas dans le chemin d'accès HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun. »
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : La propriété LastScenarioResult n'existe pas dans le chemin d'accès HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun. »
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : La propriété LastScenario n'existe pas dans le chemin d'accès HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun. »
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : La propriété LastScenarioResult n'existe pas dans le chemin d'accès HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun. »
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : La propriété LastScenario n'existe pas dans le chemin d'accès HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun. »
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : La propriété LastScenarioResult n'existe pas dans le chemin d'accès HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun. »
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : La propriété LastScenario n'existe pas dans le chemin d'accès HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun. »
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : La propriété LastScenarioResult n'existe pas dans le chemin d'accès HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun. »
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : La propriété LastScenario n'existe pas dans le chemin d'accès HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun. »
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : La propriété LastScenarioResult n'existe pas dans le chemin d'accès HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun. »
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : La propriété LastScenario n'existe pas dans le chemin d'accès HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun. »
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : La propriété LastScenarioResult n'existe pas dans le chemin d'accès HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun. »
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : La propriété LastScenario n'existe pas dans le chemin d'accès HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun. »
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : La propriété LastScenarioResult n'existe pas dans le chemin d'accès HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun. »
+2026-12-23 11:36:29 [OK] Office 365 : installe depuis la cle en 5 min, code 0
+2026-12-23 11:36:52 [OK] Messages de securite et maintenance : Toutes les cases modifiables sont decochees (11)
+2026-12-23 11:36:52 [ETAPE] Reseau et mises a jour
+2026-12-23 11:36:52 [OK] Reseau : Rallume apres l'installation hors ligne
+2026-12-23 11:40:04 [OK] Mises a jour Windows et pilotes (tour 1) : 3 installee(s) sur 3
+2026-12-23 11:40:14 [OK] Mises a jour Windows et pilotes : Derniere recherche a 11:40 : plus rien a installer, pilotes facultatifs compris
+2026-12-23 11:40:15 [ETAPE] Point de restauration
+2026-12-23 11:40:24 [OK] Point de restauration : MCIE - Installation terminee
+2026-12-23 11:40:33 [OK] Messages de securite et maintenance : Toutes les cases modifiables sont decochees (11)
+PS>Erreur de terminaison () : « Le pipeline a été arrêté. »
+2026-12-23 11:40:56 [OK] Google Chrome : Google choisi comme moteur de recherche, AdBlock visible en haut
+2026-12-23 11:40:56 [OK] Mise en veille : Jamais, sur secteur et sur batterie
+2026-12-23 11:40:56 [OK] Demarrage et recuperation : Pas de liste au demarrage, pas de redemarrage automatique, pas de fichier de vidage
+2026-12-23 11:40:56 [OK] Icones a cote de l'heure : AnyDesk, Securite Windows
+2026-12-23 11:40:56 [ETAPE] Verification finale
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : La propriété DefaultPassword n'existe pas dans le chemin d'accès HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon. »
+2026-12-23 11:41:08 [OK] Rapport : C:\MCIE\Logs\Rapport-MCIE-PC-UN-20261223-1141.html (Installation conforme)
+PS>Erreur de terminaison () : « Le pipeline a été arrêté. »
+**********************
+Fin de la transcription Windows PowerShell
+Heure de fin : 20261223114120
+**********************

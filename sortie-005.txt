@@ -1,0 +1,9 @@
+﻿eb4d148 Office : s'il échoue pendant les mises à jour, il attend qu'elles finissent puis se réinstalle seul
+change : Scripts\Common.ps1
+change : Scripts\MiseANiveau.ps1
+change : Scripts\PostInstall.ps1
+change : Scripts\Precharger-Maj.ps1
+change : Scripts\Specialize.ps1
+change : WinPE\Ask.cmd
+6 fichier(s) change(s) sur la cle
+
