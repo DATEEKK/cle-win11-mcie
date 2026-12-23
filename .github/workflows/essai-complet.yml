@@ -1,5 +1,5 @@
 # Une fois par mois, apres les mises a jour de Microsoft : une cle Pro est creee et installe Windows toute seule dans une machine virtuelle (environ 1 h).
-# Lance aussi par le controle de la semaine quand une nouvelle version de Windows 11 sort, ou a la main avec "Run workflow". Voir docs/developpement.md.
+# Lance aussi par le controle de la semaine quand une nouvelle version de Windows 11 sort, ou a la main avec "Run workflow". Voir docs/controles.md.
 name: Essai complet
 on:
   schedule:

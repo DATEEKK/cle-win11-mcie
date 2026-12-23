@@ -14,7 +14,6 @@ New-Item -ItemType Directory -Force $cachePil, $Sortie | Out-Null
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
 if ($Publier) { . "$PSScriptRoot\Etat.ps1"; Get-Etat $Sortie $Branche }
-$nouvelleDejaVue = [regex]::Match("$(Get-Content (Join-Path $Sortie 'etat.txt') -Raw -ErrorAction SilentlyContinue)", '(?m)^WINDOWS_NOUVEAU=(\S*)').Groups[1].Value
 
 # --- Fonctions et reglages de Creer-Cle.ps1
 $arbre = [Management.Automation.Language.Parser]::ParseFile((Join-Path $repo 'tools\Creer-Cle.ps1'), [ref]$null, [ref]$null)
@@ -169,8 +168,10 @@ $controles['Pilotes'] = {
             $lien = Get-LienOfficiel $p.Hwid $p.Mot $p.Texte
             $connue = ($p.Mot -split '\|')[-1]
             # Repli de Creer-Cle.ps1 sur la version connue : la cle marche encore, mais avec un pilote qui vieillit
-            if ($p.Hwid -eq 'AMD' -and $lien -eq $connue) { $infos.Add("$($p.Nom) : la page d'AMD ne donne plus d'adresse, version connue utilisée") }
-            elseif ($p.Hwid -eq 'AMD' -and (Test-Adresse $lien $p.Origine) -lt 0) { $infos.Add("$($p.Nom) : rien à l'adresse lue sur la page d'AMD, version connue utilisée"); $lien = $connue }
+            # (elle peut etre la meme que celle de la page : seule la page elle-meme dit si l'adresse y est encore)
+            $motif = (($p.Mot -split '\|')[1] -replace '^win11-\w$', 'win11-\w') + '\.exe'
+            if ($p.Hwid -eq 'AMD' -and $p.Texte -notmatch "https://drivers\.amd\.com/drivers/[\w.\-]*$motif") { $infos.Add("Pilotes : $($p.Nom) : la page d'AMD ne donne plus d'adresse, version connue utilisée") }
+            elseif ($p.Hwid -eq 'AMD' -and (Test-Adresse $lien $p.Origine) -lt 0) { $infos.Add("Pilotes : $($p.Nom) : rien à l'adresse lue sur la page d'AMD, version connue utilisée"); $lien = $connue }
             $p.Choix = @{ Guid = $lien; Titre = ($lien -split '/')[-1]; Octets = 0; Lien = $lien }
             continue
         }
@@ -224,7 +225,7 @@ $controles['Mises à jour des logiciels MCIE'] = {
     $m = @{}; foreach ($l in "$((Invoke-WebRequest "$brut/main/MCIE/Aide/maj.txt" -UseBasicParsing -TimeoutSec 60).Content)" -split '\r?\n') { $k, $x = $l.Split('=', 2); if ($x) { $m[$k] = $x } }
     $f = Join-Path $cache 'aide.exe'
     Save-Fichier "$brut/$($m.commit)/MCIE/Aide/MCIE-Aide-Setup.exe" $f
-    if ((Get-FileHash $f -Algorithm SHA256).Hash -ne $m.sha256) { 'l''installateur d''Aide MCIE ne correspond pas a maj.txt : les PC des clients refusent la mise à jour' }
+    if ((Get-FileHash $f -Algorithm SHA256).Hash -ne $m.sha256) { 'l''installateur d''Aide MCIE ne correspond pas à maj.txt : les PC des clients refusent la mise à jour' }
     $cleMcie = [regex]::Match([IO.File]::ReadAllText((Join-Path $repo 'tools\aide\MiseAJour.cs')), '<RSAKeyValue>.+?</RSAKeyValue>').Value
     $rsa = New-Object Security.Cryptography.RSACryptoServiceProvider; $rsa.FromXmlString($cleMcie)
     $texte = [Text.Encoding]::ASCII.GetBytes("MCIE-Aide`n$($m.version)`n$($m.commit)`n$($m.sha256)`n")
@@ -237,9 +238,10 @@ $aFaire = @($controles.Keys)
 foreach ($pause in $Pauses) {
     if (-not $aFaire) { break }
     if ($pause) { Write-Host "Nouvel essai dans $pause s : $($aFaire -join ', ')"; Start-Sleep $pause }
-    $script:pannes = 0; $infos.Clear()
+    $script:pannes = 0
     $aFaire = @(foreach ($nom in $aFaire) {
         Write-Host $nom
+        foreach ($x in @($infos | Where-Object { $_.StartsWith("$nom : ") })) { [void]$infos.Remove($x) }   # remarques de l'essai d'avant
         $r = @(try { & $controles[$nom] } catch { "$($_.Exception.Message)" })
         $problemes.Remove($nom)
         if ($r) { $problemes[$nom] = $r; foreach ($x in $r) { Write-Host "   KO $x" -ForegroundColor Red }; $nom } else { Write-Host '   OK' -ForegroundColor Green }
@@ -273,8 +275,8 @@ Publish-Etat -Branche $Branche -Message "Controle du $(Get-Date -Format 'dd/MM/y
 if ($SansAlerte) { return }
 Update-Alerte 'Contrôle automatique des clés : un point à voir' @($lignes | Where-Object { $_ -like 'PROBLEME=*' } | ForEach-Object { $_.Substring(9) })
 # Nouvelle version de Windows 11 : installee toute seule dans une machine virtuelle, pour savoir si les cles la supportent avant de la valider
-if ($nouvelleWindows -and $nouvelleWindows -ne $nouvelleDejaVue) {
-    $nom, $numero = $nouvelleWindows.Split(';')
+$nom, $numero = $nouvelleWindows.Split(';')
+if ($nom -and -not @($reste -like "ESSAI_NOUVEAU=$nom;*")) {   # pas encore de resultat pour elle
     $corps = @{ ref = 'main'; inputs = @{ nom = $nom; numero = $numero } } | ConvertTo-Json
     Invoke-RestMethod "https://api.github.com/repos/$($env:GITHUB_REPOSITORY)/actions/workflows/essai-complet.yml/dispatches" -Method Post -Headers @{ Authorization = "Bearer $($env:JETON)"; Accept = 'application/vnd.github+json' } `
         -UserAgent 'MCIE' -ContentType 'application/json' -Body $corps

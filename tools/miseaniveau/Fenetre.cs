@@ -45,10 +45,10 @@ namespace Mcie
                 });
             });
         }
-        // Choix de depart : comme l'ecran d'installation, tout est coche. Pas de bureautique sans la demander, et rien de ce que le PC a deja.
+        // Choix de depart : comme l'ecran d'installation, tout est coche sauf Bitdefender. Pas de bureautique sans la demander, et rien de ce que le PC a deja.
         void Preparer()
         {
-            rep.Apps.Clear(); foreach (var l in cle.Logiciels) if (l.Present || (l.SurCle && (l.Type != "bitdefender" || poste.AutreAntivirus == ""))) rep.Apps.Add(l.Num);
+            rep.Apps.Clear(); foreach (var l in cle.Logiciels) if (l.Present || (l.SurCle && l.Type != "bitdefender")) rep.Apps.Add(l.Num);
         }
 
         protected override void Page(Graphics g)

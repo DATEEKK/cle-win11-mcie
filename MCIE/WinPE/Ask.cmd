@@ -249,19 +249,21 @@ if errorlevel 1 ( echo   Lettres, chiffres et tirets uniquement. & goto CLEOFFIC
 rem ---------------- Fenetre PowerShell vide a la fin ----------------
 echo.
 set "PSF_MCIE="
-set "PSFIN=NON"
-set /p "PSF_MCIE=  Ouvrir une fenetre PowerShell a la fin (O = oui, Entree = non) : "
-if /i "!PSF_MCIE!"=="O" set "PSFIN=OUI"
+set "PSFIN=OUI"
+set /p "PSF_MCIE=  Ouvrir une fenetre PowerShell a la fin (Entree = oui, N = non) : "
+if /i "!PSF_MCIE!"=="N" set "PSFIN=NON"
 
 rem ---------------- Applications ----------------
 echo.
 echo   Applications :
 for /f "usebackq eol=# tokens=1,2 delims=;" %%a in ("%MCIE%\apps.txt") do echo     %%a = %%b
+rem Entree seule : toutes, sauf Bitdefender qui se demande par son numero
 set "ALLAPPS="
-for /f "usebackq eol=# tokens=1 delims=;" %%a in ("%MCIE%\apps.txt") do set "ALLAPPS=!ALLAPPS! %%a"
+set "SAUF_MCIE="
+for /f "usebackq eol=# tokens=1-3 delims=;" %%a in ("%MCIE%\apps.txt") do if /i "%%c"=="bitdefender" ( set "SAUF_MCIE= sauf %%b" ) else set "ALLAPPS=!ALLAPPS! %%a"
 :APPS
 set "APPS_MCIE="
-set /p "APPS_MCIE=  Numeros separes par des espaces (Entree = toutes, 0 = aucune) : "
+set /p "APPS_MCIE=  Numeros separes par des espaces (Entree = toutes!SAUF_MCIE!, 0 = aucune) : "
 if not defined APPS_MCIE set "APPS_MCIE=!ALLAPPS!"
 if "!APPS_MCIE!"=="0" set "APPS_MCIE="
 if defined APPS_MCIE (
@@ -305,6 +307,8 @@ set /p "OK_MCIE=  Entree pour lancer l'installation, N pour recommencer : "
 if /i "!OK_MCIE!"=="N" goto ENTETE
 
 rem ---------------- Partitionnement : GPT en UEFI, MBR en BIOS ----------------
+rem Partition de recuperation de 1500 Mo : son image Winre.wim en prend deja 854 en 26H2, et Windows demande 250 Mo libres pour la mettre a jour
+rem (sinon une mise a jour reste en echec, erreur 0x80070643). Avec 1000 Mo, il en restait 128.
 :PARTITION
 echo.
 echo   Preparation du disque %CIBLE%...
@@ -320,7 +324,7 @@ echo format quick fs=fat32 label="System"
 echo assign letter=S
 echo create partition msr size=16
 echo create partition primary
-echo shrink minimum=1000
+echo shrink minimum=1500
 echo format quick fs=ntfs label="Windows"
 echo assign letter=W
 echo create partition primary
@@ -339,7 +343,7 @@ echo format quick fs=ntfs label="System"
 echo assign letter=S
 echo active
 echo create partition primary
-echo shrink minimum=1000
+echo shrink minimum=1500
 echo format quick fs=ntfs label="Windows"
 echo assign letter=W
 echo create partition primary

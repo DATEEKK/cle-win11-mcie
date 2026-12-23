@@ -6,11 +6,16 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 ## Pro
 
 ### 23 décembre 2026
+- Clé déjà faite : le logiciel la reconnaît et demande s'il faut la mettre à jour ou la refaire
+- Au départ, Bitdefender est décoché et « PowerShell à la fin » est coché
 - Contrôle automatique chaque semaine de tout ce que la clé télécharge ; le résultat s'affiche dans la carte Configuration
 - Un site ou un pilote qui change ne bloque plus la création : la dernière adresse qui marchait est utilisée
 - Une future version de Windows (27H2) attend d'avoir été essayée : ni sur la clé, ni pendant l'installation
 - Token GitHub : prévenu 30 jours avant sa fin, et la création continue si GitHub ne répond pas
 - Clés de licence de Windows et d'Office posées même sans VBScript, que Microsoft retire
+- Port Ethernet Realtek : pilote de 2026, au lieu d'un pilote de 2024 ou absent certains jours
+- Partition de récupération plus grande : Windows peut mettre à jour son outil de dépannage, sans mise à jour en échec
+- Écran de démarrage de la clé : l'écriture n'est plus penchée
 - Plus aucune mise à jour ni pilote Intel ou AMD en attente à la fin : dernière recherche juste avant le rapport
 - Pilotes chipset Intel et AMD sur la clé, chaque PC reçoit les siens ; plus de pilote réservé aux Intel d'avant la 8e génération
 - Installation plus courte : mises à jour et réglages faits pendant qu'Office s'installe
@@ -55,11 +60,16 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 ## Famille
 
 ### 23 décembre 2026
+- Clé déjà faite : le logiciel la reconnaît et demande s'il faut la mettre à jour ou la refaire
+- Au départ, Bitdefender est décoché et « PowerShell à la fin » est coché
 - Contrôle automatique chaque semaine de tout ce que la clé télécharge ; le résultat s'affiche dans la carte Configuration
 - Un site ou un pilote qui change ne bloque plus la création : la dernière adresse qui marchait est utilisée
 - Une future version de Windows (27H2) attend d'avoir été essayée : ni sur la clé, ni pendant l'installation
 - Token GitHub : prévenu 30 jours avant sa fin, et la création continue si GitHub ne répond pas
 - Clés de licence de Windows et d'Office posées même sans VBScript, que Microsoft retire
+- Port Ethernet Realtek : pilote de 2026, au lieu d'un pilote de 2024 ou absent certains jours
+- Partition de récupération plus grande : Windows peut mettre à jour son outil de dépannage, sans mise à jour en échec
+- Écran de démarrage de la clé : l'écriture n'est plus penchée
 - Plus aucune mise à jour ni pilote Intel ou AMD en attente à la fin : dernière recherche juste avant le rapport
 - Pilotes chipset Intel et AMD sur la clé, chaque PC reçoit les siens ; plus de pilote réservé aux Intel d'avant la 8e génération
 - Installation plus courte : mises à jour et réglages faits pendant qu'Office s'installe
@@ -97,6 +107,8 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 ## Mise à niveau
 
 ### 23 décembre 2026
+- Clé déjà faite : le logiciel la reconnaît et demande s'il faut la mettre à jour ou la refaire
+- Au départ, Bitdefender est décoché et « PowerShell à la fin » est coché
 - Contrôle automatique chaque semaine de tout ce que la clé télécharge ; le résultat s'affiche dans la carte Configuration
 - Un site ou un pilote qui change ne bloque plus la création : la dernière adresse qui marchait est utilisée
 - Une future version de Windows (27H2) attend d'avoir été essayée : ni sur la clé, ni pendant l'installation

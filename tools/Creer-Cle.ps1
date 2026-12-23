@@ -40,6 +40,7 @@ param(
     [string]$Suivi,                                                # logiciel MCIE-CLE : dossier ou ecrire l'avancement ; aucune question n'est posee
     [double]$TailleDisque = 0,                                     # logiciel MCIE-CLE : taille de la cle choisie, pour ne jamais se tromper de disque
     [switch]$Demarrage2023,                                        # demarrage signe avec le certificat Secure Boot de 2023 au lieu de celui de 2011
+    [switch]$FormaterCle,                                          # refait la cle entierement, meme si elle peut etre mise a jour (sinon seuls les fichiers changes sont ecrits)
     [switch]$MiseANiveau,                                          # cle reservee aux mises a niveau de Windows 10, a lancer dans la session du client
     [string]$CatalogUrl = 'https://go.microsoft.com/fwlink/?LinkId=2156292'   # ancien catalogue, fige par Microsoft en juin 2025 : seulement en secours
 )
@@ -1010,7 +1011,7 @@ try {
         $mui = Join-Path $env:WINDIR "System32\$l\choice.exe.mui"
         if (Test-Path $mui) { New-Item -ItemType Directory -Force -Path (Join-Path $outils $l) | Out-Null; Copy-Item $mui (Join-Path $outils $l) -Force }
     }
-} catch { Write-Warning "choice.exe non copie : $_" }
+} catch { Write-Warning "choice.exe non copié : $_" }
 }
 # Ajout des reglages secrets au config.ini de la cle
 $cfgCle = Join-Path $config 'MCIE\config.ini'
@@ -1035,11 +1036,11 @@ elseif (-not $secrets.WIFI_SSID) { Write-Warning 'Wi-Fi : WIFI_SSID absent de co
 Set-Content $cfgCle $contenu -Encoding UTF8
 if ($Edition -eq 'Pro') {
     if ($secrets.MDP_ADMIN2) { Write-Host "Compte de secours : $($secrets.COMPTE_ADMIN2) sera cree sur les PC." -ForegroundColor Green }
-    else { Write-Warning "Compte de secours MCIE07 : pas de mot de passe (MDP_ADMIN2) lu sur GitHub, il ne sera PAS cree sur les PC." }
+    else { Write-Warning "Compte de secours MCIE07 : pas de mot de passe (MDP_ADMIN2) lu sur GitHub, il ne sera PAS créé sur les PC." }
 }
 if (-not ($contenu -match '^LIEN_BITDEFENDER=.')) {
     # Sans le lien, Bitdefender n'est pas propose dans la liste des logiciels de la cle
-    Write-Warning "Bitdefender : pas de lien ($nomLien) lu sur GitHub, il ne sera pas propose."
+    Write-Warning "Bitdefender : pas de lien ($nomLien) lu sur GitHub, il ne sera pas proposé."
     $f = Join-Path $config 'MCIE\apps.txt'
     Set-Content $f @(Get-Content $f | Where-Object { $_ -notmatch '^\d+;[^;]*;bitdefender;' }) -Encoding ASCII
 }
@@ -1191,8 +1192,8 @@ foreach ($app in $aPrendre) {
             Write-Host ("{0} : {1:N0} Mo, signe par {2}" -f $app.Nom, ((Get-Item $enCache).Length / 1MB), $signe)
         } catch {
             Remove-Item $tmp -Force -ErrorAction SilentlyContinue
-            if (Test-Path $enCache) { Write-Warning "$($app.Nom) : telechargement impossible ($_), version en cache utilisee." }
-            else { Write-Warning "$($app.Nom) : telechargement impossible ($_). Il manquera sur la cle." }
+            if (Test-Path $enCache) { Write-Warning "$($app.Nom) : téléchargement impossible ($_), version en cache utilisée." }
+            else { Write-Warning "$($app.Nom) : téléchargement impossible ($_). Il manquera sur la clé." }
         }
     }
     if (-not $Preparer -and (Test-Path $enCache)) { Copy-Item $enCache (Join-Path $config "MCIE\$($app.Valeur)") -Force }
@@ -1219,7 +1220,7 @@ if (-not $Preparer) { try {
         if (-not $pris) { $pris = $trouves | Where-Object { try { [void](Test-Signature $_.FullName 'AnyDesk|philandro'); $true } catch { $false } } | Select-Object -First 1 }
         if ($pris) { Copy-Item -LiteralPath $pris.FullName $anydesk; Write-Host "AnyDesk : $($pris.FullName) garde dans prive\AnyDesk.exe" }
         else {
-            Write-Warning 'AnyDesk : votre fichier est introuvable dans Telechargements, version officielle du site utilisee (pour mettre la votre : prive\AnyDesk.exe).'
+            Write-Warning 'AnyDesk : votre fichier est introuvable dans Téléchargements, version officielle du site utilisée (pour mettre la vôtre : prive\AnyDesk.exe).'
             $neufAny = Join-Path $cacheApps 'neuf-AnyDesk.exe'
             Save-Fichier 'https://download.anydesk.com/AnyDesk.exe' $neufAny
             Move-Item -LiteralPath $neufAny (Join-Path $cacheApps 'AnyDesk.exe') -Force
@@ -1229,7 +1230,7 @@ if (-not $Preparer) { try {
     [void](Test-Signature $src 'AnyDesk|philandro')
     Copy-Item $src (Join-Path $config 'MCIE\Installeurs\AnyDesk.exe') -Force
     Write-Host 'AnyDesk : sur la cle'
-} catch { if ("$_" -eq 'ANNULE') { throw }; Write-Warning "AnyDesk absent de la cle : $_" } }
+} catch { if ("$_" -eq 'ANNULE') { throw }; Write-Warning "AnyDesk absent de la clé : $_" } }
 
 # GLPI Agent (cles Pro, propose au client "Contrat") : la liste des entreprises vient du depot prive, sinon de prive\glpi-agent-tag.txt.
 # Elle contient des noms de clients : jamais dans ce depot public, et Ask.cmd ne la copie pas sur les PC.
@@ -1270,7 +1271,7 @@ if (-not $Preparer -and $Edition -eq 'Pro') { try {
     Copy-Item $msiGlpi (Join-Path $dossierGlpi 'GLPI-Agent.msi') -Force
     [IO.File]::WriteAllLines((Join-Path $dossierGlpi 'tags.txt'), [string[]]$tagsGlpi, (New-Object Text.UTF8Encoding($false)))   # en dernier : sa presence fait proposer GLPI
     Write-Host "GLPI Agent $glpiVersion : sur la cle, $($tagsGlpi.Count) entreprises"
-} catch { if ("$_" -eq 'ANNULE') { throw }; Write-Warning "GLPI Agent : il ne sera pas propose sur cette cle ($_)." } }
+} catch { if ("$_" -eq 'ANNULE') { throw }; Write-Warning "GLPI Agent : il ne sera pas proposé sur cette clé ($_)." } }
 
 # Pilotes de MCIE\pilotes.txt (stockage Intel RST/VMD et AMD RAID, Wi-Fi, Ethernet, pave tactile) : dernier pilote du catalogue Microsoft Update pour chaque
 # puce de MCIE\pilotes.txt, verifie (signature Microsoft) et garde en cache si le catalogue ne repond pas.
@@ -1955,8 +1956,8 @@ if ($refaire.office -and -not $forcer -and $dejaLa -and (Test-Path $odt)) {
 # Telechargement d'avance arrete en route (connexion...) : il est refait
 if ($officeAvance -and $officeAvance.P.HasExited -and ($officeAvance.P.ExitCode -ne 0 -or -not (Test-Path "$neufOffice\Office\Data"))) { Write-Host "Office : telechargement d'avance arrete (code $($officeAvance.P.ExitCode))"; $officeAvance = $null }
 if (-not $officeAvance -and ($refaire.office -or -not $dejaLa -or -not (Test-Path $odt))) { try { Save-OutilOffice } catch {
-    if (Test-Path $odt) { Write-Warning "Outil Office : telechargement impossible ($_), version en cache utilisee." }
-    else { Write-Warning "Outil Office : telechargement impossible ($_)." }
+    if (Test-Path $odt) { Write-Warning "Outil Office : téléchargement impossible ($_), version en cache utilisée." }
+    else { Write-Warning "Outil Office : téléchargement impossible ($_)." }
 } }
 # Taille d'un dossier en cours d'ecriture. La taille donnee par Get-ChildItem n'avance qu'a la fermeture de chaque fichier : lue dans le fichier ouvert
 function Get-TailleReelle([string]$Dossier) {
@@ -2030,7 +2031,7 @@ if (Test-Path $odt) {
     }
 }
 }   # ===== fin d'Office
-if (-not $Preparer -and -not (Test-Path (Join-Path $config 'MCIE\Office\Office\Data'))) { Write-Warning 'Office absent de la cle : il ne pourra pas etre installe sans Internet.' }
+if (-not $Preparer -and -not (Test-Path (Join-Path $config 'MCIE\Office\Office\Data'))) { Write-Warning 'Office absent de la clé : il ne pourra pas être installé sans Internet.' }
 
 $ProgressPreference = 'Continue'
 if (-not $Preparer) {   # ===== ISO, dossier ou cle
@@ -2114,7 +2115,7 @@ if ($Iso -or ($PasDeCle -and -not $Dossier)) {
     $oscdimg = @((Join-Path $PSScriptRoot 'oscdimg.exe'),
         "${env:ProgramFiles(x86)}\Windows Kits\10\Assessment and Deployment Kit\Deployment Tools\amd64\Oscdimg\oscdimg.exe") |
         Where-Object { Test-Path $_ } | Select-Object -First 1
-    if (-not $oscdimg) { Write-Warning 'oscdimg.exe introuvable (Windows ADK) : ISO non creee.' }
+    if (-not $oscdimg) { Write-Warning 'oscdimg.exe introuvable (Windows ADK) : ISO non créée.' }
     else {
         $staging = Join-Path $travail 'iso'
         Remove-Dossier $staging
@@ -2124,7 +2125,7 @@ if ($Iso -or ($PasDeCle -and -not $Dossier)) {
         $out = Join-Path $repo ('out\Win11-{0}-MCIE-{1:yyyy-MM}.iso' -f $Edition, (Get-Date))
         New-Item -ItemType Directory -Force -Path (Split-Path $out) | Out-Null
         & $oscdimg -m -o -u2 -udfver102 -lWIN11_MCIE "-bootdata:2#p0,e,b$staging\boot\etfsboot.com#pEF,e,b$staging\efi\microsoft\boot\efisys.bin" $staging $out
-        if ($LASTEXITCODE -eq 0) { Write-Host "ISO : $out" -ForegroundColor Green } else { Write-Warning "oscdimg a echoue (code $LASTEXITCODE)" }
+        if ($LASTEXITCODE -eq 0) { Write-Host "ISO : $out" -ForegroundColor Green } else { Write-Warning "oscdimg a échoué (code $LASTEXITCODE)" }
         Remove-Item $staging -Recurse -Force -ErrorAction SilentlyContinue
     }
 }
@@ -2158,7 +2159,7 @@ elseif ($usb) {
         Sort-Object { if ($_.PSIsContainer) { (Get-ChildItem $_.FullName -Recurse -File | Measure-Object Length -Sum).Sum } else { $_.Length } } -Descending)
     foreach ($g in $gros) {
         if ($besoin -le $place) { break }
-        Write-Warning ("Cle trop petite ({0:N1} Go necessaires) : pilote graphique '{1}' retire, Windows Update l'installera. Cle de 32 Go conseillee." -f ($besoin / 1GB), $g.Name)
+        Write-Warning ("Clé trop petite ({0:N1} Go nécessaires) : pilote graphique « {1} » retiré, Windows Update l'installera. Clé de 32 Go conseillée." -f ($besoin / 1GB), $g.Name)
         Remove-Dossier $g.FullName
         @(Get-Content $index | Where-Object { $_.Split(';')[1] -ne "Video\$($g.Name)" }) | Set-Content $index -Encoding ASCII
         $besoin = & $mesurer
@@ -2168,7 +2169,7 @@ elseif ($usb) {
     if ($besoin -gt $place) { throw ("cle trop petite : {0:N1} Go necessaires, {1:N1} Go disponibles. Elle n'a pas ete effacee." -f ($besoin / 1GB), ($place / 1GB)) }
     if (-not ('McieFat32' -as [type])) { Add-Type -Path (Join-Path $PSScriptRoot 'Fat32.cs') }
     $nomVolume = if ($MiseANiveau) { 'MCIE_W10W11' } else { 'WIN11_MCIE' }   # 11 lettres au plus en FAT32
-    $letter = Get-CleMcie $nomVolume; $plan = $null
+    $letter = if ($FormaterCle) { '' } else { Get-CleMcie $nomVolume }; $plan = $null
     if ($letter) {
         Step 'Comparaison de la clé avec les fichiers du PC' cle 0 0.6
         try {
@@ -2232,7 +2233,7 @@ elseif ($usb) {
     $bootsect = Join-Path $base 'boot\bootsect.exe'
     if ($MiseANiveau) { Write-Host 'Cle de mise a niveau : pas de demarrage' }
     elseif (Test-Path $bootsect) { & $bootsect /nt60 "$letter`:" /force /mbr | Out-Null }
-    else { Write-Warning 'bootsect.exe introuvable : la cle ne demarrera qu''en UEFI.' }
+    else { Write-Warning 'bootsect.exe introuvable : la clé ne démarrera qu''en UEFI.' }
 
     if ($plan) {
         Step "Copie des fichiers changés sur la clé ($letter`:)" cle 0.6 0.98
