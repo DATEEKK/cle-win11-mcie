@@ -1,0 +1,635 @@
+﻿# Fonctions partagees par les scripts MCIE.
+$ErrorActionPreference = 'Continue'
+$Global:McieRoot = 'C:\MCIE'
+$Global:McieLogs = Join-Path $McieRoot 'Logs'
+New-Item -ItemType Directory -Force -Path $McieLogs | Out-Null
+
+function Read-McieIni([string]$Path) {
+    $h = [ordered]@{}
+    if (Test-Path $Path) {
+        foreach ($line in Get-Content -LiteralPath $Path) {
+            if ($line -match '^\s*#' -or $line -notmatch '=') { continue }
+            $i = $line.IndexOf('=')
+            $h[$line.Substring(0, $i).Trim()] = $line.Substring($i + 1).Trim()
+        }
+    }
+    return $h
+}
+
+function Get-McieApps {
+    Get-Content -LiteralPath (Join-Path $McieRoot 'apps.txt') |
+        Where-Object { $_ -and $_ -notmatch '^\s*#' } |
+        ForEach-Object {
+            $f = $_.Split(';')
+            [pscustomobject]@{ Num = $f[0].Trim(); Nom = $f[1]; Type = $f[2]; Valeur = $f[3]; Args = $f[4]; Detection = $f[5]; Source = $f[6]; Winget = $f[7] }
+        }
+}
+
+# Reponses donnees au debut de l'installation. answers.ini est supprime a la fin
+# (sa presence veut dire "installation en cours" pour Ask.cmd) ; attendu.ini garde les memes valeurs pour le rapport.
+function Get-McieAnswers {
+    $a = Read-McieIni (Join-Path $McieRoot 'answers.ini')
+    if ($a.Count -eq 0) { $a = Read-McieIni (Join-Path $McieLogs 'attendu.ini') }
+    return $a
+}
+
+function Get-McieConfig { Read-McieIni (Join-Path $McieRoot 'config.ini') }
+
+function Write-McieLog([string]$Message, [string]$Level = 'INFO') {
+    $line = '{0:yyyy-MM-dd HH:mm:ss} [{1}] {2}' -f (Get-Date), $Level, $Message
+    $color = @{ INFO = 'Gray'; OK = 'Green'; ERREUR = 'Red'; ETAPE = 'Cyan' }[$Level]
+    if (-not $color) { $color = 'Yellow' }
+    Write-Host $line -ForegroundColor $color
+    Add-Content -LiteralPath (Join-Path $McieLogs 'mcie.log') -Value $line -Encoding UTF8
+}
+
+function Set-McieReg([string]$Path, [string]$Name, $Value, [string]$Type = 'DWord') {
+    if (-not (Test-Path $Path)) { New-Item -Path $Path -Force | Out-Null }
+    New-ItemProperty -Path $Path -Name $Name -Value $Value -PropertyType $Type -Force | Out-Null
+}
+
+function Get-McieReg([string]$Path, [string]$Name) {
+    try { (Get-ItemProperty -Path $Path -Name $Name -ErrorAction Stop).$Name } catch { $null }
+}
+
+# Reglages de Windows pour toute la machine : installation neuve (Specialize.ps1) et mise a niveau d'un PC client (-SurPlace, MiseANiveau.ps1)
+function Set-McieReglagesMachine([switch]$SurPlace) {
+    # --- Reglages Windows demandes par Val (2026-12-07) ---
+    # Exigences Windows 11 (TPM, Secure Boot...) : deja ignorees a l'installation (DISM), et aussi
+    # pour les futures mises a jour de version.
+    Set-McieReg 'HKLM:\SYSTEM\Setup\MoSetup' 'AllowUpgradesWithUnsupportedTPMOrCPU' 1
+
+    # Pas de chiffrement automatique du disque (choix MCIE) : Windows 11 l'active seul a l'installation sur les PC recents.
+    # BitLocker peut toujours etre active a la main.
+    Set-McieReg 'HKLM:\SYSTEM\CurrentControlSet\Control\BitLocker' 'PreventDeviceEncryption' 1
+
+    # Smart App Control desactive (on ne peut plus le reactiver ensuite)
+    Set-McieReg 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy' 'VerifiedAndReputablePolicyState' 0
+    # SmartScreen desactive dans Windows et Edge
+    Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer' 'SmartScreenEnabled' 'Off' String
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' 'EnableSmartScreen' 0
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'SmartScreenEnabled' 0
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'SmartScreenPuaEnabled' 0
+    # Controle de compte d'utilisateur : « Ne jamais avertir », comme le curseur de Windows tout en bas (choix de Val, 2026-12-22).
+    # EnableLUA reste a 1 : a 0, les applications du Microsoft Store ne s'ouvrent plus.
+    $uac = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'
+    Set-McieReg $uac 'EnableLUA' 1
+    Set-McieReg $uac 'ConsentPromptBehaviorAdmin' 0
+    Set-McieReg $uac 'PromptOnSecureDesktop' 0
+    # Edge : pas de demarrage anticipe ni de fonctionnement en arriere-plan, pas de raccourci bureau
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'StartupBoostEnabled' 0
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'BackgroundModeEnabled' 0
+    # Pas d'ecrans de bienvenue d'Edge (le rapport final s'ouvre directement)
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'HideFirstRunExperience' 1
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\EdgeUpdate' 'CreateDesktopShortcutDefault' 0
+    # Widgets (actualites et meteo en bas a gauche) desactives
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Dsh' 'AllowNewsAndInterests' 0
+    # Pas de telechargement d'applications liees au materiel
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Device Metadata' 'PreventDeviceMetadataFromNetwork' 1
+    Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Device Metadata' 'PreventDeviceMetadataFromNetwork' 1
+    # Scripts PowerShell autorises (RemoteSigned)
+    # (ecrit directement : Set-ExecutionPolicy leve une fausse erreur quand ce script tourne en Bypass)
+    # Mise a niveau d'un PC client : un reglage deja choisi reste, et l'expiration des mots de passe n'est pas touchee
+    $ps = 'HKLM:\SOFTWARE\Microsoft\PowerShell\1\ShellIds\Microsoft.PowerShell'
+    if (-not $SurPlace -or -not (Get-McieReg $ps 'ExecutionPolicy')) { Set-McieReg $ps 'ExecutionPolicy' 'RemoteSigned' String }
+    # Mots de passe sans expiration
+    if (-not $SurPlace) { net.exe accounts /maxpwage:UNLIMITED | Out-Null }
+
+    # --- Reglages repris d'Atlas OS, gardes seulement s'ils sont surs pour des PC de bureau et portables ---
+    # Pas d'applis "suggerees" (jeux, pubs) installees en arriere-plan a la premiere session : plus rapide
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\CloudContent' 'DisableWindowsConsumerFeatures' 1
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\CloudContent' 'DisableCloudOptimizedContent' 1
+    # Recherche du menu Demarrer sans resultats web Bing
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Explorer' 'DisableSearchBoxSuggestions' 1
+    # Telemetrie au minimum possible sur Pro (niveau "requis")
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection' 'AllowTelemetry' 1
+    # Recall (captures d'ecran IA) desactive
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsAI' 'DisableAIDataAnalysis' 1
+    # Demarrage rapide desactive : vrai redemarrage a chaque arret, evite des soucis de pilotes et de mises a jour
+    Set-McieReg 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power' 'HiberbootEnabled' 0
+}
+
+# Reglages de Chrome quand c'est MCIE qui l'installe
+function Set-McieChrome {
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'BookmarkBarEnabled' 1   # barre de favoris toujours visible
+    # AdBlock (Chrome Web Store) : installe au premier lancement de Chrome (fait par PostInstall.ps1) et epingle a droite de la barre d'adresse.
+    # force_installed : avec normal_installed, Chrome attendait l'accord de l'utilisateur et AdBlock restait invisible (premier test sur
+    # un vrai PC). L'utilisateur peut le mettre en pause sur un site, pas le retirer.
+    Set-McieReg 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'ExtensionSettings' '{"gighmmpiobklfepjocnamgkkbiglidom":{"installation_mode":"force_installed","update_url":"https://clients2.google.com/service/update2/crx","toolbar_pin":"force_pinned"}}' String
+}
+
+# Chrome a ete installe et regle par MCIE (pas celui qu'un client avait deja)
+function Test-McieChromeRegle { (Get-McieReg 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'ExtensionSettings') -match 'gighmmpiobklfepjocnamgkkbiglidom.*force_installed' }
+
+# Mise a niveau d'un PC client (reponse MODE=MISEANIVEAU) : ce qui existait avant, releve avant la migration (MiseANiveau.ps1) puis
+# compare a la fin (Verify.ps1). Rien n'est modifie : lecture seule.
+$Global:McieEtatAvant = Join-Path $McieLogs 'avant.json'
+function Get-McieEtatClient {
+    $reseau = @(foreach ($c in @(Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object HardwareInterface)) {
+        $r = Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\$($c.InterfaceGuid)" -ErrorAction SilentlyContinue
+        $dns = "$($r.NameServer)" -replace '[,\s]+', ', '
+        [pscustomobject]@{
+            Mac = "$($c.MacAddress)"; Nom = "$($c.Name)"
+            Adresse = $(if ($r -and $r.EnableDHCP -eq 0) { "fixe $(@($r.IPAddress) -join ', ') / $(@($r.SubnetMask) -join ', '), passerelle $(@($r.DefaultGateway) -join ', ')" } else { 'automatique' })
+            Dns = $(if ($dns) { $dns } else { 'automatique' })
+        }
+    })
+    $lecteurs = @(Get-ChildItem 'HKCU:\Network' -ErrorAction SilentlyContinue | ForEach-Object { "$($_.PSChildName.ToUpper()): $((Get-ItemProperty $_.PSPath).RemotePath)" })
+    # Sans les elements que Windows remplace ou retire lui-meme pendant une mise a niveau
+    $logiciels = @(foreach ($k in 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*',
+                                 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*') {
+        Get-ItemProperty $k -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -and $_.SystemComponent -ne 1 -and -not $_.ParentKeyName } | ForEach-Object { "$($_.DisplayName)" }
+    }) | Where-Object { $_ -notmatch '^Microsoft (Edge|Update Health)|OneDrive|\bKB\d{6}|Assistant .*Windows 1|Windows 1\d .*Assistant|PC Health Check|int.grit. du PC' } | Sort-Object -Unique
+    [pscustomobject]@{ Reseau = $reseau; Lecteurs = $lecteurs; Logiciels = @($logiciels); Fond = "$(Get-McieReg 'HKCU:\Control Panel\Desktop' 'WallPaper')" }
+}
+# Tache planifiee qui lance la suite de l'installation a l'ouverture de session, avec les droits administrateur. $Compte : nom ou SID.
+function Register-McieSuite([string]$Script, [string]$Options, [string]$Compte) {
+    $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$Script`" $Options"
+    $declencheur = New-ScheduledTaskTrigger -AtLogOn -User $Compte
+    $principal = New-ScheduledTaskPrincipal -UserId $Compte -LogonType Interactive -RunLevel Highest
+    $reglages = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 8)
+    Register-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Action $action -Trigger $declencheur -Principal $principal -Settings $reglages -Force -ErrorAction Stop | Out-Null
+}
+# Autre antivirus que celui de Windows et que Bitdefender, d'apres le Centre de securite ('' s'il n'y en a pas) : deux antivirus se genent
+function Get-McieAutreAntivirus {
+    @(Get-CimInstance -Namespace 'root\SecurityCenter2' -ClassName AntiVirusProduct -ErrorAction SilentlyContinue | ForEach-Object { "$($_.displayName)" } |
+        Where-Object { $_ -and $_ -notmatch 'Windows Defender|Microsoft Defender|Bitdefender' } | Select-Object -Unique) -join ', '
+}
+
+# Acces a SystemParametersInfo (effets visuels).
+if (-not ('McieSpi' -as [type])) {
+    try { Add-Type -ErrorAction Stop @'
+using System;
+using System.Runtime.InteropServices;
+public static class McieSpi {
+    [StructLayout(LayoutKind.Sequential)]
+    public struct ANIMATIONINFO { public uint cbSize; public int iMinAnimate; }
+    [DllImport("user32.dll", SetLastError = true)]
+    public static extern bool SystemParametersInfo(uint action, uint uParam, IntPtr pvParam, uint flags);
+    [DllImport("user32.dll", SetLastError = true)]
+    public static extern bool SystemParametersInfo(uint action, uint uParam, ref int pvParam, uint flags);
+    [DllImport("user32.dll", SetLastError = true)]
+    public static extern bool SystemParametersInfo(uint action, uint uParam, ref ANIMATIONINFO pvParam, uint flags);
+    [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    public static extern bool SystemParametersInfo(uint action, uint uParam, string pvParam, uint flags);
+    [DllImport("kernel32.dll")]
+    public static extern uint SetThreadExecutionState(uint etat);
+}
+'@ } catch { Write-Warning "Add-Type McieSpi : $_" }
+}
+
+# Acces a IDesktopWallpaper (fond d'ecran et sa position, comme Parametres > Personnalisation).
+if (-not ('McieWallpaper' -as [type])) {
+    try { Add-Type -ErrorAction Stop @'
+using System;
+using System.Runtime.InteropServices;
+[ComImport, Guid("B92B56A9-8B55-4E14-9A89-0199BBB6F93B"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface IMcieDesktopWallpaper {
+    void SetWallpaper([MarshalAs(UnmanagedType.LPWStr)] string monitorID, [MarshalAs(UnmanagedType.LPWStr)] string wallpaper);
+    [return: MarshalAs(UnmanagedType.LPWStr)] string GetWallpaper([MarshalAs(UnmanagedType.LPWStr)] string monitorID);
+    [return: MarshalAs(UnmanagedType.LPWStr)] string GetMonitorDevicePathAt(uint monitorIndex);
+    uint GetMonitorDevicePathCount();
+    void GetMonitorRECT([MarshalAs(UnmanagedType.LPWStr)] string monitorID, IntPtr displayRect);
+    void SetBackgroundColor(uint color);
+    uint GetBackgroundColor();
+    void SetPosition(int position);
+    int GetPosition();
+}
+// PowerShell ne voit pas l'interface d'un objet COM : on passe par ces methodes statiques.
+public static class McieWallpaper {
+    static IMcieDesktopWallpaper Create() {
+        return (IMcieDesktopWallpaper)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("C2CF3110-460E-4fc1-B9D0-8A1C0C9CC4BD")));
+    }
+    // position : 0 = centrer, 1 = mosaique, 2 = etirer, 3 = ajuster, 4 = remplir, 5 = etendre
+    public static void Set(string path, int position, uint color) {
+        IMcieDesktopWallpaper w = Create();
+        w.SetBackgroundColor(color);
+        w.SetWallpaper(null, path);
+        w.SetPosition(position);
+    }
+    public static int GetPosition() { return Create().GetPosition(); }
+}
+'@ } catch { Write-Warning "Add-Type McieWallpaper : $_" }
+}
+
+# Pour ces reglages, l'action GET = action SET - 1.
+$Global:McieSpiBool = [ordered]@{
+    'Animations generales (UIEffects)'                       = @{ Set = 0x103F; Value = $true  }
+    'Faire disparaitre ou apparaitre les menus'              = @{ Set = 0x1003; Value = $true  }
+    'Fondu des menus'                                        = @{ Set = 0x1013; Value = $true  }
+    'Afficher les listes modifiables (animation)'            = @{ Set = 0x1005; Value = $false }
+    'Faire defiler regulierement la zone de liste'           = @{ Set = 0x1007; Value = $false }
+    'Faire disparaitre les elements du menu apres un clic'   = @{ Set = 0x1015; Value = $false }
+    'Faire disparaitre ou apparaitre les infobulles'         = @{ Set = 0x1017; Value = $true  }
+    'Fondu des infobulles'                                   = @{ Set = 0x1019; Value = $true  }
+    'Ombres sous le pointeur de la souris'                   = @{ Set = 0x101B; Value = $true  }
+    'Ombre sous les fenetres'                                = @{ Set = 0x1025; Value = $false }
+    'Animer les controles a l''interieur des fenetres'       = @{ Set = 0x1043; Value = $false }
+}
+
+# Options de performances de Windows : "Parametres personnalises", les memes cases que sur la capture de MCIE
+function Set-McieEffets {
+    Set-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects' 'VisualFXSetting' 3
+    foreach ($e in $McieSpiBool.GetEnumerator()) {
+        [void][McieSpi]::SystemParametersInfo($e.Value.Set, 0, [IntPtr][int]$e.Value.Value, 3)
+    }
+    [void][McieSpi]::SystemParametersInfo(0x0025, 0, [IntPtr]::Zero, 3)  # contenu des fenetres pendant deplacement : non
+    [void][McieSpi]::SystemParametersInfo(0x004B, 1, [IntPtr]::Zero, 3)  # lisser les polices : oui
+    $anim = New-Object McieSpi+ANIMATIONINFO
+    $anim.cbSize = 8; $anim.iMinAnimate = 0                               # animer reduction/agrandissement : non
+    [void][McieSpi]::SystemParametersInfo(0x0049, 8, [ref]$anim, 3)
+    Set-McieReg 'HKCU:\Control Panel\Desktop\WindowMetrics' 'MinAnimate' '0' String
+    $adv = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+    Set-McieReg $adv 'TaskbarAnimations' 0      # animations barre des taches : non
+    Set-McieReg $adv 'ListviewAlphaSelect' 0    # rectangle de selection translucide : non
+    Set-McieReg $adv 'ListviewShadow' 1         # ombres nom des icones du bureau : oui
+    Set-McieReg $adv 'IconsOnly' 0              # miniatures au lieu d'icones : oui
+    Set-McieReg 'HKCU:\Software\Microsoft\Windows\DWM' 'EnableAeroPeek' 1             # Peek : oui
+    Set-McieReg 'HKCU:\Software\Microsoft\Windows\DWM' 'AlwaysHibernateThumbnails' 0  # miniatures barre des taches : non
+}
+
+# Demarrage et recuperation (cles Famille) : pas de liste de systemes au demarrage, evenement note dans le journal,
+# pas de redemarrage automatique apres un ecran bleu (le message reste lisible), pas de fichier de vidage.
+function Set-McieDemarrage {
+    $cc = 'HKLM:\SYSTEM\CurrentControlSet\Control\CrashControl'
+    Set-McieReg $cc 'LogEvent' 1
+    Set-McieReg $cc 'AutoReboot' 0
+    Set-McieReg $cc 'CrashDumpEnabled' 0
+    Set-McieReg $cc 'Overwrite' 1
+    # Plusieurs Windows sur le PC (mise a niveau d'un PC client) : la liste reste, sinon l'autre ne serait plus accessible
+    if (@(& "$env:SystemRoot\System32\bcdedit.exe" /enum | Select-String 'winload').Count -gt 1) { return }
+    & "$env:SystemRoot\System32\bcdedit.exe" /timeout 0 | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "bcdedit : code $LASTEXITCODE" }
+}
+
+# Mise en veille : jamais, sur secteur comme sur batterie, dans tous les modes d'alimentation du PC : ecran, veille, veille prolongee et
+# veille automatique apres un reveil. Fermer le capot ou appuyer sur le bouton garde le reglage de Windows.
+$Global:McieVeilles = @(
+    @('Ecran', '7516b95f-f776-4464-8c53-06167f40cc99', '3c0bc021-c8a8-4e07-a973-6b14cbcb2b7e'),
+    @('Mise en veille', '238c9fa8-0aad-41ed-83f4-97be242c8f20', '29f6c1db-86da-48c5-9fdb-f2b67b1f44da'),
+    @('Veille prolongee', '238c9fa8-0aad-41ed-83f4-97be242c8f20', '9d7815a6-7ee4-497e-8888-515a05f02364'),
+    @('Veille apres un reveil', '238c9fa8-0aad-41ed-83f4-97be242c8f20', '7bc4a2f9-d8fc-4469-b07b-33eb785aaca0')
+)
+function Set-McieVeille {
+    $modes = @(powercfg.exe /list | ForEach-Object { if ($_ -match '([0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})') { $Matches[1] } })
+    foreach ($m in $modes) { foreach ($v in $McieVeilles) {
+        powercfg.exe /setacvalueindex $m $v[1] $v[2] 0 2>&1 | Out-Null
+        powercfg.exe /setdcvalueindex $m $v[1] $v[2] 0 2>&1 | Out-Null
+    } }
+    powercfg.exe /setactive SCHEME_CURRENT 2>&1 | Out-Null
+}
+# Delais encore actifs dans le mode utilise ('' : aucun). powercfg donne les valeurs en hexadecimal, secteur puis batterie, a la fin.
+function Get-McieVeille {
+    $reste = foreach ($v in $McieVeilles) {
+        $x = @(powercfg.exe /query SCHEME_CURRENT $v[1] $v[2] 2>$null | ForEach-Object { if ($_ -match ':\s*0x([0-9a-f]{8})\s*$') { [Convert]::ToInt64($Matches[1], 16) } })
+        if ($x.Count -ge 2 -and ($x[-1] -or $x[-2])) { "$($v[0]) ($($x[-2] / 60) min sur secteur, $($x[-1] / 60) min sur batterie)" }
+    }
+    return ($reste -join ', ')
+}
+
+# Cle Office 2021 saisie au debut : entree puis activee avec l'outil d'Office (ospp.vbs). Renvoie '' si Office est active, sinon la raison.
+function Get-McieOspp { "$env:ProgramFiles\Microsoft Office\Office16\OSPP.VBS", "$env:ProgramFiles\Microsoft Office\root\Office16\OSPP.VBS" | Where-Object { Test-Path $_ } | Select-Object -First 1 }
+# Une option d'ospp.vbs, arretee au bout de 2 minutes si elle ne repond pas : l'installation n'attend jamais Office
+function Invoke-McieOspp([string]$Option) {
+    $ospp = Get-McieOspp; if (-not $ospp) { return '' }
+    $sortie = Join-Path $env:TEMP "mcie-ospp-$PID.txt"
+    try {
+        $p = Start-Process cscript.exe -ArgumentList "//nologo `"$ospp`" $Option" -WindowStyle Hidden -RedirectStandardOutput $sortie -PassThru -ErrorAction Stop
+        if (-not $p.WaitForExit(120000)) { $p.Kill(); return 'pas de reponse' }
+        return "$(Get-Content -LiteralPath $sortie -Raw -ErrorAction SilentlyContinue)"
+    } catch { return "$_" } finally { Remove-Item -LiteralPath $sortie -Force -ErrorAction SilentlyContinue }
+}
+function Test-McieOfficeActive { (Invoke-McieOspp '/dstatus') -match 'LICENSE STATUS:\s*---LICENSED---' }
+function Set-McieCleOffice([string]$Cle) {
+    if (-not (Get-McieOspp)) { return 'outil d''activation d''Office introuvable' }
+    $r = Invoke-McieOspp "/inpkey:$Cle"
+    if ($r -notmatch 'successful') { return "cle refusee par Office$(if ($r -match '0x[0-9A-Fa-f]{8}') { " ($($Matches[0]))" })" }
+    $r = Invoke-McieOspp '/act'
+    if (Test-McieOfficeActive) { return '' }
+    return "cle acceptee, activation a terminer dans Word$(if ($r -match '0x[0-9A-Fa-f]{8}') { " ($($Matches[0]))" })"
+}
+
+# Lance Interface.ps1 a part et rend sa reponse : @{ Ok; Detail }. Arrete au bout de $Secondes, quoi qu'il arrive.
+# Son journal (interface-<action>.log, dans Logs) dit ou il s'est arrete.
+function Invoke-McieInterface([string]$Action, [int]$Secondes) {
+    $sortie = Join-Path $McieLogs "interface-$Action.txt"
+    Remove-Item $sortie -Force -ErrorAction SilentlyContinue
+    try {
+        $p = Start-Process powershell.exe -WindowStyle Hidden -PassThru -RedirectStandardOutput $sortie -ArgumentList "-NoProfile -ExecutionPolicy Bypass -MTA -File `"$PSScriptRoot\Interface.ps1`" -Action $Action" -ErrorAction Stop
+        if (-not $p.WaitForExit(1000 * $Secondes)) { $p.Kill(); return @{ Ok = $false; Detail = "arrete au bout de $Secondes s : $(Get-Content (Join-Path $McieLogs "interface-$Action.log") -ErrorAction SilentlyContinue | Select-Object -Last 1)" } }
+        $p.WaitForExit()
+        $reponse = "$(Get-Content $sortie -ErrorAction SilentlyContinue | Where-Object { $_ -match '^(OK|NON)\|' } | Select-Object -Last 1)"
+        if (-not $reponse) { return @{ Ok = $false; Detail = 'pas de reponse' } }
+        return @{ Ok = $reponse -like 'OK|*'; Detail = $reponse -replace '^(OK|NON)\|' }
+    } catch { return @{ Ok = $false; Detail = "$_" } }
+    finally { Remove-Item $sortie -Force -ErrorAction SilentlyContinue }
+}
+
+# Lance un programme par l'explorateur, donc avec les droits normaux du client : ce script, lui, est administrateur
+function Start-McieCommeClient([string]$Exe, [string]$Options = '') {
+    $lien = Join-Path $McieRoot "lancer-$([IO.Path]::GetFileNameWithoutExtension($Exe)).lnk"
+    $l = (New-Object -ComObject WScript.Shell).CreateShortcut($lien); $l.TargetPath = $Exe; $l.Arguments = $Options; $l.Save()
+    Start-Process explorer.exe -ArgumentList "`"$lien`""
+    Start-Sleep 4; Remove-Item $lien -Force -ErrorAction SilentlyContinue
+}
+
+# Applications Windows retirees : par Specialize.ps1, puis une seconde fois a la fin (Office ou une mise a jour peut en ramener une)
+$Global:McieAppsRetirees = 'MicrosoftCorporationII.MicrosoftFamily', 'Microsoft.WindowsFeedbackHub', 'Microsoft.GetHelp',
+    'Microsoft.BingNews', 'Microsoft.OutlookForWindows', 'MicrosoftCorporationII.QuickAssist',
+    'Microsoft.SkypeApp', 'Microsoft.MicrosoftSolitaireCollection', 'Microsoft.Wallet'
+
+# Icones a garder visibles a cote de l'heure (les autres restent derriere la fleche)
+function Get-McieIconesHeure {
+    if ((Get-McieConfig).EDITION -eq 'Famille') {
+        [pscustomobject]@{ Nom = 'AnyDesk'; Exe = 'AnyDesk[^\\]*\.exe$' }
+        [pscustomobject]@{ Nom = 'Securite Windows'; Exe = '\\SecurityHealthSystray\.exe$' }
+    } else { [pscustomobject]@{ Nom = 'Aide MCIE'; Exe = '\\MCIE-Aide\.exe$' } }
+}
+# Windows 11 cree une fiche par programme a sa premiere icone : IsPromoted = 1 la sort de derriere la fleche.
+# Attend les fiches manquantes au plus $Secondes. Renvoie les noms trouves.
+$Global:McieFichesHeure = 'HKCU:\Control Panel\NotifyIconSettings'
+function Show-McieIconesHeure($Icones, [int]$Secondes = 20, [switch]$Lire) {
+    $limite = (Get-Date).AddSeconds($Secondes)
+    while ($true) {
+        $fiches = @(Get-ChildItem $McieFichesHeure -ErrorAction SilentlyContinue | ForEach-Object { Get-ItemProperty -LiteralPath $_.PSPath -ErrorAction SilentlyContinue })
+        $trouvees = @(foreach ($i in $Icones) {
+            $f = @($fiches | Where-Object { "$($_.ExecutablePath)" -match $i.Exe })
+            if (-not $Lire) { foreach ($x in $f) { New-ItemProperty -LiteralPath $x.PSPath -Name 'IsPromoted' -Value 1 -PropertyType DWord -Force | Out-Null } }
+            elseif (-not ($f | Where-Object { $_.IsPromoted -eq 1 })) { continue }
+            if ($f) { $i.Nom }
+        })
+        if ($Lire -or $trouvees.Count -ge @($Icones).Count -or (Get-Date) -ge $limite) { return $trouvees }
+        Start-Sleep 2
+    }
+}
+
+function Get-McieSpiBool([uint32]$SetAction) {
+    $v = 0
+    [void][McieSpi]::SystemParametersInfo($SetAction - 1, 0, [ref]$v, 0)
+    return [bool]$v
+}
+
+# Lecteur de la cle USB (s'il est encore branche).
+function Get-McieUsbRoot {
+    foreach ($d in Get-PSDrive -PSProvider FileSystem) {
+        if ($d.Root -ne 'C:\' -and (Test-Path (Join-Path $d.Root 'MCIE\WinPE\Ask.cmd'))) { return $d.Root }
+    }
+    return $null
+}
+
+# Programmes installes ("Nom version"), pour ne pas reinstaller et pour le rapport.
+function Get-McieInstalles {
+    foreach ($k in 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
+                   'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*',
+                   'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*') {
+        Get-ItemProperty $k -ErrorAction SilentlyContinue | Where-Object DisplayName | ForEach-Object { "$($_.DisplayName) $($_.DisplayVersion)" }
+    }
+}
+function Test-McieInstalle([string]$Motif) { [bool](Get-McieInstalles | Where-Object { $_ -match $Motif } | Select-Object -First 1) }
+
+# Internet joignable ? L'avis de Windows d'abord, puis un essai direct : sur certains reseaux (pare-feu d'entreprise, proxy, IPv6 seul), Windows
+# annonce "pas d'Internet" alors que les mises a jour passent.
+function Test-McieInternet {
+    if (Get-NetConnectionProfile -ErrorAction SilentlyContinue | Where-Object { $_.IPv4Connectivity -eq 'Internet' -or $_.IPv6Connectivity -eq 'Internet' }) { return $true }
+    foreach ($site in 'www.microsoft.com', 'catalog.update.microsoft.com') {
+        $c = New-Object Net.Sockets.TcpClient
+        try { if ($c.ConnectAsync($site, 443).Wait(3000) -and $c.Connected) { return $true } } catch { } finally { $c.Close() }
+    }
+    return $false
+}
+
+# Compte membre des Administrateurs ? Get-LocalGroupMember refuse tout le groupe des qu'un de ses membres n'existe plus ou vient d'un domaine
+# ou d'Azure AD (PC client mis a niveau) : la liste de "net localgroup" est lue alors.
+function Test-McieAdmin([string]$Nom) {
+    try { return [bool](Get-LocalGroupMember -SID 'S-1-5-32-544' -ErrorAction Stop | Where-Object { $_.Name -match "\\$([regex]::Escape($Nom))$" }) } catch { }
+    $groupe = (New-Object Security.Principal.SecurityIdentifier 'S-1-5-32-544').Translate([Security.Principal.NTAccount]).Value -replace '^.*\\'
+    return @(net.exe localgroup $groupe | ForEach-Object { "$_".Trim() }) -contains $Nom
+}
+
+# Agent GLPI choisi au debut de l'installation (client "Contrat") : TAG de l'entreprise, ou '' s'il n'est pas demande.
+function Get-McieTagGlpi($Reponses) { if ($Reponses.GLPI -eq 'OUI' -and $Reponses.CLIENT -eq 'CONTRAT') { "$($Reponses.GLPI_TAG)" } else { '' } }
+
+# Durees pour le rapport final : chaque etape note son heure de debut et dure jusqu'au debut de la suivante. Le nom '#FIN' arrete le
+# compte, '#HORLOGE' donne le decalage quand l'horloge du PC a ete corrigee.
+$Global:McieDurees = Join-Path $McieLogs 'durees.txt'
+function Start-McieEtape([string]$Nom, [long]$Valeur = [DateTime]::UtcNow.Ticks) {
+    try { [IO.File]::AppendAllText($McieDurees, "$Valeur|$Nom`r`n", [Text.Encoding]::UTF8) } catch { }
+}
+# Liste { Nom ; Duree } dans l'ordre : etapes de la cle (durees-cle.txt, ecrit par Ask.cmd), puis celles de Windows. Les tours de
+# mises a jour sont additionnes.
+function Get-McieDurees {
+    $total = [ordered]@{}
+    $ajoute = { param($nom, $duree) if ($duree -gt [TimeSpan]::Zero) { if ($total.Contains($nom)) { $total[$nom] += $duree } else { $total[$nom] = $duree } } }
+    $noms = @{ DISQUE = 'Préparation du disque'; WINDOWS = 'Copie de Windows'; PILOTES = 'Pilotes du PC'; DEMARRAGE = 'Démarrage du disque'; LOGICIELS = 'Copie des logiciels sur le PC' }
+    $avant = $null
+    foreach ($l in @(Get-Content (Join-Path $McieLogs 'durees-cle.txt') -ErrorAction SilentlyContinue)) {
+        if ($l -notmatch '^(\w+);\s*(\d{1,2}):(\d{2}):(\d{2})') { continue }
+        $ici = @{ Nom = $Matches[1]; Heure = New-Object TimeSpan ([int]$Matches[2]), ([int]$Matches[3]), ([int]$Matches[4]) }
+        if ($avant -and $noms[$avant.Nom]) {
+            $d = $ici.Heure - $avant.Heure; if ($d -lt [TimeSpan]::Zero) { $d += [TimeSpan]::FromDays(1) }   # passage de minuit
+            & $ajoute $noms[$avant.Nom] $d
+        }
+        $avant = $ici
+    }
+    $avant = $null; $decalage = [long]0
+    foreach ($l in @(Get-Content $McieDurees -Encoding UTF8 -ErrorAction SilentlyContinue)) {
+        $valeur, $nom = $l -split '\|', 2
+        if (-not $nom) { continue }
+        if ($nom -eq '#HORLOGE') { $decalage += [long]$valeur; continue }
+        if ($avant) { & $ajoute $avant.Nom ([TimeSpan]::FromTicks([long]$valeur - $avant.Debut - $decalage)) }
+        $decalage = [long]0; $avant = @{ Nom = $nom; Debut = [long]$valeur }
+        if ($nom -eq '#FIN') { break }
+    }
+    foreach ($n in $total.Keys) { [pscustomobject]@{ Nom = $n; Duree = $total[$n] } }
+}
+
+# Wi-Fi de l'atelier (cles Famille, WIFI_SSID et WIFI_MDP du depot prive) : sert aux mises a jour sans cable, puis Remove-McieWifi
+# l'efface du PC avant qu'il parte chez le client. Jamais utilise si un cable est branche.
+function Get-McieWifi { @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object NdisPhysicalMedium -eq 9) }   # 9 = 802.11
+# Enregistre le reseau (Windows s'y connecte ensuite tout seul, aussi apres un redemarrage). $false si le PC n'a pas de Wi-Fi utilisable.
+function Add-McieWifi($Cfg) {
+    if ($Cfg.EDITION -ne 'Famille' -or -not $Cfg.WIFI_SSID) { return $false }
+    if (-not (Get-McieWifi)) { return $false }
+    $nom = [Security.SecurityElement]::Escape($Cfg.WIFI_SSID)
+    $hexa = -join ([Text.Encoding]::UTF8.GetBytes($Cfg.WIFI_SSID) | ForEach-Object { $_.ToString('X2') })
+    $securite = if ($Cfg.WIFI_MDP) {
+        '<authEncryption><authentication>WPA2PSK</authentication><encryption>AES</encryption><useOneX>false</useOneX></authEncryption>' +
+        "<sharedKey><keyType>passPhrase</keyType><protected>false</protected><keyMaterial>$([Security.SecurityElement]::Escape($Cfg.WIFI_MDP))</keyMaterial></sharedKey>"
+    } else { '<authEncryption><authentication>open</authentication><encryption>none</encryption><useOneX>false</useOneX></authEncryption>' }
+    $f = Join-Path $env:TEMP "mcie-$([guid]::NewGuid().ToString('N')).xml"
+    try {
+        Start-Service WlanSvc -ErrorAction SilentlyContinue
+        [IO.File]::WriteAllText($f, "<?xml version=`"1.0`"?><WLANProfile xmlns=`"http://www.microsoft.com/networking/WLAN/profile/v1`"><name>$nom</name>" +
+            "<SSIDConfig><SSID><hex>$hexa</hex><name>$nom</name></SSID></SSIDConfig><connectionType>ESS</connectionType><connectionMode>auto</connectionMode>" +
+            "<MSM><security>$securite</security></MSM></WLANProfile>")
+        netsh.exe wlan add profile "filename=$f" user=all | Out-Null
+        return ($LASTEXITCODE -eq 0)
+    } catch { Write-McieLog "Wi-Fi de l'atelier : $_"; return $false }
+    finally { Remove-Item $f -Force -ErrorAction SilentlyContinue }   # contient le mot de passe
+}
+# Demande la connexion tout de suite, sans attendre que Windows la fasse de lui-meme
+function Connect-McieWifi($Cfg) {
+    foreach ($c in Get-McieWifi) { if ($c.Status -ne 'Up') { netsh.exe wlan connect "name=$($Cfg.WIFI_SSID)" "interface=$($c.Name)" | Out-Null } }
+}
+function Remove-McieWifi([string]$Ssid) {
+    if (-not $Ssid -or -not (Get-McieWifi)) { return }
+    netsh.exe wlan delete profile "name=$Ssid" | Out-Null
+    # Code different de 0 : le reseau n'etait pas enregistre (cable utilise)
+    if ($LASTEXITCODE -eq 0) { Write-McieLog "Wi-Fi de l'atelier efface du PC" OK }
+}
+
+# Horloge du PC tres fausse (pile du BIOS vide, PC reste longtemps sans courant) : les connexions securisees sont refusees, donc
+# Windows Update, AnyDesk, Bitdefender et GLPI aussi. Remise a l'heure avec un site de Microsoft sans connexion securisee.
+function Set-McieHeure {
+    try {
+        $r = [Net.WebRequest]::Create('http://www.msftconnecttest.com/connecttest.txt'); $r.Timeout = 10000
+        $rep = $r.GetResponse(); $texte = $rep.Headers['Date']; $rep.Close()
+        $ecart = [DateTimeOffset]::Parse($texte, [Globalization.CultureInfo]::InvariantCulture).UtcDateTime - [DateTime]::UtcNow
+        if ([Math]::Abs($ecart.TotalMinutes) -gt 5) {
+            $avant = Get-Date
+            Set-Date ($avant + $ecart) -ErrorAction Stop | Out-Null
+            Start-McieEtape '#HORLOGE' $ecart.Ticks
+            Write-McieLog "Horloge du PC corrigee : elle indiquait $($avant.ToString('dd/MM/yyyy HH:mm'))" OK
+        }
+    } catch { Write-McieLog "Verification de l'heure du PC : $_" }
+}
+# Lance un installeur et attend sa fin, programmes qu'il ouvre compris (comme Start-Process -Wait), mais jamais plus de $Minutes :
+# un installeur bloque ne doit pas arreter toute l'installation. ExitCode contient alors un texte.
+function Start-McieInstalleur([string]$Fichier, [string]$Options, [int]$Minutes = 20, [switch]$Visible) {
+    $h = @{ FilePath = $Fichier; PassThru = $true }
+    if ($Options) { $h.ArgumentList = $Options }
+    if (-not $Visible) { $h.WindowStyle = 'Hidden' }
+    $p = Start-Process @h
+    $null = $p.Handle   # sans cela, PowerShell 5.1 ne donne pas le code de fin
+    $famille = @{ [int]$p.Id = $true }; $debut = (Get-Date).AddSeconds(-5); $chrono = [Diagnostics.Stopwatch]::StartNew()
+    while ($chrono.Elapsed.TotalMinutes -lt $Minutes) {
+        $enfants = 0
+        foreach ($x in @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Sort-Object CreationDate)) {
+            if ($x.ProcessId -ne $p.Id -and $x.CreationDate -ge $debut -and $famille[[int]$x.ParentProcessId]) { $famille[[int]$x.ProcessId] = $true; $enfants++ }
+        }
+        if ($p.HasExited -and $enfants -eq 0) { break }
+        [void]$p.WaitForExit(1000); if ($p.HasExited) { Start-Sleep 1 }
+    }
+    return [pscustomobject]@{ ExitCode = $(if ($p.HasExited) { $p.ExitCode } else { "absent, encore en cours apres $Minutes min" }) }
+}
+
+# Outil "Aide MCIE" : formulaire de demande d'aide, sur les PC des cles Pro (pas Famille), avec ses raccourcis (bureau et menu Demarrer).
+# L'adresse qui recoit les demandes depend du type de client choisi au debut (Ask.cmd). Renvoie le texte du journal.
+function Install-McieAide {
+    $rep = Get-McieAnswers; $conf = Get-McieConfig
+    $source = Join-Path $McieRoot 'Aide\MCIE-Aide.exe'
+    if (-not (Test-Path $source)) { throw 'MCIE-Aide.exe absent de la cle (refaire la cle)' }
+    $dossier = Join-Path $env:ProgramFiles 'MCIE Aide'
+    $profilClient = if ($rep.CLIENT -eq 'CONTRAT') { 'CONTRAT' } else { 'PRO' }
+    $texteClient = if ($profilClient -eq 'CONTRAT') { 'contrat' } else { 'pro' }
+    # Installateur du logiciel : il apparait dans "Applications installees" et peut etre desinstalle comme les autres
+    $setup = Join-Path $McieRoot 'Aide\MCIE-Aide-Setup.exe'
+    if (Test-Path $setup) {
+        try {
+            $p = Start-Process $setup -ArgumentList "/S /CLIENT=$profilClient /MAILCONTRAT=$($conf.MAIL_CONTRAT) /MAILPRO=$($conf.MAIL_PRO)" -PassThru
+            $null = $p.Handle   # sans cela, PowerShell 5.1 peut laisser ExitCode vide
+            if ($p.WaitForExit(120000) -and $p.ExitCode -eq 0 -and (Test-Path (Join-Path $dossier 'Desinstaller.exe')) -and
+                (Test-Path (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\Aide MCIE.lnk'))) { return "installe, client $texteClient" }
+            Write-McieLog "Installateur de l'Aide MCIE : code $($p.ExitCode), copie directe a la place" ATTENTION
+        } catch { Write-McieLog "Installateur de l'Aide MCIE : $_, copie directe a la place" ATTENTION }
+    }
+    # Secours : simple copie avec les memes raccourcis
+    New-Item -ItemType Directory -Force -Path $dossier | Out-Null
+    Copy-Item $source $dossier -Force -ErrorAction Stop
+    [IO.File]::WriteAllLines((Join-Path $dossier 'aide.ini'), [string[]]@("PROFIL=$profilClient", "MAIL_CONTRAT=$($conf.MAIL_CONTRAT)", "MAIL_PRO=$($conf.MAIL_PRO)"))
+    $wsh = New-Object -ComObject WScript.Shell
+    foreach ($d in 'C:\Users\Public\Desktop', (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs')) {
+        $l = $wsh.CreateShortcut((Join-Path $d 'Aide MCIE.lnk'))
+        $l.TargetPath = Join-Path $dossier 'MCIE-Aide.exe'; $l.WorkingDirectory = $dossier; $l.Description = "Demander de l'aide a MCIE"; $l.Save()
+    }
+    Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run' 'Aide MCIE' "`"$dossier\MCIE-Aide.exe`" /barre" String   # icone a cote de l'heure
+    return "installe sans son installateur, client $texteClient"
+}
+
+# Identifiant AnyDesk du PC ('' s'il n'est pas encore attribue : il faut Internet la premiere fois).
+function Get-McieAnyDesk([int]$Secondes = 0) {
+    $limite = (Get-Date).AddSeconds($Secondes)
+    while ($true) {
+        $exe = Get-ChildItem "${env:ProgramFiles(x86)}\AnyDesk*\AnyDesk*.exe", "$env:ProgramFiles\AnyDesk*\AnyDesk*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($exe) {
+            $id = ("$(& $exe.FullName --get-id 2>$null | Out-String)" -replace '\s', '')
+            if ($id -match '^\d{8,12}$') { return $id }
+        }
+        foreach ($f in Get-ChildItem "$env:ProgramData\AnyDesk*\system.conf", "$env:ProgramData\AnyDesk*\*\system.conf" -ErrorAction SilentlyContinue) {
+            $m = [regex]::Match((Get-Content -LiteralPath $f.FullName -Raw), '(?m)^ad\.anynet\.id=(\d{8,12})')
+            if ($m.Success) { return $m.Groups[1].Value }
+        }
+        if ((Get-Date) -ge $limite) { return '' }
+        Start-Sleep 5
+    }
+}
+
+# Lecteur PDF. Type de document d'Adobe Reader ('' s'il n'est pas installe) : version 64 bits, puis 32 bits.
+function Get-McieProgIdAdobe { foreach ($p in 'Acrobat.Document.DC', 'AcroExch.Document.DC') { if (Test-Path "HKLM:\SOFTWARE\Classes\$p") { return $p } }; return '' }
+# Nom sous lequel Adobe est inscrit dans les applications par defaut de Windows
+function Get-McieNomAdobe { @((Get-Item 'HKLM:\SOFTWARE\RegisteredApplications' -ErrorAction SilentlyContinue).Property | Where-Object { $_ -match 'Acrobat|Adobe.*Reader' }) + 'Adobe Acrobat' | Select-Object -First 1 }
+# Type de document que Windows ouvre vraiment pour une extension dans la session en cours
+function Get-McieProgId([string]$Extension) {
+    if (-not ('McieAssoc' -as [type])) {
+        Add-Type -TypeDefinition @'
+using System.Runtime.InteropServices;
+using System.Text;
+public static class McieAssoc {
+    [DllImport("shlwapi.dll", CharSet = CharSet.Unicode)] static extern int AssocQueryString(int options, int quoi, string ext, string verbe, StringBuilder sortie, ref uint taille);
+    public static string ProgId(string ext) { uint n = 260; var s = new StringBuilder(260); return AssocQueryString(0, 20, ext, null, s, ref n) == 0 ? s.ToString() : ""; }
+}
+'@
+    }
+    return [McieAssoc]::ProgId($Extension)
+}
+
+# Mises a jour a faire : logiciels Windows (cumulatives, securite, .NET, nouvelle version de Windows) et tous les pilotes,
+# meme "facultatifs" (page Mises a jour facultatives de Windows Update). Pas les preversions (BrowseOnly). Les pilotes graphiques passent en premier (resolution de l'ecran).
+# Importante = compte pour le feu vert du rapport ; les definitions antivirus et l'outil de suppression de logiciels
+# malveillants reviennent chaque jour, ils sont installes mais ne bloquent pas le rapport.
+# Bloquee = deja essayee 3 fois sans disparaitre de la liste : signalee dans le rapport au lieu de tourner en boucle.
+$Global:McieEssaisMaj = Join-Path $McieLogs 'maj-essais.txt'
+function Get-McieMisesAJour($Session) {
+    $essais = Read-McieIni $McieEssaisMaj
+    $chercheur = $Session.CreateUpdateSearcher()
+    $resultat = $chercheur.Search('IsInstalled=0 and IsHidden=0')
+    if ($resultat.ResultCode -notin 2, 3) { throw "recherche Windows Update incomplete (code $($resultat.ResultCode))" }
+    $trouvees = @(foreach ($u in $resultat.Updates) { if ($u.Type -eq 2 -or -not $u.BrowseOnly) { $u } })
+    # Sans precision, Windows Update ne rend que ce qui est "a installer" : les pilotes proposes en option se demandent a part
+    # Un echec ici n'arrete pas les autres mises a jour : il est signale dans le rapport.
+    $Global:McieFacultatifs = 'non'
+    for ($i = 1; $i -le 3 -and $McieFacultatifs -eq 'non'; $i++) {
+        try {
+            $option = $chercheur.Search("IsInstalled=0 and IsHidden=0 and DeploymentAction='OptionalInstallation'")
+            if ($option.ResultCode -notin 2, 3) { throw "code $($option.ResultCode)" }
+            $trouvees += @(foreach ($u in $option.Updates) { if ($u.Type -eq 2) { $u } })
+            $Global:McieFacultatifs = 'oui'
+        } catch { Write-McieLog "Recherche des pilotes facultatifs (essai $i) : $_" ERREUR; if ($i -lt 3) { Start-Sleep 20 } }
+    }
+    $vues = @{}
+    $liste = @(foreach ($u in $trouvees) {
+        if ($vues["$($u.Identity.UpdateID)"]) { continue }
+        $vues["$($u.Identity.UpdateID)"] = $true
+        $pilote = $u.Type -eq 2
+        $cats = @($u.Categories | ForEach-Object { "$($_.CategoryID)".ToLower() })
+        $quotidienne = $cats -contains 'e0789628-ce08-4437-be74-2495b842f43b' -or "$($u.Title)" -match 'KB890830'
+        $classe = if ($pilote) { "$($u.DriverClass)" } else { '' }
+        [pscustomobject]@{
+            Maj = $u; Id = "$($u.Identity.UpdateID)"; Titre = "$($u.Title)"; Pilote = $pilote; Importante = -not $quotidienne
+            Bloquee = ([int]$essais["$($u.Identity.UpdateID)"] -ge 3) -or $u.InstallationBehavior.CanRequestUserInput
+            Taille = [Math]::Max(1.0, [double]$u.MaxDownloadSize)
+            Ordre = $(if ($classe -match 'Display') { 0 } elseif ($pilote) { 1 } else { 2 })
+        }
+    })
+    return @($liste | Sort-Object Ordre)
+}
+function Save-McieMaj([object]$Maj) {
+    # Accepte la licence si besoin, telecharge, et rend $true si la mise a jour est prete a installer
+    if ($Maj.Maj.IsDownloaded) { return $true }
+    if (-not $Maj.Maj.EulaAccepted) { $Maj.Maj.AcceptEula() }
+    $lot = New-Object -ComObject Microsoft.Update.UpdateColl; [void]$lot.Add($Maj.Maj)
+    $dl = (New-Object -ComObject Microsoft.Update.Session).CreateUpdateDownloader(); $dl.Updates = $lot
+    try { $dl.Priority = 3 } catch { }   # priorite haute : personne n'utilise le PC pendant ce temps
+    [void]$dl.Download()
+    return [bool]$Maj.Maj.IsDownloaded
+}

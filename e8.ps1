@@ -1,0 +1,4 @@
+Add-Type 'using System; using System.Runtime.InteropServices; public static class F { [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint p); [DllImport("user32.dll")] public static extern void keybd_event(byte v, byte s, uint f, UIntPtr i); public static string Nom() { uint p; GetWindowThreadProcessId(GetForegroundWindow(), out p); return System.Diagnostics.Process.GetProcessById((int)p).ProcessName; } }'
+"devant : $([F]::Nom())"
+if ([F]::Nom() -match '^(StartMenuExperienceHost|SearchHost|ShellExperienceHost)$') { [F]::keybd_event(27, 0, 0, [UIntPtr]::Zero); [F]::keybd_event(27, 0, 2, [UIntPtr]::Zero); Start-Sleep 1; "apres Echap : $([F]::Nom())" }
+"valeur : $((Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced).StartShownOnUpgrade)"
