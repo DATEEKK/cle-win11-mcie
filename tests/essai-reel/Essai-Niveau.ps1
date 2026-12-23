@@ -10,8 +10,8 @@ try {
     # Windows 10 francais, telecharge chez Microsoft en meme temps que la creation de la cle
     $w10 = Start-Job { param($d)
         $ProgressPreference = 'SilentlyContinue'; New-Item -ItemType Directory -Force "$d\cat" | Out-Null
-        curl.exe -sSL --fail -o "$d\cat\products.cab" 'https://go.microsoft.com/fwlink/?LinkId=841361'
-        expand.exe "$d\cat\products.cab" -F:* "$d\cat" | Out-Null
+        curl.exe -sSL --fail -o "$d\products.cab" 'https://go.microsoft.com/fwlink/?LinkId=841361'
+        & "$env:SystemRoot\System32\expand.exe" "$d\products.cab" "$d\cat\products.xml" | Out-Null
         [xml]$x = Get-Content "$d\cat\products.xml"
         $f = $x.SelectNodes('//File') | Where-Object { $_.LanguageCode -eq 'fr-fr' -and $_.Architecture -eq 'x64' -and $_.FileName -match 'CLIENTCONSUMER' } | Select-Object -First 1
         "$($f.FileName) $($f.FilePath)"
@@ -66,7 +66,7 @@ try {
         New-NetIPAddress -InterfaceIndex $i -IPAddress 192.168.77.60 -PrefixLength 24 -DefaultGateway 192.168.77.1 | Out-Null; Set-DnsClientServerAddress -InterfaceIndex $i -ServerAddresses 1.1.1.1, 8.8.4.4
         New-Item -ItemType Directory -Force C:\Partage, C:\Users\Client\Documents\Compta, 'C:\Program Files\LogicielMetier' | Out-Null
         Set-Content C:\Users\Client\Documents\Compta\factures.txt 'a garder'; Set-Content 'C:\Program Files\LogicielMetier\metier.exe' 'x'
-        New-SmbShare -Name Partage -Path C:\Partage -FullAccess (Get-LocalGroup -SID S-1-1-0 -ErrorAction SilentlyContinue).Name -ErrorAction SilentlyContinue | Out-Null
+        New-SmbShare -Name Partage -Path C:\Partage -FullAccess 'Tout le monde' | Out-Null; cmd /c 'net use Z: \\localhost\Partage /persistent:yes 2>&1'
         New-Item 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\LogicielMetier' -Force | New-ItemProperty -Name DisplayName -Value 'Logiciel Metier 5' -Force | Out-Null
     }
     Dire 'Client pret, en attente de commandes'
