@@ -1,0 +1,17 @@
+﻿639336236072640918|Préparation de Windows
+639336238612356243|Réglages de Windows
+639336238858226889|Applications
+639336239240676209|Office 365
+639336243131869645|Bureau
+639336243132109579|Connexion à Internet (attente du câble comprise)
+639336243152081814|Mises à jour : téléchargement
+639336243152180818|Mises à jour : installation
+639336244025820859|Mises à jour : recherche
+639336244599131356|Mises à jour : téléchargement
+639336244631483349|Mises à jour : installation
+639336244911727719|Mises à jour : recherche
+639336245164177299|Agent GLPI
+639336245640886834|Point de restauration
+639336245837899924|Mises à jour : dernière recherche
+639336245977588224|Finalisation
+639336246227778856|#FIN

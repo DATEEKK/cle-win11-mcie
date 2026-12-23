@@ -1,0 +1,28 @@
+﻿11:21:42 Machine : AMD EPYC 7763 64-Core Processor                , Microsoft Windows Server 2025 Datacenter
+11:21:52 Creation de la cle Pro, tour 1
+11:21:57    1.61 % Téléchargement de Windows 11
+11:22:27    20.16 % Vérification du fichier téléchargé
+11:22:37    23.71 % Préparation des fichiers d'installation (2/2)
+11:25:02    26.61 % Préparation de Windows 11 Pro, l'étape la plus longue
+11:32:18    41.61 % Ajout du démarrage MCIE
+11:32:53    44.03 % Découpage pour la clé USB
+11:34:02    46.64 % VLC
+11:34:07    47.31 % WinRAR
+11:34:12    47.98 % Adobe Reader
+11:34:22    48.66 % LibreOffice
+11:34:37    50.00 % Pilotes
+11:40:09    71.77 % Formatage de la clé
+11:40:14    73.08 % Copie de Windows sur la clé (E:)
+11:41:04    85.26 % Copie des logiciels et pilotes sur la clé (E:)
+11:41:59    99.44 % Vérification de la clé
+11:42:04    100.00 % Terminé
+11:42:04 Tour 1 : code 0, 20 min 12 s, etat fini 
+11:42:05 Creation de la machine virtuelle
+11:45:56    disque cree
+11:45:58    machine de generation 2 creee
+11:45:59    disques branches, cle limitee a 100 Mo/s
+11:46:07 Machine virtuelle demarree, en attente de commandes
+11:46:08 commande 1 : Start-Sleep 60; Souris 360 222; Texte 'Client Pro'; Souris 360 327; Texte 'PC-PRO'; Souris 488 436; Start-Sleep 1; Souris 244 596; Start-Sleep 2; Souris 640 325; Start-Sleep 1; Souris 742 665; Start-Sleep 2; Save-Ecran $etat\avant.jpg; Souris 919 706; Start-Sleep 3; Save-Ecran $etat\confirme.jpg; Souris 742 571; Start-Sleep 5; Save-Ecran $etat\ecran.jpg
+11:58:51 commande 2 : $butee = (Get-Date).AddMinutes(20); do { Start-Sleep 8; Save-Ecran $etat\ecran.jpg; $r = try { Dans-Vm { "$(@(Get-ChildItem C:\MCIE\Logs\Rapport*.html -EA 0).Count)|$(Get-Content C:\MCIE\Logs\mcie.log -Tail 1 -Encoding UTF8 -EA 0)" } } catch { '' }; if ($r -ne $avantR) { "$(Get-Date -Format T) $r"; $avantR = $r } } while ("$r" -notmatch '^[1-9]' -and (Get-Date) -lt $butee); Start-Sleep 15; Save-Ecran $etat\ecran.jpg; Dans-Vm { Get-Content C:\MCIE\Logs\durees.txt; Get-Content C:\MCIE\Logs\mcie.log -Encoding UTF8 | Select-String 'Office|jour|OK|ERREUR' | ForEach-Object { "$_" }; Get-Content C:\MCIE\Logs\essai-verrou.txt }
+12:11:19    erreur : Impossible de trouver le chemin d'accès « C:\MCIE\Logs\essai-verrou.txt », car il n'existe pas.
+12:11:19 commande 3 : Stop-VM $vm -Force -ErrorAction SilentlyContinue; if ((Get-VM $vm).State -ne 'Off') { Stop-VM $vm -TurnOff -Force }; $dv = Mount-VHD D:\vm\disque.vhdx -Passthru | Get-Disk; Start-Sleep 3; $lp = (Get-Partition -DiskNumber $dv.Number | Where-Object { $_.Size -gt 20GB }).DriveLetter; @(Get-ChildItem "${lp}:\MCIE\Logs" -File) + @(Get-ChildItem "${lp}:\" -Filter *.html) | Where-Object Length -lt 3MB | ForEach-Object { Copy-Item $_.FullName "$etat\final-$($_.Name)" }; (Get-ChildItem "${lp}:\" -Force).Name -join ', '; (Get-ChildItem "${lp}:\MCIE" -Force).Name -join ', '; Dismount-VHD D:\vm\disque.vhdx
