@@ -61,6 +61,7 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 ## Famille
 
 ### 23 décembre 2026
+- Le Wi-Fi de l'atelier est effacé du PC même après une coupure de courant à la toute fin de l'installation
 - Clé déjà faite : le logiciel la reconnaît et demande s'il faut la mettre à jour ou la refaire
 - Au départ, Bitdefender est décoché et « PowerShell à la fin » est coché
 - Contrôle automatique chaque semaine de tout ce que la clé télécharge ; le résultat s'affiche dans la carte Configuration

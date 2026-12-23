@@ -324,5 +324,8 @@ if ($usb) {
     Copy-Item $file (Join-Path $usb 'Rapports') -Force -ErrorAction SilentlyContinue
 }
 Write-McieLog "Rapport : $file ($verdict)" ($(if ($err -eq 0) { 'OK' } else { 'ERREUR' }))
-if ($repris) { Unregister-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Confirm:$false -ErrorAction SilentlyContinue }
+if ($repris) {
+    if ($cfg.EDITION -eq 'Famille') { Remove-McieWifi $cfg.WIFI_SSID }
+    Unregister-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Confirm:$false -ErrorAction SilentlyContinue
+}
 if ($Open) { Start-Process $file }

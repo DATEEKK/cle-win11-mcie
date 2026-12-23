@@ -160,7 +160,7 @@ function Clear-McieSecrets([bool]$MiseANiveau) {
     }
     Remove-Item (Join-Path $McieRoot 'answers.ini') -Force -ErrorAction SilentlyContinue
     $cfgPc = Join-Path $McieRoot 'config.ini'
-    if (Test-Path $cfgPc) { (Get-Content $cfgPc) -replace '^MDP_ADMIN2=.*', 'MDP_ADMIN2=' -replace '^LIEN_BITDEFENDER=.+', 'LIEN_BITDEFENDER=retire' -replace '^WIFI_MDP=.*', 'WIFI_MDP=' | Set-Content $cfgPc -Encoding UTF8 }
+    if (Test-Path $cfgPc) { (Get-Content $cfgPc) -replace '^MDP_ADMIN2=.*', 'MDP_ADMIN2=' -replace '^LIEN_BITDEFENDER=.+', 'LIEN_BITDEFENDER=retire' -replace '^(WIFI_MDP|GLPI_SERVEUR|CLE_WINDOWS|CLE_OFFICE2021)=.*', '$1=' | Set-Content $cfgPc -Encoding UTF8 }
 }
 # Autre antivirus que celui de Windows et que Bitdefender, d'apres le Centre de securite ('' s'il n'y en a pas) : deux antivirus se genent
 function Get-McieAutreAntivirus {

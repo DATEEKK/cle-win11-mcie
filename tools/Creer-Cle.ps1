@@ -1028,7 +1028,7 @@ Set-Reglage 'LIEN_BITDEFENDER' "$($secrets[$nomLien])"
 Set-Reglage 'EDITION' $Edition
 # Famille : pas d'outil d'aide non plus. Sans lui, Ask.cmd ne demande pas le type de client
 if ($Edition -eq 'Famille') { Remove-Item (Join-Path $config 'MCIE\Aide') -Recurse -Force -ErrorAction SilentlyContinue }
-if ($Edition -eq 'Famille') { Set-Reglage 'COMPTE_ADMIN2' ''; Set-Reglage 'MDP_ADMIN2' '' }
+if ($Edition -eq 'Famille') { Set-Reglage 'COMPTE_ADMIN2' ''; Set-Reglage 'MDP_ADMIN2' ''; Set-Reglage 'GLPI_SERVEUR' '' }
 if ($Edition -eq 'Famille' -or $MiseANiveau) { Set-Reglage 'CLE_WINDOWS' '' }   # mise a niveau : le PC garde sa licence
 # Wi-Fi de l'atelier : cles Famille seulement
 if ($Edition -ne 'Famille') { Set-Reglage 'WIFI_SSID' ''; Set-Reglage 'WIFI_MDP' '' }
