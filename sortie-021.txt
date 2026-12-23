@@ -1,0 +1,50 @@
+﻿
+Wednesday, December 23, 2026 12:09:15 AM
+Microsoft Windows 11 Professionnel
+
+Name              Length LastWriteTime      
+----              ------ -------------      
+attendu.ini          341 23/12/2026 00:42:41
+avant.json           611 23/12/2026 00:42:43
+demarrage.txt         14 23/12/2026 00:42:44
+durees.txt           204 23/12/2026 01:08:14
+etapes.txt           144 23/12/2026 01:08:02
+installations.txt     20 23/12/2026 01:08:14
+mcie.log            1098 23/12/2026 01:08:14
+mise-a-niveau.log    482 23/12/2026 01:03:01
+postinstall.log        0 23/12/2026 01:08:02
+precharge.txt        144 23/12/2026 01:09:13
+progression.txt       43 23/12/2026 01:08:14
+
+
+
+
+TaskName                  State
+--------                  -----
+MCIE-Suite-Installation Running
+
+
+
+2026-12-23 00:42:45 [OK] Mise a niveau preparee : Windows 10 Pro 22H2, session PC-CLIENT\Client
+2026-12-23 01:06:32 [OK] Windows 11 installe, suite prete pour l'ouverture de session
+2026-12-23 01:07:53 [OK] Windows 11 en place (build 26300)
+2026-12-23 01:08:05 [OK] Compte administrateur MCIE07 : Cree, membre des Administrateurs
+2026-12-23 01:08:05 [ETAPE] Apparence
+2026-12-23 01:08:06 [OK] Apparence : Fond d'ecran centre, mode sombre, ecran de verrouillage
+2026-12-23 01:08:10 [OK] Effets visuels : Parametres personnalises appliques
+2026-12-23 01:08:10 [OK] Assistance a distance : Desactivee
+2026-12-23 01:08:10 [OK] Bureau et barre des taches : Recherche en grand, icones Ce PC / Documents / Telechargements
+2026-12-23 01:08:11 [OK] Raccourcis du bureau : Ce PC, Documents, Telechargements, Corbeille ; barre des taches : programmes par defaut retires
+2026-12-23 01:08:11 [ETAPE] Protection du systeme
+2026-12-23 01:08:14 [OK] Protection du systeme : Activee sur C: (max 10%)
+2026-12-23 01:08:14 [ETAPE] Applications
+2026-12-23 01:08:14 [INFO] Installation de Google Chrome
+2026-12-23 01:09:19 [OK] Google Chrome : installeur de la cle (GoogleChrome.msi) code 0
+2026-12-23 01:09:19 [INFO] Installation de VLC
+2026-12-23 01:09:23 [OK] Telechargement d'avance : 3 mise(s) a jour
+"powershell.exe" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "C:\MCIE\Scripts\MiseANiveau.ps1" -Etape Suite
+"C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -STA -File "C:\MCIE\Scripts\Progression.ps1" -ParentPid 6620 
+powershell.exe -NoLogo -NoProfile -V2SocketServerMode -Token 7RJG/jYek6COjjwRULjYHfLwgjMKSOESeOnG8EPr1U8= -UTCTimestamp 2026-12-23T00:09:07Z
+
+
+

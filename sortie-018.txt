@@ -1,0 +1,8 @@
+﻿
+VMName     ControllerType ControllerNumber ControllerLocation DiskNumber Path             
+------     -------------- ---------------- ------------------ ---------- ----             
+MCIE-ESSAI SCSI           0                0                             D:\vm\disque.vhdx
+
+
+
+

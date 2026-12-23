@@ -1,0 +1,23 @@
+﻿5940 12/23/2026 01:19:46 C:\WINDOWS\Explorer.EXE
+9160 12/23/2026 01:26:33 C:\WINDOWS\system32\OpenWith.exe -Embedding
+{7C5A40EF-A0FB-4BFC-874A-C0F2E0B9FA8E}\AnyDesk\AnyDesk.exe promu=
+{F38BF404-1D43-42F2-9305-67DE0B28FC23}\explorer.exe promu=1
+{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\SecurityHealthSystray.exe promu=0
+{7C5A40EF-A0FB-4BFC-874A-C0F2E0B9FA8E}\Microsoft\Copilot\Application\copilotapp.exe promu=
+{F38BF404-1D43-42F2-9305-67DE0B28FC23}\explorer.exe promu=1
+C:\Users\Client\AppData\Local\Microsoft\OneDrive\OneDrive.exe promu=0
+
+
+SecurityHealth : C:\WINDOWS\system32\SecurityHealthSystray.exe
+Aide MCIE      : "C:\Program Files\MCIE Aide\MCIE-Aide.exe" /barre
+PSPath         : Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Run
+PSParentPath   : Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion
+PSChildName    : Run
+PSDrive        : HKLM
+PSProvider     : Microsoft.PowerShell.Core\Registry
+
+
+
+
+MSEdgeHTM
+

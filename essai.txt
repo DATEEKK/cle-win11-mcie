@@ -1,0 +1,65 @@
+﻿22:54:44 Creation de la cle de mise a niveau
+22:54:49    0.54 % Recherche de la dernière version de Windows 11
+22:54:54    2.14 % Téléchargement de Windows 11
+22:58:24    22.32 % Vérification du fichier téléchargé
+22:58:34    24.11 % Préparation des fichiers d'installation (1/2)
+22:59:09    29.46 % Préparation de Windows 11 Pro, l'étape la plus longue
+23:14:06    42.75 % Ajout de Windows 11 Famille
+23:15:46    48.75 % Découpage pour la clé USB
+23:16:31    50.89 % Google Chrome
+23:16:36    51.64 % VLC
+23:16:41    53.13 % Adobe Reader
+23:17:07    53.87 % LibreOffice
+23:17:17    54.61 % AnyDesk
+23:17:22    55.36 % Téléchargement d'Office
+23:18:02    68.75 % Formatage de la clé
+23:18:12    70.26 % Copie de Windows sur la clé (E:)
+23:18:57    88.24 % Copie des logiciels sur la clé (E:)
+23:19:17    100.00 % Terminé
+23:19:17 Cle : code 0, 25 min, etat fini 
+23:19:18 Windows 10 : attente du telechargement
+23:19:18 ECHEC : Cannot find path 'D:\vm\cat\products.xml' because it does not exist. (ligne 39 : Dire 'Windows 10 : attente du telechargement'; Wait-Job $w10 | Out-Null; Dire "Windows 10 : $((Receive-Job $w10) -join ' / ')")
+23:20:06 commande 1 : Receive-Job $w10 -Keep; Get-ChildItem D:\vm -Recurse | Select-Object FullName, Length; Get-Content D:\vm\cat\products.cab -TotalCount 3
+23:20:06 commande 2 : foreach ($u in 'https://go.microsoft.com/fwlink/?LinkId=841361','https://go.microsoft.com/fwlink/?LinkId=2156292','https://download.microsoft.com/download/3/c/9/3c959fca-d288-46aa-b578-2a6c6c33137a/products_win10_20230510.cab.cab','https://go.microsoft.com/fwlink/?LinkId=691209') { curl.exe -sSL --max-time 30 -o D:\vm\t.bin -w '%{http_code} %{url_effective} %{size_download}\n' $u }
+23:21:04 commande 3 : curl.exe -sSL -o D:\vm\suite.ps1 https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/fd656ad7737912228a4087b2ba85bf1d7192980d/suite.ps1; . D:\vm\suite.ps1
+23:21:05    erreur : Cannot find path 'D:\vm\cat\products.xml' because it does not exist.
+23:21:17 commande 4 : curl.exe -sSL -o D:\vm\suite.ps1 https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/ec3fc024ba4b02fed4017801492df920e0fa21fb/suite.ps1; . D:\vm\suite.ps1
+23:21:18    erreur : Cannot find path 'D:\vm\cat\products.xml' because it does not exist.
+23:22:18 commande 5 : Get-Item D:\vm\products.cab | Out-String; expand D:\vm\products.cab D:\vm\p1.xml 2>&1 | Out-String; & "$sys\expand.exe" D:\vm\products.cab '-F:*' D:\vm\cat 2>&1 | Out-String; dir D:\vm\cat | Out-String
+23:22:18 commande 6 : $d = 'D:\vm\ov'; New-Item -ItemType Directory -Force $d | Out-Null; curl.exe -sSL -o $d\v64.cab https://officecdn.microsoft.com/pr/492350f6-3a01-4f97-b9c0-c7c6ddf67d60/Office/Data/v64.cab; & "$sys\expand.exe" "$d\v64.cab" '-F:VersionDescriptor.xml' $d 2>&1 | Out-String; dir $d | Out-String; [regex]::Match((Get-Content "$d\VersionDescriptor.xml" -Raw), '<Available\s[^>]*\bBuild="(\d+(?:\.\d+){3})"').Groups[1].Value
+23:23:12 commande 7 : Get-Content D:\vm\ov\VersionDescriptor.xml -TotalCount 60 | ForEach-Object { $_.Substring(0, [Math]::Min($_.Length, 700)) }; (Get-Content D:\vm\ov\VersionDescriptor.xml).Count
+23:23:12 commande 8 : curl.exe -sSL -o D:\vm\suite.ps1 https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/f00a383979d6c694ab8403311a004cc4ea2d1a39/suite.ps1; . D:\vm\suite.ps1
+23:23:13 Windows 10 : 19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_fr-fr.esd 3.9 Go
+23:25:29 Windows 10 telecharge
+23:25:39 Windows 10 : image 9 Windows 10 Professionnel
+23:27:41 Creation de la machine virtuelle
+23:34:01 Dans la machine : Microsoft Windows 10 Professionnel 10.0.19045.0
+23:35:31    erreur : Impossible de valider l'argument sur le paramètre « FullAccess ». L’argument est Null ou vide. Indiquez un argument qui n’est pas Null ou vide et réessayez.
+23:36:28 commande 9 : Dans-Vm { New-SmbShare -Name Partage -Path C:\Partage -FullAccess 'Tout le monde' | Out-Null; New-Item 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\LogicielMetier' -Force | New-ItemProperty -Name DisplayName -Value 'Logiciel Metier 5' -Force | Out-Null; cmd /c 'net use Z: \\localhost\Partage /persistent:yes 2>&1'; Get-ChildItem HKCU:\Network -EA 0 | Out-String; Get-Volume | Out-String; ipconfig /all | Out-String }
+23:36:39 commande 10 : Dans-Vm { $l = (Get-Volume | Where-Object { $_.DriveLetter -and (Test-Path "$($_.DriveLetter):\MISE-A-NIVEAU-WIN11.exe") }).DriveLetter; $a = New-ScheduledTaskAction -Execute "${l}:\MISE-A-NIVEAU-WIN11.exe"; $p = New-ScheduledTaskPrincipal -UserId Client -LogonType Interactive -RunLevel Highest; Register-ScheduledTask essai -Action $a -Principal $p -Force | Out-Null; Start-ScheduledTask essai; Start-Sleep 5; Get-Process MISE* | Out-String }
+23:37:59 commande 11 : Touche 27
+23:38:33 commande 12 : function Souris([int]$X, [int]$Y) { $m = Get-CimAssociatedInstance (Get-Vmw) -ResultClassName Msvm_SyntheticMouse; Invoke-CimMethod $m -MethodName SetAbsolutePosition -Arguments @{ horizontalPosition = $X; verticalPosition = $Y } | Out-Null; Start-Sleep -Milliseconds 400; (Invoke-CimMethod $m -MethodName ClickButton -Arguments @{ buttonIndex = [uint32]1 }).ReturnValue }; Souris 1196 392
+23:38:33 commande 13 : Start-Sleep 3; Souris 304 230
+23:39:17 commande 14 : Souris 306 320
+23:39:18 commande 15 : Souris 772 229
+23:39:18 commande 16 : Souris 875 674
+23:40:05 commande 17 : Souris 727 528
+23:42:36 commande 18 : Get-VMHardDiskDrive $vm | Where-Object Path -like '*cle.vhdx' | Remove-VMHardDiskDrive; Get-VMHardDiskDrive $vm | Out-String
+00:00:00 commande 19 : Get-VM $vm | Format-List Name, State, Status, CPUUsage, Uptime, Heartbeat | Out-String; Get-Date; Get-VMHardDiskDrive $vm | ForEach-Object { Get-Item $_.Path | Out-String }
+00:01:06 commande 20 : Touche 16
+00:09:07 commande 21 : Dans-Vm { Get-Date; (Get-CimInstance Win32_OperatingSystem).Caption; Get-ChildItem C:\MCIE\Logs | Select-Object Name, Length, LastWriteTime | Out-String; Get-ScheduledTask MCIE* | Select-Object TaskName, State | Out-String; Get-Content C:\MCIE\Logs\mcie.log -Tail 20 -Encoding UTF8; Get-CimInstance Win32_Process -Filter "Name like '%powershell%'" | ForEach-Object CommandLine }
+00:10:47 commande 22 : $idv = New-Object Management.Automation.PSCredential 'Client', (ConvertTo-SecureString 'Client-2026!' -AsPlainText -Force)
+00:10:47 commande 23 : curl.exe -sSL -o D:\vm\lib.ps1 https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/f263a44a9cc703861ae41706a51c277833fd6b7e/lib.ps1; . D:\vm\lib.ps1; Dans-Session https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/f263a44a9cc703861ae41706a51c277833fd6b7e/e8.ps1 30
+00:11:51 commande 24 : Dans-Vm { Get-Content C:\MCIE\Logs\mcie.log -Tail 8 -Encoding UTF8 }
+00:13:48 commande 25 : Dans-Vm { Get-Content C:\MCIE\Logs\mcie.log -Tail 6 -Encoding UTF8 }
+00:17:31 commande 26 : Dans-Vm { Get-Content C:\MCIE\Logs\mcie.log -Tail 6 -Encoding UTF8 }
+00:18:08 commande 27 : Dans-Vm { $ProgressPreference = 'SilentlyContinue'; foreach ($x in 'Interface.ps1', 'Verify.ps1', 'Common.ps1', 'PostInstall.ps1', 'Progression.cs', 'MiseANiveau.ps1') { cmd /c "curl.exe -sSL --fail -o C:\MCIE\Scripts\$x https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/a0bdc7aff1795bbe4981a1205736648d428b9db3/MCIE/Scripts/$x 2>&1"; "$x code $LASTEXITCODE" }; Get-NetIPConfiguration | Out-String }
+00:20:03 commande 28 : Dans-Vm { Get-Content C:\MCIE\Logs\mcie.log -Tail 6 -Encoding UTF8 }
+00:25:04 commande 29 : Dans-Vm { Get-Content C:\MCIE\Logs\mcie.log -Tail 9 -Encoding UTF8 }
+00:26:47 commande 30 : Dans-Vm { $r = Get-ChildItem C:\MCIE\Logs\Rapport*.html | Select-Object -Last 1; Get-Content C:\MCIE\Logs\mcie.log -Tail 12 -Encoding UTF8; Get-Content C:\MCIE\Logs\interface-Chrome.log -Encoding UTF8; (Get-Content $r.FullName -Encoding UTF8 -Raw) -split "`n" | Where-Object { $_ -match "class=.verdict|<tr class='(ATTENTION|ERREUR)|Conserve|<td>.*min|Total" } | ForEach-Object { $_ -replace '<[^>]+>', ' | ' } }
+00:27:36 commande 31 : Dans-Vm { Get-CimInstance Win32_Process -Filter "Name like '%Aide%' or Name='explorer.exe' or Name='OpenWith.exe' or Name='msedge.exe'" | ForEach-Object { "$($_.ProcessId) $($_.CreationDate) $($_.CommandLine)" } | Select-Object -First 12; Get-ChildItem 'HKCU:\Control Panel\NotifyIconSettings' -EA 0 | ForEach-Object { $p = Get-ItemProperty $_.PSPath; "$($p.ExecutablePath) promu=$($p.IsPromoted)" }; Get-ItemProperty HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run | Out-String; (Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.html\UserChoice -EA 0).ProgId; Get-Content "$env:ProgramData\MCIE*\*.log" -EA 0 | Select-Object -Last 10 }
+00:28:57 commande 32 : curl.exe -sSL -o D:\vm\lib.ps1 https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/600a6956c583b9099338618bf009f5056b6b1983/lib.ps1; . D:\vm\lib.ps1; Dans-Session https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/600a6956c583b9099338618bf009f5056b6b1983/e10.ps1 60
+00:30:40 commande 33 : curl.exe -sSL -o D:\vm\lib.ps1 https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/fa5936e1f76058b1d8ad359d1ddc6541c3657feb/lib.ps1; . D:\vm\lib.ps1; Dans-Session https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/fa5936e1f76058b1d8ad359d1ddc6541c3657feb/e11.ps1 90
+00:36:45 commande 34 : Dans-Vm { Get-ChildItem C:\Users\Client\Documents -Recurse -File | ForEach-Object { "$($_.FullName) $($_.Length)" }; Get-ItemProperty HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*, HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\* -EA 0 | Where-Object DisplayName | ForEach-Object DisplayName | Sort-Object -Unique; Get-ChildItem C:\ -Force | ForEach-Object Name; Get-ChildItem C:\MCIE -Force | ForEach-Object { "MCIE\$($_.Name)" }; (Get-PSDrive C).Free / 1GB; Restart-Computer -Force }
+00:38:30 commande 35 : FIN
+00:38:30 Fin de l'essai

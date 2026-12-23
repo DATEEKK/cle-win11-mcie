@@ -1,0 +1,23 @@
+﻿Microsoft (R) File Expansion Utility
+Copyright (c) Microsoft Corporation. All rights reserved.
+
+Adding D:\vm\ov\VersionDescriptor.xml to Extraction Queue
+
+Expanding Files ....
+
+Expanding Files Complete ...
+
+
+
+    Directory: D:\vm\ov
+
+
+Mode                 LastWriteTime         Length Name                                                                 
+----                 -------------         ------ ----                                                                 
+-a----        12/22/2026  11:22 PM          12417 v64.cab                                                              
+-a----        12/22/2026   9:06 PM          26691 VersionDescriptor.xml                                                
+
+
+
+16.0.12527.22286
+

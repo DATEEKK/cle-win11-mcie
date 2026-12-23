@@ -1,0 +1,76 @@
+WARNING: Pas de token GitHub valable : r‚glages de l'entreprise pris dans le fichier 
+config-prive.ini de ce PC, peut-ˆtre anciens.
+
+=== V‚rification de la cl‚ USB ===
+
+Number FriendlyName      Taille (Go)
+------ ------------      -----------
+     2 Msft Virtual Disk          29
+
+
+La cle 'Msft Virtual Disk' (29 Go) va etre effacee, sauf son dossier Rapports.
+
+=== Recherche de la derniŠre version de Windows 11 ===
+Version trouvee : 26300.10251.261209-2346.26h2_ge_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_fr-fr.esd (6.1 Go)
+
+=== T‚l‚chargement de Windows 11 ===
+
+=== V‚rification du fichier t‚l‚charg‚ ===
+Empreinte correcte.
+
+=== Pr‚paration des fichiers d'installation (1/2) ===
+Edition : Windows 11 Professionnel - version 10.0.26300.10251
+
+=== Pr‚paration de Windows 11 Pro, l'‚tape la plus longue ===
+
+=== Ajout de Windows 11 Famille ===
+
+=== D‚coupage pour la cl‚ USB ===
+
+=== Ajout de la configuration MCIE ===
+Compte de secours : MCIE07 sera cree sur les PC.
+WARNING: Bitdefender : pas de lien (LIEN_BITDEFENDER) lu sur GitHub, il ne sera pas propose.
+
+=== Google Chrome ===
+Google Chrome : 169 Mo, signe par Google LLC
+
+=== VLC ===
+VLC : 60 Mo, signe par VideoLAN
+
+=== WinRAR ===
+WinRAR : 4 Mo, signe par win.rar GmbH
+
+=== Adobe Reader ===
+Adobe Reader : version d'Adobe Reader introuvable ; essai avec winget
+Adobe Reader : 766 Mo, signe par Adobe Inc.
+
+=== LibreOffice ===
+LibreOffice : 359 Mo, signe par The Document Foundation
+
+=== AnyDesk ===
+WARNING: AnyDesk : votre fichier est introuvable dans Telechargements, version officielle du site 
+utilisee (pour mettre la votre : prive\AnyDesk.exe).
+AnyDesk : sur la cle
+GLPI Agent 1.20 : sur la cle, 2 entreprises
+
+=== Office ===
+
+=== T‚l‚chargement d'Office ===
+
+=== Ajout d'Office ===
+Office 16.0.20625.20254 : 3.3 Go
+
+=== Formatage de la cl‚ ===
+Cle de mise a niveau : pas de demarrage
+
+=== Copie de Windows sur la cl‚ (E:) ===
+7.81 Go copies en 0 min 46 s
+
+=== Copie des logiciels sur la cl‚ (E:) ===
+4.69 Go copies en 0 min 16 s
+
+=== V‚rification de la cl‚ ===
+Fichiers de demarrage relus sur la cle : identiques
+
+Cle de mise a niveau prete (E:). Version : 26300.10251.261209-2346.26h2_ge_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_fr-fr.esd
+Termine en 24 min 32 s.

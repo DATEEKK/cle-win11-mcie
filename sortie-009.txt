@@ -1,0 +1,54 @@
+﻿La commande s'est terminée correctement.
+
+
+
+    Hive: HKEY_CURRENT_USER\Network
+
+
+Name                           Property                                                                                
+----                           --------                                                                                
+Z                              RemotePath     : \\localhost\Partage                                                    
+                               UserName       :                                                                        
+                               ProviderName   : Microsoft Windows Network                                              
+                               ProviderType   : 131072                                                                 
+                               ConnectionType : 1                                                                      
+                               ConnectFlags   : 0                                                                      
+                               DeferFlags     : 4                                                                      
+                               UseOptions     : {68, 101, 102, 67...}                                                  
+
+
+
+
+DriveLetter FriendlyName FileSystemType DriveType HealthStatus OperationalStatus SizeRemaining     Size
+----------- ------------ -------------- --------- ------------ ----------------- -------------     ----
+C                        NTFS           Fixed     Healthy      OK                     80.83 GB 99.73 GB
+                         FAT32          Fixed     Healthy      OK                    229.14 MB   256 MB
+D           MCIE_W10W11  FAT32          Fixed     Healthy      OK                     16.48 GB 28.98 GB
+
+
+
+
+Configuration IP de Windows
+
+   Nom de l'hôte . . . . . . . . . . : PC-CLIENT
+   Suffixe DNS principal . . . . . . : 
+   Type de noeud. . . . . . . . . .  : Hybride
+   Routage IP activé . . . . . . . . : Non
+   Proxy WINS activé . . . . . . . . : Non
+
+Carte Ethernet Ethernet :
+
+   Suffixe DNS propre à la connexion. . . : 
+   Description. . . . . . . . . . . . . . : Microsoft Hyper-V Network Adapter
+   Adresse physique . . . . . . . . . . . : 00-15-5D-00-0A-01
+   DHCP activé. . . . . . . . . . . . . . : Non
+   Configuration automatique activée. . . : Oui
+   Adresse IPv6 de liaison locale. . . . .: fe80::4e3e:3cf5:2c31:c528%4(préféré) 
+   Adresse IPv4. . . . . . . . . . . . . .: 192.168.77.60(préféré) 
+   Masque de sous-réseau. . . . . . . . . : 255.255.255.0
+   Passerelle par défaut. . . . . . . . . : 192.168.77.1
+   Serveurs DNS. . .  . . . . . . . . . . : 1.1.1.1
+	                               8.8.4.4
+   NetBIOS sur Tcpip. . . . . . . . . . . : Activé
+
+

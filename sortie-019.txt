@@ -1,0 +1,28 @@
+﻿
+
+Name      : MCIE-ESSAI
+State     : Running
+Status    : Operating normally
+CPUUsage  : 22
+Uptime    : 00:26:48.3260000
+Heartbeat : OkApplicationsUnknown
+
+
+
+
+
+Wednesday, December 23, 2026 12:00:00 AM
+
+
+    Directory: D:\vm
+
+
+Mode                 LastWriteTime         Length Name                                                                 
+----                 -------------         ------ ----                                                                 
+-a----        12/23/2026  12:00 AM    39262879744 disque.vhdx                                                          
+
+
+
+
+
+

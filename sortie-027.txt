@@ -1,0 +1,22 @@
+﻿Interface.ps1 code 0
+Verify.ps1 code 0
+Common.ps1 code 0
+PostInstall.ps1 code 0
+Progression.cs code 0
+MiseANiveau.ps1 code 0
+
+
+InterfaceAlias       : Ethernet
+InterfaceIndex       : 5
+InterfaceDescription : Microsoft Hyper-V Network Adapter
+NetProfile.Name      : Réseau
+IPv4Address          : 192.168.77.60
+IPv6DefaultGateway   : 
+IPv4DefaultGateway   : 192.168.77.1
+DNSServer            : 1.1.1.1
+                       8.8.4.4
+
+
+
+
+

@@ -1,0 +1,52 @@
+﻿C:\Users\Client\Documents\Compta\factures.txt 10
+Adobe Acrobat (64-bit)
+Aide MCIE
+AnyDesk
+Copilot
+Google Chrome
+Logiciel Metier 5
+Microsoft 365 Apps for enterprise - fr-fr
+Microsoft Edge
+Microsoft Edge WebView2 Runtime
+Microsoft Visual C++ 2022 X64 Additional Runtime - 14.50.35719
+Microsoft Visual C++ 2022 X64 Minimum Runtime - 14.50.35719
+Microsoft Visual C++ 2022 X86 Additional Runtime - 14.50.35719
+Microsoft Visual C++ 2022 X86 Minimum Runtime - 14.50.35719
+Microsoft Visual C++ v14 Redistributable (x64) - 14.50.35719
+Microsoft Visual C++ v14 Redistributable (x86) - 14.50.35719
+Office 16 Click-to-Run Extensibility Component
+Office 16 Click-to-Run Localization Component
+VLC media player
+WinRAR 7.23 (64-bit)
+$Recycle.Bin
+Config.Msi
+Documents and Settings
+exp
+inetpub
+MCIE
+Partage
+PerfLogs
+Program Files
+Program Files (x86)
+ProgramData
+Recovery
+System Volume Information
+Users
+Windows
+Windows.old
+$WINRE_BACKUP_PARTITION.MARKER
+DumpStack.log.tmp
+pagefile.sys
+Rapport-MCIE-PC-CLIENT-20261223-0126.html
+Rapport-MCIE-PC-CLIENT-20261223-0131.html
+swapfile.sys
+MCIE\Aide
+MCIE\Assets
+MCIE\Logs
+MCIE\Office
+MCIE\Scripts
+MCIE\apps.txt
+MCIE\config.ini
+MCIE\version.txt
+57.7640991210938
+

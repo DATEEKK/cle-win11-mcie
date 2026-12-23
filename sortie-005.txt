@@ -1,0 +1,41 @@
+﻿
+
+    Directory: D:\vm
+
+
+Mode                 LastWriteTime         Length Name                                                                 
+----                 -------------         ------ ----                                                                 
+-a----        12/22/2026  11:21 PM          44045 products.cab                                                         
+
+
+
+Microsoft (R) File Expansion Utility
+Copyright (c) Microsoft Corporation. All rights reserved.
+
+Adding D:\vm\p1.xml to Extraction Queue
+
+Expanding Files ....
+
+Expanding Files Complete ...
+
+Microsoft (R) File Expansion Utility
+Copyright (c) Microsoft Corporation. All rights reserved.
+
+Adding D:\vm\cat\products.cab to Extraction Queue
+
+Expanding Files ....
+
+Expanding Files Complete ...
+
+
+
+    Directory: D:\vm\cat
+
+
+Mode                 LastWriteTime         Length Name                                                                 
+----                 -------------         ------ ----                                                                 
+-a----         12/7/2023  10:07 PM        2794793 products.cab                                                         
+
+
+
+

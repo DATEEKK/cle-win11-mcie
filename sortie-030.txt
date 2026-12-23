@@ -1,0 +1,37 @@
+﻿2026-12-23 01:20:12 [OK] Messages de securite et maintenance : Toutes les cases modifiables sont decochees (11)
+2026-12-23 01:20:12 [ETAPE] Reseau et mises a jour
+2026-12-23 01:24:15 [OK] Mises a jour Windows et pilotes (tour 1) : 3 installee(s) sur 3
+2026-12-23 01:24:37 [OK] Mises a jour Windows et pilotes : Derniere recherche a 01:24 : plus rien a installer, pilotes facultatifs compris
+2026-12-23 01:24:37 [ETAPE] Point de restauration
+2026-12-23 01:24:55 [OK] Point de restauration : MCIE - Mise a niveau terminee
+2026-12-23 01:25:07 [OK] Messages de securite et maintenance : Toutes les cases modifiables sont decochees (11)
+2026-12-23 01:25:40 [OK] Google Chrome : Google choisi comme moteur de recherche, AdBlock visible en haut
+2026-12-23 01:25:40 [OK] Mise en veille : Jamais, sur secteur et sur batterie
+2026-12-23 01:26:00 [ERREUR] Icones a cote de l'heure : Pas encore apparues : Aide MCIE (Parametres > Personnalisation > Barre des taches)
+2026-12-23 01:26:00 [ETAPE] Verification finale
+2026-12-23 01:26:29 [OK] Rapport : C:\MCIE\Logs\Rapport-MCIE-PC-CLIENT-20261223-0126.html (Mise a niveau conforme)
+01:25:17 Bouton « Rester déconnecté » : action
+01:25:25 Moteur « Google » : choisi (Espace)
+01:25:25 Bouton « Définir par défaut » : action
+01:25:26 Bouton « Non, merci » : action
+01:25:39 OK|Google choisi comme moteur de recherche, AdBlock visible en haut
+ | Mise a niveau conforme &mdash; 71 OK, 3 attention, 0 erreur(s) | 
+ |  | Systeme |  | Activation Windows |  | Active |  | Notification |  | ATTENTION |  | 
+ |  | Systeme |  | Compte admin de secours (MCIE07) |  | Cree et administrateur |  | actif : True, admin : True |  | OK |  | 
+ |  | Conserve |  | Reseau : Ethernet |  | adresse fixe 192.168.77.60 / 255.255.255.0, passerelle 192.168.77.1 ; DNS 1.1.1.1, 8.8.4.4 |  | adresse fixe 192.168.77.60 / 255.255.255.0, passerelle 192.168.77.1 ; DNS 1.1.1.1, 8.8.4.4 |  | OK |  | 
+ |  | Conserve |  | Lecteurs reseau |  | Z: \\localhost\Partage |  | Tous presents |  | OK |  | 
+ |  | Conserve |  | Logiciels du client |  | 2 avant la migration |  | Tous presents |  | OK |  | 
+ |  | Conserve |  | Retour possible a Windows 10 |  | Pendant 10 jours |  | Parametres &gt; Systeme &gt; Recuperation, pendant 10 jours |  | OK |  | 
+ |  | Effets visuels |  | Miniatures au lieu d&#39;icones |  | 0 |  | 0 |  | OK |  | 
+ |  | Effets visuels |  | Enregistrer miniatures barre des taches (non) |  | 0 |  | 0 |  | OK |  | 
+ |  | Windows |  | Icone Aide MCIE a cote de l&#39;heure |  | Toujours visible |  | Derriere la fleche |  | ATTENTION |  | 
+ |  | Sauvegarde |  | Point de restauration final |  | MCIE - Mise a niveau terminee |  | Cree le 23/12/2026 01:24 |  | OK |  | 
+ |  | Installation |  | Icones a cote de l&#39;heure |  | Reussi |  | Pas encore apparues : Aide MCIE (Parametres &gt; Personnalisation &gt; Barre des taches) |  | ATTENTION |  | 
+ | Durée des étapes |  |  |  | Copie sur le PC |  | 2 min 38 s |  | 
+ |  | Pr&#233;paration de Windows 11 |  | 19 min 15 s |  | 
+ |  | Installation de Windows 11 |  | 6 min 02 s |  | 
+ |  | Applications |  | 5 min 16 s |  | 
+ |  | Office 365 |  | 6 min 15 s |  | 
+ |  | Mises &#224; jour : installation |  | 3 min 39 s |  | 
+ |  | Finalisation |  | 1 min 06 s |  |  |  | Total |  | 45 min 54 s |  |  | 
+

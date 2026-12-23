@@ -1,0 +1,5 @@
+﻿code 0
+vues : Aide MCIE ; absentes : 
+"C:\Program Files\MCIE Aide\MCIE-Aide.exe" /barre
+FINI
+

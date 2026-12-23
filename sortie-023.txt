@@ -1,0 +1,5 @@
+﻿devant : SearchHost
+apres Echap : explorer
+valeur : 1
+FINI
+

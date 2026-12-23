@@ -1,0 +1,7 @@
+﻿2026-12-23 01:09:41 [INFO] Installation de Adobe Reader
+2026-12-23 01:13:13 [OK] Adobe Reader : installeur de la cle (AdobeReader.exe) code 0
+2026-12-23 01:13:25 [OK] AnyDesk : installe, demarre avec Windows
+2026-12-23 01:13:30 [OK] Aide MCIE : installe, client pro
+2026-12-23 01:13:30 [ETAPE] Office 365
+2026-12-23 01:19:45 [OK] Office 365 : installe depuis la cle en 6 min, code 0
+

@@ -1,0 +1,9 @@
+﻿2026-12-23 01:08:14 [INFO] Installation de Google Chrome
+2026-12-23 01:09:19 [OK] Google Chrome : installeur de la cle (GoogleChrome.msi) code 0
+2026-12-23 01:09:19 [INFO] Installation de VLC
+2026-12-23 01:09:23 [OK] Telechargement d'avance : 3 mise(s) a jour
+2026-12-23 01:09:37 [OK] VLC : installeur de la cle (VLC.msi) code 0
+2026-12-23 01:09:37 [INFO] Installation de WinRAR
+2026-12-23 01:09:41 [OK] WinRAR : installeur de la cle (WinRAR.exe) code 0
+2026-12-23 01:09:41 [INFO] Installation de Adobe Reader
+
