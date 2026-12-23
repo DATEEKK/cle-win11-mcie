@@ -1,0 +1,14 @@
+﻿JOURNAL=D:\a\cle-win11-mcie\cle-win11-mcie\cache\journaux\creer-cle-2026-12-23_11-51.txt
+ETAT=fini
+FICHIER=
+PHASE=cle
+PID=8368
+OCTETS=0.00
+ETAPE=Terminé
+PCT=100.00
+DETAIL=En 3 min 22 s
+MESSAGE=
+CLEVIDE=1
+CIBLE=100.00
+PLAN=logiciels,pilotes,office,cle
+FIN=1

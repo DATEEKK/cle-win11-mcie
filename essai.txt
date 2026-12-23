@@ -1,0 +1,74 @@
+﻿09:48:32 Machine : Intel(R) Xeon(R) 6973P-C, Microsoft Windows Server 2025 Datacenter
+09:48:39 Creation de la cle Famille, tour 1
+09:48:44    1.61 % Téléchargement de Windows 11
+09:49:04    20.16 % Vérification du fichier téléchargé
+09:49:14    23.71 % Préparation des fichiers d'installation (2/2)
+09:51:10    26.61 % Préparation de Windows 11 Famille, l'étape la plus longue
+10:04:32    41.61 % Ajout du démarrage MCIE
+10:05:03    44.03 % Découpage pour la clé USB
+10:06:08    46.64 % VLC
+10:06:13    47.31 % WinRAR
+10:06:18    47.98 % Adobe Reader
+10:06:33    48.66 % LibreOffice
+10:06:43    50.00 % Pilotes
+10:11:59    71.77 % Formatage de la clé
+10:12:09    73.11 % Copie de Windows sur la clé (E:)
+10:13:24    84.49 % Copie des logiciels et pilotes sur la clé (E:)
+10:14:49    99.44 % Vérification de la clé
+10:14:59    100.00 % Terminé
+10:14:59 Tour 1 : code 0, 26 min 19 s, etat fini 
+10:25:08    contenu : 1256 fichiers, rapport garde : True
+10:25:08 Creation de la cle Famille, tour 2
+10:25:13    0.00 % Vérification de la clé USB
+10:25:33    6.25 % Adobe Reader
+10:25:38    6.67 % LibreOffice
+10:25:43    7.50 % Pilotes
+10:25:53    12.50 % Comparaison de la clé avec les fichiers du PC
+10:28:23    100.00 % Terminé
+10:28:28 Tour 2 : code 0, 3 min 20 s, etat fini 
+10:38:33    contenu : 1256 fichiers, 0 ecart(s) avec le tour 1 , rapport garde : True
+10:38:34    cle abimee expres : 3 fichiers modifies d'un seul bit (meme taille, meme date), 1 efface, 2 en trop
+10:38:34 Creation de la cle Famille, tour 3
+10:38:39    0.00 % Vérification de la clé USB
+10:38:59    6.25 % Adobe Reader
+10:39:04    6.67 % LibreOffice
+10:39:09    7.50 % Pilotes
+10:39:19    12.38 % Ajout d'Office
+10:39:24    14.95 % Comparaison de la clé avec les fichiers du PC
+10:41:39    68.74 % Copie des fichiers changés sur la clé (E:)
+10:42:09    98.25 % Vérification de la clé
+10:42:29    100.00 % Terminé
+10:42:29 Tour 3 : code 0, 4 min 55 s, etat fini 
+10:52:16    contenu : 1256 fichiers, 0 ecart(s) avec le tour 1 , rapport garde : True
+10:52:16 Creation de la cle Famille, tour 4
+10:52:21    0.00 % Vérification de la clé USB
+10:52:41    6.25 % Adobe Reader
+10:52:46    6.67 % LibreOffice
+10:52:51    7.50 % Pilotes
+10:53:01    12.38 % Ajout d'Office
+10:53:06    12.50 % Formatage de la clé
+10:53:11    15.13 % Copie de Windows sur la clé (E:)
+10:54:26    51.98 % Copie des logiciels et pilotes sur la clé (E:)
+10:56:02    98.25 % Vérification de la clé
+10:56:12    100.00 % Terminé
+10:56:12 Tour 4 : code 0, 4 min 55 s, etat fini 
+11:06:15    contenu : 1256 fichiers, 0 ecart(s) avec le tour 1 , rapport garde : True
+11:09:17 Creation de la machine virtuelle
+11:12:24    disque cree
+11:12:26    machine de generation 1 creee
+11:12:27    disques branches, cle limitee a 100 Mo/s
+11:12:34 Machine virtuelle demarree, en attente de commandes
+11:12:35 commande 1 : 'pret'
+11:15:11 commande 2 : Stop-VM $vm -TurnOff -Force; Start-Sleep 3; Get-VMHardDiskDrive $vm | Remove-VMHardDiskDrive; Remove-Item D:\vm\disque.vhdx -Force; Set-Location $env:GITHUB_WORKSPACE; cmd /c 'git fetch -q --depth 1 origin essai-b-scripts 2>&1 && git checkout -q FETCH_HEAD -- MCIE/Scripts MCIE/WinPE 2>&1 && git log -1 --oneline FETCH_HEAD 2>&1'; $dk = Mount-VHD D:\vm\cle.vhdx -Passthru | Get-Disk; Start-Sleep 3; $lk = (Get-Partition -DiskNumber $dk.Number | Where-Object DriveLetter | Select-Object -First 1).DriveLetter; $chg = 0; foreach ($d in 'Scripts', 'WinPE') { Get-ChildItem "MCIE\$d" -File | ForEach-Object { $c = "${lk}:\MCIE\$d\$($_.Name)"; if (-not (Test-Path $c) -or (Get-FileHash $c).Hash -ne (Get-FileHash $_.FullName).Hash) { Copy-Item $_.FullName $c -Force; $chg++; "change : $d\$($_.Name)" } } }; "$chg fichier(s) change(s) sur la cle"; Dismount-VHD D:\vm\cle.vhdx; New-VHD D:\vm\disque.vhdx -SizeBytes 64GB -Dynamic | Out-Null; if ((Get-VM $vm).Generation -eq 1) { Add-VMHardDiskDrive -VMName $vm -ControllerType IDE -ControllerNumber 0 -ControllerLocation 0 -Path D:\vm\cle.vhdx; Add-VMHardDiskDrive -VMName $vm -ControllerType IDE -ControllerNumber 0 -ControllerLocation 1 -Path D:\vm\disque.vhdx } else { Add-VMHardDiskDrive -VMName $vm -ControllerType SCSI -ControllerNumber 0 -ControllerLocation 0 -Path D:\vm\disque.vhdx; Add-VMHardDiskDrive -VMName $vm -ControllerType SCSI -ControllerNumber 0 -ControllerLocation 1 -Path D:\vm\cle.vhdx; Set-VMFirmware $vm -BootOrder (Get-VMHardDiskDrive $vm -ControllerLocation 0), (Get-VMHardDiskDrive $vm -ControllerLocation 1) }; Get-VMHardDiskDrive $vm | Where-Object Path -like '*cle.vhdx' | Set-VMHardDiskDrive -MaximumIOPS 12800; Start-VM $vm; Dire 'nouvelle installation'
+11:15:22 nouvelle installation
+11:15:22 commande 3 : Start-Sleep 70; Souris 360 222; Texte 'Client Un'; Souris 360 327; Texte 'PC-UN'; Start-Sleep 1; Save-Ecran $etat\avant.jpg; Souris 919 706; Start-Sleep 3; Souris 742 558; Start-Sleep 4; Save-Ecran $etat\ecran.jpg
+11:16:45 commande 4 : $dep = Get-Date; $butee = $dep.AddMinutes(25); do { Start-Sleep 5; Save-Ecran $etat\ecran.jpg; $ev = Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-Hyper-V-Worker-Admin'; StartTime = $dep } -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'reset' } | Select-Object -First 1 } while (-not $ev -and (Get-Date) -lt $butee); "$($ev.TimeCreated) $($ev.Id) $($ev.Message)"; Passer-Disque
+11:38:44 commande 5 : Stop-VM $vm -Force -ErrorAction SilentlyContinue; if ((Get-VM $vm).State -ne 'Off') { Stop-VM $vm -TurnOff -Force }; $dv = Mount-VHD D:\vm\disque.vhdx -Passthru | Get-Disk; Start-Sleep 3; $lp = (Get-Partition -DiskNumber $dv.Number | Where-Object { $_.Size -gt 20GB }).DriveLetter; @(Get-ChildItem "${lp}:\MCIE\Logs" -File) + @(Get-ChildItem "${lp}:\" -Filter *.html) | Where-Object Length -lt 3MB | ForEach-Object { Copy-Item $_.FullName "$etat\final-$($_.Name)" }; (Get-ChildItem "${lp}:\" -Force).Name -join ', '; (Get-ChildItem "${lp}:\MCIE" -Force).Name -join ', '; Dismount-VHD D:\vm\disque.vhdx
+11:43:45 commande 6 : Start-Sleep 1; $dv = Mount-VHD D:\vm\disque.vhdx -ReadOnly -Passthru | Get-Disk; Start-Sleep 3; $lp = (Get-Partition -DiskNumber $dv.Number | Where-Object { $_.Size -gt 20GB }).DriveLetter; Get-WinEvent -FilterHashtable @{ Path = "${lp}:\Windows\System32\winevt\Logs\System.evtx"; ProviderName = 'Microsoft-Windows-WindowsUpdateClient' } -EA 0 | Sort-Object TimeCreated | ForEach-Object { "$($_.TimeCreated.ToString('HH:mm:ss')) $($_.Id) $(($_.Properties | ForEach-Object { if ($_.Value -is [int] -or $_.Value -is [uint32]) { '0x{0:X8}' -f $_.Value } else { "$($_.Value)" } }) -join ' | ')" }; Get-ChildItem "${lp}:\MCIE\Logs" | ForEach-Object { "$($_.Name) $($_.Length)" }; Get-Content "${lp}:\MCIE\Logs\precharge-fait.txt" -EA 0; Dismount-VHD D:\vm\disque.vhdx
+11:46:20 commande 7 : Stop-VM $vm -TurnOff -Force -EA 0; Start-Sleep 3; Get-VMHardDiskDrive $vm | Remove-VMHardDiskDrive; $dv = Mount-VHD D:\vm\disque.vhdx -Passthru | Get-Disk; Start-Sleep 3; $lp = (Get-Partition -DiskNumber $dv.Number | Where-Object { $_.Size -gt 20GB }).DriveLetter; reg load HKLM\MCSYS "${lp}:\Windows\System32\config\SYSTEM" | Out-Null; $acpi = @(reg query HKLM\MCSYS\ControlSet001\Enum\ACPI | ForEach-Object { ($_ -split '\\')[-1] } | Where-Object { $_ }); reg unload HKLM\MCSYS | Out-Null; "ACPI de la machine : $($acpi -join ' ')"; Dismount-VHD D:\vm\disque.vhdx; Remove-Item D:\vm\disque.vhdx -Force; Set-Location $env:GITHUB_WORKSPACE; cmd /c 'git fetch -q --depth 1 origin essai-b-scripts 2>&1 && git checkout -q FETCH_HEAD -- MCIE tools autounattend.xml 2>&1 && git log -1 --oneline FETCH_HEAD 2>&1'; $tx = [IO.File]::ReadAllText($script); [IO.File]::WriteAllText($script, $tx.Replace("BusType -eq 'USB'", "BusType -eq 'File Backed Virtual'"), (New-Object Text.UTF8Encoding $true)); $dk = Mount-VHD D:\vm\cle.vhdx -Passthru | Get-Disk; Start-Sleep 3; Remove-Item 'D:\suivi\*' -Force -EA 0; $chrono = [Diagnostics.Stopwatch]::StartNew(); $pr = Start-Process powershell -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$script`" -Edition Famille -Suivi D:\suivi -DiskNumber $($dk.Number) -TailleDisque $($dk.Size)" -PassThru -WindowStyle Hidden; $null = $pr.Handle; $ecrit = ''; while (-not $pr.HasExited) { Start-Sleep 2; $s = @{}; try { Get-Content D:\suivi\suivi.txt -Encoding UTF8 -EA Stop | ForEach-Object { $k, $v = $_.Split('=', 2); $s[$k] = $v } } catch { }; if ($s.ETAPE -and $s.ETAPE -ne $ecrit) { $ecrit = $s.ETAPE; "$(Get-Date -Format 'HH:mm:ss') $($s.PCT) % $ecrit" } }; "creation avec les pilotes chipset : code $($pr.ExitCode), $([int][Math]::Floor($chrono.Elapsed.TotalMinutes)) min $($chrono.Elapsed.Seconds) s, etat $($s.ETAT) $($s.MESSAGE)"; Get-Content D:\suivi\avertissements.txt -EA 0; $lk = (Get-Partition -DiskNumber $dk.Number | Where-Object DriveLetter | Select-Object -First 1).DriveLetter; $ix = "${lk}:\Pilotes\index.txt"; Copy-Item $ix "$etat\index-chipset.txt"; Get-ChildItem "${lk}:\Pilotes\Divers" | ForEach-Object { "$($_.Name) $([int]($_.Length / 1KB)) Ko" }; $choix = @($acpi | Where-Object { $_ -match '^[A-Z0-9_]+$' } | Select-Object -First 2); Set-ItemProperty $ix IsReadOnly $false; Add-Content $ix "$($choix[0]);Divers\AMD_chipset_GPIO.cab" -Encoding ASCII; Add-Content $ix "$($choix[1]);Divers\Intel_chien_de_garde.cab" -Encoding ASCII; "lignes d'essai : $($choix -join ' ')"; Dismount-VHD D:\vm\cle.vhdx; New-VHD D:\vm\disque.vhdx -SizeBytes 64GB -Dynamic | Out-Null; if ((Get-VM $vm).Generation -eq 1) { Add-VMHardDiskDrive -VMName $vm -ControllerType IDE -ControllerNumber 0 -ControllerLocation 0 -Path D:\vm\cle.vhdx; Add-VMHardDiskDrive -VMName $vm -ControllerType IDE -ControllerNumber 0 -ControllerLocation 1 -Path D:\vm\disque.vhdx } else { Add-VMHardDiskDrive -VMName $vm -ControllerType SCSI -ControllerNumber 0 -ControllerLocation 0 -Path D:\vm\disque.vhdx; Add-VMHardDiskDrive -VMName $vm -ControllerType SCSI -ControllerNumber 0 -ControllerLocation 1 -Path D:\vm\cle.vhdx; Set-VMFirmware $vm -BootOrder (Get-VMHardDiskDrive $vm -ControllerLocation 0), (Get-VMHardDiskDrive $vm -ControllerLocation 1) }; Get-VMHardDiskDrive $vm | Where-Object Path -like '*cle.vhdx' | Set-VMHardDiskDrive -MaximumIOPS 12800; Start-VM $vm; Dire 'nouvelle installation, cle avec les pilotes chipset'
+11:50:11 nouvelle installation, cle avec les pilotes chipset
+11:50:56 commande 8 : Stop-VM $vm -TurnOff -Force -EA 0; Start-Sleep 3; Get-VMHardDiskDrive $vm | Remove-VMHardDiskDrive; $acpi = 'VMBus PNP0303' -split ' '; Remove-Item D:\vm\disque.vhdx -Force; Set-Location $env:GITHUB_WORKSPACE; cmd /c 'git fetch -q --depth 1 origin essai-b-scripts 2>&1 && git checkout -q FETCH_HEAD -- MCIE tools autounattend.xml 2>&1 && git log -1 --oneline FETCH_HEAD 2>&1'; $tx = [IO.File]::ReadAllText($script); [IO.File]::WriteAllText($script, $tx.Replace("BusType -eq 'USB'", "BusType -eq 'File Backed Virtual'"), (New-Object Text.UTF8Encoding $true)); $dk = Mount-VHD D:\vm\cle.vhdx -Passthru | Get-Disk; Start-Sleep 3; Remove-Item 'D:\suivi\*' -Force -EA 0; $chrono = [Diagnostics.Stopwatch]::StartNew(); $pr = Start-Process powershell -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$script`" -Edition Famille -Suivi D:\suivi -DiskNumber $($dk.Number) -TailleDisque $($dk.Size)" -PassThru -WindowStyle Hidden; $null = $pr.Handle; $ecrit = ''; while (-not $pr.HasExited) { Start-Sleep 2; $s = @{}; try { Get-Content D:\suivi\suivi.txt -Encoding UTF8 -EA Stop | ForEach-Object { $k, $v = $_.Split('=', 2); $s[$k] = $v } } catch { }; if ($s.ETAPE -and $s.ETAPE -ne $ecrit) { $ecrit = $s.ETAPE; "$(Get-Date -Format 'HH:mm:ss') $($s.PCT) % $ecrit" } }; "deuxieme creation, pilotes de pave tactile compris : code $($pr.ExitCode), $([int][Math]::Floor($chrono.Elapsed.TotalMinutes)) min $($chrono.Elapsed.Seconds) s, etat $($s.ETAT) $($s.MESSAGE)"; Get-Content D:\suivi\avertissements.txt -EA 0; Get-Content cache\pilotes\memes.txt -EA 0; Select-String -Path (Get-ChildItem cache\journaux | Sort-Object LastWriteTime | Select-Object -Last 1).FullName -Pattern 'pris en charge|telecharger : ' | ForEach-Object Line; $lk = (Get-Partition -DiskNumber $dk.Number | Where-Object DriveLetter | Select-Object -First 1).DriveLetter; $ix = "${lk}:\Pilotes\index.txt"; Copy-Item $ix "$etat\index-chipset2.txt"; Get-ChildItem "${lk}:\Pilotes\Divers" | ForEach-Object { "$($_.Name) $([int]($_.Length / 1KB)) Ko" }; $choix = @($acpi | Where-Object { $_ -match '^[A-Z0-9_]+$' } | Select-Object -First 2); Set-ItemProperty $ix IsReadOnly $false; Add-Content $ix "$($choix[0]);Divers\AMD_chipset_GPIO.cab" -Encoding ASCII; Add-Content $ix "$($choix[1]);Divers\Intel_chien_de_garde.cab" -Encoding ASCII; "lignes d'essai : $($choix -join ' ')"; Dismount-VHD D:\vm\cle.vhdx; New-VHD D:\vm\disque.vhdx -SizeBytes 64GB -Dynamic | Out-Null; if ((Get-VM $vm).Generation -eq 1) { Add-VMHardDiskDrive -VMName $vm -ControllerType IDE -ControllerNumber 0 -ControllerLocation 0 -Path D:\vm\cle.vhdx; Add-VMHardDiskDrive -VMName $vm -ControllerType IDE -ControllerNumber 0 -ControllerLocation 1 -Path D:\vm\disque.vhdx } else { Add-VMHardDiskDrive -VMName $vm -ControllerType SCSI -ControllerNumber 0 -ControllerLocation 0 -Path D:\vm\disque.vhdx; Add-VMHardDiskDrive -VMName $vm -ControllerType SCSI -ControllerNumber 0 -ControllerLocation 1 -Path D:\vm\cle.vhdx; Set-VMFirmware $vm -BootOrder (Get-VMHardDiskDrive $vm -ControllerLocation 0), (Get-VMHardDiskDrive $vm -ControllerLocation 1) }; Get-VMHardDiskDrive $vm | Where-Object Path -like '*cle.vhdx' | Set-VMHardDiskDrive -MaximumIOPS 12800; Start-VM $vm; Dire 'nouvelle installation, cle avec les pilotes chipset'
+11:54:36 nouvelle installation, cle avec les pilotes chipset
+11:55:21 commande 9 : Souris 360 222; Texte 'Client Un'; Souris 360 327; Texte 'PC-UN'; Start-Sleep 1; Save-Ecran $etat\avant.jpg; Souris 919 706; Start-Sleep 3; Souris 742 558; Start-Sleep 4; Save-Ecran $etat\ecran.jpg
+11:59:59 commande 10 : $dep = Get-Date; $butee = $dep.AddMinutes(25); do { Start-Sleep 5; Save-Ecran $etat\ecran.jpg; $ev = Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-Hyper-V-Worker-Admin'; StartTime = $dep } -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'reset' } | Select-Object -First 1 } while (-not $ev -and (Get-Date) -lt $butee); "$($ev.TimeCreated) $($ev.Id) $($ev.Message)"; Passer-Disque
+12:17:28 commande 11 : Stop-VM $vm -Force -ErrorAction SilentlyContinue; if ((Get-VM $vm).State -ne 'Off') { Stop-VM $vm -TurnOff -Force }; $dv = Mount-VHD D:\vm\disque.vhdx -Passthru | Get-Disk; Start-Sleep 3; $lp = (Get-Partition -DiskNumber $dv.Number | Where-Object { $_.Size -gt 20GB }).DriveLetter; @(Get-ChildItem "${lp}:\MCIE\Logs" -File) + @(Get-ChildItem "${lp}:\" -Filter *.html) | Where-Object Length -lt 3MB | ForEach-Object { Copy-Item $_.FullName "$etat\chipset-$($_.Name)" }; (Get-ChildItem "${lp}:\" -Force).Name -join ', '; (Get-ChildItem "${lp}:\MCIE" -Force).Name -join ', '; Dismount-VHD D:\vm\disque.vhdx

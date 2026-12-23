@@ -1,0 +1,3 @@
+﻿12/23/2026 12:00:02 18514 'MCIE-ESSAI' was reset by the guest operating system. (Virtual machine ID 2A5CF0B2-1AC4-44AF-8CB6-4C9BD3D0FD48)
+disque devant
+

@@ -1,0 +1,77 @@
+﻿ACPI de la machine : FixedButton GenuineIntel_-_Intel64_Family_6_Model_173_-_Intel(R)_Xeon(R)_6973P-C Hyper_V_Gen_Counter_V1 PNP0000 PNP0100 PNP0200 PNP0303 PNP0501 PNP0700 PNP0800 PNP0A03 PNP0B00 PNP0C01 PNP0C02 PNP0C04 PNP0F03 VMBus
+8e26e58 Mises a jour : attendre son tour quand Windows en installe deja une autre, au lieu d'un echec ; redemarrer tout de suite s'il le demande
+11:46:34 0.00 % Préparation
+11:46:36 0.00 % Vérification de la clé USB
+11:46:52 0.63 % Vérification de la version de Windows 11
+11:46:54 5.00 % Google Chrome
+11:46:56 6.25 % Adobe Reader
+11:47:02 6.67 % LibreOffice
+11:47:04 7.08 % AnyDesk
+11:47:06 7.50 % Pilotes
+11:47:30 12.50 % Comparaison de la clé avec les fichiers du PC
+11:50:04 100.00 % Terminé
+creation avec les pilotes chipset : code 0, 3 min 32 s, etat fini 
+Pas de token GitHub valable : réglages de l'entreprise pris dans le fichier config-prive.ini de ce PC, peut-être anciens.
+Bitdefender : pas de lien (LIEN_BITDEFENDER_FAMILLE) lu sur GitHub, il ne sera pas propose.
+AnyDesk : votre fichier est introuvable dans Telechargements, version officielle du site utilisee (pour mettre la votre : prive\AnyDesk.exe).
+AMD_audio_Ryzen_2000-3000.cab 7377 Ko
+AMD_audio_Ryzen_6000-7035.cab 7715 Ko
+AMD_audio_Ryzen_AI.cab 19782 Ko
+AMD_capteurs__portables_Ryzen_.cab 190 Ko
+AMD_NPU_Ryzen_7040-8040.cab 16157 Ko
+AMD_PSP.cab 339 Ko
+AMD_SMBus.cab 18 Ko
+Intel_GNA.cab 62 Ko
+Intel_MEI.cab 237 Ko
+Intel_NPU_Core_Ultra.cab 30837 Ko
+Intel_PMT_12e_gen.cab 949 Ko
+Intel_PMT_Core_Ultra.cab 49 Ko
+Intel_Serial_IO_I2C_11e_gen__pave_tactile_.cab 213 Ko
+Intel_Serial_IO_I2C_12e-13e_gen__pave_tactile_.cab 228 Ko
+Intel_Serial_IO_I2C_Core_Ultra__pave_tactile_.cab 295 Ko
+Intel_SMBus_10e_gen.cab 19 Ko
+Intel_SMBus_10e_gen_bureau.cab 20 Ko
+Intel_SMBus_11e_gen.cab 17 Ko
+Intel_SMBus_12e-13e_gen.cab 19 Ko
+Intel_SMBus_12e-13e_gen_bureau.cab 20 Ko
+Intel_SMBus_13e-14e_gen_bureau.cab 19 Ko
+Intel_SMBus_8e-9e_gen_bureau.cab 25 Ko
+Intel_SMBus_Core_Ultra.cab 18 Ko
+Intel_SMBus_N4500-N6005.cab 19 Ko
+Intel_SMBus_N95-N305.cab 19 Ko
+Intel_thermique_12e_gen_et_plus.cab 3772 Ko
+Intel_thermique_8e-9e_gen.cab 4906 Ko
+Intel_TXE_Celeron-Pentium_J4000-N4000.cab 201 Ko
+Intel_chipset_Core_Ultra_200_bureau.cab 19 Ko
+AMD_chipset_I2C__pave_tactile_.cab 53 Ko
+Intel_Serial_IO_I2C_N95-N305__pave_tactile_.cab 238 Ko
+AMD_chipset_GPIO.cab 44 Ko
+Intel_processeur_11e_gen_portables.cab 16 Ko
+AMD_chipset_UART.cab 62 Ko
+Intel_chipset_10e_gen_portables__i5-1035G1_.cab 24 Ko
+Intel_touches_de_fonction__HID_Event_Filter_.cab 50 Ko
+Intel_processeur_12e-14e_gen.cab 19 Ko
+Intel_Serial_IO_I2C_Core_Ultra_200_bureau.cab 296 Ko
+Intel_chipset_Core_Ultra_300.cab 19 Ko
+AMD_chipset_veille__Micro_PEP_.cab 99 Ko
+Intel_chipset_11e_gen_bureau.cab 18 Ko
+AMD_chipset_3D_V-Cache.cab 146 Ko
+AMD_chipset_gestion_de_l_energie__PPM_.cab 281 Ko
+Intel_Serial_IO_I2C_Core_Ultra_300__pave_tactile_.cab 295 Ko
+Intel_chipset_8e_gen_portables.cab 32 Ko
+Intel_processeur_8e-9e_gen.cab 23 Ko
+AMD_chipset_GPIO_cartes_meres.cab 33 Ko
+Intel_Serial_IO_I2C_8e_gen_portables__pave_tactile_.cab 231 Ko
+Intel_Serial_IO_I2C_10e_gen_i5-1035G1__pave_tactile_.cab 228 Ko
+Intel_chipset_J4125-N4020.cab 19 Ko
+Intel_processeur_11e_gen_bureau.cab 18 Ko
+AMD_chipset_I2C_capteurs.cab 41 Ko
+Intel_chien_de_garde.cab 38 Ko
+Intel_processeur_10e_gen.cab 18 Ko
+Intel_chipset_Core_Ultra_200H.cab 18 Ko
+Intel_processeur_N4500-N6005.cab 16 Ko
+Intel_Serial_IO_I2C_Core_Ultra_200V__pave_tactile_.cab 297 Ko
+Intel_chipset_10e_gen_bureau_H410.cab 17 Ko
+Intel_chipset_8e_gen_portables__i5-8265U_.cab 18 Ko
+lignes d'essai : FixedButton Hyper_V_Gen_Counter_V1
+

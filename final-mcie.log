@@ -1,0 +1,55 @@
+﻿2026-12-23 12:23:05 [INFO] Nom du PC attendu : PC-UN (actuel : MINWINPC)
+2026-12-23 12:23:06 [INFO] Menu Demarrer : pas d'ouverture automatique (code 0, profil par defaut referme : True)
+2026-12-23 12:23:07 [INFO] Retire : Microsoft.BingNews
+2026-12-23 12:23:08 [INFO] Retire : Microsoft.GetHelp
+2026-12-23 12:23:09 [INFO] Retire : Microsoft.MicrosoftSolitaireCollection
+2026-12-23 12:23:09 [INFO] Retire : Microsoft.OutlookForWindows
+2026-12-23 12:23:10 [INFO] Retire : Microsoft.WindowsFeedbackHub
+2026-12-23 12:23:11 [INFO] Retire : MicrosoftCorporationII.MicrosoftFamily
+2026-12-23 12:23:11 [INFO] Retire : MicrosoftCorporationII.QuickAssist
+2026-12-23 12:23:30 [INFO] Retire : App.StepsRecorder~~~~0.0.1.0
+2026-12-23 12:23:39 [INFO] Retire : Browser.InternetExplorer~~~~0.0.11.0
+2026-12-23 12:23:44 [INFO] Retire : MediaPlayback
+2026-12-23 12:23:44 [INFO] Barre des taches : Explorateur
+2026-12-23 12:23:44 [OK] Google Chrome : installeur code 0
+2026-12-23 12:25:16 [OK] Adobe Reader : installeur code 0
+2026-12-23 12:25:17 [OK] Applications par defaut : 5 association(s) importee(s) (code 0)
+2026-12-23 12:25:21 [INFO] Hors ligne : 1 carte(s) reseau coupee(s), sorties bloquees jusqu'au bureau
+2026-12-23 12:27:00 [INFO] Mises a jour pendant l'installation d'Office : oui
+2026-12-23 12:27:01 [ETAPE] Apparence
+2026-12-23 12:27:01 [OK] Apparence : Fond d'ecran centre, Windows sombre, applications claires, ecran de verrouillage
+2026-12-23 12:27:03 [OK] Effets visuels : Parametres personnalises appliques
+2026-12-23 12:27:03 [OK] Assistance a distance : Desactivee
+2026-12-23 12:27:03 [OK] Bureau et barre des taches : Recherche en grand, icones Ce PC / Documents / Telechargements
+2026-12-23 12:27:03 [OK] Raccourcis du bureau : Ce PC, Documents, Telechargements, Corbeille ; barre des taches : programmes par defaut retires
+2026-12-23 12:27:03 [ETAPE] Protection du systeme
+2026-12-23 12:27:04 [OK] Protection du systeme : Activee sur C: (max 10%)
+2026-12-23 12:27:04 [ETAPE] Applications
+2026-12-23 12:27:04 [OK] Google Chrome : deja installe
+2026-12-23 12:27:04 [INFO] Installation de VLC
+2026-12-23 12:27:15 [OK] VLC : installeur de la cle (VLC.msi) code 0
+2026-12-23 12:27:15 [INFO] Installation de WinRAR
+2026-12-23 12:27:17 [OK] WinRAR : installeur de la cle (WinRAR.exe) code 0
+2026-12-23 12:27:17 [OK] Adobe Reader : deja installe
+2026-12-23 12:27:26 [OK] AnyDesk : installe, demarre avec Windows
+2026-12-23 12:27:27 [ETAPE] Office 365
+2026-12-23 12:27:54 [OK] Messages de securite et maintenance : Toutes les cases modifiables sont decochees (8)
+2026-12-23 12:28:19 [OK] Google Chrome : Google choisi comme moteur de recherche, AdBlock visible en haut
+2026-12-23 12:28:50 [OK] Telechargement d'avance : 4 mise(s) a jour
+2026-12-23 12:31:43 [OK] Installation d'avance : 1 mise(s) a jour sur 4
+2026-12-23 12:32:49 [OK] Office 365 : installe depuis la cle en 5 min, code 0
+2026-12-23 12:32:49 [ETAPE] Reseau et mises a jour
+2026-12-23 12:32:50 [OK] Reseau : Rallume apres l'installation hors ligne
+2026-12-23 12:32:51 [ERREUR] Mises a jour Windows et pilotes (tour 1) : 1 installee(s) sur 4 pendant les logiciels ; a reessayer : Microsoft Corporation AudioProcessingObject Driver Update (1.0.4.55794) / Mise à jour pour Windows Security platform - KB5007651 (version 10.0.29628.1000) / Mise à jour de la sélection disjointe pour Microsoft Defender Antivirus – 2267602 Ko (version 1.467.135.0) – Canal actuel (large)
+2026-12-23 12:33:37 [OK] Mises a jour Windows et pilotes (tour 2) : 2 installee(s) sur 2
+2026-12-23 12:35:01 [OK] Mises a jour Windows et pilotes (tour 3) : 2 installee(s) sur 2
+2026-12-23 12:35:37 [OK] Mises a jour Windows et pilotes : Derniere recherche a 12:35 : plus rien a installer, pilotes facultatifs compris
+2026-12-23 12:35:38 [ETAPE] Point de restauration
+2026-12-23 12:35:49 [OK] Point de restauration : MCIE - Installation terminee
+2026-12-23 12:36:22 [OK] Messages de securite et maintenance : Toutes les cases modifiables sont decochees (11)
+2026-12-23 12:36:23 [OK] Mise en veille : Jamais, sur secteur et sur batterie
+2026-12-23 12:36:23 [OK] Demarrage et recuperation : Pas de liste au demarrage, pas de redemarrage automatique, pas de fichier de vidage
+2026-12-23 12:36:23 [OK] Icones a cote de l'heure : AnyDesk, Securite Windows
+2026-12-23 12:36:23 [ETAPE] Verification finale
+2026-12-23 12:36:36 [OK] Rapport : C:\MCIE\Logs\Rapport-MCIE-PC-UN-20261223-1236.html (Installation conforme)
+2026-12-23 12:36:41 [OK] Icones du bureau rangees : 12 icones, 4 lignes
