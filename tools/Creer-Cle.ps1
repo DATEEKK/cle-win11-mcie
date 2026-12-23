@@ -1180,16 +1180,26 @@ $cachePil = Join-Path $cache 'pilotes'
 New-Item -ItemType Directory -Force -Path $cachePil | Out-Null
 $catalogue = 'https://www.catalog.update.microsoft.com'
 # Puces prises en charge par un pilote (lues dans ses .inf) : "VEN_xxxx&DEV_xxxx[&SUBSYS_xxxxxxxx]" -> premier .inf qui la contient.
-# Lire tous les .inf est long : le resultat est garde dans puces.txt, a cote du pilote (jamais modifie ensuite, le dossier est remplace en entier).
+# Sauf pour les pilotes graphiques, aussi les composants de la carte mere (ACPI\AMDI0030, ACPI\INTC1099...) : "AMDI0030", "INTC1099".
+# Lire tous les .inf est long : le resultat est garde dans puces.txt ou composants.txt, a cote du pilote (jamais modifie ensuite, le
+# dossier est remplace en entier). puces.txt n'a pas les composants de la carte mere : pour un pilote non graphique, il ne sert plus.
 function Get-PucesPilote([string]$Chemin) {
-    $garde = Join-Path $Chemin 'puces.txt'; $infDe = @{}
+    $graphique = (Split-Path (Split-Path $Chemin) -Leaf) -eq 'Video'
+    $garde = Join-Path $Chemin $(if ($graphique) { 'puces.txt' } else { 'composants.txt' }); $infDe = @{}
     if (Test-Path -LiteralPath $garde) {
         foreach ($l in [IO.File]::ReadAllLines($garde)) { $id, $inf = $l.Split(';'); if ($inf) { $infDe[$id] = $inf } }
         return $infDe
     }
     foreach ($inf in Get-ChildItem -LiteralPath $Chemin -Recurse -Filter *.inf | Sort-Object { $_.Name -ne 'nv_dispi.inf' }, Name) {
-        foreach ($m in [regex]::Matches((Get-Content -LiteralPath $inf.FullName -Raw), 'PCI\\(VEN_[0-9A-F]{4}&DEV_[0-9A-F]{4})(&SUBSYS_[0-9A-F]{8})?', 'IgnoreCase')) {
+        $texte = Get-Content -LiteralPath $inf.FullName -Raw
+        foreach ($m in [regex]::Matches($texte, 'PCI\\(VEN_[0-9A-F]{4}&DEV_[0-9A-F]{4})(&SUBSYS_[0-9A-F]{8})?', 'IgnoreCase')) {
             $id = $m.Value.Substring(4).ToUpper()
+            if (-not $infDe[$id]) { $infDe[$id] = $inf.Name }
+        }
+        if ($graphique) { continue }
+        # PNPxxxx : numeros communs a tous les PC, jamais ceux d'un pilote de fabricant
+        foreach ($m in [regex]::Matches($texte, 'ACPI\\(?:VEN_)?(?!PNP)([A-Z]{3,4})(?:&DEV_)?([0-9A-F]{4})(?![0-9A-Z])', 'IgnoreCase')) {
+            $id = ($m.Groups[1].Value + $m.Groups[2].Value).ToUpper()
             if (-not $infDe[$id]) { $infDe[$id] = $inf.Name }
         }
     }
@@ -1569,7 +1579,7 @@ $pilotes = @(foreach ($ligne in $lignesPilotes) {
     $bon = $cat -eq 'Stockage' -or (Get-PaquetPilote $d) -or (Test-Path (Join-Path $d 'complet.txt'))
     if ($bon -and $g -and $hwid -notin 'NVIDIA', 'AMD' -and -not (Test-InfWindows $d)) { Write-Host "$nom : pilote d'une autre version de Windows, repris"; $bon = $false }
     @{ Cat = $cat; Nom = $nom; Hwid = $hwid; Mot = $motTitre; Dossier = $d; Officiel = $hwid -in 'NVIDIA', 'AMD'; Guid = $g; Pret = $bon -and $g -ne ''; Erreur = ''; Definitif = $false
-       Puce = $(if ($hwid -like 'PCI\*' -and $hwid -notlike '*&REV_*') { $hwid.Substring(4) } elseif ($hwid -in 'NVIDIA', 'AMD') { $hwid } else { '' }) }
+       Puce = $(if ($hwid -like 'PCI\*' -and $hwid -notlike '*&REV_*') { $hwid.Substring(4) } elseif ($hwid -like 'ACPI\*') { $hwid.Substring(5) } elseif ($hwid -in 'NVIDIA', 'AMD') { $hwid } else { '' }) }
 })
 # Cle de 16 Go : Windows, Office et les logiciels la remplissent deja, ces gros pilotes seraient telecharges pour rien
 if ($usb -and $usb.Size -lt 20GB -and @($pilotes | Where-Object { $_.Officiel })) {
@@ -1581,7 +1591,7 @@ function Get-PucesCouvertes([switch]$Generales) {
     $c = @{}
     foreach ($p in $pilotes) {
         if (-not $p.Pret -or $p.Officiel) { continue }
-        foreach ($id in @((Get-PucesPilote $p.Dossier).Keys)) { if (-not $Generales -or $id.Length -le 17) { $c["$($p.Cat);$($id.Substring(0, 17))"] = $true } }
+        foreach ($id in @((Get-PucesPilote $p.Dossier).Keys)) { if (-not $Generales -or $id.Length -le 17) { $c["$($p.Cat);$($id.Substring(0, [Math]::Min(17, $id.Length)))"] = $true } }
     }
     return $c
 }
@@ -1753,7 +1763,7 @@ foreach ($p in $pilotes) {
             New-Item -ItemType Directory -Force -Path (Split-Path $surCle) | Out-Null
             $lien = try { [McieLien]::CreateHardLink($surCle, $paquet, [IntPtr]::Zero) } catch { $false }
             if (-not $lien) { Copy-Item $paquet $surCle -Force }
-        } else { Copy-Lien $dossierPilote $surCle 'guid.txt', 'puces.txt' }
+        } else { Copy-Lien $dossierPilote $surCle 'guid.txt', 'puces.txt', 'composants.txt' }
     }
     if ($officiel) {
         # Pilote NVIDIA : un .inf par marque de PC. Le nom du bon .inf est mis en 3e colonne, sinon Windows prendrait les 40.

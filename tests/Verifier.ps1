@@ -50,7 +50,7 @@ Resultat 'Liste des pilotes' @(
         $c = $l.Split(';')
         if ($c.Count -ne 4) { "$l : 4 colonnes attendues"; continue }
         if ($c[0] -notin 'Stockage', 'Wifi', 'Reseau', 'Divers', 'Video') { "$($c[1]) : categorie $($c[0]) inconnue" }
-        if ($c[2] -notmatch '^(PCI\\VEN_[0-9A-F]{4}&DEV_[0-9A-F]{4}(&REV_[0-9A-F]{2})?|USB\\VID_[0-9A-F]{4}&PID_[0-9A-F]{4}|NVIDIA|AMD)$') { "$($c[1]) : numero de puce $($c[2]) mal ecrit" }
+        if ($c[2] -notmatch '^(PCI\\VEN_[0-9A-F]{4}&DEV_[0-9A-F]{4}(&REV_[0-9A-F]{2})?|ACPI\\[A-Z]{3,4}[0-9A-F]{4}|USB\\VID_[0-9A-F]{4}&PID_[0-9A-F]{4}|NVIDIA|AMD)$') { "$($c[1]) : numero de puce $($c[2]) mal ecrit" }
         foreach ($q in "nom $($c[0]) $($c[1])", "puce $($c[2]) $(if ($c[2] -in 'NVIDIA', 'AMD') { $c[1] })") { if ($vus[$q]) { "$q en double" }; $vus[$q] = $true }
         if ($c[2] -notin 'NVIDIA', 'AMD') { try { [void][regex]$c[3] } catch { "$($c[1]) : mot attendu illisible" } }
     }
