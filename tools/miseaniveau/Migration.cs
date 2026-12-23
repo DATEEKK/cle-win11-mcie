@@ -16,7 +16,7 @@ namespace Mcie
     class Reponses
     {
         public string Profil = "", Office = "AUCUNE", CleOffice = "", Tag = "", NomEntreprise = "";      // Profil : PRO, CONTRAT ou PARTICULIER
-        public bool Secours = true, PowerShell, Glpi, ToutesApps; public readonly HashSet<string> Apps = new HashSet<string>();
+        public bool Secours = true, PowerShell = true, Glpi, ToutesApps; public readonly HashSet<string> Apps = new HashSet<string>();
         public bool Particulier { get { return Profil == "PARTICULIER"; } }
     }
     class Fichier { public string Source, Cible; public long Octets; }

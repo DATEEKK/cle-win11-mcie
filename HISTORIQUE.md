@@ -6,6 +6,7 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 ## Pro
 
 ### 23 décembre 2026
+- Au départ, Bitdefender est décoché et « PowerShell à la fin » est coché
 - Contrôle automatique chaque semaine de tout ce que la clé télécharge ; le résultat s'affiche dans la carte Configuration
 - Un site ou un pilote qui change ne bloque plus la création : la dernière adresse qui marchait est utilisée
 - Une future version de Windows (27H2) attend d'avoir été essayée : ni sur la clé, ni pendant l'installation
@@ -58,6 +59,7 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 ## Famille
 
 ### 23 décembre 2026
+- Au départ, Bitdefender est décoché et « PowerShell à la fin » est coché
 - Contrôle automatique chaque semaine de tout ce que la clé télécharge ; le résultat s'affiche dans la carte Configuration
 - Un site ou un pilote qui change ne bloque plus la création : la dernière adresse qui marchait est utilisée
 - Une future version de Windows (27H2) attend d'avoir été essayée : ni sur la clé, ni pendant l'installation
@@ -103,6 +105,7 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 ## Mise à niveau
 
 ### 23 décembre 2026
+- Au départ, Bitdefender est décoché et « PowerShell à la fin » est coché
 - Contrôle automatique chaque semaine de tout ce que la clé télécharge ; le résultat s'affiche dans la carte Configuration
 - Un site ou un pilote qui change ne bloque plus la création : la dernière adresse qui marchait est utilisée
 - Une future version de Windows (27H2) attend d'avoir été essayée : ni sur la clé, ni pendant l'installation

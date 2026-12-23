@@ -249,19 +249,21 @@ if errorlevel 1 ( echo   Lettres, chiffres et tirets uniquement. & goto CLEOFFIC
 rem ---------------- Fenetre PowerShell vide a la fin ----------------
 echo.
 set "PSF_MCIE="
-set "PSFIN=NON"
-set /p "PSF_MCIE=  Ouvrir une fenetre PowerShell a la fin (O = oui, Entree = non) : "
-if /i "!PSF_MCIE!"=="O" set "PSFIN=OUI"
+set "PSFIN=OUI"
+set /p "PSF_MCIE=  Ouvrir une fenetre PowerShell a la fin (Entree = oui, N = non) : "
+if /i "!PSF_MCIE!"=="N" set "PSFIN=NON"
 
 rem ---------------- Applications ----------------
 echo.
 echo   Applications :
 for /f "usebackq eol=# tokens=1,2 delims=;" %%a in ("%MCIE%\apps.txt") do echo     %%a = %%b
+rem Entree seule : toutes, sauf Bitdefender qui se demande par son numero
 set "ALLAPPS="
-for /f "usebackq eol=# tokens=1 delims=;" %%a in ("%MCIE%\apps.txt") do set "ALLAPPS=!ALLAPPS! %%a"
+set "SAUF_MCIE="
+for /f "usebackq eol=# tokens=1-3 delims=;" %%a in ("%MCIE%\apps.txt") do if /i "%%c"=="bitdefender" ( set "SAUF_MCIE= sauf %%b" ) else set "ALLAPPS=!ALLAPPS! %%a"
 :APPS
 set "APPS_MCIE="
-set /p "APPS_MCIE=  Numeros separes par des espaces (Entree = toutes, 0 = aucune) : "
+set /p "APPS_MCIE=  Numeros separes par des espaces (Entree = toutes!SAUF_MCIE!, 0 = aucune) : "
 if not defined APPS_MCIE set "APPS_MCIE=!ALLAPPS!"
 if "!APPS_MCIE!"=="0" set "APPS_MCIE="
 if defined APPS_MCIE (

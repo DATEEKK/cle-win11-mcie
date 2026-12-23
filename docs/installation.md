@@ -10,9 +10,9 @@ Retour au [sommaire](../README.md)
    - le type de client (Pro ou Contrat), sur les clés Pro seulement,
    - pour un client Contrat, la case **Installer GLPI** (décochée au départ) et l'entreprise, à retrouver avec un champ de recherche,
    - la création de la session admin de secours MCIE07 (cochée au départ), si la clé a son mot de passe,
-   - la case **PowerShell à la fin** (décochée au départ) : une fenêtre vide s'ouvre quand tout est installé, pour taper une commande,
+   - la case **PowerShell à la fin** (cochée au départ) : une fenêtre vide s'ouvre quand tout est installé, pour taper une commande,
    - la bureautique (Microsoft 365, Office 2021, LibreOffice ou aucune),
-   - les applications à installer (toutes cochées au départ),
+   - les applications à installer (toutes cochées au départ, sauf Bitdefender),
    - le disque à effacer, seulement si le PC a plusieurs disques internes, ou si son seul disque est une mémoire eMMC,
    - facultatif, bouton « Ignorer », avec Office 2021 : sa clé, si `CLE_OFFICE2021` n'est pas déjà renseignée. Le compte Microsoft 365 du client se connecte à la main, au premier lancement de Word,
 
@@ -33,7 +33,7 @@ Retour au [sommaire](../README.md)
    - si Bitdefender a été coché au début, il est installé avec le lien GravityZone de l'entreprise (un lien pour les clés Pro, un autre pour les clés Famille),
    - si GLPI a été coché, l'agent GLPI est installé avec le TAG de l'entreprise choisie : le PC arrive dans la bonne entité de GLPI,
    - la veille, la veille prolongée et l'extinction de l'écran sont désactivées, sur secteur et sur batterie (fermer le capot garde le réglage de Windows),
-   - si la case a été cochée, une fenêtre PowerShell administrateur vide s'ouvre à la fin : quand elle est fermée, l'installation se termine et le rapport s'ouvre,
+   - si la case est restée cochée, une fenêtre PowerShell administrateur vide s'ouvre à la fin : quand elle est fermée, l'installation se termine et le rapport s'ouvre,
    - un point de restauration est créé et les autres icônes du bureau sont rangées en bas à gauche, la Corbeille tout en bas ; LibreOffice Writer, Calc et Impress prennent la place de Word, Excel et PowerPoint, et l'icône blanche LibreOffice celle d'Outlook ;
    - les options de performances de Windows sont remises à la fin (toutes les clés) ;
    - sur les clés Famille : icônes du bureau par colonnes (dossiers ; Acrobat, Chrome, Outlook, VLC ; Word, Excel, PowerPoint ; AnyDesk), AnyDesk et Sécurité Windows toujours visibles à côté de l'heure, et « Démarrage et récupération » sans liste au démarrage, sans redémarrage automatique après un écran bleu et sans fichier de vidage.
