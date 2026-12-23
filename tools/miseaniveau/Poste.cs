@@ -43,6 +43,22 @@ namespace Mcie
         static string Utilisateur(string chemin, string nom) { return Convert.ToString(Registre(RegistryHive.CurrentUser, chemin, nom)); }
         static bool CleLa(string chemin) { using (var r = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64)) using (var k = r.OpenSubKey(chemin)) return k != null; }
 
+        // Redemarrage demande par Windows depuis le dernier demarrage (« oui »), ou deja fait mais reste marque a tort (« ancien ») : ne doit pas bloquer pour toujours
+        [DllImport("advapi32.dll")] static extern int RegQueryInfoKey(Microsoft.Win32.SafeHandles.SafeRegistryHandle k, IntPtr a, IntPtr b, IntPtr c, IntPtr d, IntPtr e, IntPtr f, IntPtr g, IntPtr h, IntPtr i, IntPtr j, out long ecrite);
+        [DllImport("kernel32.dll")] static extern ulong GetTickCount64();
+        static string Redemarrage()
+        {
+            var demarre = DateTime.UtcNow.AddMilliseconds(-(double)GetTickCount64()); var r = "";
+            foreach (var chemin in new[] { @"Component Based Servicing\RebootPending", @"WindowsUpdate\Auto Update\RebootRequired" })
+                using (var m = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64)) using (var k = m.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\" + chemin))
+                {
+                    if (k == null) continue;
+                    long t; if (RegQueryInfoKey(k.Handle, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, out t) != 0 || DateTime.FromFileTimeUtc(t) >= demarre) return "oui";
+                    r = "ancien";
+                }
+            return r;
+        }
+
         [DllImport("kernel32.dll")] static extern ushort GetSystemDefaultUILanguage();
         [DllImport("kernel32.dll")] static extern bool IsProcessorFeaturePresent(uint f);
         [DllImport("wtsapi32.dll", CharSet = CharSet.Unicode)] static extern bool WTSQuerySessionInformation(IntPtr serveur, int session, int quoi, out IntPtr texte, out int octets);
@@ -85,8 +101,9 @@ namespace Mcie
                 var session = Lire("OUVERTE", () => InfoSession(7) + "\\" + InfoSession(5));
                 if (session.Length > 1 && !session.Equals(p.Compte, StringComparison.OrdinalIgnoreCase))
                     non.Add("La session « " + session.Substring(session.LastIndexOf('\\') + 1) + " » n'est pas administrateur. Passez ce compte en administrateur le temps de la migration, fermez puis rouvrez sa session, et relancez.");
-                if (Lire("REDEMARRAGE", () => CleLa(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending") || CleLa(@"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired") ? "oui" : "") == "oui")
-                    non.Add("Windows attend un redémarrage pour finir une mise à jour. Redémarrez le PC, puis relancez.");
+                var redemarrage = Lire("REDEMARRAGE", Redemarrage);
+                if (redemarrage == "oui") non.Add("Windows attend un redémarrage pour finir une mise à jour. Redémarrez le PC (« Redémarrer », pas « Arrêter »), puis relancez.");
+                else if (redemarrage == "ancien") p.ASavoir.Add("Windows réclame encore un redémarrage déjà fait : la mise à niveau est tentée quand même.");
                 if (Lire("SECTEUR", () => SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline ? "non" : "oui") == "non") non.Add("Le PC est sur batterie. Branchez-le sur le secteur.");
                 double besoin = cle.Octets / 1e9 + Place, libre;
                 if (double.TryParse(Lire("LIBRE", () => ((long)(new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory)).AvailableFreeSpace / 1e9)).ToString()), out libre) && (p.Libre = libre) < besoin)
