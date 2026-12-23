@@ -319,9 +319,34 @@ function Invoke-McieOspp([string]$Option) {
         return "$(Get-Content -LiteralPath $sortie -Raw -ErrorAction SilentlyContinue)"
     } catch { return "$_" } finally { Remove-Item -LiteralPath $sortie -Force -ErrorAction SilentlyContinue }
 }
-function Test-McieOfficeActive { (Invoke-McieOspp '/dstatus') -match 'LICENSE STATUS:\s*---LICENSED---' }
+# Microsoft retire peu a peu VBScript de Windows, dont ospp.vbs (Office) et slmgr.vbs (Windows) ont besoin. Sans lui, les memes demandes sont faites
+# directement au service de licences de Windows, avec la cle du client ou de l'entreprise.
+$Global:McieLicenceWindows = '55c92734-d682-4d71-983e-d6ec3f16059f'
+$Global:McieLicenceOffice = '0ff1ce15-a989-479d-af46-f275c6370663'
+function Test-McieVbs { (Test-Path "$env:SystemRoot\System32\cscript.exe") -and (Test-Path "$env:SystemRoot\System32\vbscript.dll") }
+function Get-McieLicences([string]$Application) { @(Get-CimInstance SoftwareLicensingProduct -Filter "ApplicationID='$Application' AND PartialProductKey IS NOT NULL" -ErrorAction SilentlyContinue) }
+# Rend '' si c'est fait, sinon la raison. -Cle vide : activation seulement.
+function Set-McieLicence([string]$Application, [string]$Cle, [switch]$SansActiver) {
+    $code = { param($e) $n = try { $e.Exception.ErrorData.CimInstanceProperties['error_Code'].Value } catch { }; if (-not $n) { $n = $e.Exception.StatusCode }; if ($n) { ' (0x{0:X8})' -f [uint32]$n } }
+    if ($Cle) {
+        try {
+            $service = Get-CimInstance SoftwareLicensingService -ErrorAction Stop
+            [void](Invoke-CimMethod -InputObject $service -MethodName InstallProductKey -Arguments @{ ProductKey = $Cle } -ErrorAction Stop)
+            [void](Invoke-CimMethod -InputObject $service -MethodName RefreshLicenseStatus -ErrorAction SilentlyContinue)
+        } catch { return "cle refusee$(& $code $_)" }
+    }
+    if ($SansActiver) { return '' }
+    $detail = ''
+    foreach ($p in Get-McieLicences $Application) { if ($p.LicenseStatus -ne 1) { try { [void](Invoke-CimMethod -InputObject $p -MethodName Activate -ErrorAction Stop) } catch { $detail = & $code $_ } } }
+    if (Get-McieLicences $Application | Where-Object LicenseStatus -eq 1) { return '' }
+    return "activation a terminer$detail"
+}
+function Test-McieOfficeActive {
+    if ((Test-McieVbs) -and (Get-McieOspp)) { return (Invoke-McieOspp '/dstatus') -match 'LICENSE STATUS:\s*---LICENSED---' }
+    return [bool](Get-McieLicences $McieLicenceOffice | Where-Object LicenseStatus -eq 1)
+}
 function Set-McieCleOffice([string]$Cle) {
-    if (-not (Get-McieOspp)) { return 'outil d''activation d''Office introuvable' }
+    if (-not (Test-McieVbs) -or -not (Get-McieOspp)) { return Set-McieLicence $McieLicenceOffice $Cle }
     $r = Invoke-McieOspp "/inpkey:$Cle"
     if ($r -notmatch 'successful') { return "cle refusee par Office$(if ($r -match '0x[0-9A-Fa-f]{8}') { " ($($Matches[0]))" })" }
     $r = Invoke-McieOspp '/act'
@@ -618,8 +643,13 @@ public static class McieAssoc {
 # Bloquee = deja essayee 3 fois sans disparaitre de la liste (DejaInstallee : Windows dit pourtant l'avoir installee) : signalee dans le
 # rapport au lieu de tourner en boucle. Un logiciel qui poserait une question a l'ecran n'est pas essaye non plus ; pour un pilote, Windows
 # met cette mention sur presque tous ceux d'Intel et d'AMD pour le chipset alors qu'ils s'installent sans rien demander.
+# Une version de Windows plus recente que celle validee par MCIE (WINDOWS_NOM de config.ini) n'est pas installee non plus : le PC sort avec la version
+# essayee, et Windows Update proposera l'autre au client plus tard.
 $Global:McieEssaisMaj = Join-Path $McieLogs 'maj-essais.txt'
 function Get-McieMisesAJour($Session) {
+    $nomMax = "$((Get-McieConfig).WINDOWS_NOM)"
+    $nomPc = "$(Get-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' 'DisplayVersion')"
+    if ($nomMax -and $nomPc -match '^\d\dH\d$' -and $nomPc -gt $nomMax) { $nomMax = $nomPc }
     $essais = Read-McieIni $McieEssaisMaj
     $chercheur = $Session.CreateUpdateSearcher()
     $resultat = $chercheur.Search('IsInstalled=0 and IsHidden=0')
@@ -641,6 +671,8 @@ function Get-McieMisesAJour($Session) {
         if ($vues["$($u.Identity.UpdateID)"]) { continue }
         $vues["$($u.Identity.UpdateID)"] = $true
         $pilote = $u.Type -eq 2
+        $versions = @(if (-not $pilote -and $nomMax) { [regex]::Matches("$($u.Title)", '(?i)Windows 1\d,? version (\d\dH\d)') | ForEach-Object { $_.Groups[1].Value.ToUpper() } })
+        if ($versions -and -not ($versions | Where-Object { $_ -le $nomMax })) { Write-McieLog "Laissee a Windows Update (version pas encore validee par MCIE, $nomMax au plus) : $($u.Title)"; continue }
         $quotidienne = -not $pilote -and "$(@($u.KBArticleIDs) -join ' ') $($u.Title)" -match '\b(KB)?(2267602|890830)\b'
         $classe = if ($pilote) { "$($u.DriverClass)" } else { '' }
         [pscustomobject]@{

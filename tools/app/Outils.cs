@@ -21,7 +21,14 @@ namespace Mcie
         public int Build;       // 26300
     }
 
-    class DisqueUsb { public int Numero; public string Nom = ""; public long Taille; public string Lettres = ""; public string Etiquette = ""; }
+    // Resultat du controle fait chaque semaine par GitHub (tests\controle\Veille.ps1), et de l'essai complet du mois
+    class Controle
+    {
+        public DateTime Date; public readonly List<string> Problemes = new List<string>(), Infos = new List<string>();
+        public bool Arrete { get { return (DateTime.Now - Date).TotalDays > 21; } }      // GitHub arrete les controles d'un depot sans activite depuis 60 jours
+    }
+
+    class DisqueUsb { public int Numero; public string Nom = ""; public long Taille; public string Lettres = ""; public string Etiquette = ""; public string Contenu = "", Date = ""; }   // Contenu : sorte de cle MCIE deja dessus (Pro, Famille, MiseANiveau)
     class FichierPc { public string Id, Nom, Detail, Etat; public bool Present; public long Taille; public DateTime Date; }
 
     static class Outils
@@ -57,6 +64,49 @@ namespace Mcie
             catch { return null; }
         }
 
+        // Ligne « NOM=valeur » de MCIE\config.ini de la configuration, "" si absente
+        public static string Reglage(string nom)
+        {
+            try { return File.ReadAllLines(Path.Combine(Repo, "MCIE", "config.ini")).Where(l => l.StartsWith(nom + "=")).Select(l => l.Substring(nom.Length + 1).Trim()).FirstOrDefault() ?? ""; }
+            catch { return ""; }
+        }
+
+        // null : GitHub ne repond pas, ou aucun controle encore fait
+        public static Controle LireControle()
+        {
+            try
+            {
+                string texte; var test = Environment.GetEnvironmentVariable("MCIE_CONTROLE_TEST");
+                if (!string.IsNullOrEmpty(test)) texte = File.ReadAllText(test);
+                else
+                {
+                    ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+                    using (var w = new WebClient { Encoding = Encoding.UTF8 })
+                    {
+                        w.Headers[HttpRequestHeader.UserAgent] = "MCIE-CLE"; w.Headers[HttpRequestHeader.CacheControl] = "no-cache";
+                        texte = w.DownloadString("https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/veille/etat.txt");
+                    }
+                }
+                var c = new Controle(); DateTime d;
+                foreach (var l in texte.Split('\n'))
+                {
+                    int i = l.IndexOf('='); if (i < 0) continue;
+                    string nom = l.Substring(0, i), v = l.Substring(i + 1).Trim(); if (v == "") continue;
+                    if (nom == "DATE" && DateTime.TryParseExact(v, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d)) c.Date = d;
+                    else if (nom == "PROBLEME") c.Problemes.Add(v);
+                    else if (nom == "INFO") c.Infos.Add(v);
+                    else if (nom == "ESSAI" || nom == "ESSAI_NOUVEAU")      // 26H2;2026-12-21;OK;detail
+                    {
+                        var e = v.Split(new[] { ';' }, 4); if (e.Length < 3 || !DateTime.TryParseExact(e[1], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d)) continue;
+                        var phrase = "Installation complète de Windows 11 " + e[0] + " essayée le " + d.ToString("dd/MM/yyyy") + " : " + (e[2] == "OK" ? "réussie" : "en échec") + (e.Length > 3 && e[3] != "" ? " (" + e[3] + ")" : "");
+                        if (e[2] == "OK" || nom == "ESSAI_NOUVEAU") c.Infos.Add(phrase); else c.Problemes.Add(phrase);
+                    }
+                }
+                return c.Date == default(DateTime) ? null : c;
+            }
+            catch { return null; }
+        }
+
         // ---- Token GitHub de l'utilisateur : lit le depot prive de l'entreprise (mot de passe MCIE07, Bitdefender, AnyDesk).
         // Meme fichier et meme format que CREER-CLE (ConvertFrom-SecureString) : chiffre pour la session Windows de l'utilisateur.
         const string UrlPrive = "https://api.github.com/repos/DATEEKK/cle-win11-mcie-prive/contents/config-prive.ini";
@@ -80,9 +130,12 @@ namespace Mcie
             File.WriteAllText(FichierToken, string.Concat(octets.Select(o => o.ToString("x2"))), Encoding.ASCII);
         }
 
+        // Date de fin du token, donnee par GitHub au dernier essai (null : sans fin, ou pas de reponse)
+        public static DateTime? FinToken;
         // 200 : bon ; 401 : refuse ; 403 / 404 : pas d'acces au depot prive ; 0 : GitHub ne repond pas
         public static int TesterToken(string token)
         {
+            FinToken = null;
             try
             {
                 ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
@@ -90,7 +143,12 @@ namespace Mcie
                 var q = (HttpWebRequest)WebRequest.Create(string.IsNullOrEmpty(test) ? UrlPrive : test);
                 q.UserAgent = "MCIE-CLE"; q.Accept = "application/vnd.github+json"; q.Timeout = 20000;
                 q.Headers[HttpRequestHeader.Authorization] = "Bearer " + token;
-                using (var rep = (HttpWebResponse)q.GetResponse()) return (int)rep.StatusCode;
+                using (var rep = (HttpWebResponse)q.GetResponse())
+                {
+                    DateTime d; var fin = rep.Headers["github-authentication-token-expiration"] ?? "";      // 2027-01-20 12:00:00 UTC
+                    if (fin.Length >= 10 && DateTime.TryParseExact(fin.Substring(0, 10), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d)) FinToken = d;
+                    return (int)rep.StatusCode;
+                }
             }
             catch (WebException e) { var rep = e.Response as HttpWebResponse; return rep == null ? 0 : (int)rep.StatusCode; }
             catch { return 0; }
@@ -268,6 +326,15 @@ namespace Mcie
         static List<DisqueUsb> Ranger(List<DisqueUsb> l) { return l.Where(d => d.Taille > 0).OrderBy(d => d.Taille < CleMini ? 2 : d.Taille >= GrosDisque ? 1 : 0).ThenBy(d => d.Numero).ToList(); }
         public const long CleMini = 13L << 30, GrosDisque = 260000000000;      // minimum : cle de 16 Go, comme dans Creer-Cle.ps1
 
+        // Cle MCIE entiere : Creer-Cle.ps1 peut la mettre a jour sans la formater (memes conditions que Get-CleMcie, qui la controle ensuite en detail)
+        static void Reconnaitre(DisqueUsb d)
+        {
+            var v = new DriveInfo(d.Lettres.Substring(0, 2)); d.Etiquette = v.VolumeLabel;
+            var f = Path.Combine(v.RootDirectory.FullName, @"MCIE\version.txt");
+            if (d.Lettres.Length != 2 || v.DriveFormat != "FAT32" || !File.Exists(f)) return;
+            var m = Regex.Match(File.ReadAllText(f), @"(\d\d/\d\d/\d{4}).*? - Edition : (\w+)");
+            if (m.Success && d.Etiquette == (m.Groups[2].Value == "MiseANiveau" ? "MCIE_W10W11" : "WIN11_MCIE")) { d.Date = m.Groups[1].Value; d.Contenu = m.Groups[2].Value; }
+        }
         // ---- Cles USB branchees (disques USB, jamais les disques internes)
         public static List<DisqueUsb> Disques()
         {
@@ -275,7 +342,7 @@ namespace Mcie
             var test = Environment.GetEnvironmentVariable("MCIE_DISQUES_TEST");
             if (!string.IsNullOrEmpty(test))
             {
-                foreach (var l in test.Split(';')) { var c = l.Split('|'); if (c.Length == 4) liste.Add(new DisqueUsb { Numero = int.Parse(c[0]), Nom = c[1], Taille = long.Parse(c[2]), Lettres = c[3] }); }
+                foreach (var l in test.Split(';')) { var c = l.Split('|'); if (c.Length >= 4) liste.Add(new DisqueUsb { Numero = int.Parse(c[0]), Nom = c[1], Taille = long.Parse(c[2]), Lettres = c[3], Contenu = c.Length > 4 ? c[4] : "", Date = c.Length > 5 ? c[5] : "" }); }
                 return Ranger(liste);
             }
             try
@@ -305,7 +372,7 @@ namespace Mcie
             }
             foreach (var d in liste)
             {
-                try { d.Etiquette = new DriveInfo(d.Lettres.Substring(0, 2)).VolumeLabel; } catch { }
+                try { Reconnaitre(d); } catch { }
             }
             return Ranger(liste);
         }

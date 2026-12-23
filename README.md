@@ -25,6 +25,7 @@ La première clé télécharge tout ; les suivantes ne font que copier les fichi
 - [Clés Pro et Famille](docs/installation.md) : déroulement, création, fichiers privés, limites connues
 - [Clé de mise à niveau](docs/mise-a-niveau.md)
 - [Contenu du dépôt et construction des logiciels](docs/developpement.md), avec l'envoi des mises à jour de l'Aide MCIE et Bitdefender
+- [Contrôles automatiques et nouvelles versions de Windows](docs/controles.md)
 - [Tester dans une machine virtuelle](docs/tests.md)
 
 ## Dossiers

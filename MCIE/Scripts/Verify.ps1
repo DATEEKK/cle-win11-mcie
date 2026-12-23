@@ -26,7 +26,9 @@ $edition = if ($cfg.EDITION -eq 'Famille') { 'Famille' } else { 'Pro' }
 $editionWin = if (-not $surPlace) { $edition } elseif ($a.EDITION_WINDOWS -eq 'Core') { 'Famille' } else { 'Pro' }
 $motif = if ($editionWin -eq 'Famille') { 'Windows 11 (Famille|Home)' } else { 'Windows 11 Pro' }
 Check 'Systeme' 'Edition' ($(if ($os.Caption -match $motif) { 'OK' } else { 'ERREUR' })) "Windows 11 $editionWin" $os.Caption
-Check 'Systeme' 'Version' 'OK' '' "$($os.Version) (build $($os.BuildNumber))"
+$validee = [int]"0$($cfg.WINDOWS_MAX)"
+if ($validee -and [int]$os.BuildNumber -gt $validee) { Check 'Systeme' 'Version' 'ATTENTION' "$($cfg.WINDOWS_NOM) au plus (validee par MCIE)" "$($os.Version) (build $($os.BuildNumber)), plus recente" }
+else { Check 'Systeme' 'Version' 'OK' '' "$($os.Version) (build $($os.BuildNumber))" }
 $lic = Get-CimInstance SoftwareLicensingProduct -Filter "PartialProductKey IS NOT NULL AND Name LIKE 'Windows%'" | Select-Object -First 1
 $licTxt = @{ 0 = 'Sans licence'; 1 = 'Active'; 2 = 'Periode de grace'; 3 = 'Grace supplementaire'; 4 = 'Non authentique'; 5 = 'Notification'; 6 = 'Grace etendue' }[[int]$lic.LicenseStatus]
 Check 'Systeme' 'Activation Windows' ($(if ($lic.LicenseStatus -eq 1) { 'OK' } else { 'ATTENTION' })) 'Active' $licTxt

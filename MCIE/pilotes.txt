@@ -6,7 +6,7 @@
 # une puce deja prise par un pilote precedent n'est pas retelechargee. Seul le pilote de la carte du PC est ajoute a Windows.
 # Une puce absente du catalogue donne juste un avertissement dans CREER-CLE.
 # AMD PSP = "Controleur de codage/decodage PCI" : un seul pilote pour tous les Ryzen, Athlon et A. AMD audio = "Controleur multimedia"
-# (&REV_ : un pilote par generation de Ryzen). AMD SMBus = "Controleur de bus SM", capteurs et NPU = "Peripherique PCI".
+# (&REV_ : un pilote par generation de Ryzen ; Realtek RTL8168 : sans &REV_15, le bon pilote est hors de la page du catalogue). AMD SMBus = "Controleur de bus SM", capteurs et NPU = "Peripherique PCI".
 # Intel MEI et TXE (Celeron et Pentium) = "Controleur de communications PCI simplifie" ; SMBus, thermique, PMT, GNA et NPU = "Peripherique PCI". Les memes sur toutes les marques.
 # Chipset Intel : "chipset", "SMBus" et "processeur" = les fiches INTEL System de la carte mere et du processeur, "Serial IO" = I2C, GPIO et
 # UART. Chipset AMD = ce que contient l'installeur d'AMD, pilote par pilote. ACPI\ = composant de la carte mere, sans numero PCI.
@@ -46,7 +46,7 @@ Reseau;Intel I225-V 2.5G;PCI\VEN_8086&DEV_15F3;Net
 Reseau;Intel I226-V 2.5G;PCI\VEN_8086&DEV_125C;Net
 Reseau;Intel I219 Core Ultra;PCI\VEN_8086&DEV_550A;Net
 Reseau;Realtek RTL8125 2.5G;PCI\VEN_10EC&DEV_8125;Net
-Reseau;Realtek RTL8168-8111;PCI\VEN_10EC&DEV_8168;Net
+Reseau;Realtek RTL8168-8111;PCI\VEN_10EC&DEV_8168&REV_15;Net
 Reseau;Realtek RTL8111 (variante 8161);PCI\VEN_10EC&DEV_8161;Net
 Reseau;Realtek RTL8126 5G;PCI\VEN_10EC&DEV_8126;Net
 Reseau;Motorcomm YT6801 (mini PC);PCI\VEN_1F0A&DEV_6801;Net

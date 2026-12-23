@@ -10,9 +10,9 @@ Retour au [sommaire](../README.md)
    - le type de client (Pro ou Contrat), sur les clés Pro seulement,
    - pour un client Contrat, la case **Installer GLPI** (décochée au départ) et l'entreprise, à retrouver avec un champ de recherche,
    - la création de la session admin de secours MCIE07 (cochée au départ), si la clé a son mot de passe,
-   - la case **PowerShell à la fin** (décochée au départ) : une fenêtre vide s'ouvre quand tout est installé, pour taper une commande,
+   - la case **PowerShell à la fin** (cochée au départ) : une fenêtre vide s'ouvre quand tout est installé, pour taper une commande,
    - la bureautique (Microsoft 365, Office 2021, LibreOffice ou aucune),
-   - les applications à installer (toutes cochées au départ),
+   - les applications à installer (toutes cochées au départ, sauf Bitdefender),
    - le disque à effacer, seulement si le PC a plusieurs disques internes, ou si son seul disque est une mémoire eMMC,
    - facultatif, bouton « Ignorer », avec Office 2021 : sa clé, si `CLE_OFFICE2021` n'est pas déjà renseignée. Le compte Microsoft 365 du client se connecte à la main, au premier lancement de Word,
 
@@ -33,7 +33,7 @@ Retour au [sommaire](../README.md)
    - si Bitdefender a été coché au début, il est installé avec le lien GravityZone de l'entreprise (un lien pour les clés Pro, un autre pour les clés Famille),
    - si GLPI a été coché, l'agent GLPI est installé avec le TAG de l'entreprise choisie : le PC arrive dans la bonne entité de GLPI,
    - la veille, la veille prolongée et l'extinction de l'écran sont désactivées, sur secteur et sur batterie (fermer le capot garde le réglage de Windows),
-   - si la case a été cochée, une fenêtre PowerShell administrateur vide s'ouvre à la fin : quand elle est fermée, l'installation se termine et le rapport s'ouvre,
+   - si la case est restée cochée, une fenêtre PowerShell administrateur vide s'ouvre à la fin : quand elle est fermée, l'installation se termine et le rapport s'ouvre,
    - un point de restauration est créé et les autres icônes du bureau sont rangées en bas à gauche, la Corbeille tout en bas ; LibreOffice Writer, Calc et Impress prennent la place de Word, Excel et PowerPoint, et l'icône blanche LibreOffice celle d'Outlook ;
    - les options de performances de Windows sont remises à la fin (toutes les clés) ;
    - sur les clés Famille : icônes du bureau par colonnes (dossiers ; Acrobat, Chrome, Outlook, VLC ; Word, Excel, PowerPoint ; AnyDesk), AnyDesk et Sécurité Windows toujours visibles à côté de l'heure, et « Démarrage et récupération » sans liste au démarrage, sans redémarrage automatique après un écran bleu et sans fichier de vidage.
@@ -44,13 +44,17 @@ Retour au [sommaire](../README.md)
 ## Créer ou mettre à jour la clé
 
 1. Brancher une clé USB de 32 Go (16 Go au minimum : des pilotes graphiques sont alors laissés de côté). Le PC doit avoir environ 20 Go libres la première fois.
-2. Dans le logiciel **MCIE-CLE**, cliquer sur « Créer la clé » (Pro, Famille ou Mise à niveau), choisir la clé USB, puis accepter la demande d'administrateur de Windows.
+2. Dans le logiciel **MCIE-CLE**, cliquer sur « Créer la clé » (Pro, Famille ou Mise à niveau), choisir la clé USB, puis accepter la demande d'administrateur de Windows. Si la clé contient déjà cette sorte d'installation, le logiciel le dit et propose deux boutons :
+   - **Mettre à jour** : la clé est comparée avec les fichiers du PC, et seul ce qui a changé est réécrit (elle est quand même refaite si elle est abîmée ou trop différente),
+   - **Refaire la clé** : elle est formatée, puis tout est recopié.
+
+   Dans les deux cas, le dossier `Rapports` est gardé et les autres fichiers ajoutés sur la clé sont effacés.
 3. Le script fait tout seul, comme l'outil de création de média de Microsoft :
    - il récupère la dernière configuration avec `git pull`,
-   - il télécharge la dernière version de Windows 11 en français depuis les serveurs de Microsoft et vérifie son empreinte (le fichier est gardé dans `cache\`). La version ne dépasse pas 26H2 tant que la suivante n'a pas été essayée : c'est le nombre `$buildMax` au début de `tools\Creer-Cle.ps1`,
+   - il télécharge la dernière version de Windows 11 en français depuis les serveurs de Microsoft et vérifie son empreinte (le fichier est gardé dans `cache\`). La version ne dépasse pas 26H2 tant que la suivante n'a pas été essayée : voir [Contrôles automatiques](controles.md),
    - il ne garde que l'édition Pro et ajoute `autounattend.xml` et le dossier `MCIE`,
    - il télécharge la dernière version de Chrome, VLC, WinRAR, Adobe Reader et LibreOffice chez leurs éditeurs (signature vérifiée) et les met sur la clé,
-   - il efface la clé choisie (après confirmation), la formate en FAT32 sur toute sa capacité (`tools\Fat32.cs` au-delà de 32 Go, que Windows refuse) et copie tout dessus.
+   - sauf pour une simple mise à jour de la clé, il efface la clé choisie (après confirmation), la formate en FAT32 sur toute sa capacité (`tools\Fat32.cs` au-delà de 32 Go, que Windows refuse) et copie tout dessus.
 
 Une barre d'avancement affiche l'étape en cours, le pourcentage global, la vitesse de copie et le temps restant.
 Les fichiers Windows construits (édition Pro, démarrage MCIE) sont gardés dans `cache\`. Les clés suivantes sautent cette étape, la plus longue.
@@ -68,6 +72,7 @@ Options, en PowerShell administrateur :
 - `.\tools\Creer-Cle.ps1 -Iso` crée aussi `out\Win11-Pro-MCIE-AAAA-MM.iso`. Cette option nécessite `oscdimg.exe`, fourni avec le *Windows ADK*.
 - `.\tools\Creer-Cle.ps1 -PasDeCle` crée seulement l'ISO, sans écrire de clé.
 - `.\tools\Creer-Cle.ps1 -Preparer -Rafraichir windows,image,logiciels,pilotes,office` remplace les fichiers du PC choisis dont la version a changé, sans toucher à une clé (page « Fichiers du PC » du logiciel). Pour tout refaire même à version égale : ajouter `-Reconstruire`.
+- `.\tools\Creer-Cle.ps1 -FormaterCle` refait entièrement une clé MCIE au lieu de la mettre à jour (bouton « Refaire la clé » du logiciel).
 - `.\tools\Creer-Cle.ps1 -Demarrage2023` crée une clé dont le démarrage est signé avec le certificat Secure Boot de 2023 (case « Démarrage pour PC très récent » du logiciel).
 - `.\tools\Creer-Cle.ps1 -MiseANiveau` crée une clé réservée aux mises à niveau de Windows 10 (bloc « Mise à niveau » du logiciel).
 - `.\tools\Creer-Cle.ps1 -Reconstruire` refait les fichiers Windows même s'ils sont déjà dans `cache\`.
@@ -75,7 +80,7 @@ Options, en PowerShell administrateur :
 
 ## Réglages et fichiers privés
 
-- Les réglages secrets sont dans le dépôt GitHub **privé** `DATEEKK/cle-win11-mcie-prive` : `config-prive.ini` (`COMPTE_ADMIN2`, `MDP_ADMIN2`, `LIEN_BITDEFENDER` pour les clés Pro, `LIEN_BITDEFENDER_FAMILLE` pour les clés Famille, `GLPI_SERVEUR`, `WIFI_SSID` et `WIFI_MDP` pour le Wi-Fi de l'atelier des clés Famille, et si besoin `CLE_WINDOWS`, `CLE_OFFICE2021`), `AnyDesk.exe` et `glpi-agent-tag.txt`. CREER-CLE les lit avec un token GitHub, collé une seule fois par PC avec le bouton « Ajouter le token » du logiciel MCIE-CLE (ou demandé par CREER-CLE s'il manque). Token : GitHub > Settings > Developer settings > Fine-grained tokens, limité à ce dépôt, permission *Contents : Read-only*. Un token par personne : le supprimer sur GitHub coupe son accès.
+- Les réglages secrets sont dans le dépôt GitHub **privé** `DATEEKK/cle-win11-mcie-prive` : `config-prive.ini` (`COMPTE_ADMIN2`, `MDP_ADMIN2`, `LIEN_BITDEFENDER` pour les clés Pro, `LIEN_BITDEFENDER_FAMILLE` pour les clés Famille, `GLPI_SERVEUR`, `WIFI_SSID` et `WIFI_MDP` pour le Wi-Fi de l'atelier des clés Famille, et si besoin `CLE_WINDOWS`, `CLE_OFFICE2021`), `AnyDesk.exe` et `glpi-agent-tag.txt`. CREER-CLE les lit avec un token GitHub, collé une seule fois par PC avec le bouton « Ajouter le token » du logiciel MCIE-CLE (ou demandé par CREER-CLE s'il manque). Token : GitHub > Settings > Developer settings > Fine-grained tokens, limité à ce dépôt, permission *Contents : Read-only*. Un token par personne : le supprimer sur GitHub coupe son accès. Un token a une date de fin : le logiciel prévient 30 jours avant. Après une lecture réussie, les réglages sont gardés sur le PC, chiffrés pour la session Windows : si GitHub ne répond pas, ou si le token est arrivé à sa date de fin, la création continue avec eux et le signale. Un token supprimé avant sa date les efface.
 - AnyDesk : sans `AnyDesk.exe` dans le dépôt privé, CREER-CLE prend un fichier `AnyDesk*.exe` trouvé dans Téléchargements, sur le Bureau ou dans Documents, sinon la version officielle du site.
 - GLPI : `glpi-agent-tag.txt` contient une entreprise par ligne, `TAG;Nom affiché` (ou `TAG` seul). Les lignes « Non utilisé » et les doublons sont ignorés. Pour ajouter une entreprise, modifier ce fichier dans le dépôt privé : les clés créées ensuite l'auront. La liste reste sur la clé et n'est jamais copiée sur les PC. L'agent officiel (version fixe, empreinte vérifiée, dans `Creer-Cle.ps1`) est téléchargé par CREER-CLE. Sans la liste ou sans `GLPI_SERVEUR`, la case GLPI est remplacée par un message.
 - Pour ajouter un logiciel, l'ajouter à `apps.txt` (type `fichier`) avec son option d'installation silencieuse, et soit son adresse de téléchargement (colonne Source), soit son installeur déposé dans `MCIE\Installeurs`. Si l'installeur manque sur la clé, l'identifiant winget de la dernière colonne sert de secours.

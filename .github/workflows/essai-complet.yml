@@ -1,0 +1,40 @@
+# Une fois par mois, apres les mises a jour de Microsoft : une cle Pro est creee et installe Windows toute seule dans une machine virtuelle (environ 1 h).
+# Lance aussi par le controle de la semaine quand une nouvelle version de Windows 11 sort, ou a la main avec "Run workflow". Voir docs/controles.md.
+name: Essai complet
+on:
+  schedule:
+    - cron: '41 3 20 * *'
+  workflow_dispatch:
+    inputs:
+      nom:
+        description: Version de Windows a essayer avant de la valider, par exemple 27H2 (vide = celle des cles)
+        required: false
+      numero:
+        description: Son numero, par exemple 29500
+        required: false
+permissions:
+  contents: write
+  issues: write
+concurrency: essai-complet
+jobs:
+  essai:
+    runs-on: windows-latest
+    timeout-minutes: 355
+    env:
+      JETON: ${{ github.token }}
+      NOM: ${{ inputs.nom }}
+      NUMERO: ${{ inputs.numero }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Cle, puis installation de Windows
+        shell: powershell
+        run: |
+          $version = @{}; if ($env:NOM) { $version = @{ Nom = $env:NOM; Numero = [int]$env:NUMERO } }
+          .\tests\controle\Essai.ps1 -Publier @version
+      - name: Captures, journaux et rapport
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: essai
+          path: D:\etat
+          retention-days: 30
