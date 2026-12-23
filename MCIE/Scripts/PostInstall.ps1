@@ -151,6 +151,7 @@ if ($a.ADMIN_SECOURS -eq 'NON') {   # decoche au debut de l'installation
 
 # Reponse a Precharger-Maj.ps1 : "oui", il installe les mises a jour en arriere-plan ; "non", ce script le fait plus tard
 function Set-McieFeuVert([string]$Reponse) { [IO.File]::WriteAllText((Join-Path $McieLogs 'feu-vert.txt'), $Reponse) }
+function Test-McieMajEnCours { "$(Get-Content (Join-Path $McieLogs 'precharge.txt') -Encoding UTF8 -ErrorAction SilentlyContinue)" -like '*;installation' }
 function Install-McieMsi([string]$Fichier, [string]$Options) {
     for ($i = 0; $i -lt 10; $i++) {
         $p = Start-McieInstalleur msiexec.exe "/i `"$Fichier`" $Options" 30
@@ -464,6 +465,16 @@ elseif ($a.OFFICE -in '365', '2021' -and -not (Test-McieALaMain "Office $($a.OFF
             }
             if (++$echecs -ge 2) { break }
             Write-McieLog "Office $($a.OFFICE) : code $($p.ExitCode), deuxieme essai" ERREUR
+            # Les mises a jour l'ont peut-etre gene : celles deja en cours finissent d'abord, les autres viendront apres lui. Le deuxieme essai se fait seul
+            if ($enMemeTemps -and $precharge -and -not $precharge.HasExited) {
+                if (-not (Test-McieMajEnCours)) { Set-McieFeuVert 'non'; Start-Sleep 5 }
+                if (Test-McieMajEnCours) {
+                    Write-McieLog "Office $($a.OFFICE) : attente de la fin des mises a jour deja lancees"
+                    Set-McieProgression $script:pctMax $script:pctMax "Office attend la fin des mises à jour"
+                    while (-not $precharge.HasExited -and $chronoOffice.Elapsed.TotalMinutes -lt 85) { Start-Sleep 5 }
+                }
+                $chronoOffice.Restart()
+            }
             # Une cle de produit refusee peut arreter toute l'installation : elle est entree plus loin, une fois Office en place
             $doc.Configuration.Add.Product.RemoveAttribute('PIDKEY'); $doc.Save($xml)
             Start-Sleep 20
