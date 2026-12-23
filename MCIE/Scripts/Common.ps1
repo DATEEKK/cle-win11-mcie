@@ -287,6 +287,14 @@ function Get-McieVeille {
     return ($reste -join ', ')
 }
 
+# Taille d'un dossier pendant qu'un installeur y travaille : un fichier efface pendant la lecture arrete Get-ChildItem, meme avec
+# SilentlyContinue. Une simple mesure ne doit jamais arreter l'installation : au pire, elle rend la taille deja comptee.
+function Get-McieTaille([string]$Dossier) {
+    $s = 0.0
+    try { Get-ChildItem -LiteralPath $Dossier -Recurse -File -Force -ErrorAction SilentlyContinue | ForEach-Object { $s += $_.Length } } catch { }
+    return $s
+}
+
 # Cle Office 2021 saisie au debut : entree puis activee avec l'outil d'Office (ospp.vbs). Renvoie '' si Office est active, sinon la raison.
 function Get-McieOspp { "$env:ProgramFiles\Microsoft Office\Office16\OSPP.VBS", "$env:ProgramFiles\Microsoft Office\root\Office16\OSPP.VBS" | Where-Object { Test-Path $_ } | Select-Object -First 1 }
 # Une option d'ospp.vbs, arretee au bout de 2 minutes si elle ne repond pas : l'installation n'attend jamais Office

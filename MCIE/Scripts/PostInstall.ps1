@@ -356,8 +356,9 @@ if ($a.OFFICE -eq 'LIBRE') {
         Add-Action 'LibreOffice' ($p.ExitCode -in 0, 3010) "installe depuis la cle, code $($p.ExitCode)"
     } else { Add-Action 'LibreOffice' $false 'Installeur absent de la cle (relancer CREER-CLE avec Internet)' }
 }
+function Test-McieOfficeLa { Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Winword.exe' }
 # Reprise apres une coupure : Office est la et ses fichiers d'installation deja effaces, il n'y a plus rien a faire
-$officeFait = $a.OFFICE -in '365', '2021' -and (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Winword.exe') -and -not (Test-Path (Join-Path $McieRoot 'Office\Office\Data'))
+$officeFait = $a.OFFICE -in '365', '2021' -and (Test-McieOfficeLa) -and -not (Test-Path (Join-Path $McieRoot 'Office\Office\Data'))
 if ($officeFait) { Add-Action "Office $($a.OFFICE)" $true 'deja installe' }
 elseif ($a.OFFICE -in '365', '2021' -and -not (Test-McieALaMain "Office $($a.OFFICE)")) {
     Write-McieLog "Office $($a.OFFICE)" ETAPE
@@ -371,27 +372,32 @@ elseif ($a.OFFICE -in '365', '2021' -and -not (Test-McieALaMain "Office $($a.OFF
         [xml]$doc = Get-Content (Join-Path $McieRoot "Office\office-$($a.OFFICE).xml")
         $doc.Configuration.Add.SetAttribute('SourcePath', $source)
         if ($a.OFFICE -eq '2021' -and $cfg.CLE_OFFICE2021) { $doc.Configuration.Add.Product.SetAttribute('PIDKEY', $cfg.CLE_OFFICE2021) }
-        $xml = Join-Path $env:TEMP 'mcie-office.xml'
+        $xml = Join-Path $source 'installation.xml'
         $doc.Save($xml)
         Set-McieEnCours "Office $($a.OFFICE)"
-        $debutOffice = Get-Date
-        $p = Start-Process $odt -ArgumentList "/configure `"$xml`"" -PassThru -WindowStyle Hidden
-        $null = $p.Handle   # sans cela, PowerShell 5.1 ne donne pas le code de fin
         # Avancement reel : taille deja installee comparee a la taille attendue (environ 1,6 fois les fichiers sources)
-        $attendu = 1.6 * [double]((Get-ChildItem (Join-Path $source 'Office') -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum)
+        $attendu = 1.6 * (Get-McieTaille (Join-Path $source 'Office'))
         $dossierOffice = Join-Path $env:ProgramFiles 'Microsoft Office'
         $chronoOffice = [Diagnostics.Stopwatch]::StartNew(); $fait = 0.0
-        while (-not $p.HasExited) {
-            if ($chronoOffice.Elapsed.TotalMinutes -gt 90) { throw 'installeur encore en cours au bout de 90 min' }
-            Start-Sleep 10
-            # Office efface des fichiers temporaires en route : la barre ne recule pas, et la duree montre que l'installation avance
-            $fait = [Math]::Max($fait, [double]((Get-ChildItem $dossierOffice -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum))
-            $f = if ($attendu -gt 0) { [Math]::Min(0.97, $fait / $attendu) } else { 0 }
-            Set-McieProgression (12 + [int](28 * $f)) (12 + [int](28 * $f) + 2) ("Installation d'Office $($a.OFFICE)" + $(if ($chronoOffice.Elapsed.TotalMinutes -ge 1) { " (depuis $([int][Math]::Floor($chronoOffice.Elapsed.TotalMinutes)) min)" }))
+        foreach ($essaiOffice in 1, 2) {
+            $p = Start-Process $odt -ArgumentList "/configure `"$xml`"" -PassThru -WindowStyle Hidden
+            $null = $p.Handle   # sans cela, PowerShell 5.1 ne donne pas le code de fin
+            while (-not $p.HasExited) {
+                if ($chronoOffice.Elapsed.TotalMinutes -gt 90) { throw 'installeur encore en cours au bout de 90 min' }
+                Start-Sleep 10
+                # Office efface des fichiers temporaires en route : la barre ne recule pas, et la duree montre que l'installation avance
+                $fait = [Math]::Max($fait, (Get-McieTaille $dossierOffice))
+                $f = if ($attendu -gt 0) { [Math]::Min(0.97, $fait / $attendu) } else { 0 }
+                Set-McieProgression (12 + [int](28 * $f)) (12 + [int](28 * $f) + 2) ("Installation d'Office $($a.OFFICE)" + $(if ($chronoOffice.Elapsed.TotalMinutes -ge 1) { " (depuis $([int][Math]::Floor($chronoOffice.Elapsed.TotalMinutes)) min)" }))
+            }
+            $p.WaitForExit()
+            if (($p.ExitCode -eq 0 -and (Test-McieOfficeLa)) -or $essaiOffice -eq 2) { break }
+            Write-McieLog "Office $($a.OFFICE) : code $($p.ExitCode), deuxieme essai" ERREUR
+            # Une cle de produit refusee peut arreter toute l'installation : elle est entree plus loin, une fois Office en place
+            $doc.Configuration.Add.Product.RemoveAttribute('PIDKEY'); $doc.Save($xml)
+            Start-Sleep 20
         }
-        $p.WaitForExit()
-        Add-Action "Office $($a.OFFICE)" ($p.ExitCode -eq 0) ("installe depuis la cle en {0:N0} min, code {1}" -f ((Get-Date) - $debutOffice).TotalMinutes, $p.ExitCode)
-        Remove-Item $xml -Force -ErrorAction SilentlyContinue
+        Add-Action "Office $($a.OFFICE)" ($p.ExitCode -eq 0 -and (Test-McieOfficeLa)) ("installe depuis la cle en {0:N0} min, code {1}" -f $chronoOffice.Elapsed.TotalMinutes, $p.ExitCode)
     } catch { Add-Action "Office $($a.OFFICE)" $false "$_" }
     Set-McieEnCours "Office $($a.OFFICE)" -Fini
 }
@@ -401,8 +407,15 @@ $voulus = if ($a.OFFICE -eq 'LIBRE') { 'LibreOffice Writer', 'LibreOffice Calc',
 if ($surPlace -and $a.OFFICE -notin '365', '2021', 'LIBRE') { $voulus = @() }
 Get-ChildItem $menu -Recurse -Filter *.lnk -ErrorAction SilentlyContinue | Where-Object { $voulus -contains $_.BaseName } |
     ForEach-Object { Copy-Item -LiteralPath $_.FullName 'C:\Users\Public\Desktop' -Force -ErrorAction SilentlyContinue }
-# Fichiers d'installation supprimes du disque (plusieurs Go)
-Remove-Item (Join-Path $McieRoot 'Office\Office'), (Join-Path $McieRoot 'LibreOffice') -Recurse -Force -ErrorAction SilentlyContinue
+# Fichiers d'installation supprimes du disque (plusieurs Go), sauf si l'installation demandee a echoue : elle peut alors etre refaite a la main
+if (-not ($a.OFFICE -in '365', '2021' -and @($results | Where-Object { $_.Etape -eq "Office $($a.OFFICE)" -and -not $_.Ok }))) {
+    Remove-Item (Join-Path $McieRoot 'Office\Office'), (Join-Path $McieRoot 'Office\installation.xml') -Recurse -Force -ErrorAction SilentlyContinue
+} elseif (Test-Path (Join-Path $McieRoot 'Office\Office\Data')) {
+    try { $doc.Configuration.Add.Product.RemoveAttribute('PIDKEY'); $doc.Save((Join-Path $McieRoot 'Office\installation.xml')) } catch { }   # la cle ne reste pas sur le PC
+    Set-Content -LiteralPath (Join-Path $McieRoot 'Office\Installer-Office.cmd') -Encoding ASCII -Value '@echo off', 'cd /d "%~dp0"', 'echo Installation d''Office, patientez...', 'setup.exe /configure installation.xml', 'pause'
+    Add-Action 'Office a refaire' $false "Double-cliquer sur $McieRoot\Office\Installer-Office.cmd"
+}
+if ($a.OFFICE -ne 'LIBRE' -or (Test-McieInstalle 'LibreOffice \d')) { Remove-Item (Join-Path $McieRoot 'LibreOffice') -Recurse -Force -ErrorAction SilentlyContinue }
 
 # ---------------------------------------------------------------- 6. Bureau
 Set-McieProgression 40 42 'Préparation du bureau'
