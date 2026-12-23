@@ -1,0 +1,11 @@
+﻿lettre F
+$Recycle.Bin, Config.Msi, Documents and Settings, inetpub, MCIE, PerfLogs, Program Files, Program Files (x86), ProgramData, Recovery, System Volume Information, Users, Windows, DumpStack.log.tmp, pagefile.sys, Rapport-MCIE-PC-ANCIEN-20261223-0148.html, swapfile.sys
+Assets, Logs, Office, Scripts, apps.txt, associations.xml, config.ini, pilotes.txt, version.txt
+MBR
+The operation completed successfully.
+
+The operation completed successfully.
+
+The operation completed successfully.
+
+

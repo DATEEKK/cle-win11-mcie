@@ -1,0 +1,57 @@
+﻿**********************
+Début de la transcription Windows PowerShell
+Heure de début : 20261223004430
+Nom d'utilisateur : PCTEST\Testeur
+Utilisateur runAs :  PCTEST\Testeur
+Nom de la configuration : 
+Ordinateur : PCTEST (Microsoft Windows NT 10.0.26300.0)
+Application hôte : C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File C:\MCIE\Scripts\PostInstall.ps1
+ID de processus : 8520
+PSVersion: 5.1.26100.10248
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10248
+BuildVersion: 10.0.26100.10248
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+2026-12-23 00:44:42 [ETAPE] Apparence
+2026-12-23 00:44:43 [OK] Apparence : Fond d'ecran centre, mode sombre, ecran de verrouillage
+2026-12-23 00:44:45 [OK] Effets visuels : Parametres personnalises appliques
+2026-12-23 00:44:45 [OK] Assistance a distance : Desactivee
+2026-12-23 00:44:45 [OK] Bureau et barre des taches : Recherche en grand, icones Ce PC / Documents / Telechargements
+2026-12-23 00:44:45 [OK] Raccourcis du bureau : Ce PC, Documents, Telechargements, Corbeille ; barre des taches : programmes par defaut retires
+2026-12-23 00:44:45 [ETAPE] Protection du systeme
+2026-12-23 00:44:45 [OK] Protection du systeme : Activee sur C: (max 10%)
+2026-12-23 00:44:45 [ETAPE] Applications
+2026-12-23 00:44:45 [OK] Google Chrome : deja installe
+2026-12-23 00:44:45 [INFO] Installation de VLC
+2026-12-23 00:44:55 [OK] VLC : installeur de la cle (VLC.msi) code 0
+2026-12-23 00:44:55 [INFO] Installation de WinRAR
+2026-12-23 00:44:57 [OK] WinRAR : installeur de la cle (WinRAR.exe) code 0
+2026-12-23 00:44:57 [OK] Adobe Reader : deja installe
+2026-12-23 00:45:06 [OK] AnyDesk : installe, demarre avec Windows
+2026-12-23 00:45:06 [ETAPE] LibreOffice
+2026-12-23 00:46:24 [OK] LibreOffice : installe depuis la cle, code 0
+2026-12-23 00:47:00 [ERREUR] Messages de securite et maintenance : la page des messages ne s'est pas ouverte
+2026-12-23 00:47:00 [ETAPE] Reseau et mises a jour
+2026-12-23 00:47:00 [OK] Reseau : Rallume apres l'installation hors ligne
+2026-12-23 00:49:12 [OK] Mises a jour Windows et pilotes (tour 1) : 3 installee(s) sur 3
+2026-12-23 00:49:40 [OK] Mises a jour Windows et pilotes : Derniere recherche a 00:49 : plus rien a installer, pilotes facultatifs compris
+2026-12-23 00:49:41 [ETAPE] Point de restauration
+2026-12-23 00:49:50 [OK] Point de restauration : MCIE - Installation terminee
+2026-12-23 00:50:22 [ERREUR] Messages de securite et maintenance : la page des messages ne s'est pas ouverte
+PS>Erreur de terminaison () : « Le pipeline a été arrêté. »
+2026-12-23 00:52:18 [ERREUR] Google Chrome : premier lancement pas termine : ouvrir Chrome et choisir Google
+2026-12-23 00:52:20 [OK] Mise en veille : Jamais, sur secteur et sur batterie
+2026-12-23 00:52:20 [OK] Demarrage et recuperation : Pas de liste au demarrage, pas de redemarrage automatique, pas de fichier de vidage
+2026-12-23 00:52:21 [OK] Icones a cote de l'heure : AnyDesk, Securite Windows
+2026-12-23 00:52:21 [ETAPE] Verification finale
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : La propriété DefaultPassword n'existe pas dans le chemin d'accès HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon. »
+2026-12-23 00:52:30 [OK] Rapport : C:\MCIE\Logs\Rapport-MCIE-PCTEST-20261223-0052.html (Installation conforme)
+PS>Erreur de terminaison () : « Le pipeline a été arrêté. »
+**********************
+Fin de la transcription Windows PowerShell
+Heure de fin : 20261223005238
+**********************

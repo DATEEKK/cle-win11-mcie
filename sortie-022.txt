@@ -1,0 +1,35 @@
+﻿code 0
+OK|Toutes les cases modifiables sont decochees (11)
+Messages : 10 s
+01:05:33 Page des messages : ouverte (action)
+01:05:34 Tour 1 : 18 cases, dont 11 modifiables et 9 cochees : Pare-feu du réseau, Protection antivirus, Sauvegarde Windows, Résolution des problèmes Windows, Maintenance automatique, État du lecteur, Historique des fichiers, Espaces de stockage, Dossiers de travail
+01:05:35 « Pare-feu du réseau » : decochee
+01:05:35 « Protection antivirus » : decochee
+01:05:36 « Sauvegarde Windows » : decochee
+01:05:36 « Résolution des problèmes Windows » : decochee
+01:05:36 « Maintenance automatique » : decochee
+01:05:36 « État du lecteur » : decochee
+01:05:36 « Historique des fichiers » : decochee
+01:05:36 « Espaces de stockage » : decochee
+01:05:36 « Dossiers de travail » : decochee
+01:05:36 OK : page refermee
+01:05:39 Page des messages : ouverte (action)
+01:05:40 Tour 2 : 18 cases, dont 11 modifiables et 0 cochees
+01:05:40 OK|Toutes les cases modifiables sont decochees (11)
+OK|Toutes les cases modifiables sont decochees (11)
+Messages : 4 s
+01:05:43 Page des messages : ouverte (action)
+01:05:44 Tour 1 : 18 cases, dont 11 modifiables et 0 cochees
+01:05:44 OK|Toutes les cases modifiables sont decochees (11)
+OK|Google par defaut (Chrome n'a pas demande de choix), AdBlock visible en haut
+Chrome : 23 s
+01:05:52 Moteur « Google » : pas confirme
+01:05:52 Bouton « Définir par défaut » : action
+01:05:54 Moteur « Google » : pas confirme
+01:05:58 Moteur « Google » : pas confirme
+01:06:01 Moteur « Google » : pas confirme
+01:06:04 Moteur « Google » : pas confirme
+01:06:08 Moteur « Google » : pas confirme
+01:06:08 OK|Google par defaut (Chrome n'a pas demande de choix), AdBlock visible en haut
+FINI
+

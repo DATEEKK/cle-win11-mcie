@@ -1,0 +1,44 @@
+﻿== 197094 Paramètres des rapports de problèmes
+  197158 WorkerW «» style 56000000 actif True
+  327862 ReBarWindow32 «» style 5602EA69 actif True
+  131668 TravelBand «» style 56000000 actif True
+  327782 ToolbarWindow32 «Boutons de navigation» style 5601894D actif True
+  131660 UpBand «» style 56010000 actif True
+  131662 ToolbarWindow32 «Bandeau supérieur» style 5601894D actif True
+  131516 Address Band Root «» style 56010000 actif True
+  262240 msctls_progress32 «» style 52000000 actif True
+  196666 Breadcrumb Parent «» style 56000000 actif True
+  131552 ToolbarWindow32 «Adresse : Panneau de configuration\Système et sécurité\Sécurité et maintenance\Paramètres des rapports de problèmes» style 5600B84D actif True
+  196780 ToolbarWindow32 «Bandeau d’adresse» style 5600A94D actif True
+  262892 SeparatorBand «» style 56000000 actif True
+  196630 UniversalSearchBand «» style 56010000 actif True
+  131796 Search Box «» style 56010000 actif True
+  131866 SearchEditBoxWrapperClass «» style 56000000 actif True
+  131882 DirectUIHWND «» style 56000000 actif True
+  131878 SeparatorBand «» style 56000000 actif True
+  131876 ShellTabWindowClass «Paramètres des rapports de problèmes» style 56000000 actif True
+  131812 SHELLDLL_DefView «ShellView» style 56010000 actif True
+  131814 DirectUIHWND «» style 56000000 actif True
+  131868 CtrlNotifySink «» style 46000000 actif True
+  197420 ScrollBar «» style 50000000 actif True
+  131886 CtrlNotifySink «» style 46000000 actif True
+  131888 ScrollBar «» style 50000001 actif True
+  131830 DUIViewWndClassName «» style 52000000 actif True
+  131848 DirectUIHWND «» style 56000000 actif True
+  131856 CtrlNotifySink «» style 56000000 actif True
+  131852 XBabyHost «» style 56000000 actif True
+  131860 DirectUIHWND «» style 56000000 actif True
+  131858 CtrlNotifySink «» style 46000000 actif True
+  131862 ScrollBar «» style 50000001 actif True
+  131864 CtrlNotifySink «» style 46000000 actif True
+  131854 ScrollBar «» style 50000000 actif True
+  131832 CtrlNotifySink «» style 56000000 actif True
+  131842 Button «OK» style 50000000 actif True coche 0
+  131840 CtrlNotifySink «» style 56000000 actif True
+  131844 Button «Annuler» style 50000001 actif True coche 0
+  131872 WorkerW «» style 46000000 actif True
+  131870 ReBarWindow32 «» style 56009249 actif True
+  131816 ToolbarWindow32 «» style 4600D84D actif True
+  262372 msctls_statusbar32 «» style 44000900 actif True
+FINI
+

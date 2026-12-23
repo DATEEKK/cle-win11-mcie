@@ -1,0 +1,105 @@
+﻿fenetres : 1
+lien : Modifier les paramètres du centre Sécurité et maintenance ControlType.Hyperlink
+== 393396 Modifier les paramètres du centre Sécurité et maintenance
+  131992 Button «Windows Update» style 58002403 actif False coche 1
+  131988 Button «Protection contre les logiciels espions et indésirables» style 58002403 actif False coche 1
+  131984 Button «Paramètres de sécurité Internet» style 50002403 actif True coche 1
+  131980 Button «Contrôle de compte d’utilisateur» style 50002403 actif True coche 1
+  131976 Button «Pare-feu du réseau» style 58002403 actif False coche 1
+  132000 Button «Protection antivirus» style 50002403 actif True coche 1
+  66484 Button «Compte Microsoft» style 58002403 actif False coche 1
+  66488 Button «Activation de Windows» style 58002403 actif False coche 1
+  66492 Button «Sauvegarde Windows» style 50002403 actif True coche 1
+  66496 Button «Résolution des problèmes Windows» style 50002403 actif True coche 1
+  66500 Button «Maintenance automatique» style 50002403 actif True coche 1
+  66504 Button «Groupement résidentiel» style 58002403 actif False coche 1
+  66508 Button «État du lecteur» style 50002403 actif True coche 1
+  66512 Button «Historique des fichiers» style 50002403 actif True coche 1
+  66516 Button «Logiciel de périphérique» style 58002403 actif False coche 1
+  66520 Button «Espaces de stockage» style 50002403 actif True coche 1
+  66524 Button «Applications de démarrage» style 58002403 actif False coche 1
+  66528 Button «Dossiers de travail» style 50002403 actif True coche 1
+  66532 Button «OK» style 50000001 actif True coche 0
+  66536 Button «Annuler» style 50000000 actif True coche 0
+== 197094 Paramètres des rapports de problèmes
+  131842 Button «OK» style 50000000 actif True coche 0
+  131844 Button «Annuler» style 50000000 actif True coche 0
+--- UIA brut
+== Modifier les paramètres du centre Sécurité et maintenance
+ControlType.Pane | WorkerW |  | True
+ControlType.Pane | ReBarWindow32 |  | True
+ControlType.Pane | TravelBand |  | True
+ControlType.Pane | ToolbarWindow32 | Boutons de navigation | True
+ControlType.Pane | UpBand |  | True
+ControlType.Pane | ToolbarWindow32 | Bandeau supérieur | True
+ControlType.Pane | Address Band Root |  | True
+ControlType.Pane | msctls_progress32 |  | True
+ControlType.Pane | Breadcrumb Parent |  | True
+ControlType.Pane | ToolbarWindow32 | Adresse : Panneau de configuration\Système et sécurité\Sécurité et maintenance\Modifier les paramètres du centre Sécurité et maintenance | True
+ControlType.Pane | ToolbarWindow32 | Bandeau d’adresse | True
+ControlType.Pane | SeparatorBand |  | True
+ControlType.Pane | UniversalSearchBand |  | True
+ControlType.Pane | Search Box |  | True
+ControlType.Pane | SearchEditBoxWrapperClass |  | True
+ControlType.Edit | SearchEditBox | Zone de recherche | True
+ControlType.Button | Button | Rechercher | True
+ControlType.Pane | SeparatorBand |  | True
+ControlType.Pane | ShellTabWindowClass | Modifier les paramètres du centre Sécurité et maintenance | True
+ControlType.Pane | DUIViewWndClassName |  | True
+ControlType.Pane | XElement |  | True
+ControlType.Pane | CCVScrollBar | Vertical | True
+ControlType.Text | Element | Activer ou désactiver les messages | True
+ControlType.Pane | CCSysLink | Pour chaque élément sélectionné, Windows vérifie régulièrement les problèmes et vous envoie un message s'il en trouve. Comment le centre Sécurité et maintenance vérifie-t-il s'il y a des problèmes ? | True
+ControlType.Text | Element | Messages de sécurité | True
+ControlType.Pane | CCCheckBox | Windows Update | False
+ControlType.Pane | CCCheckBox | Protection contre les logiciels espions et indésirables | False
+ControlType.Pane | CCCheckBox | Paramètres de sécurité Internet | True
+ControlType.Pane | CCCheckBox | Contrôle de compte d’utilisateur | True
+ControlType.Pane | CCCheckBox | Pare-feu du réseau | False
+ControlType.Pane | CCCheckBox | Protection antivirus | True
+ControlType.Pane | CCCheckBox | Compte Microsoft | False
+ControlType.Pane | CCCheckBox | Activation de Windows | False
+ControlType.Text | Element | Messages de maintenance | True
+ControlType.Pane | CCCheckBox | Sauvegarde Windows | True
+ControlType.Pane | CCCheckBox | Résolution des problèmes Windows | True
+ControlType.Pane | CCCheckBox | Maintenance automatique | True
+ControlType.Pane | CCCheckBox | Groupement résidentiel | False
+ControlType.Pane | CCCheckBox | État du lecteur | True
+ControlType.Pane | CCCheckBox | Historique des fichiers | True
+ControlType.Pane | CCCheckBox | Logiciel de périphérique | False
+ControlType.Pane | CCCheckBox | Espaces de stockage | True
+ControlType.Pane | CCCheckBox | Applications de démarrage | True
+ControlType.Pane | CCCheckBox | Dossiers de travail | True
+ControlType.Pane | CCPushButton | OK | True
+ControlType.Pane | CCPushButton | Annuler | True
+== Paramètres des rapports de problèmes
+ControlType.Pane | WorkerW |  | True
+ControlType.Pane | ReBarWindow32 |  | True
+ControlType.Pane | TravelBand |  | True
+ControlType.Pane | ToolbarWindow32 | Boutons de navigation | True
+ControlType.Pane | UpBand |  | True
+ControlType.Pane | ToolbarWindow32 | Bandeau supérieur | True
+ControlType.Pane | Address Band Root |  | True
+ControlType.Pane | msctls_progress32 |  | True
+ControlType.Pane | Breadcrumb Parent |  | True
+ControlType.Pane | ToolbarWindow32 | Adresse : Panneau de configuration\Système et sécurité\Sécurité et maintenance\Paramètres des rapports de problèmes | True
+ControlType.Pane | ToolbarWindow32 | Bandeau d’adresse | True
+ControlType.Pane | SeparatorBand |  | True
+ControlType.Pane | UniversalSearchBand |  | True
+ControlType.Pane | Search Box |  | True
+ControlType.Pane | SearchEditBoxWrapperClass |  | True
+ControlType.Edit | SearchEditBox | Zone de recherche | True
+ControlType.Button | Button | Rechercher | True
+ControlType.Pane | SeparatorBand |  | True
+ControlType.Pane | ShellTabWindowClass | Paramètres des rapports de problèmes | True
+ControlType.Pane | DUIViewWndClassName |  | True
+ControlType.Pane | XElement |  | True
+ControlType.Text | Element | Quand vous envoyez des rapports de problèmes à Microsoft, vous pouvez ajuster la quantité d’informations envoyées. | True
+ControlType.Hyperlink | Button | Quelles informations sont envoyées ? | True
+ControlType.Hyperlink | Button | Modifier les paramètres de rapport pour tous les utilisateurs | True
+ControlType.Hyperlink | Button | Sélectionner les programmes à exclure des rapports | True
+ControlType.Hyperlink | Button | Consulter en ligne la déclaration de confidentialité du Rapport d’erreurs Windows | True
+ControlType.Pane | CCPushButton | OK | True
+ControlType.Pane | CCPushButton | Annuler | True
+FINI
+

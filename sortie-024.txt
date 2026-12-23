@@ -1,0 +1,12 @@
+﻿code 0
+code 0
+OK|Google choisi comme moteur de recherche, AdBlock visible en haut
+Chrome : 21 s
+01:08:42 Moteur « Google » : choisi (Espace)
+01:08:43 Bouton « Définir par défaut » : action
+01:08:55 OK|Google choisi comme moteur de recherche, AdBlock visible en haut
+OK|Google par defaut (Chrome n'a pas demande de choix), AdBlock visible en haut
+Chrome : 17 s
+01:09:12 OK|Google par defaut (Chrome n'a pas demande de choix), AdBlock visible en haut
+FINI
+

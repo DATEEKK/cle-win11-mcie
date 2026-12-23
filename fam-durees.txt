@@ -1,0 +1,13 @@
+﻿639335796551472312|Préparation de Windows
+639335798746677202|Réglages de Windows
+639335798857430410|Applications
+639335799065669628|LibreOffice
+639335799849605938|Bureau
+639335800204732310|Connexion à Internet (attente du câble comprise)
+639335800224360575|Mises à jour : téléchargement
+639335800224400855|Mises à jour : recherche
+639335800461771893|Mises à jour : installation
+639335801521042961|Mises à jour : recherche
+639335801811472012|Point de restauration
+639335801906416247|Finalisation
+639335803426811080|#FIN

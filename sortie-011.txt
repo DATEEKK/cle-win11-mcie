@@ -1,0 +1,35 @@
+﻿lettre E
+
+
+    Directory: E:\
+
+
+Mode                 LastWriteTime         Length Name                                                                 
+----                 -------------         ------ ----                                                                 
+d--hs-        12/22/2026  11:44 PM                $Recycle.Bin                                                         
+d--hs-        12/22/2026  11:46 PM                Config.Msi                                                           
+d--hsl        12/22/2026  11:43 PM                Documents and Settings                                               
+d-----        12/10/2026  12:29 AM                inetpub                                                              
+da----        12/22/2026  11:52 PM                MCIE                                                                 
+d-----          4/1/2024   7:26 AM                PerfLogs                                                             
+d-r---        12/22/2026  11:45 PM                Program Files                                                        
+d-r---        12/22/2026  11:45 PM                Program Files (x86)                                                  
+d--h--        12/22/2026  11:45 PM                ProgramData                                                          
+d--h--        12/22/2026  11:40 PM                Recovery                                                             
+d--hs-        12/22/2026  11:49 PM                System Volume Information                                            
+d-r---        12/22/2026  11:46 PM                Users                                                                
+d-----        12/22/2026  11:43 PM                Windows                                                              
+-a-hs-        12/22/2026  11:44 PM          12288 DumpStack.log.tmp                                                    
+-a-hs-        12/22/2026  11:43 PM     1744830464 pagefile.sys                                                         
+-a----        12/22/2026  11:52 PM         122082 Rapport-MCIE-PCTEST-20261223-0052.html                               
+-a-hs-        12/22/2026  11:43 PM      268435456 swapfile.sys                                                         
+
+
+
+The operation completed successfully.
+
+The operation completed successfully.
+
+The operation completed successfully.
+
+

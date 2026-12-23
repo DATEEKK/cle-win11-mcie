@@ -1,0 +1,70 @@
+﻿22:53:35 Machine : AMD EPYC 9V45 96-Core Processor                , Microsoft Windows Server 2025 Datacenter
+22:53:42 Creation de la cle Famille, tour 1
+22:53:47    1.61 % Téléchargement de Windows 11
+22:57:22    20.16 % Vérification du fichier téléchargé
+22:57:27    21.77 % Préparation des fichiers d'installation (1/2)
+22:57:32    23.71 % Préparation des fichiers d'installation (2/2)
+22:58:52    26.61 % Préparation de Windows 11 Famille, l'étape la plus longue
+23:09:25    41.61 % Ajout du démarrage MCIE
+23:09:45    44.03 % Découpage pour la clé USB
+23:10:40    45.97 % Google Chrome
+23:10:45    47.31 % WinRAR
+23:10:50    47.98 % Adobe Reader
+23:11:05    48.66 % LibreOffice
+23:16:00    50.00 % Pilotes
+23:21:40    59.68 % Téléchargement d'Office
+23:22:30    71.77 % Formatage de la clé
+23:22:40    73.42 % Copie de Windows sur la clé (E:)
+23:23:30    84.18 % Copie des logiciels et pilotes sur la clé (E:)
+23:24:31    99.44 % Vérification de la clé
+23:24:41    100.00 % Terminé
+23:24:41 Tour 1 : code 0, 31 min 58 s, etat fini 
+23:24:41 Creation de la cle Famille, tour 2
+23:24:46    0.00 % Vérification de la clé USB
+23:24:56    5.00 % Google Chrome
+23:25:01    6.25 % Adobe Reader
+23:25:06    6.67 % LibreOffice
+23:25:11    7.08 % AnyDesk
+23:25:16    12.50 % Formatage de la clé
+23:25:21    15.42 % Copie de Windows sur la clé (E:)
+23:26:16    52.40 % Copie des logiciels et pilotes sur la clé (E:)
+23:27:16    98.25 % Vérification de la clé
+23:27:21    100.00 % Terminé
+23:27:21 Tour 2 : code 0, 3 min 40 s, etat fini 
+23:30:22 Creation de la machine virtuelle
+23:33:18 Machine virtuelle demarree, en attente de commandes
+23:34:48 commande 1 : Texte 'Testeur'
+23:34:49 commande 2 : Touche 9
+23:34:50 commande 3 : Texte 'PCTEST'
+23:34:51 commande 4 : Touche 9 4
+23:34:53 commande 5 : Touche 32
+23:34:53 commande 6 : Touche 9 6
+23:35:48 commande 7 : Touche 13
+23:35:48 commande 8 : Start-Sleep 2; Touche 9
+23:35:51 commande 9 : Touche 13
+23:50:43 commande 10 : try { $v = New-Object Security.SecureString; $idv = New-Object Management.Automation.PSCredential 'Testeur', $v; Invoke-Command -VMName $vm -Credential $idv { whoami; Get-Content C:\MCIE\Logs\interface-Messages.log -Encoding UTF8 } } catch { "$_" }
+23:53:55 commande 11 : Stop-VM $vm -Force; $dv = Mount-VHD D:\vm\disque.vhdx -Passthru | Get-Disk; $lp = (Get-Partition -DiskNumber $dv.Number | Where-Object Type -eq 'Basic').DriveLetter; "lettre $lp"; New-Item -ItemType Directory -Force $etat\fam | Out-Null; Get-ChildItem "${lp}:\MCIE\Logs" -File | ForEach-Object { Copy-Item $_.FullName "$etat\fam-$($_.Name)" }; Get-ChildItem "${lp}:\*.html" | ForEach-Object { Copy-Item $_.FullName "$etat\fam-rapport.html" }; Get-ChildItem "${lp}:\" -Force | Out-String; reg.exe load HKLM\VMSYS "${lp}:\Windows\System32\config\SYSTEM"; reg.exe add HKLM\VMSYS\ControlSet001\Control\Lsa /v LimitBlankPasswordUse /t REG_DWORD /d 0 /f; [gc]::Collect(); Start-Sleep 2; reg.exe unload HKLM\VMSYS; Dismount-VHD D:\vm\disque.vhdx; Start-VM $vm
+23:55:10 commande 12 : function Dans-Vm([scriptblock]$Bloc) { $idv = New-Object Management.Automation.PSCredential 'Testeur', (New-Object Security.SecureString); Invoke-Command -VMName $vm -Credential $idv -ScriptBlock $Bloc }; try { Dans-Vm { whoami; query user; Get-Process explorer | Out-String } } catch { "$_" }
+23:56:25 commande 13 : curl.exe -sSL -o D:\vm\lib.ps1 https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/426644af7b177bd62055a421c7098ee5eb6576c6/lib.ps1; . D:\vm\lib.ps1; Dans-Session https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/426644af7b177bd62055a421c7098ee5eb6576c6/e1.ps1 60
+23:57:42 commande 14 : curl.exe -sSL -o D:\vm\lib.ps1 https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/4697bef5eb48065ef806ee5f7bf3a939beb53049/lib.ps1; . D:\vm\lib.ps1; Dans-Session https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/4697bef5eb48065ef806ee5f7bf3a939beb53049/e2.ps1 60
+23:58:58 commande 15 : curl.exe -sSL -o D:\vm\lib.ps1 https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/9ef6bd49e9f46001c1b761ec509bb520e45191cb/lib.ps1; . D:\vm\lib.ps1; Dans-Session https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/9ef6bd49e9f46001c1b761ec509bb520e45191cb/e3.ps1 60
+23:59:59 commande 16 : curl.exe -sSL -o D:\vm\lib.ps1 https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/6795b426bb0c245d4868b5182fc34d150a3e5613/lib.ps1; . D:\vm\lib.ps1; Dans-Session https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/6795b426bb0c245d4868b5182fc34d150a3e5613/e4.ps1 60
+00:01:11 commande 17 : function Souris([int]$X, [int]$Y) { $m = Get-CimAssociatedInstance (Get-Vmw) -ResultClassName Msvm_SyntheticMouse; Invoke-CimMethod $m -MethodName SetAbsolutePosition -Arguments @{ horizontalPosition = $X; verticalPosition = $Y } | Out-Null; Start-Sleep -Milliseconds 400; [void](Invoke-CimMethod $m -MethodName ClickButton -Arguments @{ buttonIndex = [uint32]1 }) }; Souris 370 242
+00:01:12 commande 18 : Start-Sleep 3; Souris 434 373; Souris 707 373; Save-Ecran $etat\avant-ok.jpg
+00:01:16 commande 19 : Souris 846 682; Start-Sleep 2; Save-Ecran $etat\apres-ok.jpg; Souris 370 242; Start-Sleep 4; Save-Ecran $etat\relu.jpg
+00:02:09 commande 20 : Souris 410 347; Souris 684 347; Start-Sleep 1; Save-Ecran $etat\avant-ok.jpg; Dans-Vm { (Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Action Center\Checks' -EA 0 | ForEach-Object { "$($_.PSChildName) $([BitConverter]::ToString([byte[]]$_.GetValue('CheckSetting')).Substring(0,60)) $(([byte[]]$_.GetValue('CheckSetting')).Count)" }) }
+00:02:13 commande 21 : Souris 818 657; Start-Sleep 3; Save-Ecran $etat\apres-ok.jpg; Dans-Vm { (Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Action Center\Checks' -EA 0 | ForEach-Object { "$($_.PSChildName) $([BitConverter]::ToString([byte[]]$_.GetValue('CheckSetting')).Substring(0,60)) $(([byte[]]$_.GetValue('CheckSetting')).Count)" }) }; Souris 370 242; Start-Sleep 4; Save-Ecran $etat\relu.jpg
+00:05:22 commande 22 : curl.exe -sSL -o D:\vm\lib.ps1 https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/af25584b3275972b3861db116043820fe689e057/lib.ps1; . D:\vm\lib.ps1; Dans-Session https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/af25584b3275972b3861db116043820fe689e057/e5.ps1 200
+00:06:54 commande 23 : curl.exe -sSL -o D:\vm\lib.ps1 https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/e050abd5bc1a5768e4ace50fb885aa64b9ecd543/lib.ps1; . D:\vm\lib.ps1; Dans-Session https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/e050abd5bc1a5768e4ace50fb885aa64b9ecd543/e6.ps1 60
+00:08:28 commande 24 : curl.exe -sSL -o D:\vm\lib.ps1 https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/3cd383406b33b4a1ade0da67e9b4656c981d088c/lib.ps1; . D:\vm\lib.ps1; Dans-Session https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/3cd383406b33b4a1ade0da67e9b4656c981d088c/e7.ps1 150
+00:17:30 commande 25 : curl.exe -sSL --fail -o D:\vm\lib2.ps1 https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/34910b2e3b920477d557fee7b5f474172f38990c/lib2.ps1; . D:\vm\lib2.ps1; Refaire-Cle Famille
+00:20:38 commande 26 : Etat-Cle | Select-Object -First 1; Get-Content $etat\creation-3-err.txt
+00:20:38 commande 27 : Start-Sleep 25; Etat-Cle | Select-Object -First 1; Nouvelle-Machine -Bios
+00:25:50 commande 28 : function Souris([int]$X, [int]$Y) { $m = Get-CimAssociatedInstance (Get-Vmw) -ResultClassName Msvm_SyntheticMouse; Invoke-CimMethod $m -MethodName SetAbsolutePosition -Arguments @{ horizontalPosition = $X; verticalPosition = $Y } | Out-Null; Start-Sleep -Milliseconds 400; [void](Invoke-CimMethod $m -MethodName ClickButton -Arguments @{ buttonIndex = [uint32]1 }) }; Souris 360 222; Texte 'Client Un'; Souris 360 327; Texte 'PC-ANCIEN'; Start-Sleep 1; Save-Ecran $etat\ecran.jpg
+00:27:04 commande 29 : Souris 919 706; Start-Sleep 3; Save-Ecran $etat\ecran.jpg
+00:28:18 commande 30 : Souris 742 558; Start-Sleep 4; Save-Ecran $etat\ecran.jpg
+00:34:00 commande 31 : Save-Ecran $etat\retirer.jpg; Passer-Disque
+00:50:25 commande 32 : function Dans-Vm([scriptblock]$Bloc) { $idv = New-Object Management.Automation.PSCredential 'Client Un', (New-Object Security.SecureString); Invoke-Command -VMName $vm -Credential $idv -ScriptBlock $Bloc }; try { Dans-Vm { whoami; '--- actions'; Get-Content C:\MCIE\Logs\actions.csv -Encoding UTF8; '--- messages'; Get-Content C:\MCIE\Logs\interface-Messages.log -Encoding UTF8 -Tail 12; '--- chrome'; Get-Content C:\MCIE\Logs\interface-Chrome.log -Encoding UTF8 -Tail 8; '--- fichiers'; (Get-ChildItem C:\MCIE).Name -join ', '; (Get-ChildItem C:\ -Force).Name -join ', '; '--- apps'; (Get-AppxPackage | ? Name -match 'Outlook|Family|Solitaire|Feedback|GetHelp|Bing|Clipchamp|Teams|Xbox|QuickAssist').Name -join ', '; (Get-ScheduledTask | ? TaskName -like '*MCIE*').TaskName -join ', '; Get-Content C:\MCIE\Logs\PostInstall.log -Encoding UTF8 | Select-String 'ERREUR|Duree|duree' } } catch { "$_" }
+00:51:29 commande 33 : Stop-VM $vm -Force; $dv = Mount-VHD D:\vm\disque.vhdx -Passthru | Get-Disk; $lp = (Get-Partition -DiskNumber $dv.Number | Where-Object { $_.Size -gt 20GB }).DriveLetter; "lettre $lp"; Get-ChildItem "${lp}:\MCIE\Logs" -File | ForEach-Object { Copy-Item $_.FullName "$etat\anc-$($_.Name)" }; Get-ChildItem "${lp}:\*.html" | ForEach-Object { Copy-Item $_.FullName "$etat\anc-rapport.html" }; (Get-ChildItem "${lp}:\" -Force).Name -join ', '; (Get-ChildItem "${lp}:\MCIE" -Force).Name -join ', '; (Get-Disk $dv.Number).PartitionStyle; reg.exe load HKLM\VMSYS "${lp}:\Windows\System32\config\SYSTEM"; reg.exe add HKLM\VMSYS\ControlSet001\Control\Lsa /v LimitBlankPasswordUse /t REG_DWORD /d 0 /f; [gc]::Collect(); Start-Sleep 2; reg.exe unload HKLM\VMSYS; Dismount-VHD D:\vm\disque.vhdx; Start-VM $vm
+00:52:43 commande 34 : FIN
+00:52:43 Fin de l'essai

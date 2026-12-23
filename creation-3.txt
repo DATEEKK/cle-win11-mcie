@@ -1,0 +1,83 @@
+WARNING: Pas de token GitHub valable : r‚glages de l'entreprise pris dans le fichier 
+config-prive.ini de ce PC, peut-ˆtre anciens.
+
+=== V‚rification de la cl‚ USB ===
+
+Number FriendlyName      Taille (Go)
+------ ------------      -----------
+     2 Msft Virtual Disk          58
+
+
+La cle 'Msft Virtual Disk' (58 Go) va etre effacee, sauf son dossier Rapports.
+
+=== V‚rification de la version de Windows 11 ===
+Version trouvee : 26300.10251.261209-2346.26h2_ge_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_fr-fr.esd (6.1 Go)
+Windows : 26300.10251 sur ce PC, 26300.10251 chez Microsoft : a jour, rien a changer
+
+=== Windows 11 est d‚j… prˆt sur ce PC ===
+
+=== Ajout de la configuration MCIE ===
+WARNING: Bitdefender : pas de lien (LIEN_BITDEFENDER_FAMILLE) lu sur GitHub, il ne sera pas 
+propose.
+
+=== Google Chrome ===
+Google Chrome : en cache (0 jours), pas de telechargement
+
+=== VLC ===
+VLC : en cache (0 jours), pas de telechargement
+
+=== WinRAR ===
+WinRAR : en cache (0 jours), pas de telechargement
+
+=== Adobe Reader ===
+Adobe Reader : en cache (0 jours), pas de telechargement
+
+=== LibreOffice ===
+LibreOffice : en cache (0 jours), pas de telechargement
+
+=== AnyDesk ===
+WARNING: AnyDesk : votre fichier est introuvable dans Telechargements, version officielle du site 
+utilisee (pour mettre la votre : prive\AnyDesk.exe).
+AnyDesk : sur la cle
+
+=== Pilotes ===
+Pilotes : deja sur ce PC, aucune recherche sur Internet.
+Intel I226-V 2.5G : pris en charge par un autre pilote de la cle
+Realtek RTL8168-8111 : pris en charge par un autre pilote de la cle
+Intel Serial IO I2C 12e-14e gen bureau : pris en charge par un autre pilote de la cle
+Intel thermique 11e gen : pris en charge par un autre pilote de la cle
+Intel UHD 12e-14e gen bureau : deja pris en charge par un autre pilote de la cle
+Intel UHD N95-N100-N305 : pris en charge par un autre pilote de la cle
+Intel Iris Xe 11e gen : pris en charge par un autre pilote de la cle
+Intel UHD 13e-14e gen bureau : pris en charge par un autre pilote de la cle
+Intel Arc Core Ultra 200 : deja pris en charge par un autre pilote de la cle
+Intel UHD 10e gen : deja pris en charge par un autre pilote de la cle
+Intel UHD 8e-9e gen : deja pris en charge par un autre pilote de la cle
+Intel HD 7e gen : deja pris en charge par un autre pilote de la cle
+NVIDIA GeForce GTX 750 a RTX 50 : 417 puces prises en charge
+AMD Radeon RX 5000 a 9000 et Ryzen recents : 303 puces prises en charge
+AMD Radeon Vega, RX 400-500 et Ryzen 2000-5000 : 293 puces prises en charge
+
+=== Office ===
+Office en cache (16.0.20625.20254, 0 jours) reutilise : pas de telechargement. Les PC le mettent a jour une fois au bureau.
+
+=== Ajout d'Office ===
+Office 16.0.20625.20254 : 3.3 Go
+Demarrage de la cle : signature Secure Boot 2011.
+Rapports de la cle mis de cote : 2
+
+=== Formatage de la cl‚ ===
+Cle formatee en FAT32 sur toute sa capacite : 58 Go
+
+=== Copie de Windows sur la cl‚ (E:) ===
+8.25 Go copies en 0 min 51 s
+
+=== Copie des logiciels et pilotes sur la cl‚ (E:) ===
+11.27 Go copies en 1 min 02 s
+Rapports remis sur la cle : 2
+
+=== V‚rification de la cl‚ ===
+Fichiers de demarrage relus sur la cle : identiques
+
+Cle Windows 11 Famille prete (E:). Version : 26300.10251.261209-2346.26h2_ge_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_fr-fr.esd
+Termine en 2 min 39 s.

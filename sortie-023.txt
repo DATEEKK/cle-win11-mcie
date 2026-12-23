@@ -1,0 +1,21 @@
+﻿radio : Google actif True
+motifs : InvokePatternIdentifiers.Pattern, ValuePatternIdentifiers.Pattern, SelectionItemPatternIdentifiers.Pattern, ScrollItemPatternIdentifiers.Pattern
+debut : choisi False ; hors ecran False ; cadre 530,271,20,20 ; boutons Définir par défaut actif False dans ControlType.Document  
+  parent ControlType.RadioButton «  » disc-wrapper 530,271,20,20 motifs InvokePatternIdentifiers.Pattern, ValuePatternIdentifiers.Pattern, SelectionItemPatternIdentifiers.Pattern, ScrollItemPatternIdentifiers.Pattern
+  parent ControlType.ListItem « Google » label-first hoverable 66,255,500,53 motifs ScrollItemPatternIdentifiers.Pattern
+  parent ControlType.List « Moteurs de recherche »  66,202,500,423 motifs InvokePatternIdentifiers.Pattern, ScrollItemPatternIdentifiers.Pattern
+  parent ControlType.Document «  »  18,93,1034,641 motifs ValuePatternIdentifiers.Pattern, ScrollPatternIdentifiers.Pattern, TextPatternIdentifiers.Pattern, ScrollItemPatternIdentifiers.Pattern
+  parent ControlType.Pane «  » SearchEngineChoiceDialogView 18,93,1034,641 motifs ScrollItemPatternIdentifiers.Pattern
+  parent ControlType.Pane «  » DialogClientView 18,93,1034,641 motifs ScrollItemPatternIdentifiers.Pattern
+  parent ControlType.Pane «  » BubbleFrameView 11,88,1048,655 motifs ScrollItemPatternIdentifiers.Pattern
+  parent ControlType.Pane «  » NonClientView 11,88,1048,655 motifs ScrollItemPatternIdentifiers.Pattern
+  parent ControlType.Window «  » RootView 11,88,1048,655 motifs ScrollItemPatternIdentifiers.Pattern
+  parent ControlType.Pane «  » Chrome_WidgetWin_1 11,88,1048,655 motifs ScrollItemPatternIdentifiers.Pattern, ItemContainerPatternIdentifiers.Pattern
+  parent ControlType.Pane « Nouvel onglet - Google Chrome » BrowserRootView 18,10,1034,724 motifs ScrollItemPatternIdentifiers.Pattern
+  parent ControlType.Window « Nouvel onglet - Google Chrome » Chrome_WidgetWin_1 10,10,1050,732 motifs WindowPatternIdentifiers.Pattern, TransformPatternIdentifiers.Pattern, ScrollItemPatternIdentifiers.Pattern, ItemContainerPatternIdentifiers.Pattern
+  parent ControlType.Pane «  » #32769 0,0,1280,800 motifs 
+Select : choisi False ; hors ecran False ; cadre 530,271,20,20 ; boutons Définir par défaut actif False dans ControlType.Document  
+clic : False
+Souris ligne : choisi False ; hors ecran False ; cadre 530,271,20,20 ; boutons Définir par défaut actif False dans ControlType.Document  
+FINI
+

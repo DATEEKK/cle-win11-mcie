@@ -1,0 +1,33 @@
+﻿fenetres : 1
+lien : Modifier les paramètres du centre Sécurité et maintenance ControlType.Hyperlink
+cases modifiables : 11
+  328466 Button «Paramètres de sécurité Internet» style 50002403 actif True coche 1
+  393698 Button «Contrôle de compte d’utilisateur» style 50002403 actif True coche 1
+  328462 Button «Pare-feu du réseau» style 50002403 actif True coche 1
+  328164 Button «Protection antivirus» style 50002403 actif True coche 1
+  131604 Button «Sauvegarde Windows» style 50002403 actif True coche 1
+  131612 Button «Résolution des problèmes Windows» style 50002403 actif True coche 1
+  197478 Button «Maintenance automatique» style 50002403 actif True coche 1
+  131630 Button «État du lecteur» style 50002403 actif True coche 1
+  328242 Button «Historique des fichiers» style 50002403 actif True coche 1
+  262524 Button «Espaces de stockage» style 50002403 actif True coche 1
+  262904 Button «Dossiers de travail» style 50002403 actif True coche 1
+BM_CLICK 0
+BM_CLICK 0
+BM_CLICK 0
+BM_CLICK 0
+BM_CLICK 0
+BM_CLICK 0
+BM_CLICK 0
+BM_CLICK 0
+BM_CLICK 0
+BM_CLICK 0
+BM_CLICK 1
+Espace 1
+SETCHECK 0
+ok :   262916 Button «OK» style 50000001 actif True coche 0
+== 458982 Sécurité et maintenance
+  524384 Button «Afficher tous les messages» style 50000000 actif True coche 0
+  263126 Button «Afficher tous les messages» style 50000000 actif True coche 0
+FINI
+

@@ -1,0 +1,39 @@
+﻿00:50:27 Bouton « Rester déconnecté » : action
+00:52:17 Fenetre « Google Chrome »
+00:52:17    ListItem : Yahoo Recherche
+00:52:17    RadioButton : 
+00:52:17    Text : Yahoo Recherche
+00:52:17    Text : Surfez le Web et trouvez des réponses au quotidien avec Yahoo.
+00:52:17    ListItem : Google
+00:52:17    RadioButton : 
+00:52:17    Text : Google
+00:52:17    Text : Trouvez ce dont vous avez besoin avec Google
+00:52:17    ListItem : Ecosia
+00:52:17    RadioButton : 
+00:52:17    Text : Ecosia
+00:52:17    Text : Plantez des arbres grâce à vos recherches. Déjà 245 millions d'arbres plantés.
+00:52:17    ListItem : Brave
+00:52:17    RadioButton : 
+00:52:17    Text : Brave
+00:52:17    Text : Bloquez les publicités et les traqueurs pendant que vous naviguez sur le web.
+00:52:17    ListItem : DuckDuckGo
+00:52:17    RadioButton : 
+00:52:17    Text : DuckDuckGo
+00:52:17    Text : Privé. Rapide. Moins de publicités. DuckDuckGo ne vous suit jamais.
+00:52:17    ListItem : Microsoft Bing
+00:52:17    RadioButton : 
+00:52:17    Text : Microsoft Bing
+00:52:17    Text : Votre moteur de recherche IA et réponses. Soyez toujours curieux.
+00:52:17    ListItem : Qwant
+00:52:17    RadioButton : 
+00:52:17    Text : Qwant
+00:52:17    Text : Moteur de recherche européen avec réponses IA, sans pistage.
+00:52:17    ListItem : Perplexity
+00:52:17    RadioButton : 
+00:52:17    Text : Perplexity
+00:52:17    Text : Recherchez avec Perplexity. Réponses générées par l’IA, sources à l’appui.
+00:52:17    Text : Sélectionnez votre moteur de recherche
+00:52:17    Text : Ceux-ci s'affichent dans un ordre aléatoire. Vous pouvez modifier votre sélection à tout moment. 
+00:52:17    Hyperlink : En savoir plus sur votre moteur de recherche dans Chrome
+00:52:17    Button (grise) : Définir par défaut
+00:52:17 NON|premier lancement pas termine : ouvrir Chrome et choisir Google

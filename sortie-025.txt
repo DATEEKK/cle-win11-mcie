@@ -1,0 +1,3 @@
+﻿a0bdc7a Corrections des essais sur un vrai Windows : cases de securite, choix de Google, nouvel Outlook, menu Demarrer, rapport
+creation lancee, disque 2
+
