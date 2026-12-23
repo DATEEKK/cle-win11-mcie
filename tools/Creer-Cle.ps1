@@ -1606,10 +1606,21 @@ if ($deZero) { foreach ($p in $pilotes) { if (-not $p.Officiel) { $p.Ancien = $p
 $fichierEchecs = Join-Path $cachePil 'echecs.txt'; $echecs = @{}
 if (Test-Path $fichierEchecs) { foreach ($l in Get-Content $fichierEchecs) { $q, $jour, $motifEchec = $l.Split("`t"); if ($motifEchec) { $echecs[$q] = @($jour, $motifEchec) } } }
 $couvertes = if (@($pilotes | Where-Object { -not $_.Pret })) { Get-PucesCouvertes } else { @{} }
+# Meme pilote pour deux lignes : range une seule fois, et retenu ici ("puce|mot" -> pilote) pour ne pas le rechercher a chaque cle.
+# Divers : on ne se fie qu'a cette liste. Une fiche de carte mere (INTEL System, un nom sans pilote) cite aussi la puce du pave tactile,
+# qui resterait alors sans son vrai pilote.
+$fichierMemes = Join-Path $cachePil 'memes.txt'; $memes = @{}
+if (Test-Path $fichierMemes) { foreach ($l in Get-Content $fichierMemes) { $q, $g = $l.Split("`t"); if ($g) { $memes[$q] = $g } } }
+function Get-GuidsPrets { $r = @{}; foreach ($p in $pilotes) { if ($p.Pret) { $r[$p.Guid] = $true } }; return $r }
+function Test-Couvert($p) {
+    if ($p.Cat -eq 'Divers') { return [bool]$prisAilleurs["$($memes["$($p.Hwid)|$($p.Mot)"])"] }
+    return [bool]$couvertes["$($p.Cat);$($p.Puce)"]
+}
+$prisAilleurs = Get-GuidsPrets
 $aChercher = @(foreach ($p in $pilotes) {
     if ($p.Officiel -and $p.Pret -and -not $Preparer) { continue }
     if ($refaire.pilotes) { $p; continue }
-    if ($p.Pret -or $couvertes["$($p.Cat);$($p.Puce)"]) { continue }
+    if ($p.Pret -or (Test-Couvert $p)) { continue }
     $e = $echecs["$($p.Hwid)|$($p.Mot)"]
     if ($e -and ((Get-Date) - [datetime]::ParseExact($e[0], 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)).TotalDays -lt 30) { $p.Erreur = $e[1]; $p.DejaDit = $true; continue }
     $p
@@ -1711,6 +1722,12 @@ if ($aChercher) {
         $q = "$($p.Hwid)|$($p.Mot)"
         if ($p.Erreur -and $p.Definitif) { $echecs[$q] = @((Get-Date -Format 'yyyy-MM-dd'), $p.Erreur) } else { $echecs.Remove($q) }
     }
+    $prisAilleurs = Get-GuidsPrets
+    foreach ($p in $aChercher) {
+        $q = "$($p.Hwid)|$($p.Mot)"
+        if (-not $p.Pret -and $p.Choix -and $prisAilleurs[$p.Choix.Guid]) { $memes[$q] = $p.Choix.Guid } elseif ($p.Pret) { $memes.Remove($q) }
+    }
+    if ($memes.Count) { Set-Content $fichierMemes @($memes.Keys | Sort-Object | ForEach-Object { "$_`t$($memes[$_])" }) -Encoding UTF8 }
     if ($echecs.Count) { Set-Content $fichierEchecs @($echecs.Keys | Sort-Object | ForEach-Object { "$_`t$($echecs[$_][0])`t$($echecs[$_][1] -replace '\s+', ' ')" }) -Encoding UTF8 }
     else { Remove-Item $fichierEchecs -Force -ErrorAction SilentlyContinue }
     Write-Host "Pilotes : a jour en $(Format-Duree $debutPilotes.Elapsed.TotalSeconds)"
@@ -1721,7 +1738,7 @@ $videoCouvert = @{}                                             # puces graphiqu
 $dejaPris = @{}
 $parTaille = @{}                                                # paquets deja sur la cle, par categorie et taille
 $couvertes = if (@($pilotes | Where-Object { -not $_.Pret })) { Get-PucesCouvertes } else { @{} }
-$prisAilleurs = @{}; foreach ($p in $pilotes) { if ($p.Pret) { $prisAilleurs[$p.Guid] = $true } }
+$prisAilleurs = Get-GuidsPrets
 $absents = @(); $aPreparer = @()
 $avertis = [ordered]@{}                                         # meme message pour plusieurs pilotes : une seule ligne
 function Add-Averti([string]$Message, [string]$Pilote) { if (-not $avertis.Contains($Message)) { $avertis[$Message] = @() }; $avertis[$Message] += $Pilote }
@@ -1729,7 +1746,7 @@ foreach ($p in $pilotes) {
     $cat = $p.Cat; $nom = $p.Nom; $dossierPilote = $p.Dossier; $officiel = $p.Officiel
     if ($p.Pret -and $p.Erreur) { Add-Averti "$($p.Erreur), version déjà sur le PC utilisée" $nom }
     if (-not $p.Pret) {
-        if ($couvertes["$cat;$($p.Puce)"] -or ($p.Choix -and $prisAilleurs[$p.Choix.Guid])) { Write-Host "$nom : pris en charge par un autre pilote de la cle"; continue }
+        if ((Test-Couvert $p) -or ($p.Choix -and $prisAilleurs[$p.Choix.Guid])) { Write-Host "$nom : pris en charge par un autre pilote de la cle"; continue }
         if ($p.Guid -and (Test-Path (Join-Path $dossierPilote 'guid.txt'))) { if ($p.Erreur) { Add-Averti "$($p.Erreur), version déjà sur le PC utilisée" $nom } }   # ancien format, faute de mieux
         elseif ($p.DejaDit) { $absents += $nom; continue }
         elseif ($p.APreparer) { $aPreparer += $p.Hwid; continue }

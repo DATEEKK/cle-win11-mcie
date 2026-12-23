@@ -8,6 +8,9 @@
 # AMD PSP = "Controleur de codage/decodage PCI" : un seul pilote pour tous les Ryzen, Athlon et A. AMD audio = "Controleur multimedia"
 # (&REV_ : un pilote par generation de Ryzen). AMD SMBus = "Controleur de bus SM", capteurs et NPU = "Peripherique PCI".
 # Intel MEI et TXE (Celeron et Pentium) = "Controleur de communications PCI simplifie" ; SMBus, thermique, PMT, GNA et NPU = "Peripherique PCI". Les memes sur toutes les marques.
+# Chipset Intel : "chipset", "SMBus" et "processeur" = les fiches INTEL System de la carte mere et du processeur, "Serial IO" = I2C, GPIO et
+# UART. Chipset AMD = ce que contient l'installeur d'AMD, pilote par pilote. ACPI\ = composant de la carte mere, sans numero PCI.
+# Les reglages propres a une marque (AMD PMF, Intel ISH...) sont laisses a Windows Update, qui connait le modele du PC.
 # PC Intel : a partir de la 8e generation (2017). Aucun pilote qui ne servirait qu'aux generations d'avant ; Windows Update s'en occupe.
 # Mot "Intel" pour les SMBus : le catalogue y melange des pilotes de pave tactile Synaptics et ELAN.
 # Ce qui manque encore une fois Windows installe est cherche sur le PC par MCIE\Scripts\Pilotes.ps1.
