@@ -11,7 +11,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        nom: [Mesures]
+        include:
+          - { nom: Pro, edition: Pro, version: avant }
+          - { nom: Pro-rapide, edition: Pro, version: apres }
+          - { nom: Famille, edition: Famille, version: avant }
+          - { nom: Famille-rapide, edition: Famille, version: apres }
     steps:
       - uses: actions/checkout@v4
       - name: Creation de la cle et installation
@@ -19,4 +23,4 @@ jobs:
         env:
           JETON: ${{ github.token }}
           MARQUE: essai-b-${{ matrix.nom }}
-        run: .\tests\essai-reel\Essai.ps1 -Edition Pro -Mesures
+        run: .\tests\essai-reel\Essai.ps1 -Edition ${{ matrix.edition }} -Version ${{ matrix.version }}

@@ -12,10 +12,10 @@ function New-Reseau {
     Restart-Service DHCPServer
 }
 function New-Machine([string]$Cle, [switch]$Bios) {
-    # PC modestes : 4 Go de memoire, disque de 64 Go, sans TPM ni demarrage securise ; ou ancien PC BIOS
+    # PC courants : 8 Go de memoire, disque de 64 Go, sans TPM ni demarrage securise ; ou ancien PC BIOS
     New-VHD D:\vm\disque.vhdx -SizeBytes 64GB -Dynamic | Out-Null; Dire '   disque cree'
     $g = if ($Bios) { 1 } else { 2 }
-    New-VM -Name $vm -Generation $g -MemoryStartupBytes 4GB -Path D:\vm -NoVHD -SwitchName MCIE-NAT | Out-Null; Dire "   machine de generation $g creee"
+    New-VM -Name $vm -Generation $g -MemoryStartupBytes 8GB -Path D:\vm -NoVHD -SwitchName MCIE-NAT | Out-Null; Dire "   machine de generation $g creee"
     Set-VMMemory $vm -DynamicMemoryEnabled $false; Set-VMProcessor $vm -Count 4
     Set-VM $vm -CheckpointType Disabled -AutomaticCheckpointsEnabled $false
     if ($Bios) {   # le BIOS d'Hyper-V ne demarre que sur le premier disque : la cle d'abord (voir Passer-Disque)
@@ -28,7 +28,9 @@ function New-Machine([string]$Cle, [switch]$Bios) {
         $h0 = Get-VMHardDiskDrive $vm -ControllerLocation 0; $h1 = Get-VMHardDiskDrive $vm -ControllerLocation 1
         Set-VMFirmware $vm -BootOrder $h0, $h1 -EnableSecureBoot Off
     }
-    Dire '   disques branches'
+    # Cle USB 3 ordinaire : 100 Mo/s (Hyper-V compte par blocs de 8 Ko)
+    Get-VMHardDiskDrive $vm | Where-Object Path -eq $Cle | Set-VMHardDiskDrive -MaximumIOPS 12800
+    Dire '   disques branches, cle limitee a 100 Mo/s'
     Set-VMVideo $vm -HorizontalResolution 1280 -VerticalResolution 800 -ResolutionType Single -ErrorAction SilentlyContinue
     Start-VM $vm
 }
