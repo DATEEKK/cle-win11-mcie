@@ -3,3 +3,4 @@ RESULTAT=OK
 WINDOWS=26H2;26300.10251;2026-12-09
 WINDOWS_FIN=2028-10-10
 WINDOWS_NOUVEAU=
+ESSAI=26H2;2026-12-23;KO;cle en 28 min, PC en 23 min, 1 erreur(s) : partition de recuperation presque pleine (126 Mo libres, Windows en demande 250)
