@@ -1,0 +1,94 @@
+--- services installes
+11:29:44 Microsoft Office Click-to-Run Service | "C:\Program Files\Common Files\Microsoft Shared\ClickToRun\OfficeClickToRun.exe" /service | service en mode utilisateur | D‚marrage automatique | LocalSystem
+11:29:28 AnyDesk Service | "C:\Program Files (x86)\AnyDesk\AnyDesk.exe" --service | service en mode utilisateur | D‚marrage automatique | LocalSystem
+11:27:22 Adobe Acrobat Update Service | "C:\Program Files (x86)\Common Files\Adobe\ARM\1.0\armsvc.exe" | service en mode utilisateur | D‚marrage automatique | LocalSystem
+11:26:11 Extensions et notifications d'imprimante | %SystemRoot%\system32\svchost.exe -k print | service en mode utilisateur | D‚marrage … la demande | LocalSystem
+11:25:55 Google Chrome Elevation Service (GoogleChromeElevationService) | "C:\Program Files\Google\Chrome\Application\159.0.8154.113\elevation_service.exe" | service en mode utilisateur | D‚marrage … la demande | LocalSystem
+11:25:37 Service de mise … jour Google (GoogleUpdaterService160.0.8193.0) | "C:\Program Files (x86)\Google\GoogleUpdater\160.0.8193.0\updater.exe" --system --windows-service --service=update | service en mode utilisateur | D‚marrage automatique | LocalSystem
+11:25:36 Service interne de mise … jour Google (GoogleUpdaterInternalService160.0.8193.0) | "C:\Program Files (x86)\Google\GoogleUpdater\160.0.8193.0\updater.exe" --system --windows-service --service=update-internal | service en mode utilisateur | D‚marrage automatique | LocalSystem
+11:24:48 Microsoft Edge Elevation Service (MicrosoftEdgeElevationService) | "C:\Program Files (x86)\Microsoft\Edge\Application\158.0.4370.61\elevation_service.exe" | service en mode utilisateur | D‚marrage … la demande | LocalSystem
+11:24:42 Microsoft Defender Service de base | "C:\Program Files\Windows Defender\MpDefenderCoreService.exe" | service en mode utilisateur | D‚marrage automatique | LocalSystem
+11:24:27 Miniport r‚seau de d‚bogage du noyau Microsoft | \SystemRoot\System32\drivers\kdnic.sys | pilote en mode noyau | D‚marrage … la demande | 
+11:24:18 KslD | system32\drivers\KslD.sys | pilote en mode noyau | D‚marrage … la demande | 
+The operation completed successfully.
+The operation completed successfully.
+--- appareils factices
+0000 PCI\VEN_1022&DEV_790B service= driver= Appareil d essai etat=
+0001 ACPI\AMDI0030 service= driver= Appareil d essai etat=
+0002 PCI\VEN_1022&DEV_15DF service= driver= Appareil d essai etat=
+0003 ACPI\AMDI0010 service= driver= Appareil d essai etat=
+0004 PCI\VEN_8086&DEV_A0E0 service= driver= Appareil d essai etat=
+0005 PCI\VEN_8086&DEV_9A03 service= driver= Appareil d essai etat=
+0006 ACPI\INT34C5 service= driver= Appareil d essai etat=
+--- services des pilotes ajoutes
+AcpiAudioCompositorInbox start=3 \SystemRoot\System32\DriverStore\FileRepository\acpiaudiocompositor.inf_amd64_6a560a2a98af0259\AcpiAudioCompositor.sys
+acpipagr start=3 \SystemRoot\System32\DriverStore\FileRepository\acpipagr.inf_amd64_d1093347a27ff89c\acpipagr.sys
+AcpiPmi start=3 \SystemRoot\System32\DriverStore\FileRepository\acpipmi.inf_amd64_3ced06eb61dcc792\acpipmi.sys
+amdgpio2 start=3 \SystemRoot\System32\drivers\amdgpio2.sys
+amdi2c start=3 \SystemRoot\System32\drivers\amdi2c.sys
+AmdK8 start=3 \SystemRoot\System32\drivers\amdk8.sys
+AmdPPM start=3 \SystemRoot\System32\drivers\amdppm.sys
+amdsata start=0 System32\drivers\amdsata.sys
+amdsbs start=0 System32\drivers\amdsbs.sys
+amdwps start=0 System32\drivers\amdwps.sys
+amdxata start=0 System32\drivers\amdxata.sys
+BasicDisplay start=1 \SystemRoot\System32\DriverStore\FileRepository\basicdisplay.inf_amd64_0861091c1cbe863a\BasicDisplay.sys
+BasicRender start=1 \SystemRoot\System32\DriverStore\FileRepository\basicrender.inf_amd64_827ea113451a5f31\BasicRender.sys
+CompositeBus start=3 \SystemRoot\System32\DriverStore\FileRepository\compositebus.inf_amd64_8cf6fa9d3afdfa25\CompositeBus.sys
+devmap start=3 \SystemRoot\System32\DriverStore\FileRepository\devmap.inf_amd64_ee0c210553d0d6ed\devmap.sys
+DisplayMux start=3 \SystemRoot\System32\DriverStore\FileRepository\displaymux.inf_amd64_da65a70f0c3ce0f3\DisplayMux.sys
+genericusbfn start=3 \SystemRoot\System32\DriverStore\FileRepository\genericusbfn.inf_amd64_71c810ddc0116541\genericusbfn.sys
+GenPass start=0 System32\DriverStore\FileRepository\genpass.inf_amd64_0c82d80c9252c9bd\genpass.sys
+HpSAMD start=0 System32\drivers\HpSAMD.sys
+I3CHost start=3 \SystemRoot\System32\DriverStore\FileRepository\i3chost.inf_amd64_41ec5d21fa16797a\i3chost.sys
+iaLPSS2i_GPIO2 start=3 \SystemRoot\System32\drivers\iaLPSS2i_GPIO2.sys
+iaLPSS2i_GPIO2_BXT_P start=3 \SystemRoot\System32\drivers\iaLPSS2i_GPIO2_BXT_P.sys
+iaLPSS2i_GPIO2_CNL start=3 \SystemRoot\System32\drivers\iaLPSS2i_GPIO2_CNL.sys
+iaLPSS2i_GPIO2_GLK start=3 \SystemRoot\System32\drivers\iaLPSS2i_GPIO2_GLK.sys
+iaLPSS2i_I2C start=3 \SystemRoot\System32\drivers\iaLPSS2i_I2C.sys
+iaLPSS2i_I2C_BXT_P start=3 \SystemRoot\System32\drivers\iaLPSS2i_I2C_BXT_P.sys
+iaLPSS2i_I2C_CNL start=3 \SystemRoot\System32\drivers\iaLPSS2i_I2C_CNL.sys
+iaLPSS2i_I2C_GLK start=3 \SystemRoot\System32\drivers\iaLPSS2i_I2C_GLK.sys
+iaLPSSi_GPIO start=3 \SystemRoot\System32\drivers\iaLPSSi_GPIO.sys
+iaLPSSi_I2C start=3 \SystemRoot\System32\drivers\iaLPSSi_I2C.sys
+intelide start=0 System32\drivers\intelide.sys
+intelpep start=0 System32\drivers\intelpep.sys
+intelpmax start=3 \SystemRoot\System32\drivers\intelpmax.sys
+IntelPMT start=0 System32\drivers\IntelPMT.sys
+intelppm start=3 \SystemRoot\System32\drivers\intelppm.sys
+NetworkPrivacyPolicy start=2 \SystemRoot\System32\DriverStore\FileRepository\networkprivacypolicy.inf_amd64_2bb4f88eeb3f7139\NetworkPrivacyPolicy.sys
+PlutonHeci start=3 \SystemRoot\System32\DriverStore\FileRepository\pluton-heci.inf_amd64_4a3082c89369deb3\pluton-heci.sys
+PlutonHsp2 start=3 \SystemRoot\System32\DriverStore\FileRepository\plutonhsp2.inf_amd64_c3407663fcc88c71\PlutonHsp2.sys
+PRM start=0 System32\DriverStore\FileRepository\prm.inf_amd64_7c38475757a1f016\PRM.sys
+Ramdisk start=3 \SystemRoot\System32\drivers\ramdisk.sys
+rcbottom start=0 System32\DriverStore\FileRepository\rcbottom.inf_amd64_9fc370090130646a\rcbottom.sys
+RstMwService start=2 C:\Windows\System32\DriverStore\FileRepository\iastorvd.inf_amd64_914280a79c0f24af\RstMwService.exe
+RstMwService21 start=2 C:\Windows\System32\DriverStore\FileRepository\iastorvd21.inf_amd64_761b9e5989752c0f\RstMwService21.exe
+SdcaHidInbox start=3 \SystemRoot\System32\DriverStore\FileRepository\sdcahid.inf_amd64_c10601764fa5eebb\SdcaHid.sys
+SdcaMfdInbox start=3 \SystemRoot\System32\DriverStore\FileRepository\sdcamfd.inf_amd64_fc6ebc71164c1da2\SdcaMfd.sys
+SmartSAMD start=0 System32\drivers\SmartSAMD.sys
+swenum start=3 \SystemRoot\System32\DriverStore\FileRepository\swenum.inf_amd64_8b9dd76f362e3ec6\swenum.sys
+ThermalFilter start=3 \SystemRoot\System32\DriverStore\FileRepository\c_thermal.inf_amd64_e0d493d14cb4dd11\ThermalFilter.sys
+UEFI start=3 \SystemRoot\System32\DriverStore\FileRepository\uefi.inf_amd64_3da9b4f73a33895b\UEFI.sys
+UfxChipidea start=3 \SystemRoot\System32\DriverStore\FileRepository\ufxchipidea.inf_amd64_6e8bb2ed82835828\UfxChipidea.sys
+uiomap start=1 \SystemRoot\System32\DriverStore\FileRepository\uiomap.inf_amd64_16bca85dc6b65e2c\uiomap.sys
+umbus start=3 \SystemRoot\System32\DriverStore\FileRepository\umbus.inf_amd64_914dd46b4b013b1b\umbus.sys
+UmPass start=3 \SystemRoot\System32\DriverStore\FileRepository\umpass.inf_amd64_06e016c9ffecbf73\umpass.sys
+UrsChipidea start=3 \SystemRoot\System32\DriverStore\FileRepository\urschipidea.inf_amd64_37fb14618bce547b\urschipidea.sys
+UrsSynopsys start=3 \SystemRoot\System32\DriverStore\FileRepository\urssynopsys.inf_amd64_ef0be23d0f063014\urssynopsys.sys
+usb-platformdetection start=3 \SystemRoot\System32\DriverStore\FileRepository\usb-platformdetection.inf_amd64_0b9cf7319ab9c54a\usb-platformdetection.sys
+Usb4DeviceRouter start=3 \SystemRoot\System32\DriverStore\FileRepository\usb4devicerouter.inf_amd64_f6f45e312302d2df\Usb4DeviceRouter.sys
+Usb4HostRouter start=3 \SystemRoot\System32\DriverStore\FileRepository\usb4hostrouter.inf_amd64_7a94a6c59dc12f81\Usb4HostRouter.sys
+VirtualRender start=3 \SystemRoot\System32\DriverStore\FileRepository\vrd.inf_amd64_4dd0e6d66a75bb7e\vrd.sys
+vwifibus start=3 \SystemRoot\System32\DriverStore\FileRepository\netvwifibus.inf_amd64_ab4e111fe8221178\vwifibus.sys
+wini3ctarget start=3 \SystemRoot\System32\DriverStore\FileRepository\wini3ctarget.inf_amd64_c002dfdb9ee6b2d1\wini3ctarget.sys
+The operation completed successfully.
+The operation completed successfully.
+oem0.inf Provider    = %Realtek% CatalogFile = rtu53cx22x64.cat   ; for WHQL certified DriverVer   = 01/13/2026,1153.22.0113.2026
+oem1.inf Provider=%AMD% CatalogFile=rcbottom.cat DriverVer = 05/20/2026,9.5.0.00201
+oem2.inf Provider=%INTEL%  CatalogFile=iaStorVD.cat DriverVer=12/06/2024,20.2.4.1019
+oem3.inf Provider=%INTEL%  CatalogFile=iaStorVD.cat DriverVer=04/02/2026,20.2.13.1038
+oem4.inf Provider=%INTEL%  CatalogFile=iaStorVD.cat DriverVer=05/26/2026,20.3.0.1004
+oem5.inf Provider=%INTEL%  CatalogFile=iaStorVD.cat DriverVer=09/09/2026,20.3.2.1007
+oem6.inf Provider=%INTEL%  CatalogFile=iaStorVD21.cat DriverVer=04/24/2026,21.1.0.1006
+oem7.inf Provider="Microsoft" CatalogFile=prnms009.cat DriverVer = 06/21/2006,10.0.26100.4484

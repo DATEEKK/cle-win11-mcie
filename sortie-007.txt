@@ -1,0 +1,6 @@
+﻿968e99e Mises à jour : dernière recherche juste avant le rapport, page Windows Update actualisée
+change : Scripts\Common.ps1
+change : Scripts\PostInstall.ps1
+change : Scripts\Verify.ps1
+3 fichier(s) change(s) sur la cle
+

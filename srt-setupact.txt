@@ -1,0 +1,1009 @@
+﻿2026-12-23 12:32:11, Info                         InitializeRecoveryState: Log directory      : C:\Windows\System32\Logfiles\Srt
+2026-12-23 12:32:11, Info                         InitializeRecoveryState: Work directory     : C:\Windows\System32\Logfiles\Srt\WorkDir
+2026-12-23 12:32:11, Info                         InitializeRecoveryState: Recovery state file: C:\Windows\System32\Logfiles\Srt\SRT_STATE.INI
+2026-12-23 12:32:11, Info                         InitializeRecoveryState: Communication file : X:\windows\Logs\RecEnv\RRMP_Comm.DAT
+2026-12-23 12:32:11, Info                         Read recovery settings from environment variable
+2026-12-23 12:32:11, Info                         CloudRemediation Setting = On
+2026-12-23 12:32:11, Info                         AutoRemediation Setting = On
+2026-12-23 12:32:11, Info                         TotalWaitTime Setting = 180
+2026-12-23 12:32:11, Info                         WaitInterval Setting = 0
+2026-12-23 12:32:11, Info                         Run cloud diagnostic for auto failover
+2026-12-23 12:32:11, Info                         MGMTTRACK: RECENV: Serializing communication data to X:\windows\Logs\RecEnv\RRMP_Comm.DAT
+2026-12-23 12:32:11, Info                         MGMTTRACK: SRTWIZ: Sending notification.
+2026-12-23 12:32:11, Info                         MGMTTRACK: Temporarily pause log
+2026-12-23 12:32:11, Info                         MGMTTRACK: Resume log at C:\Windows\System32\Logfiles\Srt
+2026-12-23 12:32:11, Info                         MGMTTRACK: SRTWIZ: Reply received.
+2026-12-23 12:32:11, Info                         MGMTTRACK: RECENV: Deserializing communication data from X:\windows\Logs\RecEnv\RRMP_Comm.DAT
+2026-12-23 12:32:11, Info                         [StartRep.exe] Enter WinReGetConfig
+2026-12-23 12:32:11, Info                         [StartRep.exe] Parameters: configWinDir: C:\Windows
+2026-12-23 12:32:11, Info                         [StartRep.exe] WinRE config file path: C:\Windows\system32\Recovery\ReAgent.xml
+2026-12-23 12:32:11, Info                         [StartRep.exe] Update enhanced config info is enabled.
+2026-12-23 12:32:11, Info                         [StartRep.exe] ReAgentConfig::ReadBcdAndUpdateEnhancedConfigInfo (In WinPE) Using winre guid from the config file
+2026-12-23 12:32:11, Info                         [StartRep.exe] WinRE is installed
+2026-12-23 12:32:11, Info                         [StartRep.exe] WinRE is installed at: \\?\GLOBALROOT\device\harddisk0\partition4\Recovery\WindowsRE
+2026-12-23 12:32:11, Info                         [StartRep.exe] Wim dir location: \\?\GLOBALROOT\device\harddisk0\partition4\Recovery\WindowsRE
+2026-12-23 12:32:11, Info                         [StartRep.exe] System is WimBoot: FALSE
+2026-12-23 12:32:11, Info                         [StartRep.exe] Exit WinReGetConfig return value: 1, last error: 0x2
+2026-12-23 12:32:11, Info                         BuildMainOSInfo: Target OS path: C:\Windows
+2026-12-23 12:32:11, Info                         BuildMainOSInfo: Successfully built recovery OS environment
+2026-12-23 12:32:12, Error                        BuildMainOSInfo: Failed to build telemetry 1DS wrapper. Error: 0x8007065E
+2026-12-23 12:32:12, Info                         BuildMainOSInfo: Successfully built the telemetry wrapper
+2026-12-23 12:32:12, Info                         BuildMainOSInfo: Successfully built main OS environment
+2026-12-23 12:32:12, Info                         BuildMainOSInfo: Log directory      : C:\Windows\System32\Logfiles\Srt
+2026-12-23 12:32:12, Info                         BuildMainOSInfo: Work directory     : C:\Windows\System32\Logfiles\Srt\WorkDir
+2026-12-23 12:32:12, Info                         BuildMainOSInfo: Recovery state file: C:\Windows\System32\Logfiles\Srt\SRT_STATE.INI
+2026-12-23 12:32:12, Info                         BuildMainOSInfo: Communication file : X:\windows\Logs\RecEnv\RRMP_Comm.DAT
+2026-12-23 12:32:12, Info                         BuildFailureInfo: Analyzing boot manager log
+2026-12-23 12:32:12, Info                         VERBOSE: bootmgr log last event code: 0x00000011
+2026-12-23 12:32:12, Info                         BuildFailureInfo: Analyzing loader log
+2026-12-23 12:32:12, Info                         VERBOSE: loader log last event code: 0x00000050
+2026-12-23 12:32:12, Info                         BuildFailureInfo: Analyzing crash info for C:\Windows
+2026-12-23 12:32:12, Info                         VERBOSE: Test mode is: Disabled
+2026-12-23 12:32:13, Info                         CheckCrashInfo: 1 page files found: 
+2026-12-23 12:32:13, Info                         CheckCrashInfo: PageFile 0: 'C:\pagefile.sys' 
+2026-12-23 12:32:13, Info                         CheckCrashInfo: Crash detected, exiting.
+2026-12-23 12:32:13, Info                         Successfully extracted crash dump from C:\pagefile.sys to C:\Windows\System32\Logfiles\Srt\setupmemtmp.dmp.
+2026-12-23 12:32:13, Info                         Successfully converted crash dump to minidump C:\Windows\System32\Logfiles\Srt\setupmem.dmp.
+2026-12-23 12:32:13, Info                         BuildFailureInfo: Extracted crash dump C:\Windows\System32\Logfiles\Srt\setupmem.dmp (type: 4, filterPages: No)
+2026-12-23 12:32:13, Info                         Crash 0x1000007E detected
+2026-12-23 12:32:13, Info                           Parameter 1  : 0xFFFFFFFFC0000005
+2026-12-23 12:32:13, Info                           Parameter 2  : 0xFFFFF8012D5253EE
+2026-12-23 12:32:13, Info                           Parameter 3  : 0xFFFF9100D63E67C8
+2026-12-23 12:32:13, Info                           Parameter 4  : 0xFFFF9100D63E5FE0
+2026-12-23 12:32:13, Info                           Frame  0, module: amdi2c.sys
+2026-12-23 12:32:13, Info                         BuildWinREPluginInfo: No recovery plugins found.
+2026-12-23 12:32:13, Info                         BuildMainOSPluginInfo: Loading SOFTWARE hive
+2026-12-23 12:32:13, Info                         BuildMainOSPluginInfo: Successfully Loaded SOFTWARE hive
+2026-12-23 12:32:13, Info                         BuildMainOSPluginInfo: Loading SYSTEM hive
+2026-12-23 12:32:13, Info                         BuildMainOSPluginInfo: Successfully loaded offline SYSTEM hive from C:\Windows
+2026-12-23 12:32:13, Info                         BuildMainOSPluginInfo: Loading Select Default from SYSTEM hive
+2026-12-23 12:32:13, Info                         BuildMainOSPluginInfo: Constructing target key path
+2026-12-23 12:32:13, Info                         BuildMainOSPluginInfo: Opened control set key
+2026-12-23 12:32:13, Info                         BuildMainOSPluginInfo: Gathering population details
+2026-12-23 12:32:13, Info                         SrtTelemetryPopulationDetails::Initialize: Edition: [Professional]
+2026-12-23 12:32:13, Info                         SrtTelemetryPopulationDetails::Initialize: Locale: [fr-FR]
+2026-12-23 12:32:13, Error                        SrtTelemetryPopulationDetails::Initialize failed to query for Ring. Error: 0x80070002
+2026-12-23 12:32:13, Error                        SrtTelemetryPopulationDetails::QueryRegistryDWord: Failed to query value. Error: 0x80070002
+2026-12-23 12:32:13, Error                        SrtTelemetryPopulationDetails::Initialize failed to query for FlightingEnabled. Error: 0x80070002
+2026-12-23 12:32:13, Error                        SrtTelemetryPopulationDetails::Initialize failed to query for Flighting Branch. Error: 0x80070002
+2026-12-23 12:32:13, Error                        SrtTelemetryPopulationDetails::QueryRegistryString: Failed to open subkey. Error: 0x80070002
+2026-12-23 12:32:13, Info                         SrtTelemetryPopulationDetails::Initialize: VmId not present (non-Azure). Error: 0x80070002
+2026-12-23 12:32:13, Info                         SrtTelemetryPopulationDetails::Initialize: OS Build String: [26300.10251.amd64fre.ge_release.240331-1435]
+2026-12-23 12:32:13, Info                         BuildMainOSPluginInfo: Found 1 recovery plugins.
+2026-12-23 12:32:13, Info                         BuildMainOSPluginInfo: Plugin binary is product signed: C:\Windows\System32\BootCriticalUpdatePlugin.dll
+2026-12-23 12:32:13, Info                         Calling GetFriendlyName for plugin C:\Windows\System32\BootCriticalUpdatePlugin.dll ({12B3359E-9647-4E6D-93B9-4112B62C7346})
+2026-12-23 12:32:13, Info                         Thread model    : Free
+2026-12-23 12:32:13, Info                         Exception policy: 0
+2026-12-23 12:32:13, Info                         COutOfProcPluginFactory::LaunchSurrogateHost::CommandLine: "X:\sources\recovery\rechost.exe" {B14F8D8F-0244-40A8-AC57-3294F13E7132} /InitDoneEvent:RecHost.{B14F8D8F-0244-40A8-AC57-3294F13E7132}.Event /ParentPID:1928 /LogDir:"C:\Windows\System32\Logfiles\Srt"
+2026-12-23 12:32:13, Info                         RecHost started with command line: {B14F8D8F-0244-40A8-AC57-3294F13E7132} /InitDoneEvent:RecHost.{B14F8D8F-0244-40A8-AC57-3294F13E7132}.Event /ParentPID:1928 /LogDir:"C:\Windows\System32\Logfiles\Srt"
+2026-12-23 12:32:13, Info                         RecHost: CRecPluginSurrogate::Init: Successfully initialized surrogate.
+2026-12-23 12:32:13, Info                         RecHost: Initialized successfully with CLSID[{B14F8D8F-0244-40A8-AC57-3294F13E7132}] and LogDir=[C:\Windows\System32\Logfiles\Srt]
+2026-12-23 12:32:13, Info                         COutOfProcPluginFactory::LaunchSurrogateHost: Successfully launched host and got control object.
+2026-12-23 12:32:13, Info                         RecHost: CRecPluginSurrogate::LoadDllServer in progress: BinaryPath=[C:\Windows\System32\BootCriticalUpdatePlugin.dll], CLSID=[{12B3359E-9647-4E6D-93B9-4112B62C7346}], Thread model=[Free], ExceptionPolicy=[0]
+2026-12-23 12:32:13, Info                         RecHost: CRecPluginSurrogate::COMGenericThreadingHostThreadProc: ThreadID=[0x460], Server=[C:\Windows\System32\BootCriticalUpdatePlugin.dll], CLSID=[{12B3359E-9647-4E6D-93B9-4112B62C7346}], Thread model=[Free], ExceptionPolicy=[0]
+2026-12-23 12:32:13, Info                         RecHost: CRecPluginSurrogate::LoadAndRegisterServerInThreadContext: Loaded server(C:\Windows\System32\BootCriticalUpdatePlugin.dll)
+2026-12-23 12:32:13, Info                         RecHost: CRecPluginSurrogate::LoadAndRegisterServerInThreadContext: Successfully loaded and registered server(C:\Windows\System32\BootCriticalUpdatePlugin.dll)
+2026-12-23 12:32:13, Info                         RecHost: CRecPluginSurrogate::COMGenericThreadingHostThreadProc: LoadAndRegisterServerInThreadContext() succeeded.
+2026-12-23 12:32:13, Info                         RecHost: CRecPluginSurrogate::LoadDllServer finished: Result=[0x0].
+2026-12-23 12:32:13, Info                         RecHost: CRecPluginSurrogate::COMGenericThreadingHostThreadProc: Exiting ThreadID=[0x460].
+2026-12-23 12:32:13, Info                         COutOfProcPluginFactory::FreeSurrogateHost: Shutdown in progress.
+2026-12-23 12:32:13, Info                         RecHost: Exiting process.
+2026-12-23 12:32:13, Info                         Plugin                  : Boot Critical Windows Update Recovery Plugin
+2026-12-23 12:32:13, Info                             Class ID            : {12B3359E-9647-4E6D-93B9-4112B62C7346}
+2026-12-23 12:32:13, Info                             Binary location     : C:\Windows\System32\BootCriticalUpdatePlugin.dll
+2026-12-23 12:32:13, Info                             Valid               : Yes
+2026-12-23 12:32:13, Info                             Enabled             : Yes
+2026-12-23 12:32:13, Info                             Allowed             : Yes
+2026-12-23 12:32:13, Info                             Capabilities needed : 0x0000000F
+2026-12-23 12:32:13, Info                             Apartment model     : 0x60A50768
+2026-12-23 12:32:13, Info                             Exception policy    : 0x00000000
+2026-12-23 12:32:13, Info                             KeepNetOn           : No
+2026-12-23 12:32:13, Info                         CheckCloudPlugins: Checking cloud plugins
+2026-12-23 12:32:13, Info                         CheckCloudPlugins: Found 1 plugins that require cloud capabilities
+2026-12-23 12:32:14, Info                  DISM   Initialized Panther logging at C:\Windows\System32\Logfiles\Srt\DISMRepairLogFile.txt
+2026-12-23 12:32:14, Info                  DISM   DISM Provider Store: PID=1928 TID=1564 Found and Initialized the DISM Logger. - CDISMProviderStore::Internal_InitializeLogger
+2026-12-23 12:32:14, Info                  DISM   DISM Manager: PID=1928 TID=1564 Successfully created the local image session and provider store. - CDISMManager::CreateLocalImageSession
+2026-12-23 12:32:14, Info                  DISM   DISM FFU Provider: PID=1928 TID=1564 [C:\] is not recognized by the DISM FFU provider. - CFfuImage::Initialize
+2026-12-23 12:32:14, Info                  DISM   DISM Imaging Provider: PID=1928 TID=1564 The provider FfuManager does not support CreateDismImage on C:\ - CGenericImagingManager::CreateDismImage
+2026-12-23 12:32:14, Info                  DISM   DISM VHD Provider: PID=1928 TID=1564 [C:\] is not recognized by the DISM VHD provider. - CVhdImage::Initialize
+2026-12-23 12:32:14, Info                  DISM   DISM Imaging Provider: PID=1928 TID=1564 The provider VHDManager does not support CreateDismImage on C:\ - CGenericImagingManager::CreateDismImage
+2026-12-23 12:32:14, Info                  DISM   DISM WIM Provider: PID=1928 TID=1564 [C:\] is not a WIM mount point. - CWimMountedImageInfo::Initialize
+2026-12-23 12:32:14, Info                  DISM   DISM Imaging Provider: PID=1928 TID=1564 The provider WimManager does not support CreateDismImage on C:\ - CGenericImagingManager::CreateDismImage
+2026-12-23 12:32:14, Info                  DISM   DISM Imaging Provider: PID=1928 TID=1564 No imaging provider supported CreateDismImage for this path - CGenericImagingManager::CreateDismImage
+2026-12-23 12:32:14, Info                  DISM   DISM WIM Provider: PID=1928 TID=1564 [C:\] is not a WIM mount point. - CWimMountedImageInfo::Initialize
+2026-12-23 12:32:14, Info                  DISM   DISM FFU Provider: PID=1928 TID=1564 [C:\] is not recognized by the DISM FFU provider. - CFfuImage::Initialize
+2026-12-23 12:32:14, Info                  DISM   DISM VHD Provider: PID=1928 TID=1564 [C:\] is not recognized by the DISM VHD provider. - CVhdImage::Initialize
+2026-12-23 12:32:14, Info                  DISM   DISM Manager: PID=1928 TID=1564 physical location path: C:\ - CDISMManager::CreateImageSession
+2026-12-23 12:32:14, Info                  DISM   DISM Manager: PID=1928 TID=1564 Event name for current DISM session is Global\__?_Volume{d2e1bd12-a066-4e0a-b5ea-6d56e539be45}__1954486892_65536_36130 - CDISMManager::CheckSessionAndLock
+2026-12-23 12:32:14, Info                  DISM   DISM Manager: PID=1928 TID=1564 Create session event 0x7d0 for current DISM session and event name is Global\__?_Volume{d2e1bd12-a066-4e0a-b5ea-6d56e539be45}__1954486892_65536_36130  - CDISMManager::CheckSessionAndLock
+2026-12-23 12:32:14, Info                  DISM   DISM Manager: PID=1928 TID=1564 Copying DISM from "C:\Windows\System32\Dism" - CDISMManager::CreateImageSessionFromLocation
+2026-12-23 12:32:14, Info                  DISM   DISM Manager: PID=1928 TID=1564 Successfully loaded the ImageSession at "X:\windows\SystemTemp\18D25707-C31C-403D-B68D-57C2798A71DC" - CDISMManager::LoadRemoteImageSession
+2026-12-23 12:32:14, Info                  DISM   DISM Image Session: PID=1628 TID=976 Instantiating the Provider Store. - CDISMImageSession::get_ProviderStore
+2026-12-23 12:32:14, Info                  DISM   DISM OS Provider: PID=1628 TID=976 Defaulting SystemPath to C:\ - CDISMOSServiceManager::Final_OnConnect
+2026-12-23 12:32:14, Info                  DISM   DISM OS Provider: PID=1628 TID=976 Defaulting Windows folder to C:\Windows - CDISMOSServiceManager::Final_OnConnect
+2026-12-23 12:32:14, Info                  DISM   DISM Provider Store: PID=1628 TID=976 Attempting to initialize the logger from the Image Session. - CDISMProviderStore::Final_OnConnect
+2026-12-23 12:32:14, Info                  DISM   DISM Manager: PID=1928 TID=1564 Image session successfully loaded from location: X:\windows\SystemTemp\18D25707-C31C-403D-B68D-57C2798A71DC - CDISMManager::CreateImageSession
+2026-12-23 12:32:14, Info                  DISM   DISM OS Provider: PID=1628 TID=1764 Determined System directory to be C:\Windows\System32 - CDISMOSServiceManager::get_SystemDirectory
+2026-12-23 12:32:17, Info                  DISM   DISM Manager: PID=1928 TID=1564 Closing session event handle 0x7d0 - CDISMManager::CleanupImageSessionEntry
+2026-12-23 12:32:17, Info                  DISM   DISM Manager: DeletePath: Attempting to obliterate [X:\windows\SystemTemp\18D25707-C31C-403D-B68D-57C2798A71DC] (final path [\\?\Volume{d9b257fc-684e-4dcb-ab79-03cfa2f6b750}\Windows\SystemTemp\18D25707-C31C-403D-B68D-57C2798A71DC]).
+2026-12-23 12:32:18, Info                  CSI    00000001 Shim considered [l:124]'\??\C:\Windows\WinSxS\amd64_microsoft-windows-servicingstack_31bf3856ad364e35_10.0.26100.10248_none_51ad9cac74a02bdd\wcp.dll' : got STATUS_SUCCESS
+2026-12-23 12:32:18, Info                  DISM   Initialized Panther logging at C:\Windows\System32\Logfiles\Srt\DISMRepairLogFile.txt
+2026-12-23 12:32:18, Info                  DISM   DISM Provider Store: PID=1928 TID=2040 Found and Initialized the DISM Logger. - CDISMProviderStore::Internal_InitializeLogger
+2026-12-23 12:32:18, Info                  DISM   DISM Manager: PID=1928 TID=2040 Successfully created the local image session and provider store. - CDISMManager::CreateLocalImageSession
+2026-12-23 12:32:18, Info                  DISM   DISM FFU Provider: PID=1928 TID=2040 [C:\] is not recognized by the DISM FFU provider. - CFfuImage::Initialize
+2026-12-23 12:32:18, Info                  DISM   DISM Imaging Provider: PID=1928 TID=2040 The provider FfuManager does not support CreateDismImage on C:\ - CGenericImagingManager::CreateDismImage
+2026-12-23 12:32:18, Info                  DISM   DISM VHD Provider: PID=1928 TID=2040 [C:\] is not recognized by the DISM VHD provider. - CVhdImage::Initialize
+2026-12-23 12:32:18, Info                  DISM   DISM Imaging Provider: PID=1928 TID=2040 The provider VHDManager does not support CreateDismImage on C:\ - CGenericImagingManager::CreateDismImage
+2026-12-23 12:32:18, Info                  DISM   DISM WIM Provider: PID=1928 TID=2040 [C:\] is not a WIM mount point. - CWimMountedImageInfo::Initialize
+2026-12-23 12:32:18, Info                  DISM   DISM Imaging Provider: PID=1928 TID=2040 The provider WimManager does not support CreateDismImage on C:\ - CGenericImagingManager::CreateDismImage
+2026-12-23 12:32:18, Info                  DISM   DISM Imaging Provider: PID=1928 TID=2040 No imaging provider supported CreateDismImage for this path - CGenericImagingManager::CreateDismImage
+2026-12-23 12:32:18, Info                  DISM   DISM WIM Provider: PID=1928 TID=2040 [C:\] is not a WIM mount point. - CWimMountedImageInfo::Initialize
+2026-12-23 12:32:18, Info                  DISM   DISM FFU Provider: PID=1928 TID=2040 [C:\] is not recognized by the DISM FFU provider. - CFfuImage::Initialize
+2026-12-23 12:32:18, Info                  DISM   DISM VHD Provider: PID=1928 TID=2040 [C:\] is not recognized by the DISM VHD provider. - CVhdImage::Initialize
+2026-12-23 12:32:18, Info                  DISM   DISM Manager: PID=1928 TID=2040 physical location path: C:\ - CDISMManager::CreateImageSession
+2026-12-23 12:32:18, Info                  DISM   DISM Manager: PID=1928 TID=2040 Event name for current DISM session is Global\__?_Volume{d2e1bd12-a066-4e0a-b5ea-6d56e539be45}__1954486892_65536_36130 - CDISMManager::CheckSessionAndLock
+2026-12-23 12:32:18, Info                  DISM   DISM Manager: PID=1928 TID=2040 Create session event 0x724 for current DISM session and event name is Global\__?_Volume{d2e1bd12-a066-4e0a-b5ea-6d56e539be45}__1954486892_65536_36130  - CDISMManager::CheckSessionAndLock
+2026-12-23 12:32:18, Info                  DISM   DISM Manager: PID=1928 TID=2040 Copying DISM from "C:\Windows\System32\Dism" - CDISMManager::CreateImageSessionFromLocation
+2026-12-23 12:32:19, Info                  DISM   DISM Manager: PID=1928 TID=2040 Successfully loaded the ImageSession at "X:\windows\SystemTemp\37DF45F2-772B-475C-8473-9F85D289B22D" - CDISMManager::LoadRemoteImageSession
+2026-12-23 12:32:19, Info                  DISM   DISM Image Session: PID=2036 TID=640 Instantiating the Provider Store. - CDISMImageSession::get_ProviderStore
+2026-12-23 12:32:19, Info                  DISM   DISM OS Provider: PID=2036 TID=640 Defaulting SystemPath to C:\ - CDISMOSServiceManager::Final_OnConnect
+2026-12-23 12:32:19, Info                  DISM   DISM OS Provider: PID=2036 TID=640 Defaulting Windows folder to C:\Windows - CDISMOSServiceManager::Final_OnConnect
+2026-12-23 12:32:19, Info                  DISM   DISM Provider Store: PID=2036 TID=640 Attempting to initialize the logger from the Image Session. - CDISMProviderStore::Final_OnConnect
+2026-12-23 12:32:19, Info                  DISM   DISM Manager: PID=1928 TID=2040 Image session successfully loaded from location: X:\windows\SystemTemp\37DF45F2-772B-475C-8473-9F85D289B22D - CDISMManager::CreateImageSession
+2026-12-23 12:32:19, Info                  DISM   DISM OS Provider: PID=2036 TID=636 Determined System directory to be C:\Windows\System32 - CDISMOSServiceManager::get_SystemDirectory
+2026-12-23 12:32:21, Info                  DISM   DISM Manager: PID=1928 TID=2040 Closing session event handle 0x724 - CDISMManager::CleanupImageSessionEntry
+2026-12-23 12:32:21, Info                  DISM   DISM Manager: DeletePath: Attempting to obliterate [X:\windows\SystemTemp\37DF45F2-772B-475C-8473-9F85D289B22D] (final path [\\?\Volume{d9b257fc-684e-4dcb-ab79-03cfa2f6b750}\Windows\SystemTemp\37DF45F2-772B-475C-8473-9F85D289B22D]).
+2026-12-23 12:32:21, Info                         Skipping bugcheck analysis
+2026-12-23 12:32:27, Info                         Plugin mode part is not executed yet. Do not display the error screen.
+2026-12-23 12:32:27, Info                         Legacy remediation didn't fix the device, continue with plugin execution.
+2026-12-23 12:32:27, Info                         Start: Plugin Execution
+2026-12-23 12:32:27, Info                         StartNetwork: StartNetwork starts
+2026-12-23 12:32:27, Info                         StartNetwork: Network is not connected, need to start network
+2026-12-23 12:32:27, Info                         ------Start of CloudRecShutdown-----
+2026-12-23 12:32:27, Info                         ------End of CloudRecShutdown-----
+2026-12-23 12:32:27, Info                         StartNetwork: Starting network service
+2026-12-23 12:32:27, Info                         ------Start of CloudRecInitialize-----
+2026-12-23 12:32:27, Info                         Setting up main OS
+2026-12-23 12:32:28, Info                         Main OS setup completed
+2026-12-23 12:32:29, Info                         Tearing down main OS
+2026-12-23 12:32:58, Info                         Main OS teardown completed
+2026-12-23 12:32:58, Info                         ------End of CloudRecInitialize-----
+2026-12-23 12:32:58, Info                         StartNetwork: Setting firewall
+2026-12-23 12:32:58, Info                         ------Start of CloudRecSetFirewall-----
+2026-12-23 12:32:58, Info                         ------End of CloudRecSetFirewall-----
+2026-12-23 12:32:58, Info                         CloudRecIsConnectivityAvailable: Get network connectivity
+2026-12-23 12:33:02, Info                         Connectivity: Queried connectivity status for [1] interface(s)
+2026-12-23 12:33:02, Info                         Connectivity: On adapter [{0A7ED6DF-9983-45E0-A849-33C452B764E4}]:
+2026-12-23 12:33:02, Info                         Connectivity: -> IPv4 Connection: [Internet (Full)]
+2026-12-23 12:33:02, Info                         Connectivity: -> IPv6 Connection: [None (Disconnected)]
+2026-12-23 12:33:02, Info                         CloudRecIsConnectivityAvailable: Connectivity is ready
+2026-12-23 12:33:02, Info                         StartNetwork: Network is connected after starting network service
+2026-12-23 12:33:02, Info                         StartNetwork: Network is connected, query OneSettings
+2026-12-23 12:33:02, Info                         ClearOneSettingsCache: Clear the OneSettings cache in registry key
+2026-12-23 12:33:02, Info                         ClearOneSettingsCache: The PBR OneSettings cache registry key does not exist
+2026-12-23 12:33:02, Info                         Onesettings: Querying Prod server settings-win.data.microsoft.com
+2026-12-23 12:33:03, Info                         QueryOneSettings: 1DS enabled: 1
+2026-12-23 12:33:03, Info                         QueryOneSettings: WER upload enabled: 1
+2026-12-23 12:33:03, Info                         QueryOneSettings: Default value for cloud recovery plugins: Enabled
+2026-12-23 12:33:03, Info                         QueryOneSettings: List of cloud recovery plugins enabled: 
+2026-12-23 12:33:03, Info                         QueryOneSettings: List of cloud recovery plugins disabled: 
+2026-12-23 12:33:03, Info                         StartNetwork: Network connection status: Connected
+2026-12-23 12:33:03, Info                         StartNetwork: StartNetwork ends. Error: 0
+2026-12-23 12:33:03, Info                         PluginExecution: Network is connected
+2026-12-23 12:33:03, Info                         MGMTTRACK: RECENV: Serializing communication data to X:\windows\Logs\RecEnv\RRMP_Comm.DAT
+2026-12-23 12:33:03, Info                         MGMTTRACK: SRTWIZ: Sending notification.
+2026-12-23 12:33:03, Info                         MGMTTRACK: Temporarily pause log
+2026-12-23 12:33:03, Info                         MGMTTRACK: Resume log at C:\Windows\System32\Logfiles\Srt
+2026-12-23 12:33:03, Info                         MGMTTRACK: SRTWIZ: Reply received.
+2026-12-23 12:33:03, Info                         MGMTTRACK: RECENV: Deserializing communication data from X:\windows\Logs\RecEnv\RRMP_Comm.DAT
+2026-12-23 12:33:03, Info                         RunPluginDetection: Run local plugin detection
+2026-12-23 12:33:03, Info                         RunPluginDetection: No plugins to process
+2026-12-23 12:33:03, Info                         RunPluginDetection: No remediation detected
+2026-12-23 12:33:03, Info                         RunPluginDetection: Local plugin detection completes. Result: 0x00000000
+2026-12-23 12:33:03, Info                         RunPluginDetection: Run cloud plugin detection
+2026-12-23 12:33:03, Info                         RunPluginDetection: No plugins to process
+2026-12-23 12:33:03, Info                         Execute initialization for plugin C:\Windows\System32\BootCriticalUpdatePlugin.dll ({12B3359E-9647-4E6D-93B9-4112B62C7346})
+2026-12-23 12:33:03, Info                         Thread model    : Free
+2026-12-23 12:33:03, Info                         Exception policy: 0
+2026-12-23 12:33:03, Info                         COutOfProcPluginFactory::LaunchSurrogateHost::CommandLine: "X:\sources\recovery\rechost.exe" {DEA205DE-752A-4A7A-8FDC-534DD3C5D0CB} /InitDoneEvent:RecHost.{DEA205DE-752A-4A7A-8FDC-534DD3C5D0CB}.Event /ParentPID:1928 /LogDir:"C:\Windows\System32\Logfiles\Srt"
+2026-12-23 12:33:03, Info                         RecHost started with command line: {DEA205DE-752A-4A7A-8FDC-534DD3C5D0CB} /InitDoneEvent:RecHost.{DEA205DE-752A-4A7A-8FDC-534DD3C5D0CB}.Event /ParentPID:1928 /LogDir:"C:\Windows\System32\Logfiles\Srt"
+2026-12-23 12:33:03, Info                         RecHost: CRecPluginSurrogate::Init: Successfully initialized surrogate.
+2026-12-23 12:33:03, Info                         RecHost: Initialized successfully with CLSID[{DEA205DE-752A-4A7A-8FDC-534DD3C5D0CB}] and LogDir=[C:\Windows\System32\Logfiles\Srt]
+2026-12-23 12:33:03, Info                         COutOfProcPluginFactory::LaunchSurrogateHost: Successfully launched host and got control object.
+2026-12-23 12:33:03, Info                         RecHost: CRecPluginSurrogate::LoadDllServer in progress: BinaryPath=[C:\Windows\System32\BootCriticalUpdatePlugin.dll], CLSID=[{12B3359E-9647-4E6D-93B9-4112B62C7346}], Thread model=[Free], ExceptionPolicy=[0]
+2026-12-23 12:33:03, Info                         RecHost: CRecPluginSurrogate::COMGenericThreadingHostThreadProc: ThreadID=[0xa54], Server=[C:\Windows\System32\BootCriticalUpdatePlugin.dll], CLSID=[{12B3359E-9647-4E6D-93B9-4112B62C7346}], Thread model=[Free], ExceptionPolicy=[0]
+2026-12-23 12:33:03, Info                         RecHost: CRecPluginSurrogate::LoadAndRegisterServerInThreadContext: Loaded server(C:\Windows\System32\BootCriticalUpdatePlugin.dll)
+2026-12-23 12:33:03, Info                         RecHost: CRecPluginSurrogate::LoadAndRegisterServerInThreadContext: Successfully loaded and registered server(C:\Windows\System32\BootCriticalUpdatePlugin.dll)
+2026-12-23 12:33:03, Info                         RecHost: CRecPluginSurrogate::COMGenericThreadingHostThreadProc: LoadAndRegisterServerInThreadContext() succeeded.
+2026-12-23 12:33:03, Info                         RecHost: CRecPluginSurrogate::LoadDllServer finished: Result=[0x0].
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin [Initialize]: Called Initialize
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin: Capabilities [Initialize]: 0x0000000F
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin: Reset volatile runtime state
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: pEnablePrivilege: Enabled privilege: SeBackupPrivilege
+
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: pEnablePrivilege: Enabled privilege: SeRestorePrivilege
+
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: pEnablePrivilege: Enabled privilege: SeSecurityPrivilege
+
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: pEnablePrivilege: Enabled privilege: SeTakeOwnershipPrivilege
+
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPMountOfflineHive: Hive Path is : C:\Windows\system32\config\SOFTWARE
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPMountOfflineHive->SPLoadKey->Result Result: 00000000000002E0
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadDWORDValue: RegOpenKeyExW failed to open BCUOfflineSoftware\Policies\Microsoft\Windows\WindowsUpdate
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadDWORDValue: RegOpenKeyExW failed to open BCUOfflineSoftware\Policies\Microsoft\Windows\WindowsUpdate\AU
+2026-12-23 12:33:03, Error                        Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: ˠ
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: pEnablePrivilege: Enabled privilege: SeBackupPrivilege
+
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: pEnablePrivilege: Enabled privilege: SeRestorePrivilege
+
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: pEnablePrivilege: Enabled privilege: SeSecurityPrivilege
+
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: pEnablePrivilege: Enabled privilege: SeTakeOwnershipPrivilege
+
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPMountOfflineHive: Hive Path is : C:\Windows\system32\config\SOFTWARE
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPMountOfflineHive->SPLoadKey->Result Result: 000000000000027C
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadStringValue: RegOpenKeyExW failed to open BCUOfflineSoftware\Microsoft\PolicyManager\current\Device\Update
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadStringValue: RegOpenKeyExW failed to open BCUOfflineSoftware\Microsoft\PolicyManager\current\Device\Update
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadStringValue: RegOpenKeyExW failed to open BCUOfflineSoftware\Microsoft\PolicyManager\current\Device\Update
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadStringValue: RegOpenKeyExW failed to open BCUOfflineSoftware\Microsoft\PolicyManager\current\Device\Update
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadStringValue: RegOpenKeyExW failed to open BCUOfflineSoftware\Microsoft\PolicyManager\current\Device\Update
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin: Scan, download, install result start
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: pEnablePrivilege: Enabled privilege: SeBackupPrivilege
+
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: pEnablePrivilege: Enabled privilege: SeRestorePrivilege
+
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: pEnablePrivilege: Enabled privilege: SeSecurityPrivilege
+
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: pEnablePrivilege: Enabled privilege: SeTakeOwnershipPrivilege
+
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPMountOfflineHive: Hive Path is : C:\Windows\system32\config\SYSTEM
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPMountOfflineHive->SPLoadKey->Result Result: 00000000000002E0
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadStringValue: RegOpenKeyExW failed to open BCUOfflineSystem\Platform\DeviceTargetingInfo
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: Cannot find key path: \Platform\DeviceTargetingInfo, valueName: TargetRing on mainOS
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: Mapped registry migration from HKLM\BCUOfflineSystem\ControlSet001\Control\ProductOptions\ProductType to HKLM\SOFTWARE\Microsoft\WindowsUpdate\BCUMainOSMigration\MainOSProductType
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: Migrated registry value to HKLM\SOFTWARE\Microsoft\WindowsUpdate\BCUMainOSMigration\MainOSProductType, value: WinNT
+2026-12-23 12:33:03, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPMountOfflineHive: Hive Path is : C:\Windows\system32\config\SOFTWARE
+2026-12-23 12:33:04, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPMountOfflineHive->SPLoadKey->Result Result: 0000000000000254
+2026-12-23 12:33:04, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadStringValue: RegQueryValueExW failed to query Ring
+2026-12-23 12:33:04, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: Cannot find key path: \Microsoft\WindowsSelfHost\Applicability, valueName: Ring on mainOS
+2026-12-23 12:33:04, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadDWORDValue: RegQueryValueExW failed to read IsBuildFlightingEnabled
+2026-12-23 12:33:04, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: Cannot find key path: \Microsoft\WindowsSelfHost\Applicability, valueName: IsBuildFlightingEnabled on mainOS
+2026-12-23 12:33:04, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadStringValue: RegQueryValueExW failed to query BranchName
+2026-12-23 12:33:04, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: Cannot find key path: \Microsoft\WindowsSelfHost\Applicability, valueName: BranchName on mainOS
+2026-12-23 12:33:04, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: Migrated registry value to HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\BuildBranch, value: ge_release
+2026-12-23 12:33:04, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadStringValue: RegQueryValueExW failed to query CommercialId
+2026-12-23 12:33:04, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: Cannot find key path: \Microsoft\Windows\CurrentVersion\Policies\DataCollection, valueName: CommercialId on mainOS
+2026-12-23 12:33:04, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: Migrated registry value to HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\SLS\ClientHash2, value: 181
+2026-12-23 12:33:04, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: Migrated registry value to HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProductId, value: 00330-80000-00000-AA852
+2026-12-23 12:33:04, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadStringValue: RegOpenKeyExW failed to open BCUOfflineSoftware\Microsoft\Windows\CurrentVersion\WindowsUpdate\SLS\DataBoundaryCache
+2026-12-23 12:33:04, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: Cannot find key path: \Microsoft\Windows\CurrentVersion\WindowsUpdate\SLS\DataBoundaryCache, valueName: DeviceDataBoundary on mainOS
+2026-12-23 12:33:04, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadStringValue: RegOpenKeyExW failed to open BCUOfflineSoftware\Microsoft\Windows\CurrentVersion\WindowsUpdate\SLS\DataBoundaryCache
+2026-12-23 12:33:04, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: Cannot find key path: \Microsoft\Windows\CurrentVersion\WindowsUpdate\SLS\DataBoundaryCache, valueName: DeviceTenantId on mainOS
+2026-12-23 12:33:04, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: MigrateRegKeyValue: Failed to open source key BCUOfflineSoftware\Microsoft\Windows\CurrentVersion\WindowsUpdate\ClientCache\{9482F4B4-E343-43B6-B170-9A65BC822C77} for binary value, error: 0x80070002
+2026-12-23 12:33:04, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadStringValue: RegOpenKeyExW failed to open BCUOfflineSoftware\Microsoft\Windows\CurrentVersion\WindowsUpdate\ClientCache\{9482F4B4-E343-43B6-B170-9A65BC822C77}
+2026-12-23 12:33:04, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: Cannot find key path: \Microsoft\Windows\CurrentVersion\WindowsUpdate\ClientCache\{9482F4B4-E343-43B6-B170-9A65BC822C77}, valueName: CWSCookieExpiration on mainOS
+2026-12-23 12:33:04, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: MigrateRegKeyValue: Failed to open source key BCUOfflineSoftware\Microsoft\Windows\CurrentVersion\WindowsUpdate\ClientCache\{7971F918-A847-4430-9279-4A52D1EFE18D} for binary value, error: 0x80070002
+2026-12-23 12:33:04, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadStringValue: RegOpenKeyExW failed to open BCUOfflineSoftware\Microsoft\Windows\CurrentVersion\WindowsUpdate\ClientCache\{7971F918-A847-4430-9279-4A52D1EFE18D}
+2026-12-23 12:33:04, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: Cannot find key path: \Microsoft\Windows\CurrentVersion\WindowsUpdate\ClientCache\{7971F918-A847-4430-9279-4A52D1EFE18D}, valueName: CWSCookieExpiration on mainOS
+2026-12-23 12:33:04, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: MigrateRegKeyValue: Successfully migrated binary value \Microsoft\Windows\CurrentVersion\WindowsUpdate\ClientCache\{8B24B027-1DEE-BABB-9A95-3517DFB9C552}\CWSCookie (193 bytes)
+2026-12-23 12:33:04, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: Migrated registry value to HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\ClientCache\{8B24B027-1DEE-BABB-9A95-3517DFB9C552}\CWSCookieExpiration, value: 2027-03-23T11:29:49.0000000Z
+2026-12-23 12:33:04, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadDWORDValue: RegOpenKeyExW failed to open BCUOfflineSoftware\Microsoft\PolicyManager\current\device\update
+2026-12-23 12:33:04, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: Cannot find key path: \Microsoft\PolicyManager\current\device\update, valueName: QuickMachineRecoveryEnrolled on mainOS
+2026-12-23 12:33:04, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: pEnablePrivilege: Enabled privilege: SeBackupPrivilege
+
+2026-12-23 12:33:04, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: pEnablePrivilege: Enabled privilege: SeRestorePrivilege
+
+2026-12-23 12:33:04, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPSetDwordValue: Opened existing key SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate
+2026-12-23 12:33:04, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPSetDwordValue: Successfully set SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\InQMR = 0x00000001
+2026-12-23 12:33:04, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin: Necessary CTAC migrated
+2026-12-23 12:33:20, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin: Found and Installed: 1 Updates
+2026-12-23 12:33:20, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin: Persisted InstalledUpdateCount: 1
+2026-12-23 12:33:20, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin: Starting log migration to C:\Windows
+2026-12-23 12:33:20, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin: Successfully copied 1 log files
+2026-12-23 12:33:20, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin: Successfully copied 2 log files
+2026-12-23 12:33:20, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin: Log migration completed successfully
+2026-12-23 12:33:20, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin: Scan, download, install result complete
+2026-12-23 12:33:20, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin [PrintFailureData]: OS started   : Yes
+2026-12-23 12:33:20, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin [PrintFailureData]: Fatal error: 0x1000007E
+2026-12-23 12:33:20, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin [PrintFailureData]: Failure stack:
+2026-12-23 12:33:20, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]:   amdi2c.sys
+2026-12-23 12:33:20, Info                         RecHost: CRecPluginSurrogate::COMGenericThreadingHostThreadProc: Exiting ThreadID=[0xa54].
+2026-12-23 12:33:20, Info                         COutOfProcPluginFactory::FreeSurrogateHost: Shutdown in progress.
+2026-12-23 12:33:20, Info                         RecHost: Exiting process.
+2026-12-23 12:33:20, Info                         Unmounting offline hives
+2026-12-23 12:33:20, Info                         Attempting to find and unload hive C:\Windows\System32\config (\Device\HarddiskVolume3\Windows\System32\config)
+2026-12-23 12:33:20, Info                         Execute detection for plugin C:\Windows\System32\BootCriticalUpdatePlugin.dll ({12B3359E-9647-4E6D-93B9-4112B62C7346})
+2026-12-23 12:33:20, Info                         Thread model    : Free
+2026-12-23 12:33:20, Info                         Exception policy: 0
+2026-12-23 12:33:20, Info                         COutOfProcPluginFactory::LaunchSurrogateHost::CommandLine: "X:\sources\recovery\rechost.exe" {1314340C-4A26-4242-A6E4-2DA938E8B1DF} /InitDoneEvent:RecHost.{1314340C-4A26-4242-A6E4-2DA938E8B1DF}.Event /ParentPID:1928 /LogDir:"C:\Windows\System32\Logfiles\Srt"
+2026-12-23 12:33:20, Info                         RecHost started with command line: {1314340C-4A26-4242-A6E4-2DA938E8B1DF} /InitDoneEvent:RecHost.{1314340C-4A26-4242-A6E4-2DA938E8B1DF}.Event /ParentPID:1928 /LogDir:"C:\Windows\System32\Logfiles\Srt"
+2026-12-23 12:33:20, Info                         RecHost: CRecPluginSurrogate::Init: Successfully initialized surrogate.
+2026-12-23 12:33:20, Info                         RecHost: Initialized successfully with CLSID[{1314340C-4A26-4242-A6E4-2DA938E8B1DF}] and LogDir=[C:\Windows\System32\Logfiles\Srt]
+2026-12-23 12:33:20, Info                         COutOfProcPluginFactory::LaunchSurrogateHost: Successfully launched host and got control object.
+2026-12-23 12:33:20, Info                         RecHost: CRecPluginSurrogate::LoadDllServer in progress: BinaryPath=[C:\Windows\System32\BootCriticalUpdatePlugin.dll], CLSID=[{12B3359E-9647-4E6D-93B9-4112B62C7346}], Thread model=[Free], ExceptionPolicy=[0]
+2026-12-23 12:33:20, Info                         RecHost: CRecPluginSurrogate::COMGenericThreadingHostThreadProc: ThreadID=[0xe34], Server=[C:\Windows\System32\BootCriticalUpdatePlugin.dll], CLSID=[{12B3359E-9647-4E6D-93B9-4112B62C7346}], Thread model=[Free], ExceptionPolicy=[0]
+2026-12-23 12:33:20, Info                         RecHost: CRecPluginSurrogate::LoadAndRegisterServerInThreadContext: Loaded server(C:\Windows\System32\BootCriticalUpdatePlugin.dll)
+2026-12-23 12:33:20, Info                         RecHost: CRecPluginSurrogate::LoadAndRegisterServerInThreadContext: Successfully loaded and registered server(C:\Windows\System32\BootCriticalUpdatePlugin.dll)
+2026-12-23 12:33:20, Info                         RecHost: CRecPluginSurrogate::COMGenericThreadingHostThreadProc: LoadAndRegisterServerInThreadContext() succeeded.
+2026-12-23 12:33:20, Info                         RecHost: CRecPluginSurrogate::LoadDllServer finished: Result=[0x0].
+2026-12-23 12:33:20, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin [Detect]: Called Detect..
+2026-12-23 12:33:20, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin [Detect]: Work directory: C:\Windows\System32\Logfiles\Srt\WorkDir\{12B3359E-9647-4E6D-93B9-4112B62C7346}
+2026-12-23 12:33:20, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin [Detect]: Location for Fix files is: X:\windows\BCU\temp
+2026-12-23 12:33:20, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin: Read InstalledUpdateCount: 1
+2026-12-23 12:33:20, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin [ExecuteAndCaptureResponse]: locationToFixFiles : X:\windows\BCU\temp
+2026-12-23 12:33:20, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin: ExecuteAndCaptureResponse fileName: BCU_202611B_Fix.exe, response : SBAT UpdateStatus is not configured. Set it to 3 to disarm SBAT updates.
+VBS is not configured.
+Remediation needed on C:
+Firing telemetry event Microsoft.Windows.Security.CodeIntegrity.HvciEverywhere.BcuFixForVbsDetect
+status: 00000000
+osDrive: C:
+hivePath: C:\Windows\System32\Config\SYSTEM
+mountName: BCUFixExe_SYSTEM
+softwareHivePath: C:\Windows\System32\Config\SOFTWARE
+softwareMountName: BCUFixExe_SOFTWARE
+ubr: 10251
+curre
+2026-12-23 12:33:20, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin [Detect]: Detected Issues. Number of Issues found : 1. Writing these files to ini file
+2026-12-23 12:33:20, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin [Detect]: Successfully written file list to ini file
+2026-12-23 12:33:20, Error                        Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin [Detect]: Successfully written file list to ini file
+2026-12-23 12:33:20, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin [PrintFailureData]: OS started   : Yes
+2026-12-23 12:33:20, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin [PrintFailureData]: Fatal error: 0x1000007E
+2026-12-23 12:33:20, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin [PrintFailureData]: Failure stack:
+2026-12-23 12:33:20, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]:   amdi2c.sys
+2026-12-23 12:33:20, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin [Detect]: RunDetect END
+2026-12-23 12:33:20, Info                         RecHost: CRecPluginSurrogate::COMGenericThreadingHostThreadProc: Exiting ThreadID=[0xe34].
+2026-12-23 12:33:20, Info                         COutOfProcPluginFactory::FreeSurrogateHost: Shutdown in progress.
+2026-12-23 12:33:20, Info                         RecHost: Exiting process.
+2026-12-23 12:33:20, Info                         Unmounting offline hives
+2026-12-23 12:33:20, Info                         Attempting to find and unload hive C:\Windows\System32\config (\Device\HarddiskVolume3\Windows\System32\config)
+2026-12-23 12:33:20, Info                         Remediations found: 1
+2026-12-23 12:33:20, Info                         Fetching remediation data for index 1 for plugin C:\Windows\System32\BootCriticalUpdatePlugin.dll ({12B3359E-9647-4E6D-93B9-4112B62C7346})
+2026-12-23 12:33:20, Info                         Thread model    : Free
+2026-12-23 12:33:20, Info                         Exception policy: 0
+2026-12-23 12:33:20, Info                         COutOfProcPluginFactory::LaunchSurrogateHost::CommandLine: "X:\sources\recovery\rechost.exe" {6FD1B283-8444-4C21-894B-007C4A7BE0AF} /InitDoneEvent:RecHost.{6FD1B283-8444-4C21-894B-007C4A7BE0AF}.Event /ParentPID:1928 /LogDir:"C:\Windows\System32\Logfiles\Srt"
+2026-12-23 12:33:20, Info                         RecHost started with command line: {6FD1B283-8444-4C21-894B-007C4A7BE0AF} /InitDoneEvent:RecHost.{6FD1B283-8444-4C21-894B-007C4A7BE0AF}.Event /ParentPID:1928 /LogDir:"C:\Windows\System32\Logfiles\Srt"
+2026-12-23 12:33:20, Info                         RecHost: CRecPluginSurrogate::Init: Successfully initialized surrogate.
+2026-12-23 12:33:20, Info                         RecHost: Initialized successfully with CLSID[{6FD1B283-8444-4C21-894B-007C4A7BE0AF}] and LogDir=[C:\Windows\System32\Logfiles\Srt]
+2026-12-23 12:33:20, Info                         COutOfProcPluginFactory::LaunchSurrogateHost: Successfully launched host and got control object.
+2026-12-23 12:33:20, Info                         RecHost: CRecPluginSurrogate::LoadDllServer in progress: BinaryPath=[C:\Windows\System32\BootCriticalUpdatePlugin.dll], CLSID=[{12B3359E-9647-4E6D-93B9-4112B62C7346}], Thread model=[Free], ExceptionPolicy=[0]
+2026-12-23 12:33:20, Info                         RecHost: CRecPluginSurrogate::COMGenericThreadingHostThreadProc: ThreadID=[0xea4], Server=[C:\Windows\System32\BootCriticalUpdatePlugin.dll], CLSID=[{12B3359E-9647-4E6D-93B9-4112B62C7346}], Thread model=[Free], ExceptionPolicy=[0]
+2026-12-23 12:33:20, Info                         RecHost: CRecPluginSurrogate::LoadAndRegisterServerInThreadContext: Loaded server(C:\Windows\System32\BootCriticalUpdatePlugin.dll)
+2026-12-23 12:33:20, Info                         RecHost: CRecPluginSurrogate::LoadAndRegisterServerInThreadContext: Successfully loaded and registered server(C:\Windows\System32\BootCriticalUpdatePlugin.dll)
+2026-12-23 12:33:20, Info                         RecHost: CRecPluginSurrogate::COMGenericThreadingHostThreadProc: LoadAndRegisterServerInThreadContext() succeeded.
+2026-12-23 12:33:20, Info                         RecHost: CRecPluginSurrogate::LoadDllServer finished: Result=[0x0].
+2026-12-23 12:33:20, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin: [GetRemediationData] Work directory: C:\Windows\System32\Logfiles\Srt\WorkDir\{12B3359E-9647-4E6D-93B9-4112B62C7346}
+2026-12-23 12:33:20, Info                         RecHost: CRecPluginSurrogate::COMGenericThreadingHostThreadProc: Exiting ThreadID=[0xea4].
+2026-12-23 12:33:20, Info                         COutOfProcPluginFactory::FreeSurrogateHost: Shutdown in progress.
+2026-12-23 12:33:20, Info                         RecHost: Exiting process.
+2026-12-23 12:33:20, Info                         Unmounting offline hives
+2026-12-23 12:33:20, Info                         Attempting to find and unload hive C:\Windows\System32\config (\Device\HarddiskVolume3\Windows\System32\config)
+2026-12-23 12:33:20, Info                         RunPluginDetection: 1 remediation(s) detected
+2026-12-23 12:33:20, Info                         RunPluginDetection: Cloud plugin detection completes. Result: 0x00000000
+2026-12-23 12:33:20, Info                         MGMTTRACK: RECENV: Serializing communication data to X:\windows\Logs\RecEnv\RRMP_Comm.DAT
+2026-12-23 12:33:20, Info                         MGMTTRACK: SRTWIZ: Sending notification.
+2026-12-23 12:33:20, Info                         MGMTTRACK: Temporarily pause log
+2026-12-23 12:33:21, Info                         MGMTTRACK: Resume log at C:\Windows\System32\Logfiles\Srt
+2026-12-23 12:33:21, Info                         MGMTTRACK: SRTWIZ: Reply received.
+2026-12-23 12:33:21, Info                         MGMTTRACK: RECENV: Deserializing communication data from X:\windows\Logs\RecEnv\RRMP_Comm.DAT
+2026-12-23 12:33:21, Info                         MGMTTRACK: RECENV: Serializing communication data to X:\windows\Logs\RecEnv\RRMP_Comm.DAT
+2026-12-23 12:33:21, Info                         MGMTTRACK: SRTWIZ: Sending notification.
+2026-12-23 12:33:21, Info                         MGMTTRACK: Temporarily pause log
+2026-12-23 12:33:21, Info                         MGMTTRACK: Resume log at C:\Windows\System32\Logfiles\Srt
+2026-12-23 12:33:21, Info                         MGMTTRACK: SRTWIZ: Reply received.
+2026-12-23 12:33:21, Info                         MGMTTRACK: RECENV: Deserializing communication data from X:\windows\Logs\RecEnv\RRMP_Comm.DAT
+2026-12-23 12:33:21, Info                         PluginExecution: Remediations detected:
+2026-12-23 12:33:21, Info                             ID      : KB00000001
+2026-12-23 12:33:21, Info                             Name    : BCU_202611B_Fix.exe
+2026-12-23 12:33:21, Info                             Details : The detailed description will be added later.
+2026-12-23 12:33:21, Info                             Allowed : Yes
+2026-12-23 12:33:21, Info                             Owner   : {12B3359E-9647-4E6D-93B9-4112B62C7346}\C:\Windows\System32\BootCriticalUpdatePlugin.dll
+2026-12-23 12:33:21, Info                         PluginExecution: Starting remediation phase
+2026-12-23 12:33:21, Info                         RunPluginRemediation: Processing remediations with confidence level 3
+2026-12-23 12:33:21, Info                         Execute remediation for remediation KB00000001 for plugin C:\Windows\System32\BootCriticalUpdatePlugin.dll ({12B3359E-9647-4E6D-93B9-4112B62C7346})
+2026-12-23 12:33:21, Info                         Thread model    : Free
+2026-12-23 12:33:21, Info                         Exception policy: 0
+2026-12-23 12:33:21, Info                         COutOfProcPluginFactory::LaunchSurrogateHost::CommandLine: "X:\sources\recovery\rechost.exe" {72CF40A7-C94B-4F2A-BD7B-FAD9E5AD275D} /InitDoneEvent:RecHost.{72CF40A7-C94B-4F2A-BD7B-FAD9E5AD275D}.Event /ParentPID:1928 /LogDir:"C:\Windows\System32\Logfiles\Srt"
+2026-12-23 12:33:21, Info                         RecHost started with command line: {72CF40A7-C94B-4F2A-BD7B-FAD9E5AD275D} /InitDoneEvent:RecHost.{72CF40A7-C94B-4F2A-BD7B-FAD9E5AD275D}.Event /ParentPID:1928 /LogDir:"C:\Windows\System32\Logfiles\Srt"
+2026-12-23 12:33:21, Info                         RecHost: CRecPluginSurrogate::Init: Successfully initialized surrogate.
+2026-12-23 12:33:21, Info                         RecHost: Initialized successfully with CLSID[{72CF40A7-C94B-4F2A-BD7B-FAD9E5AD275D}] and LogDir=[C:\Windows\System32\Logfiles\Srt]
+2026-12-23 12:33:21, Info                         COutOfProcPluginFactory::LaunchSurrogateHost: Successfully launched host and got control object.
+2026-12-23 12:33:21, Info                         RecHost: CRecPluginSurrogate::LoadDllServer in progress: BinaryPath=[C:\Windows\System32\BootCriticalUpdatePlugin.dll], CLSID=[{12B3359E-9647-4E6D-93B9-4112B62C7346}], Thread model=[Free], ExceptionPolicy=[0]
+2026-12-23 12:33:21, Info                         RecHost: CRecPluginSurrogate::COMGenericThreadingHostThreadProc: ThreadID=[0xed0], Server=[C:\Windows\System32\BootCriticalUpdatePlugin.dll], CLSID=[{12B3359E-9647-4E6D-93B9-4112B62C7346}], Thread model=[Free], ExceptionPolicy=[0]
+2026-12-23 12:33:21, Info                         RecHost: CRecPluginSurrogate::LoadAndRegisterServerInThreadContext: Loaded server(C:\Windows\System32\BootCriticalUpdatePlugin.dll)
+2026-12-23 12:33:21, Info                         RecHost: CRecPluginSurrogate::LoadAndRegisterServerInThreadContext: Successfully loaded and registered server(C:\Windows\System32\BootCriticalUpdatePlugin.dll)
+2026-12-23 12:33:21, Info                         RecHost: CRecPluginSurrogate::COMGenericThreadingHostThreadProc: LoadAndRegisterServerInThreadContext() succeeded.
+2026-12-23 12:33:21, Info                         RecHost: CRecPluginSurrogate::LoadDllServer finished: Result=[0x0].
+2026-12-23 12:33:21, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin [ExecuteRemediation]: Called ExecuteRemediation..
+2026-12-23 12:33:21, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin [ExecuteRemediation]: Work directory: C:\Windows\System32\Logfiles\Srt\WorkDir\{12B3359E-9647-4E6D-93B9-4112B62C7346}
+2026-12-23 12:33:21, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin [ExecuteRemediation]: Executing remediation: KB00000001, BCU_202611B_Fix.exe (The detailed description will be added later.)
+2026-12-23 12:33:21, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin [ExecuteExeWithParams]: Location to Fix Files : X:\windows\BCU\temp
+2026-12-23 12:33:21, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin [ExecuteExeWithParams]: Remediation path: X:\windows\BCU\temp\BCU_202611B_Fix.exe /OSDrive:C: /Remediate
+2026-12-23 12:33:21, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin[ExecuteExeWithParams]: Remediation succeeded for: BCU_202611B_Fix.exe
+2026-12-23 12:33:21, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin [ExecuteRemediation]: Execution successfully completed
+2026-12-23 12:33:21, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin [ExecuteRemediation]: Non-fatal. Failed during Updating USO History due to: Failed to create destination directory. GetLastError Reporting: 0x00000000
+2026-12-23 12:33:21, Info                         RecHost: CRecPluginSurrogate::COMGenericThreadingHostThreadProc: Exiting ThreadID=[0xed0].
+2026-12-23 12:33:21, Info                         COutOfProcPluginFactory::FreeSurrogateHost: Shutdown in progress.
+2026-12-23 12:33:21, Info                         RecHost: Exiting process.
+2026-12-23 12:33:21, Info                         Unmounting offline hives
+2026-12-23 12:33:21, Info                         Attempting to find and unload hive C:\Windows\System32\config (\Device\HarddiskVolume3\Windows\System32\config)
+2026-12-23 12:33:21, Info                         Remediation result: SUCCEEDED
+2026-12-23 12:33:21, Info                         RunPluginRemediation: Successfully ran remediation KB00000001 for plugin C:\Windows\System32\BootCriticalUpdatePlugin.dll ({12B3359E-9647-4E6D-93B9-4112B62C7346})
+2026-12-23 12:33:21, Info                         PluginExecution: Remediation phase completed, executed 1 successful remediations
+2026-12-23 12:33:21, Info                         MGMTTRACK: RECENV: Serializing communication data to X:\windows\Logs\RecEnv\RRMP_Comm.DAT
+2026-12-23 12:33:21, Info                         MGMTTRACK: SRTWIZ: Sending notification.
+2026-12-23 12:33:21, Info                         MGMTTRACK: Temporarily pause log
+2026-12-23 12:33:21, Info                         MGMTTRACK: Resume log at C:\Windows\System32\Logfiles\Srt
+2026-12-23 12:33:21, Info                         MGMTTRACK: SRTWIZ: Reply received.
+2026-12-23 12:33:21, Info                         MGMTTRACK: RECENV: Deserializing communication data from X:\windows\Logs\RecEnv\RRMP_Comm.DAT
+2026-12-23 12:33:21, Info                         PluginExecution: Remediation succeeded
+2026-12-23 12:33:21, Info                         PluginExecution remediation succeeded.
+2026-12-23 12:33:21, Info                         Worker thread exited
+2026-12-23 12:33:53, Info                         InitializeRecoveryState: Log directory      : C:\Windows\System32\Logfiles\Srt
+2026-12-23 12:33:53, Info                         InitializeRecoveryState: Work directory     : C:\Windows\System32\Logfiles\Srt\WorkDir
+2026-12-23 12:33:53, Info                         InitializeRecoveryState: Recovery state file: C:\Windows\System32\Logfiles\Srt\SRT_STATE.INI
+2026-12-23 12:33:53, Info                         InitializeRecoveryState: Communication file : X:\windows\Logs\RecEnv\RRMP_Comm.DAT
+2026-12-23 12:33:53, Info                         Read recovery settings from environment variable
+2026-12-23 12:33:53, Info                         CloudRemediation Setting = On
+2026-12-23 12:33:53, Info                         AutoRemediation Setting = On
+2026-12-23 12:33:53, Info                         TotalWaitTime Setting = 180
+2026-12-23 12:33:53, Info                         WaitInterval Setting = 0
+2026-12-23 12:33:53, Info                         Run cloud diagnostic for auto failover
+2026-12-23 12:33:53, Info                         MGMTTRACK: RECENV: Serializing communication data to X:\windows\Logs\RecEnv\RRMP_Comm.DAT
+2026-12-23 12:33:53, Info                         MGMTTRACK: SRTWIZ: Sending notification.
+2026-12-23 12:33:53, Info                         MGMTTRACK: Temporarily pause log
+2026-12-23 12:33:53, Info                         MGMTTRACK: Resume log at C:\Windows\System32\Logfiles\Srt
+2026-12-23 12:33:53, Info                         MGMTTRACK: SRTWIZ: Reply received.
+2026-12-23 12:33:53, Info                         MGMTTRACK: RECENV: Deserializing communication data from X:\windows\Logs\RecEnv\RRMP_Comm.DAT
+2026-12-23 12:33:53, Info                         [StartRep.exe] Enter WinReGetConfig
+2026-12-23 12:33:53, Info                         [StartRep.exe] Parameters: configWinDir: C:\Windows
+2026-12-23 12:33:53, Info                         [StartRep.exe] WinRE config file path: C:\Windows\system32\Recovery\ReAgent.xml
+2026-12-23 12:33:53, Info                         [StartRep.exe] Update enhanced config info is enabled.
+2026-12-23 12:33:53, Info                         [StartRep.exe] ReAgentConfig::ReadBcdAndUpdateEnhancedConfigInfo (In WinPE) Using winre guid from the config file
+2026-12-23 12:33:53, Info                         [StartRep.exe] WinRE is installed
+2026-12-23 12:33:53, Info                         [StartRep.exe] WinRE is installed at: \\?\GLOBALROOT\device\harddisk0\partition4\Recovery\WindowsRE
+2026-12-23 12:33:53, Info                         [StartRep.exe] Wim dir location: \\?\GLOBALROOT\device\harddisk0\partition4\Recovery\WindowsRE
+2026-12-23 12:33:53, Info                         [StartRep.exe] System is WimBoot: FALSE
+2026-12-23 12:33:53, Info                         [StartRep.exe] Exit WinReGetConfig return value: 1, last error: 0x2
+2026-12-23 12:33:53, Info                         BuildMainOSInfo: Target OS path: C:\Windows
+2026-12-23 12:33:53, Info                         BuildMainOSInfo: Successfully built recovery OS environment
+2026-12-23 12:33:54, Error                        BuildMainOSInfo: Failed to build telemetry 1DS wrapper. Error: 0x8007065E
+2026-12-23 12:33:54, Info                         BuildMainOSInfo: Successfully built the telemetry wrapper
+2026-12-23 12:33:54, Info                         BuildMainOSInfo: Successfully built main OS environment
+2026-12-23 12:33:54, Info                         BuildMainOSInfo: Log directory      : C:\Windows\System32\Logfiles\Srt
+2026-12-23 12:33:54, Info                         BuildMainOSInfo: Work directory     : C:\Windows\System32\Logfiles\Srt\WorkDir
+2026-12-23 12:33:54, Info                         BuildMainOSInfo: Recovery state file: C:\Windows\System32\Logfiles\Srt\SRT_STATE.INI
+2026-12-23 12:33:54, Info                         BuildMainOSInfo: Communication file : X:\windows\Logs\RecEnv\RRMP_Comm.DAT
+2026-12-23 12:33:54, Info                         BuildFailureInfo: Analyzing boot manager log
+2026-12-23 12:33:54, Info                         VERBOSE: bootmgr log last event code: 0x00000011
+2026-12-23 12:33:54, Info                         BuildFailureInfo: Analyzing loader log
+2026-12-23 12:33:54, Info                         VERBOSE: loader log last event code: 0x00000050
+2026-12-23 12:33:54, Info                         BuildFailureInfo: Analyzing crash info for C:\Windows
+2026-12-23 12:33:54, Info                         VERBOSE: Test mode is: Disabled
+2026-12-23 12:33:54, Info                         CheckCrashInfo: 1 page files found: 
+2026-12-23 12:33:54, Info                         CheckCrashInfo: PageFile 0: 'C:\pagefile.sys' 
+2026-12-23 12:33:54, Warning                      ExtractBugCheckInfo: Unable to find file C:\pagefile.sys, error 0x00000002 
+2026-12-23 12:33:54, Info                         BuildWinREPluginInfo: No recovery plugins found.
+2026-12-23 12:33:54, Info                         BuildMainOSPluginInfo: Loading SOFTWARE hive
+2026-12-23 12:33:54, Info                         BuildMainOSPluginInfo: Successfully Loaded SOFTWARE hive
+2026-12-23 12:33:54, Info                         BuildMainOSPluginInfo: Loading SYSTEM hive
+2026-12-23 12:33:54, Info                         BuildMainOSPluginInfo: Successfully loaded offline SYSTEM hive from C:\Windows
+2026-12-23 12:33:54, Info                         BuildMainOSPluginInfo: Loading Select Default from SYSTEM hive
+2026-12-23 12:33:54, Info                         BuildMainOSPluginInfo: Constructing target key path
+2026-12-23 12:33:54, Info                         BuildMainOSPluginInfo: Opened control set key
+2026-12-23 12:33:54, Info                         BuildMainOSPluginInfo: Gathering population details
+2026-12-23 12:33:54, Info                         SrtTelemetryPopulationDetails::Initialize: Edition: [Professional]
+2026-12-23 12:33:54, Info                         SrtTelemetryPopulationDetails::Initialize: Locale: [fr-FR]
+2026-12-23 12:33:54, Error                        SrtTelemetryPopulationDetails::Initialize failed to query for Ring. Error: 0x80070002
+2026-12-23 12:33:54, Error                        SrtTelemetryPopulationDetails::QueryRegistryDWord: Failed to query value. Error: 0x80070002
+2026-12-23 12:33:54, Error                        SrtTelemetryPopulationDetails::Initialize failed to query for FlightingEnabled. Error: 0x80070002
+2026-12-23 12:33:54, Error                        SrtTelemetryPopulationDetails::Initialize failed to query for Flighting Branch. Error: 0x80070002
+2026-12-23 12:33:54, Error                        SrtTelemetryPopulationDetails::QueryRegistryString: Failed to open subkey. Error: 0x80070002
+2026-12-23 12:33:54, Info                         SrtTelemetryPopulationDetails::Initialize: VmId not present (non-Azure). Error: 0x80070002
+2026-12-23 12:33:54, Info                         SrtTelemetryPopulationDetails::Initialize: OS Build String: [26300.10251.amd64fre.ge_release.240331-1435]
+2026-12-23 12:33:54, Info                         BuildMainOSPluginInfo: Found 1 recovery plugins.
+2026-12-23 12:33:54, Info                         BuildMainOSPluginInfo: Plugin binary is product signed: C:\Windows\System32\BootCriticalUpdatePlugin.dll
+2026-12-23 12:33:54, Info                         Calling GetFriendlyName for plugin C:\Windows\System32\BootCriticalUpdatePlugin.dll ({12B3359E-9647-4E6D-93B9-4112B62C7346})
+2026-12-23 12:33:54, Info                         Thread model    : Free
+2026-12-23 12:33:54, Info                         Exception policy: 0
+2026-12-23 12:33:54, Info                         COutOfProcPluginFactory::LaunchSurrogateHost::CommandLine: "X:\sources\recovery\rechost.exe" {2DD73CCC-2852-41F1-9BE7-51AB8DB85F2D} /InitDoneEvent:RecHost.{2DD73CCC-2852-41F1-9BE7-51AB8DB85F2D}.Event /ParentPID:1908 /LogDir:"C:\Windows\System32\Logfiles\Srt"
+2026-12-23 12:33:54, Info                         RecHost started with command line: {2DD73CCC-2852-41F1-9BE7-51AB8DB85F2D} /InitDoneEvent:RecHost.{2DD73CCC-2852-41F1-9BE7-51AB8DB85F2D}.Event /ParentPID:1908 /LogDir:"C:\Windows\System32\Logfiles\Srt"
+2026-12-23 12:33:54, Info                         RecHost: CRecPluginSurrogate::Init: Successfully initialized surrogate.
+2026-12-23 12:33:54, Info                         RecHost: Initialized successfully with CLSID[{2DD73CCC-2852-41F1-9BE7-51AB8DB85F2D}] and LogDir=[C:\Windows\System32\Logfiles\Srt]
+2026-12-23 12:33:54, Info                         COutOfProcPluginFactory::LaunchSurrogateHost: Successfully launched host and got control object.
+2026-12-23 12:33:54, Info                         RecHost: CRecPluginSurrogate::LoadDllServer in progress: BinaryPath=[C:\Windows\System32\BootCriticalUpdatePlugin.dll], CLSID=[{12B3359E-9647-4E6D-93B9-4112B62C7346}], Thread model=[Free], ExceptionPolicy=[0]
+2026-12-23 12:33:54, Info                         RecHost: CRecPluginSurrogate::COMGenericThreadingHostThreadProc: ThreadID=[0x7f0], Server=[C:\Windows\System32\BootCriticalUpdatePlugin.dll], CLSID=[{12B3359E-9647-4E6D-93B9-4112B62C7346}], Thread model=[Free], ExceptionPolicy=[0]
+2026-12-23 12:33:54, Info                         RecHost: CRecPluginSurrogate::LoadAndRegisterServerInThreadContext: Loaded server(C:\Windows\System32\BootCriticalUpdatePlugin.dll)
+2026-12-23 12:33:54, Info                         RecHost: CRecPluginSurrogate::LoadAndRegisterServerInThreadContext: Successfully loaded and registered server(C:\Windows\System32\BootCriticalUpdatePlugin.dll)
+2026-12-23 12:33:54, Info                         RecHost: CRecPluginSurrogate::COMGenericThreadingHostThreadProc: LoadAndRegisterServerInThreadContext() succeeded.
+2026-12-23 12:33:54, Info                         RecHost: CRecPluginSurrogate::LoadDllServer finished: Result=[0x0].
+2026-12-23 12:33:54, Info                         RecHost: CRecPluginSurrogate::COMGenericThreadingHostThreadProc: Exiting ThreadID=[0x7f0].
+2026-12-23 12:33:54, Info                         COutOfProcPluginFactory::FreeSurrogateHost: Shutdown in progress.
+2026-12-23 12:33:54, Info                         RecHost: Exiting process.
+2026-12-23 12:33:54, Info                         Plugin                  : Boot Critical Windows Update Recovery Plugin
+2026-12-23 12:33:54, Info                             Class ID            : {12B3359E-9647-4E6D-93B9-4112B62C7346}
+2026-12-23 12:33:54, Info                             Binary location     : C:\Windows\System32\BootCriticalUpdatePlugin.dll
+2026-12-23 12:33:54, Info                             Valid               : Yes
+2026-12-23 12:33:54, Info                             Enabled             : Yes
+2026-12-23 12:33:54, Info                             Allowed             : Yes
+2026-12-23 12:33:54, Info                             Capabilities needed : 0x0000000F
+2026-12-23 12:33:54, Info                             Apartment model     : 0x146A0768
+2026-12-23 12:33:54, Info                             Exception policy    : 0x00000000
+2026-12-23 12:33:54, Info                             KeepNetOn           : No
+2026-12-23 12:33:54, Info                         CheckCloudPlugins: Checking cloud plugins
+2026-12-23 12:33:54, Info                         CheckCloudPlugins: Found 1 plugins that require cloud capabilities
+2026-12-23 12:33:55, Info                  DISM   Initialized Panther logging at C:\Windows\System32\Logfiles\Srt\DISMRepairLogFile.txt
+2026-12-23 12:33:55, Info                  DISM   DISM Provider Store: PID=1908 TID=512 Found and Initialized the DISM Logger. - CDISMProviderStore::Internal_InitializeLogger
+2026-12-23 12:33:55, Info                  DISM   DISM Manager: PID=1908 TID=512 Successfully created the local image session and provider store. - CDISMManager::CreateLocalImageSession
+2026-12-23 12:33:55, Info                  DISM   DISM FFU Provider: PID=1908 TID=512 [C:\] is not recognized by the DISM FFU provider. - CFfuImage::Initialize
+2026-12-23 12:33:55, Info                  DISM   DISM Imaging Provider: PID=1908 TID=512 The provider FfuManager does not support CreateDismImage on C:\ - CGenericImagingManager::CreateDismImage
+2026-12-23 12:33:55, Info                  DISM   DISM VHD Provider: PID=1908 TID=512 [C:\] is not recognized by the DISM VHD provider. - CVhdImage::Initialize
+2026-12-23 12:33:55, Info                  DISM   DISM Imaging Provider: PID=1908 TID=512 The provider VHDManager does not support CreateDismImage on C:\ - CGenericImagingManager::CreateDismImage
+2026-12-23 12:33:55, Info                  DISM   DISM WIM Provider: PID=1908 TID=512 [C:\] is not a WIM mount point. - CWimMountedImageInfo::Initialize
+2026-12-23 12:33:55, Info                  DISM   DISM Imaging Provider: PID=1908 TID=512 The provider WimManager does not support CreateDismImage on C:\ - CGenericImagingManager::CreateDismImage
+2026-12-23 12:33:55, Info                  DISM   DISM Imaging Provider: PID=1908 TID=512 No imaging provider supported CreateDismImage for this path - CGenericImagingManager::CreateDismImage
+2026-12-23 12:33:55, Info                  DISM   DISM WIM Provider: PID=1908 TID=512 [C:\] is not a WIM mount point. - CWimMountedImageInfo::Initialize
+2026-12-23 12:33:55, Info                  DISM   DISM FFU Provider: PID=1908 TID=512 [C:\] is not recognized by the DISM FFU provider. - CFfuImage::Initialize
+2026-12-23 12:33:55, Info                  DISM   DISM VHD Provider: PID=1908 TID=512 [C:\] is not recognized by the DISM VHD provider. - CVhdImage::Initialize
+2026-12-23 12:33:55, Info                  DISM   DISM Manager: PID=1908 TID=512 physical location path: C:\ - CDISMManager::CreateImageSession
+2026-12-23 12:33:55, Info                  DISM   DISM Manager: PID=1908 TID=512 Event name for current DISM session is Global\__?_Volume{d2e1bd12-a066-4e0a-b5ea-6d56e539be45}__1954486892_65536_36130 - CDISMManager::CheckSessionAndLock
+2026-12-23 12:33:55, Info                  DISM   DISM Manager: PID=1908 TID=512 Create session event 0x7b0 for current DISM session and event name is Global\__?_Volume{d2e1bd12-a066-4e0a-b5ea-6d56e539be45}__1954486892_65536_36130  - CDISMManager::CheckSessionAndLock
+2026-12-23 12:33:55, Info                  DISM   DISM Manager: PID=1908 TID=512 Copying DISM from "C:\Windows\System32\Dism" - CDISMManager::CreateImageSessionFromLocation
+2026-12-23 12:33:55, Info                  DISM   DISM Manager: PID=1908 TID=512 Successfully loaded the ImageSession at "X:\windows\SystemTemp\27253AC9-4045-43EA-A195-5047FC7B7196" - CDISMManager::LoadRemoteImageSession
+2026-12-23 12:33:55, Info                  DISM   DISM Image Session: PID=624 TID=1724 Instantiating the Provider Store. - CDISMImageSession::get_ProviderStore
+2026-12-23 12:33:55, Info                  DISM   DISM OS Provider: PID=624 TID=1724 Defaulting SystemPath to C:\ - CDISMOSServiceManager::Final_OnConnect
+2026-12-23 12:33:55, Info                  DISM   DISM OS Provider: PID=624 TID=1724 Defaulting Windows folder to C:\Windows - CDISMOSServiceManager::Final_OnConnect
+2026-12-23 12:33:55, Info                  DISM   DISM Provider Store: PID=624 TID=1724 Attempting to initialize the logger from the Image Session. - CDISMProviderStore::Final_OnConnect
+2026-12-23 12:33:55, Info                  DISM   DISM Manager: PID=1908 TID=512 Image session successfully loaded from location: X:\windows\SystemTemp\27253AC9-4045-43EA-A195-5047FC7B7196 - CDISMManager::CreateImageSession
+2026-12-23 12:33:56, Info                  DISM   DISM OS Provider: PID=624 TID=1604 Determined System directory to be C:\Windows\System32 - CDISMOSServiceManager::get_SystemDirectory
+2026-12-23 12:33:58, Info                  DISM   DISM Manager: PID=1908 TID=512 Closing session event handle 0x7b0 - CDISMManager::CleanupImageSessionEntry
+2026-12-23 12:33:58, Info                  DISM   DISM Manager: DeletePath: Attempting to obliterate [X:\windows\SystemTemp\27253AC9-4045-43EA-A195-5047FC7B7196] (final path [\\?\Volume{d9b257fc-684e-4dcb-ab79-03cfa2f6b750}\Windows\SystemTemp\27253AC9-4045-43EA-A195-5047FC7B7196]).
+2026-12-23 12:33:59, Info                  CSI    00000001 Shim considered [l:124]'\??\C:\Windows\WinSxS\amd64_microsoft-windows-servicingstack_31bf3856ad364e35_10.0.26100.10248_none_51ad9cac74a02bdd\wcp.dll' : got STATUS_SUCCESS
+2026-12-23 12:33:59, Info                  DISM   Initialized Panther logging at C:\Windows\System32\Logfiles\Srt\DISMRepairLogFile.txt
+2026-12-23 12:33:59, Info                  DISM   DISM Provider Store: PID=1908 TID=1492 Found and Initialized the DISM Logger. - CDISMProviderStore::Internal_InitializeLogger
+2026-12-23 12:33:59, Info                  DISM   DISM Manager: PID=1908 TID=1492 Successfully created the local image session and provider store. - CDISMManager::CreateLocalImageSession
+2026-12-23 12:33:59, Info                  DISM   DISM FFU Provider: PID=1908 TID=1492 [C:\] is not recognized by the DISM FFU provider. - CFfuImage::Initialize
+2026-12-23 12:33:59, Info                  DISM   DISM Imaging Provider: PID=1908 TID=1492 The provider FfuManager does not support CreateDismImage on C:\ - CGenericImagingManager::CreateDismImage
+2026-12-23 12:33:59, Info                  DISM   DISM VHD Provider: PID=1908 TID=1492 [C:\] is not recognized by the DISM VHD provider. - CVhdImage::Initialize
+2026-12-23 12:33:59, Info                  DISM   DISM Imaging Provider: PID=1908 TID=1492 The provider VHDManager does not support CreateDismImage on C:\ - CGenericImagingManager::CreateDismImage
+2026-12-23 12:33:59, Info                  DISM   DISM WIM Provider: PID=1908 TID=1492 [C:\] is not a WIM mount point. - CWimMountedImageInfo::Initialize
+2026-12-23 12:33:59, Info                  DISM   DISM Imaging Provider: PID=1908 TID=1492 The provider WimManager does not support CreateDismImage on C:\ - CGenericImagingManager::CreateDismImage
+2026-12-23 12:33:59, Info                  DISM   DISM Imaging Provider: PID=1908 TID=1492 No imaging provider supported CreateDismImage for this path - CGenericImagingManager::CreateDismImage
+2026-12-23 12:33:59, Info                  DISM   DISM WIM Provider: PID=1908 TID=1492 [C:\] is not a WIM mount point. - CWimMountedImageInfo::Initialize
+2026-12-23 12:33:59, Info                  DISM   DISM FFU Provider: PID=1908 TID=1492 [C:\] is not recognized by the DISM FFU provider. - CFfuImage::Initialize
+2026-12-23 12:33:59, Info                  DISM   DISM VHD Provider: PID=1908 TID=1492 [C:\] is not recognized by the DISM VHD provider. - CVhdImage::Initialize
+2026-12-23 12:33:59, Info                  DISM   DISM Manager: PID=1908 TID=1492 physical location path: C:\ - CDISMManager::CreateImageSession
+2026-12-23 12:33:59, Info                  DISM   DISM Manager: PID=1908 TID=1492 Event name for current DISM session is Global\__?_Volume{d2e1bd12-a066-4e0a-b5ea-6d56e539be45}__1954486892_65536_36130 - CDISMManager::CheckSessionAndLock
+2026-12-23 12:33:59, Info                  DISM   DISM Manager: PID=1908 TID=1492 Create session event 0x7fc for current DISM session and event name is Global\__?_Volume{d2e1bd12-a066-4e0a-b5ea-6d56e539be45}__1954486892_65536_36130  - CDISMManager::CheckSessionAndLock
+2026-12-23 12:33:59, Info                  DISM   DISM Manager: PID=1908 TID=1492 Copying DISM from "C:\Windows\System32\Dism" - CDISMManager::CreateImageSessionFromLocation
+2026-12-23 12:34:00, Info                  DISM   DISM Manager: PID=1908 TID=1492 Successfully loaded the ImageSession at "X:\windows\SystemTemp\7BEB2C2E-C879-44B3-B600-BD12DE9C2E9C" - CDISMManager::LoadRemoteImageSession
+2026-12-23 12:34:00, Info                  DISM   DISM Image Session: PID=1960 TID=2016 Instantiating the Provider Store. - CDISMImageSession::get_ProviderStore
+2026-12-23 12:34:00, Info                  DISM   DISM OS Provider: PID=1960 TID=2016 Defaulting SystemPath to C:\ - CDISMOSServiceManager::Final_OnConnect
+2026-12-23 12:34:00, Info                  DISM   DISM OS Provider: PID=1960 TID=2016 Defaulting Windows folder to C:\Windows - CDISMOSServiceManager::Final_OnConnect
+2026-12-23 12:34:00, Info                  DISM   DISM Provider Store: PID=1960 TID=2016 Attempting to initialize the logger from the Image Session. - CDISMProviderStore::Final_OnConnect
+2026-12-23 12:34:00, Info                  DISM   DISM Manager: PID=1908 TID=1492 Image session successfully loaded from location: X:\windows\SystemTemp\7BEB2C2E-C879-44B3-B600-BD12DE9C2E9C - CDISMManager::CreateImageSession
+2026-12-23 12:34:00, Info                  DISM   DISM OS Provider: PID=1960 TID=2012 Determined System directory to be C:\Windows\System32 - CDISMOSServiceManager::get_SystemDirectory
+2026-12-23 12:34:02, Info                  DISM   DISM Manager: PID=1908 TID=1492 Closing session event handle 0x7fc - CDISMManager::CleanupImageSessionEntry
+2026-12-23 12:34:02, Info                  DISM   DISM Manager: DeletePath: Attempting to obliterate [X:\windows\SystemTemp\7BEB2C2E-C879-44B3-B600-BD12DE9C2E9C] (final path [\\?\Volume{d9b257fc-684e-4dcb-ab79-03cfa2f6b750}\Windows\SystemTemp\7BEB2C2E-C879-44B3-B600-BD12DE9C2E9C]).
+2026-12-23 12:34:02, Info                         Skipping bugcheck analysis
+2026-12-23 12:34:03, Info                         Plugin mode part is not executed yet. Do not display the error screen.
+2026-12-23 12:34:03, Info                         Legacy remediation didn't fix the device, continue with plugin execution.
+2026-12-23 12:34:03, Info                         Start: Plugin Execution
+2026-12-23 12:34:03, Info                         StartNetwork: StartNetwork starts
+2026-12-23 12:34:03, Info                         StartNetwork: Network is not connected, need to start network
+2026-12-23 12:34:03, Info                         ------Start of CloudRecShutdown-----
+2026-12-23 12:34:03, Info                         ------End of CloudRecShutdown-----
+2026-12-23 12:34:03, Info                         StartNetwork: Starting network service
+2026-12-23 12:34:03, Info                         ------Start of CloudRecInitialize-----
+2026-12-23 12:34:03, Info                         Setting up main OS
+2026-12-23 12:34:03, Info                         Main OS setup completed
+2026-12-23 12:34:05, Info                         Tearing down main OS
+2026-12-23 12:34:34, Info                         Main OS teardown completed
+2026-12-23 12:34:34, Info                         ------End of CloudRecInitialize-----
+2026-12-23 12:34:34, Info                         StartNetwork: Setting firewall
+2026-12-23 12:34:34, Info                         ------Start of CloudRecSetFirewall-----
+2026-12-23 12:34:34, Info                         ------End of CloudRecSetFirewall-----
+2026-12-23 12:34:34, Info                         CloudRecIsConnectivityAvailable: Get network connectivity
+2026-12-23 12:34:38, Info                         Connectivity: Queried connectivity status for [1] interface(s)
+2026-12-23 12:34:38, Info                         Connectivity: On adapter [{9EB09F84-6CCD-4EB4-BC6C-28B92D95C850}]:
+2026-12-23 12:34:38, Info                         Connectivity: -> IPv4 Connection: [Internet (Full)]
+2026-12-23 12:34:38, Info                         Connectivity: -> IPv6 Connection: [None (Disconnected)]
+2026-12-23 12:34:38, Info                         CloudRecIsConnectivityAvailable: Connectivity is ready
+2026-12-23 12:34:38, Info                         StartNetwork: Network is connected after starting network service
+2026-12-23 12:34:38, Info                         StartNetwork: Network is connected, query OneSettings
+2026-12-23 12:34:38, Info                         ClearOneSettingsCache: Clear the OneSettings cache in registry key
+2026-12-23 12:34:38, Info                         ClearOneSettingsCache: The PBR OneSettings cache registry key does not exist
+2026-12-23 12:34:38, Info                         Onesettings: Querying Prod server settings-win.data.microsoft.com
+2026-12-23 12:34:39, Info                         QueryOneSettings: 1DS enabled: 1
+2026-12-23 12:34:39, Info                         QueryOneSettings: WER upload enabled: 1
+2026-12-23 12:34:39, Info                         QueryOneSettings: Default value for cloud recovery plugins: Enabled
+2026-12-23 12:34:39, Info                         QueryOneSettings: List of cloud recovery plugins enabled: 
+2026-12-23 12:34:39, Info                         QueryOneSettings: List of cloud recovery plugins disabled: 
+2026-12-23 12:34:39, Info                         StartNetwork: Network connection status: Connected
+2026-12-23 12:34:39, Info                         StartNetwork: StartNetwork ends. Error: 0
+2026-12-23 12:34:39, Info                         PluginExecution: Network is connected
+2026-12-23 12:34:39, Info                         MGMTTRACK: RECENV: Serializing communication data to X:\windows\Logs\RecEnv\RRMP_Comm.DAT
+2026-12-23 12:34:39, Info                         MGMTTRACK: SRTWIZ: Sending notification.
+2026-12-23 12:34:39, Info                         MGMTTRACK: Temporarily pause log
+2026-12-23 12:34:39, Info                         MGMTTRACK: Resume log at C:\Windows\System32\Logfiles\Srt
+2026-12-23 12:34:39, Info                         MGMTTRACK: SRTWIZ: Reply received.
+2026-12-23 12:34:39, Info                         MGMTTRACK: RECENV: Deserializing communication data from X:\windows\Logs\RecEnv\RRMP_Comm.DAT
+2026-12-23 12:34:39, Info                         RunPluginDetection: Run local plugin detection
+2026-12-23 12:34:39, Info                         RunPluginDetection: No plugins to process
+2026-12-23 12:34:39, Info                         RunPluginDetection: No remediation detected
+2026-12-23 12:34:39, Info                         RunPluginDetection: Local plugin detection completes. Result: 0x00000000
+2026-12-23 12:34:39, Info                         RunPluginDetection: Run cloud plugin detection
+2026-12-23 12:34:39, Info                         RunPluginDetection: No plugins to process
+2026-12-23 12:34:39, Info                         Execute initialization for plugin C:\Windows\System32\BootCriticalUpdatePlugin.dll ({12B3359E-9647-4E6D-93B9-4112B62C7346})
+2026-12-23 12:34:39, Info                         Thread model    : Free
+2026-12-23 12:34:39, Info                         Exception policy: 0
+2026-12-23 12:34:39, Info                         COutOfProcPluginFactory::LaunchSurrogateHost::CommandLine: "X:\sources\recovery\rechost.exe" {BEEBE886-CCE6-4C93-8B58-65FCB60B1CFE} /InitDoneEvent:RecHost.{BEEBE886-CCE6-4C93-8B58-65FCB60B1CFE}.Event /ParentPID:1908 /LogDir:"C:\Windows\System32\Logfiles\Srt"
+2026-12-23 12:34:39, Info                         RecHost started with command line: {BEEBE886-CCE6-4C93-8B58-65FCB60B1CFE} /InitDoneEvent:RecHost.{BEEBE886-CCE6-4C93-8B58-65FCB60B1CFE}.Event /ParentPID:1908 /LogDir:"C:\Windows\System32\Logfiles\Srt"
+2026-12-23 12:34:39, Info                         RecHost: CRecPluginSurrogate::Init: Successfully initialized surrogate.
+2026-12-23 12:34:39, Info                         RecHost: Initialized successfully with CLSID[{BEEBE886-CCE6-4C93-8B58-65FCB60B1CFE}] and LogDir=[C:\Windows\System32\Logfiles\Srt]
+2026-12-23 12:34:39, Info                         COutOfProcPluginFactory::LaunchSurrogateHost: Successfully launched host and got control object.
+2026-12-23 12:34:39, Info                         RecHost: CRecPluginSurrogate::LoadDllServer in progress: BinaryPath=[C:\Windows\System32\BootCriticalUpdatePlugin.dll], CLSID=[{12B3359E-9647-4E6D-93B9-4112B62C7346}], Thread model=[Free], ExceptionPolicy=[0]
+2026-12-23 12:34:39, Info                         RecHost: CRecPluginSurrogate::COMGenericThreadingHostThreadProc: ThreadID=[0x910], Server=[C:\Windows\System32\BootCriticalUpdatePlugin.dll], CLSID=[{12B3359E-9647-4E6D-93B9-4112B62C7346}], Thread model=[Free], ExceptionPolicy=[0]
+2026-12-23 12:34:39, Info                         RecHost: CRecPluginSurrogate::LoadAndRegisterServerInThreadContext: Loaded server(C:\Windows\System32\BootCriticalUpdatePlugin.dll)
+2026-12-23 12:34:39, Info                         RecHost: CRecPluginSurrogate::LoadAndRegisterServerInThreadContext: Successfully loaded and registered server(C:\Windows\System32\BootCriticalUpdatePlugin.dll)
+2026-12-23 12:34:39, Info                         RecHost: CRecPluginSurrogate::COMGenericThreadingHostThreadProc: LoadAndRegisterServerInThreadContext() succeeded.
+2026-12-23 12:34:39, Info                         RecHost: CRecPluginSurrogate::LoadDllServer finished: Result=[0x0].
+2026-12-23 12:34:39, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin [Initialize]: Called Initialize
+2026-12-23 12:34:39, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin: Capabilities [Initialize]: 0x0000000F
+2026-12-23 12:34:39, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin: Reset volatile runtime state
+2026-12-23 12:34:39, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: pEnablePrivilege: Enabled privilege: SeBackupPrivilege
+
+2026-12-23 12:34:39, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: pEnablePrivilege: Enabled privilege: SeRestorePrivilege
+
+2026-12-23 12:34:39, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: pEnablePrivilege: Enabled privilege: SeSecurityPrivilege
+
+2026-12-23 12:34:39, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: pEnablePrivilege: Enabled privilege: SeTakeOwnershipPrivilege
+
+2026-12-23 12:34:39, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPMountOfflineHive: Hive Path is : C:\Windows\system32\config\SOFTWARE
+2026-12-23 12:34:39, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPMountOfflineHive->SPLoadKey->Result Result: 00000000000002B0
+2026-12-23 12:34:39, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadDWORDValue: RegOpenKeyExW failed to open BCUOfflineSoftware\Policies\Microsoft\Windows\WindowsUpdate
+2026-12-23 12:34:39, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadDWORDValue: RegOpenKeyExW failed to open BCUOfflineSoftware\Policies\Microsoft\Windows\WindowsUpdate\AU
+2026-12-23 12:34:39, Error                        Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: ʔ
+2026-12-23 12:34:39, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: pEnablePrivilege: Enabled privilege: SeBackupPrivilege
+
+2026-12-23 12:34:39, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: pEnablePrivilege: Enabled privilege: SeRestorePrivilege
+
+2026-12-23 12:34:39, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: pEnablePrivilege: Enabled privilege: SeSecurityPrivilege
+
+2026-12-23 12:34:39, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: pEnablePrivilege: Enabled privilege: SeTakeOwnershipPrivilege
+
+2026-12-23 12:34:39, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPMountOfflineHive: Hive Path is : C:\Windows\system32\config\SOFTWARE
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPMountOfflineHive->SPLoadKey->Result Result: 0000000000000294
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadStringValue: RegOpenKeyExW failed to open BCUOfflineSoftware\Microsoft\PolicyManager\current\Device\Update
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadStringValue: RegOpenKeyExW failed to open BCUOfflineSoftware\Microsoft\PolicyManager\current\Device\Update
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadStringValue: RegOpenKeyExW failed to open BCUOfflineSoftware\Microsoft\PolicyManager\current\Device\Update
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadStringValue: RegOpenKeyExW failed to open BCUOfflineSoftware\Microsoft\PolicyManager\current\Device\Update
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadStringValue: RegOpenKeyExW failed to open BCUOfflineSoftware\Microsoft\PolicyManager\current\Device\Update
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin: Scan, download, install result start
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: pEnablePrivilege: Enabled privilege: SeBackupPrivilege
+
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: pEnablePrivilege: Enabled privilege: SeRestorePrivilege
+
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: pEnablePrivilege: Enabled privilege: SeSecurityPrivilege
+
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: pEnablePrivilege: Enabled privilege: SeTakeOwnershipPrivilege
+
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPMountOfflineHive: Hive Path is : C:\Windows\system32\config\SYSTEM
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPMountOfflineHive->SPLoadKey->Result Result: 00000000000002B0
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadStringValue: RegOpenKeyExW failed to open BCUOfflineSystem\Platform\DeviceTargetingInfo
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: Cannot find key path: \Platform\DeviceTargetingInfo, valueName: TargetRing on mainOS
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: Mapped registry migration from HKLM\BCUOfflineSystem\ControlSet001\Control\ProductOptions\ProductType to HKLM\SOFTWARE\Microsoft\WindowsUpdate\BCUMainOSMigration\MainOSProductType
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: Migrated registry value to HKLM\SOFTWARE\Microsoft\WindowsUpdate\BCUMainOSMigration\MainOSProductType, value: WinNT
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPMountOfflineHive: Hive Path is : C:\Windows\system32\config\SOFTWARE
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPMountOfflineHive->SPLoadKey->Result Result: 00000000000002B0
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadStringValue: RegQueryValueExW failed to query Ring
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: Cannot find key path: \Microsoft\WindowsSelfHost\Applicability, valueName: Ring on mainOS
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadDWORDValue: RegQueryValueExW failed to read IsBuildFlightingEnabled
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: Cannot find key path: \Microsoft\WindowsSelfHost\Applicability, valueName: IsBuildFlightingEnabled on mainOS
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadStringValue: RegQueryValueExW failed to query BranchName
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: Cannot find key path: \Microsoft\WindowsSelfHost\Applicability, valueName: BranchName on mainOS
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: Migrated registry value to HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\BuildBranch, value: ge_release
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadStringValue: RegQueryValueExW failed to query CommercialId
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: Cannot find key path: \Microsoft\Windows\CurrentVersion\Policies\DataCollection, valueName: CommercialId on mainOS
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: Migrated registry value to HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\SLS\ClientHash2, value: 181
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: Migrated registry value to HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProductId, value: 00330-80000-00000-AA852
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadStringValue: RegOpenKeyExW failed to open BCUOfflineSoftware\Microsoft\Windows\CurrentVersion\WindowsUpdate\SLS\DataBoundaryCache
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: Cannot find key path: \Microsoft\Windows\CurrentVersion\WindowsUpdate\SLS\DataBoundaryCache, valueName: DeviceDataBoundary on mainOS
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadStringValue: RegOpenKeyExW failed to open BCUOfflineSoftware\Microsoft\Windows\CurrentVersion\WindowsUpdate\SLS\DataBoundaryCache
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: Cannot find key path: \Microsoft\Windows\CurrentVersion\WindowsUpdate\SLS\DataBoundaryCache, valueName: DeviceTenantId on mainOS
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: MigrateRegKeyValue: Failed to open source key BCUOfflineSoftware\Microsoft\Windows\CurrentVersion\WindowsUpdate\ClientCache\{9482F4B4-E343-43B6-B170-9A65BC822C77} for binary value, error: 0x80070002
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadStringValue: RegOpenKeyExW failed to open BCUOfflineSoftware\Microsoft\Windows\CurrentVersion\WindowsUpdate\ClientCache\{9482F4B4-E343-43B6-B170-9A65BC822C77}
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: Cannot find key path: \Microsoft\Windows\CurrentVersion\WindowsUpdate\ClientCache\{9482F4B4-E343-43B6-B170-9A65BC822C77}, valueName: CWSCookieExpiration on mainOS
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: MigrateRegKeyValue: Failed to open source key BCUOfflineSoftware\Microsoft\Windows\CurrentVersion\WindowsUpdate\ClientCache\{7971F918-A847-4430-9279-4A52D1EFE18D} for binary value, error: 0x80070002
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadStringValue: RegOpenKeyExW failed to open BCUOfflineSoftware\Microsoft\Windows\CurrentVersion\WindowsUpdate\ClientCache\{7971F918-A847-4430-9279-4A52D1EFE18D}
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: Cannot find key path: \Microsoft\Windows\CurrentVersion\WindowsUpdate\ClientCache\{7971F918-A847-4430-9279-4A52D1EFE18D}, valueName: CWSCookieExpiration on mainOS
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: MigrateRegKeyValue: Successfully migrated binary value \Microsoft\Windows\CurrentVersion\WindowsUpdate\ClientCache\{8B24B027-1DEE-BABB-9A95-3517DFB9C552}\CWSCookie (193 bytes)
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: Migrated registry value to HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\ClientCache\{8B24B027-1DEE-BABB-9A95-3517DFB9C552}\CWSCookieExpiration, value: 2027-03-23T11:29:49.0000000Z
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPReadDWORDValue: RegOpenKeyExW failed to open BCUOfflineSoftware\Microsoft\PolicyManager\current\device\update
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: Cannot find key path: \Microsoft\PolicyManager\current\device\update, valueName: QuickMachineRecoveryEnrolled on mainOS
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: pEnablePrivilege: Enabled privilege: SeBackupPrivilege
+
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: pEnablePrivilege: Enabled privilege: SeRestorePrivilege
+
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPSetDwordValue: Opened existing key SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: SPSetDwordValue: Successfully set SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\InQMR = 0x00000001
+2026-12-23 12:34:40, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin: Necessary CTAC migrated
+2026-12-23 12:35:51, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin: Found and Installed: 1 Updates
+2026-12-23 12:35:51, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin: Persisted InstalledUpdateCount: 1
+2026-12-23 12:35:51, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin: Starting log migration to C:\Windows
+2026-12-23 12:35:51, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin: Deleting older ETL file: C:\Windows\System32\LogFiles\WinREUpdateLogs\WU\WindowsUpdate.20261223.123304.432.1.etl to make room for newer ones
+2026-12-23 12:35:51, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin: Successfully copied 1 log files
+2026-12-23 12:35:51, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin: Deleting older ETL file: C:\Windows\System32\LogFiles\WinREUpdateLogs\USO\MoUxCoreWorker.b6843a79-773c-433f-8604-732ad3c3e1e4.1.etl to make room for newer ones
+2026-12-23 12:35:51, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin: Deleting older ETL file: C:\Windows\System32\LogFiles\WinREUpdateLogs\USO\UpdateSessionOrchestration.f089a775-9730-4552-9cb3-ba398156b0a9.1.etl to make room for newer ones
+2026-12-23 12:35:51, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin: Successfully copied 2 log files
+2026-12-23 12:35:51, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin: Log migration completed successfully
+2026-12-23 12:35:51, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin: Scan, download, install result complete
+2026-12-23 12:35:51, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin [PrintFailureData]: OS started   : Yes
+2026-12-23 12:35:51, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin [PrintFailureData]: Fatal error: 0x00000000
+2026-12-23 12:35:51, Info                         RecHost: CRecPluginSurrogate::COMGenericThreadingHostThreadProc: Exiting ThreadID=[0x910].
+2026-12-23 12:35:51, Info                         COutOfProcPluginFactory::FreeSurrogateHost: Shutdown in progress.
+2026-12-23 12:35:51, Info                         RecHost: Exiting process.
+2026-12-23 12:35:51, Info                         Unmounting offline hives
+2026-12-23 12:35:51, Info                         Attempting to find and unload hive C:\Windows\System32\config (\Device\HarddiskVolume3\Windows\System32\config)
+2026-12-23 12:35:51, Info                         Execute detection for plugin C:\Windows\System32\BootCriticalUpdatePlugin.dll ({12B3359E-9647-4E6D-93B9-4112B62C7346})
+2026-12-23 12:35:51, Info                         Thread model    : Free
+2026-12-23 12:35:51, Info                         Exception policy: 0
+2026-12-23 12:35:51, Info                         COutOfProcPluginFactory::LaunchSurrogateHost::CommandLine: "X:\sources\recovery\rechost.exe" {52766782-1A88-4552-AB8C-A2AAE6919440} /InitDoneEvent:RecHost.{52766782-1A88-4552-AB8C-A2AAE6919440}.Event /ParentPID:1908 /LogDir:"C:\Windows\System32\Logfiles\Srt"
+2026-12-23 12:35:51, Info                         RecHost started with command line: {52766782-1A88-4552-AB8C-A2AAE6919440} /InitDoneEvent:RecHost.{52766782-1A88-4552-AB8C-A2AAE6919440}.Event /ParentPID:1908 /LogDir:"C:\Windows\System32\Logfiles\Srt"
+2026-12-23 12:35:51, Info                         RecHost: CRecPluginSurrogate::Init: Successfully initialized surrogate.
+2026-12-23 12:35:51, Info                         RecHost: Initialized successfully with CLSID[{52766782-1A88-4552-AB8C-A2AAE6919440}] and LogDir=[C:\Windows\System32\Logfiles\Srt]
+2026-12-23 12:35:51, Info                         COutOfProcPluginFactory::LaunchSurrogateHost: Successfully launched host and got control object.
+2026-12-23 12:35:51, Info                         RecHost: CRecPluginSurrogate::LoadDllServer in progress: BinaryPath=[C:\Windows\System32\BootCriticalUpdatePlugin.dll], CLSID=[{12B3359E-9647-4E6D-93B9-4112B62C7346}], Thread model=[Free], ExceptionPolicy=[0]
+2026-12-23 12:35:51, Info                         RecHost: CRecPluginSurrogate::COMGenericThreadingHostThreadProc: ThreadID=[0x9b4], Server=[C:\Windows\System32\BootCriticalUpdatePlugin.dll], CLSID=[{12B3359E-9647-4E6D-93B9-4112B62C7346}], Thread model=[Free], ExceptionPolicy=[0]
+2026-12-23 12:35:51, Info                         RecHost: CRecPluginSurrogate::LoadAndRegisterServerInThreadContext: Loaded server(C:\Windows\System32\BootCriticalUpdatePlugin.dll)
+2026-12-23 12:35:51, Info                         RecHost: CRecPluginSurrogate::LoadAndRegisterServerInThreadContext: Successfully loaded and registered server(C:\Windows\System32\BootCriticalUpdatePlugin.dll)
+2026-12-23 12:35:51, Info                         RecHost: CRecPluginSurrogate::COMGenericThreadingHostThreadProc: LoadAndRegisterServerInThreadContext() succeeded.
+2026-12-23 12:35:51, Info                         RecHost: CRecPluginSurrogate::LoadDllServer finished: Result=[0x0].
+2026-12-23 12:35:51, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin [Detect]: Called Detect..
+2026-12-23 12:35:51, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin [Detect]: Work directory: C:\Windows\System32\Logfiles\Srt\WorkDir\{12B3359E-9647-4E6D-93B9-4112B62C7346}
+2026-12-23 12:35:51, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin [Detect]: Location for Fix files is: X:\windows\BCU\temp
+2026-12-23 12:35:51, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin: Read InstalledUpdateCount: 1
+2026-12-23 12:35:51, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin [ExecuteAndCaptureResponse]: locationToFixFiles : X:\windows\BCU\temp
+2026-12-23 12:35:51, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin: ExecuteAndCaptureResponse fileName: BCU_202611B_Fix.exe, response : SBAT UpdateStatus is already 3. No SBAT remediation needed.
+VBS is not configured.
+No remediation needed for C:
+Firing telemetry event Microsoft.Windows.Security.CodeIntegrity.HvciEverywhere.BcuFixForVbsDetect
+status: 000001B9
+osDrive: C:
+hivePath: C:\Windows\System32\Config\SYSTEM
+mountName: BCUFixExe_SYSTEM
+softwareHivePath: C:\Windows\System32\Config\SOFTWARE
+softwareMountName: BCUFixExe_SOFTWARE
+ubr: 10251
+currentControl
+2026-12-23 12:35:51, Error                        Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin [Detect]: Detection could not find any issue
+2026-12-23 12:35:51, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin [PrintFailureData]: OS started   : Yes
+2026-12-23 12:35:51, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin [PrintFailureData]: Fatal error: 0x00000000
+2026-12-23 12:35:51, Info                         Plugin [{12B3359E-9647-4E6D-93B9-4112B62C7346}]: BCU Plugin [Detect]: RunDetect END
+2026-12-23 12:35:51, Info                         RecHost: CRecPluginSurrogate::COMGenericThreadingHostThreadProc: Exiting ThreadID=[0x9b4].
+2026-12-23 12:35:51, Info                         COutOfProcPluginFactory::FreeSurrogateHost: Shutdown in progress.
+2026-12-23 12:35:51, Info                         RecHost: Exiting process.
+2026-12-23 12:35:51, Info                         Unmounting offline hives
+2026-12-23 12:35:51, Info                         Attempting to find and unload hive C:\Windows\System32\config (\Device\HarddiskVolume3\Windows\System32\config)
+2026-12-23 12:35:51, Info                         Remediations found: 0
+2026-12-23 12:35:51, Info                         RunPluginDetection: No remediation detected
+2026-12-23 12:35:51, Info                         RunPluginDetection: Cloud plugin detection completes. Result: 0x00000000
+2026-12-23 12:35:51, Info                         MGMTTRACK: RECENV: Serializing communication data to X:\windows\Logs\RecEnv\RRMP_Comm.DAT
+2026-12-23 12:35:51, Info                         MGMTTRACK: SRTWIZ: Sending notification.
+2026-12-23 12:35:51, Info                         MGMTTRACK: Temporarily pause log
+2026-12-23 12:35:51, Info                         MGMTTRACK: Resume log at C:\Windows\System32\Logfiles\Srt
+2026-12-23 12:35:51, Info                         MGMTTRACK: SRTWIZ: Reply received.
+2026-12-23 12:35:51, Info                         MGMTTRACK: RECENV: Deserializing communication data from X:\windows\Logs\RecEnv\RRMP_Comm.DAT
+2026-12-23 12:35:51, Info                         PluginExecution: No remediation detected
+2026-12-23 12:35:51, Info                         PluginExecution: Remediation failed
+2026-12-23 12:35:51, Info                         PluginExecution remediation failed.
+2026-12-23 12:35:52, Info                         Starting Watson cab collection.
+2026-12-23 12:35:52, Info                         Starting Watson cab collection for SRT.
+2026-12-23 12:35:52, Info                         SRT log directory: C:\Windows\System32\Logfiles\Srt\
+2026-12-23 12:35:52, Info                         Temp folder for Watson cab collection: C:\Windows\System32\Logfiles\Srt\TEMP_WATSON_CAB
+2026-12-23 12:35:52, Info                         SRT state: 6
+2026-12-23 12:35:52, Info                         Starting Watson cab collection in WinRE.
+2026-12-23 12:35:52, Info                         Event name: WinREDiag
+2026-12-23 12:35:52, Info                         Scenariorio: 1
+2026-12-23 12:35:52, Info                         Temp folder for Watson cab collection: C:\Windows\System32\Logfiles\Srt\TEMP_WATSON_CAB
+2026-12-23 12:35:52, Info                         StorePath registry value does not exist. It will be created for Watson cab collection.
+2026-12-23 12:35:52, Info                         Creating WER report for Watson collection.
+2026-12-23 12:35:52, Info                  CONX   aepic: TRACE,PicRetrieveFileInfo,827,Deprecated flag used: [0x4000]
+
+2026-12-23 12:35:52, Info                  CONX   aepic: TRACE,File::SetBaseFileInfoForPic,615,Retrieved "x:\sources\recovery\startrep.exe" info from cache
+
+2026-12-23 12:35:52, Info                         OS version info:
+2026-12-23 12:35:52, Info                           CurrentBuildNumber: 26300
+2026-12-23 12:35:52, Info                           UBR: 10251
+2026-12-23 12:35:52, Info                           BuildLabEx: 26100.1.amd64fre.ge_release.240331-1435
+2026-12-23 12:35:52, Info                         OS Version for [C:\Windows]: 26300.10251.amd64fre.ge_release.240331-1435
+2026-12-23 12:35:52, Info                         WinRE version info:
+2026-12-23 12:35:52, Info                           CurrentBuildNumber: 26100
+2026-12-23 12:35:52, Info                           UBR: 10247
+2026-12-23 12:35:52, Info                           BuildLabEx: 26100.1.amd64fre.ge_release.240331-1435
+2026-12-23 12:35:52, Info                         WinRE Version: 26100.10247.amd64fre.ge_release.240331-1435
+2026-12-23 12:35:52, Info                         Scenario: 1
+2026-12-23 12:35:52, Info                         Last phase of execution: NoAutomatedRepair
+2026-12-23 12:35:52, Info                         Result of execution: 0x0
+2026-12-23 12:35:52, Info                         Setting WER parameter [0] - [26300.10251.amd64fre.ge_release.240331-1435]
+2026-12-23 12:35:52, Info                         Setting WER parameter [1] - [26100.10247.amd64fre.ge_release.240331-1435]
+2026-12-23 12:35:52, Info                         Setting WER parameter [2] - [1]
+2026-12-23 12:35:52, Info                         Setting WER parameter [3] - [NoAutomatedRepair]
+2026-12-23 12:35:52, Info                         Setting WER parameter [4] - [0]
+2026-12-23 12:35:52, Info                         Submitting WER report for Watson collection.
+2026-12-23 12:35:55, Info                         Waiting for Wermgr upload to finish.
+2026-12-23 12:35:55, Info                         WER upload finished.
+2026-12-23 12:35:55, Info                         Watson cab collection is completed in WinRE.
+2026-12-23 12:35:55, Info                         Deleting StorePath registry value created for Watson cab collection.
+2026-12-23 12:35:55, Info                         StorePath registry value is deleted successfully.
+2026-12-23 12:35:55, Info                         Cleaning up temp folder: C:\Windows\System32\Logfiles\Srt\TEMP_WATSON_CAB
+2026-12-23 12:35:55, Info                         MGMTTRACK: RECENV: Serializing communication data to X:\windows\Logs\RecEnv\RRMP_Comm.DAT
+2026-12-23 12:35:55, Info                         MGMTTRACK: SRTWIZ: Sending notification.
+2026-12-23 12:35:55, Info                         MGMTTRACK: Temporarily pause log
+2026-12-23 12:35:55, Info                         MGMTTRACK: Resume log at C:\Windows\System32\Logfiles\Srt
+2026-12-23 12:35:55, Info                         MGMTTRACK: SRTWIZ: Reply received.
+2026-12-23 12:35:55, Info                         MGMTTRACK: RECENV: Deserializing communication data from X:\windows\Logs\RecEnv\RRMP_Comm.DAT
+2026-12-23 12:35:55, Info                         Starting WER report upload.
+2026-12-23 12:35:55, Error                        No bugcheck info or minidump available.
+2026-12-23 12:35:55, Info                         Network is started by SRT, disconnect network on error page.
+2026-12-23 12:35:56, Info                         Starting show page for operation 4
+2026-12-23 12:35:56, Info                         Waiting for worker thread of the page
+2026-12-23 12:35:56, Info                         Retry wait interval is 0, just run once
+2026-12-23 12:41:40, Info                         InitializeRecoveryState: Log directory      : C:\Windows\System32\Logfiles\Srt
+2026-12-23 12:41:40, Info                         InitializeRecoveryState: Work directory     : C:\Windows\System32\Logfiles\Srt\WorkDir
+2026-12-23 12:41:40, Info                         InitializeRecoveryState: Recovery state file: C:\Windows\System32\Logfiles\Srt\SRT_STATE.INI
+2026-12-23 12:41:40, Info                         InitializeRecoveryState: Communication file : X:\windows\Logs\RecEnv\RRMP_Comm.DAT
+2026-12-23 12:41:40, Info                         Read recovery settings from environment variable
+2026-12-23 12:41:40, Info                         CloudRemediation Setting = On
+2026-12-23 12:41:40, Info                         AutoRemediation Setting = On
+2026-12-23 12:41:40, Info                         TotalWaitTime Setting = 180
+2026-12-23 12:41:40, Info                         WaitInterval Setting = 0
+2026-12-23 12:41:40, Info                         Run cloud diagnostic for auto failover
+2026-12-23 12:41:40, Info                         MGMTTRACK: RECENV: Serializing communication data to X:\windows\Logs\RecEnv\RRMP_Comm.DAT
+2026-12-23 12:41:40, Info                         MGMTTRACK: SRTWIZ: Sending notification.
+2026-12-23 12:41:40, Info                         MGMTTRACK: Temporarily pause log
+2026-12-23 12:41:40, Info                         MGMTTRACK: Resume log at C:\Windows\System32\Logfiles\Srt
+2026-12-23 12:41:40, Info                         MGMTTRACK: SRTWIZ: Reply received.
+2026-12-23 12:41:40, Info                         MGMTTRACK: RECENV: Deserializing communication data from X:\windows\Logs\RecEnv\RRMP_Comm.DAT
+2026-12-23 12:41:40, Info                         [StartRep.exe] Enter WinReGetConfig
+2026-12-23 12:41:40, Info                         [StartRep.exe] Parameters: configWinDir: C:\Windows
+2026-12-23 12:41:40, Info                         [StartRep.exe] WinRE config file path: C:\Windows\system32\Recovery\ReAgent.xml
+2026-12-23 12:41:40, Info                         [StartRep.exe] Update enhanced config info is enabled.
+2026-12-23 12:41:40, Info                         [StartRep.exe] ReAgentConfig::ReadBcdAndUpdateEnhancedConfigInfo (In WinPE) Using winre guid from the config file
+2026-12-23 12:41:40, Info                         [StartRep.exe] WinRE is installed
+2026-12-23 12:41:40, Info                         [StartRep.exe] WinRE is installed at: \\?\GLOBALROOT\device\harddisk0\partition4\Recovery\WindowsRE
+2026-12-23 12:41:40, Info                         [StartRep.exe] Wim dir location: \\?\GLOBALROOT\device\harddisk0\partition4\Recovery\WindowsRE
+2026-12-23 12:41:40, Info                         [StartRep.exe] System is WimBoot: FALSE
+2026-12-23 12:41:40, Info                         [StartRep.exe] Exit WinReGetConfig return value: 1, last error: 0x2
+2026-12-23 12:41:40, Info                         BuildMainOSInfo: Target OS path: C:\Windows
+2026-12-23 12:41:40, Info                         BuildMainOSInfo: Successfully built recovery OS environment
+2026-12-23 12:41:41, Error                        BuildMainOSInfo: Failed to build telemetry 1DS wrapper. Error: 0x8007065E
+2026-12-23 12:41:41, Info                         BuildMainOSInfo: Successfully built the telemetry wrapper
+2026-12-23 12:41:41, Info                         BuildMainOSInfo: Successfully built main OS environment
+2026-12-23 12:41:41, Info                         BuildMainOSInfo: Log directory      : C:\Windows\System32\Logfiles\Srt
+2026-12-23 12:41:41, Info                         BuildMainOSInfo: Work directory     : C:\Windows\System32\Logfiles\Srt\WorkDir
+2026-12-23 12:41:41, Info                         BuildMainOSInfo: Recovery state file: C:\Windows\System32\Logfiles\Srt\SRT_STATE.INI
+2026-12-23 12:41:41, Info                         BuildMainOSInfo: Communication file : X:\windows\Logs\RecEnv\RRMP_Comm.DAT
+2026-12-23 12:41:41, Info                         BuildFailureInfo: Analyzing boot manager log
+2026-12-23 12:41:41, Info                         VERBOSE: bootmgr log last event code: 0x00000011
+2026-12-23 12:41:41, Info                         BuildFailureInfo: Analyzing loader log
+2026-12-23 12:41:41, Info                         VERBOSE: loader log last event code: 0x00000050
+2026-12-23 12:41:41, Info                         BuildFailureInfo: Analyzing crash info for C:\Windows
+2026-12-23 12:41:41, Info                         VERBOSE: Test mode is: Disabled
+2026-12-23 12:41:41, Info                         CheckCrashInfo: 1 page files found: 
+2026-12-23 12:41:41, Info                         CheckCrashInfo: PageFile 0: 'C:\pagefile.sys' 
+2026-12-23 12:41:41, Warning                      ExtractBugCheckInfo: Unable to find file C:\pagefile.sys, error 0x00000002 
+2026-12-23 12:41:41, Info                         BuildWinREPluginInfo: No recovery plugins found.
+2026-12-23 12:41:41, Info                         BuildMainOSPluginInfo: Loading SOFTWARE hive
+2026-12-23 12:41:41, Info                         BuildMainOSPluginInfo: Successfully Loaded SOFTWARE hive
+2026-12-23 12:41:41, Info                         BuildMainOSPluginInfo: Loading SYSTEM hive
+2026-12-23 12:41:41, Info                         BuildMainOSPluginInfo: Successfully loaded offline SYSTEM hive from C:\Windows
+2026-12-23 12:41:41, Info                         BuildMainOSPluginInfo: Loading Select Default from SYSTEM hive
+2026-12-23 12:41:41, Info                         BuildMainOSPluginInfo: Constructing target key path
+2026-12-23 12:41:41, Info                         BuildMainOSPluginInfo: Opened control set key
+2026-12-23 12:41:41, Info                         BuildMainOSPluginInfo: Gathering population details
+2026-12-23 12:41:41, Info                         SrtTelemetryPopulationDetails::Initialize: Edition: [Professional]
+2026-12-23 12:41:41, Info                         SrtTelemetryPopulationDetails::Initialize: Locale: [fr-FR]
+2026-12-23 12:41:41, Error                        SrtTelemetryPopulationDetails::Initialize failed to query for Ring. Error: 0x80070002
+2026-12-23 12:41:41, Error                        SrtTelemetryPopulationDetails::QueryRegistryDWord: Failed to query value. Error: 0x80070002
+2026-12-23 12:41:41, Error                        SrtTelemetryPopulationDetails::Initialize failed to query for FlightingEnabled. Error: 0x80070002
+2026-12-23 12:41:41, Error                        SrtTelemetryPopulationDetails::Initialize failed to query for Flighting Branch. Error: 0x80070002
+2026-12-23 12:41:41, Error                        SrtTelemetryPopulationDetails::QueryRegistryString: Failed to open subkey. Error: 0x80070002
+2026-12-23 12:41:41, Info                         SrtTelemetryPopulationDetails::Initialize: VmId not present (non-Azure). Error: 0x80070002
+2026-12-23 12:41:41, Info                         SrtTelemetryPopulationDetails::Initialize: OS Build String: [26300.10251.amd64fre.ge_release.240331-1435]
+2026-12-23 12:41:41, Info                         BuildMainOSPluginInfo: Found 1 recovery plugins.
+2026-12-23 12:41:41, Info                         BuildMainOSPluginInfo: Plugin binary is product signed: C:\Windows\System32\BootCriticalUpdatePlugin.dll
+2026-12-23 12:41:41, Info                         Calling GetFriendlyName for plugin C:\Windows\System32\BootCriticalUpdatePlugin.dll ({12B3359E-9647-4E6D-93B9-4112B62C7346})
+2026-12-23 12:41:41, Info                         Thread model    : Free
+2026-12-23 12:41:41, Info                         Exception policy: 0
+2026-12-23 12:41:41, Info                         COutOfProcPluginFactory::LaunchSurrogateHost::CommandLine: "X:\sources\recovery\rechost.exe" {E0AB73E0-190D-411E-BB92-9C17D39F3A80} /InitDoneEvent:RecHost.{E0AB73E0-190D-411E-BB92-9C17D39F3A80}.Event /ParentPID:1924 /LogDir:"C:\Windows\System32\Logfiles\Srt"
+2026-12-23 12:41:41, Info                         RecHost started with command line: {E0AB73E0-190D-411E-BB92-9C17D39F3A80} /InitDoneEvent:RecHost.{E0AB73E0-190D-411E-BB92-9C17D39F3A80}.Event /ParentPID:1924 /LogDir:"C:\Windows\System32\Logfiles\Srt"
+2026-12-23 12:41:41, Info                         RecHost: CRecPluginSurrogate::Init: Successfully initialized surrogate.
+2026-12-23 12:41:41, Info                         RecHost: Initialized successfully with CLSID[{E0AB73E0-190D-411E-BB92-9C17D39F3A80}] and LogDir=[C:\Windows\System32\Logfiles\Srt]
+2026-12-23 12:41:41, Info                         COutOfProcPluginFactory::LaunchSurrogateHost: Successfully launched host and got control object.
+2026-12-23 12:41:41, Info                         RecHost: CRecPluginSurrogate::LoadDllServer in progress: BinaryPath=[C:\Windows\System32\BootCriticalUpdatePlugin.dll], CLSID=[{12B3359E-9647-4E6D-93B9-4112B62C7346}], Thread model=[Free], ExceptionPolicy=[0]
+2026-12-23 12:41:41, Info                         RecHost: CRecPluginSurrogate::COMGenericThreadingHostThreadProc: ThreadID=[0x7fc], Server=[C:\Windows\System32\BootCriticalUpdatePlugin.dll], CLSID=[{12B3359E-9647-4E6D-93B9-4112B62C7346}], Thread model=[Free], ExceptionPolicy=[0]
+2026-12-23 12:41:41, Info                         RecHost: CRecPluginSurrogate::LoadAndRegisterServerInThreadContext: Loaded server(C:\Windows\System32\BootCriticalUpdatePlugin.dll)
+2026-12-23 12:41:41, Info                         RecHost: CRecPluginSurrogate::LoadAndRegisterServerInThreadContext: Successfully loaded and registered server(C:\Windows\System32\BootCriticalUpdatePlugin.dll)
+2026-12-23 12:41:41, Info                         RecHost: CRecPluginSurrogate::COMGenericThreadingHostThreadProc: LoadAndRegisterServerInThreadContext() succeeded.
+2026-12-23 12:41:41, Info                         RecHost: CRecPluginSurrogate::LoadDllServer finished: Result=[0x0].
+2026-12-23 12:41:41, Info                         RecHost: CRecPluginSurrogate::COMGenericThreadingHostThreadProc: Exiting ThreadID=[0x7fc].
+2026-12-23 12:41:41, Info                         RecHost: Exiting process.
+2026-12-23 12:41:41, Info                         COutOfProcPluginFactory::FreeSurrogateHost: Shutdown in progress.
+2026-12-23 12:41:41, Info                         Plugin                  : Boot Critical Windows Update Recovery Plugin
+2026-12-23 12:41:41, Info                             Class ID            : {12B3359E-9647-4E6D-93B9-4112B62C7346}
+2026-12-23 12:41:41, Info                             Binary location     : C:\Windows\System32\BootCriticalUpdatePlugin.dll
+2026-12-23 12:41:41, Info                             Valid               : Yes
+2026-12-23 12:41:41, Info                             Enabled             : Yes
+2026-12-23 12:41:41, Info                             Allowed             : Yes
+2026-12-23 12:41:41, Info                             Capabilities needed : 0x0000000F
+2026-12-23 12:41:41, Info                             Apartment model     : 0xA0800768
+2026-12-23 12:41:41, Info                             Exception policy    : 0x00000000
+2026-12-23 12:41:41, Info                             KeepNetOn           : No
+2026-12-23 12:41:41, Info                         CheckCloudPlugins: Checking cloud plugins
+2026-12-23 12:41:41, Info                         CheckCloudPlugins: Found 1 plugins that require cloud capabilities
+2026-12-23 12:41:42, Info                  DISM   Initialized Panther logging at C:\Windows\System32\Logfiles\Srt\DISMRepairLogFile.txt
+2026-12-23 12:41:42, Info                  DISM   DISM Provider Store: PID=1924 TID=8 Found and Initialized the DISM Logger. - CDISMProviderStore::Internal_InitializeLogger
+2026-12-23 12:41:42, Info                  DISM   DISM Manager: PID=1924 TID=8 Successfully created the local image session and provider store. - CDISMManager::CreateLocalImageSession
+2026-12-23 12:41:42, Info                  DISM   DISM FFU Provider: PID=1924 TID=8 [C:\] is not recognized by the DISM FFU provider. - CFfuImage::Initialize
+2026-12-23 12:41:42, Info                  DISM   DISM Imaging Provider: PID=1924 TID=8 The provider FfuManager does not support CreateDismImage on C:\ - CGenericImagingManager::CreateDismImage
+2026-12-23 12:41:42, Info                  DISM   DISM VHD Provider: PID=1924 TID=8 [C:\] is not recognized by the DISM VHD provider. - CVhdImage::Initialize
+2026-12-23 12:41:42, Info                  DISM   DISM Imaging Provider: PID=1924 TID=8 The provider VHDManager does not support CreateDismImage on C:\ - CGenericImagingManager::CreateDismImage
+2026-12-23 12:41:42, Info                  DISM   DISM WIM Provider: PID=1924 TID=8 [C:\] is not a WIM mount point. - CWimMountedImageInfo::Initialize
+2026-12-23 12:41:42, Info                  DISM   DISM Imaging Provider: PID=1924 TID=8 The provider WimManager does not support CreateDismImage on C:\ - CGenericImagingManager::CreateDismImage
+2026-12-23 12:41:42, Info                  DISM   DISM Imaging Provider: PID=1924 TID=8 No imaging provider supported CreateDismImage for this path - CGenericImagingManager::CreateDismImage
+2026-12-23 12:41:42, Info                  DISM   DISM WIM Provider: PID=1924 TID=8 [C:\] is not a WIM mount point. - CWimMountedImageInfo::Initialize
+2026-12-23 12:41:42, Info                  DISM   DISM FFU Provider: PID=1924 TID=8 [C:\] is not recognized by the DISM FFU provider. - CFfuImage::Initialize
+2026-12-23 12:41:42, Info                  DISM   DISM VHD Provider: PID=1924 TID=8 [C:\] is not recognized by the DISM VHD provider. - CVhdImage::Initialize
+2026-12-23 12:41:42, Info                  DISM   DISM Manager: PID=1924 TID=8 physical location path: C:\ - CDISMManager::CreateImageSession
+2026-12-23 12:41:42, Info                  DISM   DISM Manager: PID=1924 TID=8 Event name for current DISM session is Global\__?_Volume{d2e1bd12-a066-4e0a-b5ea-6d56e539be45}__1954486892_65536_36130 - CDISMManager::CheckSessionAndLock
+2026-12-23 12:41:42, Info                  DISM   DISM Manager: PID=1924 TID=8 Create session event 0x7b4 for current DISM session and event name is Global\__?_Volume{d2e1bd12-a066-4e0a-b5ea-6d56e539be45}__1954486892_65536_36130  - CDISMManager::CheckSessionAndLock
+2026-12-23 12:41:42, Info                  DISM   DISM Manager: PID=1924 TID=8 Copying DISM from "C:\Windows\System32\Dism" - CDISMManager::CreateImageSessionFromLocation
+2026-12-23 12:41:43, Info                  DISM   DISM Manager: PID=1924 TID=8 Successfully loaded the ImageSession at "X:\windows\SystemTemp\CAC2BA03-23CB-4B1B-8CBE-614148C5E6E5" - CDISMManager::LoadRemoteImageSession
+2026-12-23 12:41:43, Info                  DISM   DISM Image Session: PID=1100 TID=1820 Instantiating the Provider Store. - CDISMImageSession::get_ProviderStore
+2026-12-23 12:41:43, Info                  DISM   DISM OS Provider: PID=1100 TID=1820 Defaulting SystemPath to C:\ - CDISMOSServiceManager::Final_OnConnect
+2026-12-23 12:41:43, Info                  DISM   DISM OS Provider: PID=1100 TID=1820 Defaulting Windows folder to C:\Windows - CDISMOSServiceManager::Final_OnConnect
+2026-12-23 12:41:43, Info                  DISM   DISM Provider Store: PID=1100 TID=1820 Attempting to initialize the logger from the Image Session. - CDISMProviderStore::Final_OnConnect
+2026-12-23 12:41:43, Info                  DISM   DISM Manager: PID=1924 TID=8 Image session successfully loaded from location: X:\windows\SystemTemp\CAC2BA03-23CB-4B1B-8CBE-614148C5E6E5 - CDISMManager::CreateImageSession
+2026-12-23 12:41:43, Info                  DISM   DISM OS Provider: PID=1100 TID=1696 Determined System directory to be C:\Windows\System32 - CDISMOSServiceManager::get_SystemDirectory
+2026-12-23 12:41:45, Info                  DISM   DISM Manager: PID=1924 TID=8 Closing session event handle 0x7b4 - CDISMManager::CleanupImageSessionEntry
+2026-12-23 12:41:45, Info                  DISM   DISM Manager: DeletePath: Attempting to obliterate [X:\windows\SystemTemp\CAC2BA03-23CB-4B1B-8CBE-614148C5E6E5] (final path [\\?\Volume{d9b257fc-684e-4dcb-ab79-03cfa2f6b750}\Windows\SystemTemp\CAC2BA03-23CB-4B1B-8CBE-614148C5E6E5]).
+2026-12-23 12:41:46, Info                  CSI    00000001 Shim considered [l:124]'\??\C:\Windows\WinSxS\amd64_microsoft-windows-servicingstack_31bf3856ad364e35_10.0.26100.10248_none_51ad9cac74a02bdd\wcp.dll' : got STATUS_SUCCESS
+2026-12-23 12:41:46, Info                  DISM   Initialized Panther logging at C:\Windows\System32\Logfiles\Srt\DISMRepairLogFile.txt
+2026-12-23 12:41:46, Info                  DISM   DISM Provider Store: PID=1924 TID=976 Found and Initialized the DISM Logger. - CDISMProviderStore::Internal_InitializeLogger
+2026-12-23 12:41:46, Info                  DISM   DISM Manager: PID=1924 TID=976 Successfully created the local image session and provider store. - CDISMManager::CreateLocalImageSession
+2026-12-23 12:41:46, Info                  DISM   DISM FFU Provider: PID=1924 TID=976 [C:\] is not recognized by the DISM FFU provider. - CFfuImage::Initialize
+2026-12-23 12:41:46, Info                  DISM   DISM Imaging Provider: PID=1924 TID=976 The provider FfuManager does not support CreateDismImage on C:\ - CGenericImagingManager::CreateDismImage
+2026-12-23 12:41:46, Info                  DISM   DISM VHD Provider: PID=1924 TID=976 [C:\] is not recognized by the DISM VHD provider. - CVhdImage::Initialize
+2026-12-23 12:41:46, Info                  DISM   DISM Imaging Provider: PID=1924 TID=976 The provider VHDManager does not support CreateDismImage on C:\ - CGenericImagingManager::CreateDismImage
+2026-12-23 12:41:46, Info                  DISM   DISM WIM Provider: PID=1924 TID=976 [C:\] is not a WIM mount point. - CWimMountedImageInfo::Initialize
+2026-12-23 12:41:46, Info                  DISM   DISM Imaging Provider: PID=1924 TID=976 The provider WimManager does not support CreateDismImage on C:\ - CGenericImagingManager::CreateDismImage
+2026-12-23 12:41:46, Info                  DISM   DISM Imaging Provider: PID=1924 TID=976 No imaging provider supported CreateDismImage for this path - CGenericImagingManager::CreateDismImage
+2026-12-23 12:41:46, Info                  DISM   DISM WIM Provider: PID=1924 TID=976 [C:\] is not a WIM mount point. - CWimMountedImageInfo::Initialize
+2026-12-23 12:41:46, Info                  DISM   DISM FFU Provider: PID=1924 TID=976 [C:\] is not recognized by the DISM FFU provider. - CFfuImage::Initialize
+2026-12-23 12:41:46, Info                  DISM   DISM VHD Provider: PID=1924 TID=976 [C:\] is not recognized by the DISM VHD provider. - CVhdImage::Initialize
+2026-12-23 12:41:46, Info                  DISM   DISM Manager: PID=1924 TID=976 physical location path: C:\ - CDISMManager::CreateImageSession
+2026-12-23 12:41:46, Info                  DISM   DISM Manager: PID=1924 TID=976 Event name for current DISM session is Global\__?_Volume{d2e1bd12-a066-4e0a-b5ea-6d56e539be45}__1954486892_65536_36130 - CDISMManager::CheckSessionAndLock
+2026-12-23 12:41:46, Info                  DISM   DISM Manager: PID=1924 TID=976 Create session event 0x738 for current DISM session and event name is Global\__?_Volume{d2e1bd12-a066-4e0a-b5ea-6d56e539be45}__1954486892_65536_36130  - CDISMManager::CheckSessionAndLock
+2026-12-23 12:41:46, Info                  DISM   DISM Manager: PID=1924 TID=976 Copying DISM from "C:\Windows\System32\Dism" - CDISMManager::CreateImageSessionFromLocation
+2026-12-23 12:41:47, Info                  DISM   DISM Manager: PID=1924 TID=976 Successfully loaded the ImageSession at "X:\windows\SystemTemp\3C046C55-8900-4811-8B04-5CDDA2CD7F49" - CDISMManager::LoadRemoteImageSession
+2026-12-23 12:41:47, Info                  DISM   DISM Image Session: PID=2004 TID=2024 Instantiating the Provider Store. - CDISMImageSession::get_ProviderStore
+2026-12-23 12:41:47, Info                  DISM   DISM OS Provider: PID=2004 TID=2024 Defaulting SystemPath to C:\ - CDISMOSServiceManager::Final_OnConnect
+2026-12-23 12:41:47, Info                  DISM   DISM OS Provider: PID=2004 TID=2024 Defaulting Windows folder to C:\Windows - CDISMOSServiceManager::Final_OnConnect
+2026-12-23 12:41:47, Info                  DISM   DISM Provider Store: PID=2004 TID=2024 Attempting to initialize the logger from the Image Session. - CDISMProviderStore::Final_OnConnect
+2026-12-23 12:41:47, Info                  DISM   DISM Manager: PID=1924 TID=976 Image session successfully loaded from location: X:\windows\SystemTemp\3C046C55-8900-4811-8B04-5CDDA2CD7F49 - CDISMManager::CreateImageSession
+2026-12-23 12:41:47, Info                  DISM   DISM OS Provider: PID=2004 TID=2036 Determined System directory to be C:\Windows\System32 - CDISMOSServiceManager::get_SystemDirectory
+2026-12-23 12:41:49, Info                  DISM   DISM Manager: PID=1924 TID=976 Closing session event handle 0x738 - CDISMManager::CleanupImageSessionEntry
+2026-12-23 12:41:49, Info                  DISM   DISM Manager: DeletePath: Attempting to obliterate [X:\windows\SystemTemp\3C046C55-8900-4811-8B04-5CDDA2CD7F49] (final path [\\?\Volume{d9b257fc-684e-4dcb-ab79-03cfa2f6b750}\Windows\SystemTemp\3C046C55-8900-4811-8B04-5CDDA2CD7F49]).
+2026-12-23 12:41:50, Info                         Skipping bugcheck analysis
+2026-12-23 12:41:50, Info                         Plugin mode part is not executed yet. Do not display the error screen.
+2026-12-23 12:41:50, Info                         Legacy remediation didn't fix the device, continue with plugin execution.
+2026-12-23 12:41:50, Info                         Start: Plugin Execution
+2026-12-23 12:41:50, Info                         StartNetwork: StartNetwork starts
+2026-12-23 12:41:50, Info                         StartNetwork: Network is not connected, need to start network
+2026-12-23 12:41:50, Info                         ------Start of CloudRecShutdown-----
+2026-12-23 12:41:50, Info                         ------End of CloudRecShutdown-----
+2026-12-23 12:41:50, Info                         StartNetwork: Starting network service
+2026-12-23 12:41:50, Info                         ------Start of CloudRecInitialize-----
+2026-12-23 12:41:50, Info                         Setting up main OS
+2026-12-23 12:41:50, Info                         Main OS setup completed
+2026-12-23 12:41:52, Info                         Tearing down main OS

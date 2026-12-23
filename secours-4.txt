@@ -1,0 +1,27 @@
+WARNING: The virtual machine is already in the specified state.
+SUCCESS: The scheduled task "nettoie" has successfully been created.
+SUCCESS: Attempted to run the scheduled task "nettoie".
+The operation completed successfully.
+
+The operation completed successfully.
+
+
+HKEY_LOCAL_MACHINE\MCSYS\ControlSet001\Enum\ROOT\ACPI_HAL
+HKEY_LOCAL_MACHINE\MCSYS\ControlSet001\Enum\ROOT\BasicDisplay
+HKEY_LOCAL_MACHINE\MCSYS\ControlSet001\Enum\ROOT\BasicRender
+HKEY_LOCAL_MACHINE\MCSYS\ControlSet001\Enum\ROOT\CompositeBus
+HKEY_LOCAL_MACHINE\MCSYS\ControlSet001\Enum\ROOT\KDNIC
+HKEY_LOCAL_MACHINE\MCSYS\ControlSet001\Enum\ROOT\mssmbios
+HKEY_LOCAL_MACHINE\MCSYS\ControlSet001\Enum\ROOT\NdisVirtualBus
+HKEY_LOCAL_MACHINE\MCSYS\ControlSet001\Enum\ROOT\RDPBUS
+HKEY_LOCAL_MACHINE\MCSYS\ControlSet001\Enum\ROOT\spaceport
+HKEY_LOCAL_MACHINE\MCSYS\ControlSet001\Enum\ROOT\SYSTEM
+HKEY_LOCAL_MACHINE\MCSYS\ControlSet001\Enum\ROOT\UMBUS
+HKEY_LOCAL_MACHINE\MCSYS\ControlSet001\Enum\ROOT\vdrvroot
+HKEY_LOCAL_MACHINE\MCSYS\ControlSet001\Enum\ROOT\VID
+HKEY_LOCAL_MACHINE\MCSYS\ControlSet001\Enum\ROOT\volmgr
+The operation completed successfully.
+
+fini 
+relance sans les appareils factices 11:43:20 AM
+11:43:21 18601 'MCIE-ESSAI' successfully booted an operating system. (Virtual machine ID 33F4EBAE-2375-4440-9DB8-168EC4306999)

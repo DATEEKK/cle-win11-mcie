@@ -1,0 +1,6 @@
+﻿8790582 PC coupe pendant la derniere minute de l'installation : le rapport se fait a la session suivante
+change : Scripts\MiseANiveau.ps1
+change : Scripts\PostInstall.ps1
+change : Scripts\Verify.ps1
+3 fichier(s) change(s) sur la cle
+

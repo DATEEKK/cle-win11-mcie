@@ -1,0 +1,276 @@
+﻿Journal de diagnostic et de réparation de l’outil de redémarrage système
+---------------------------
+Dernier démarrage réussi : ‎23/‎12/‎2026 11:27:57 (GMT)
+Nombre de tentatives de réparation : 2
+
+Détails de session
+---------------------------
+Disque système = \Device\Harddisk0
+Répertoire Windows = C:\Windows
+Exécution AutoChk = 0
+Nombre de causes initiales = 0
+
+Test effectué : 
+---------------------------
+Nom : Informations sur le système d’exploitation principal de la build
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 1000 ms
+
+Test effectué : 
+---------------------------
+Nom : Informations concernant l’échec de la génération
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 62 ms
+
+Test effectué : 
+---------------------------
+Nom : Informations sur le plug-in de récupération du système d’exploitation de la build
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 0 ms
+
+Test effectué : 
+---------------------------
+Nom : Informations sur le plug-in principal du système d’exploitation de la build
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 344 ms
+
+Test effectué : 
+---------------------------
+Nom : Vérifier les plug-ins cloud
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 0 ms
+
+Test effectué : 
+---------------------------
+Nom : Rechercher les mises à jour
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 0 ms
+
+Test effectué : 
+---------------------------
+Nom : Test du disque système
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 0 ms
+
+Test effectué : 
+---------------------------
+Nom : Diagnostic des défaillances de disque
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 0 ms
+
+Test effectué : 
+---------------------------
+Nom : Test des métadonnées de disque
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 141 ms
+
+Test effectué : 
+---------------------------
+Nom : Test des métadonnées de disque
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 0 ms
+
+Test effectué : 
+---------------------------
+Nom : Test du système d’exploitation cible
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 31 ms
+
+Test effectué : 
+---------------------------
+Nom : Vérification du contenu de volume
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 78 ms
+
+Test effectué : 
+---------------------------
+Nom : Diagnostic du gestionnaire de démarrage
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 0 ms
+
+Test effectué : 
+---------------------------
+Nom : Diagnostic du journal de démarrage du système
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 16 ms
+
+Test effectué : 
+---------------------------
+Nom : Diagnostic du journal d’événements
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 0 ms
+
+Test effectué : 
+---------------------------
+Nom : Vérification de l’état interne
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 0 ms
+
+Test effectué : 
+---------------------------
+Nom : Rechercher le LCU installé
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 3718 ms
+
+Test effectué : 
+---------------------------
+Nom : Rechercher les mises à jour de pilote installées
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 766 ms
+
+Test effectué : 
+---------------------------
+Nom : Rechercher les installations de package en attente
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 2969 ms
+
+Test effectué : 
+---------------------------
+Nom : Test de l’état du démarrage
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 0 ms
+
+Test effectué : 
+---------------------------
+Nom : Vérification de l’état de l’installation
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 31 ms
+
+Test effectué : 
+---------------------------
+Nom : Test des ruches du Registre
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 344 ms
+
+Test effectué : 
+---------------------------
+Nom : Diagnostic du journal du démarrage Windows
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 0 ms
+
+Test effectué : 
+---------------------------
+Nom : Analyse de la vérification d’erreur
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 0 ms
+
+Test effectué : 
+---------------------------
+Nom : Démarrer le réseau pour la remédiation Cloud
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 36187 ms
+
+Test effectué : 
+---------------------------
+Nom : Détecter la correction via des plug-ins locaux
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 0 ms
+
+Test effectué : 
+---------------------------
+Nom : Détecter la correction via des plug-ins cloud
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 71953 ms
+
+---------------------------
+---------------------------
+Détails de session
+---------------------------
+Disque système = \Device\Harddisk0
+Répertoire Windows = C:\Windows
+Exécution AutoChk = 0
+Nombre de causes initiales = 1
+
+Test effectué : 
+---------------------------
+Nom : Informations sur le système d’exploitation principal de la build
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 1000 ms
+
+Test effectué : 
+---------------------------
+Nom : Informations concernant l’échec de la génération
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 296 ms
+
+Test effectué : 
+---------------------------
+Nom : Informations sur le plug-in de récupération du système d’exploitation de la build
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 0 ms
+
+Test effectué : 
+---------------------------
+Nom : Informations sur le plug-in principal du système d’exploitation de la build
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 297 ms
+
+Test effectué : 
+---------------------------
+Nom : Vérifier les plug-ins cloud
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 0 ms
+
+Test effectué : 
+---------------------------
+Nom : Rechercher les mises à jour
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 0 ms
+
+Test effectué : 
+---------------------------
+Nom : Test du disque système
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 0 ms
+
+Test effectué : 
+---------------------------
+Nom : Diagnostic des défaillances de disque
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 0 ms
+
+Test effectué : 
+---------------------------
+Nom : Test des métadonnées de disque
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 157 ms
+
+Test effectué : 
+---------------------------
+Nom : Test des métadonnées de disque
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 15 ms
+
+Test effectué : 
+---------------------------
+Nom : Test du système d’exploitation cible
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 16 ms
+
+Test effectué : 
+---------------------------
+Nom : Vérification du contenu de volume
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 94 ms
+
+Test effectué : 
+---------------------------
+Nom : Diagnostic du gestionnaire de démarrage
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 0 ms
+
+Test effectué : 
+---------------------------
+Nom : Diagnostic du journal de démarrage du système
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 0 ms
+
+Test effectué : 
+---------------------------
+Nom : Diagnostic du journal d’événements
+Résultat : Opération correctement terminée. Code d’erreur =  0x0
+Durée = 0 ms
+
+Test effectué : 
+---------------------------
+Nom : Vérification de  

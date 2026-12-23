@@ -1,0 +1,62 @@
+﻿11:09:11 AM 0|2026-12-23 12:08:59 [INFO] Office 365 : attente de la fin des mises a jour deja lancees
+11:10:53 AM 0|2026-12-23 12:10:52 [OK] Installation d'avance : 3 mise(s) a jour sur 3
+11:15:51 AM 0|2026-12-23 12:15:45 [OK] Mises a jour Windows et pilotes (tour 1) : 3 installee(s) sur 3 pendant les logiciels
+11:16:03 AM 0|2026-12-23 12:15:59 [ETAPE] Agent GLPI
+11:16:38 AM 0|2026-12-23 12:16:30 [ETAPE] Point de restauration
+11:16:49 AM 0|2026-12-23 12:16:42 [OK] Point de restauration : MCIE - Installation terminee
+11:17:01 AM 0|2026-12-23 12:17:00 [OK] Mise en veille : Jamais, sur secteur et sur batterie
+11:17:12 AM 0|2026-12-23 12:17:05 [ETAPE] Verification finale
+11:17:34 AM 1|2026-12-23 12:17:29 [OK] Icones du bureau rangees : 13 icones, 4 lignes
+639336205378739926|Préparation de Windows
+639336207495066841|Réglages de Windows
+639336207691929561|Applications
+639336207956037087|Office 365
+639336213446371202|Bureau
+639336213446528493|Connexion à Internet (attente du câble comprise)
+639336213456237991|Mises à jour : téléchargement
+639336213456377262|Mises à jour : recherche
+639336213597194541|Agent GLPI
+639336213904528101|Point de restauration
+639336214029507551|Finalisation
+639336214256850991|#FIN
+2026-12-23 12:02:21 [INFO] Retire : Microsoft.OutlookForWindows
+2026-12-23 12:02:57 [OK] Aide MCIE : installe, client contrat
+2026-12-23 12:02:58 [OK] Google Chrome : installeur code 0
+2026-12-23 12:04:29 [OK] Adobe Reader : installeur code 0
+2026-12-23 12:04:30 [OK] Applications par defaut : 5 association(s) importee(s) (code 0)
+2026-12-23 12:05:57 [OK] Compte administrateur MCIE07 : Cree, membre des Administrateurs
+2026-12-23 12:06:06 [INFO] Mises a jour pendant l'installation d'Office : oui
+2026-12-23 12:06:06 [OK] Apparence : Fond d'ecran centre, mode sombre, ecran de verrouillage
+2026-12-23 12:06:08 [OK] Effets visuels : Parametres personnalises appliques
+2026-12-23 12:06:08 [OK] Assistance a distance : Desactivee
+2026-12-23 12:06:08 [OK] Bureau et barre des taches : Recherche en grand, icones Ce PC / Documents / Telechargements
+2026-12-23 12:06:08 [OK] Raccourcis du bureau : Ce PC, Documents, Telechargements, Corbeille ; barre des taches : programmes par defaut retires
+2026-12-23 12:06:09 [OK] Protection du systeme : Activee sur C: (max 10%)
+2026-12-23 12:06:09 [OK] Google Chrome : deja installe
+2026-12-23 12:06:18 [OK] VLC : installeur de la cle (VLC.msi) code 0
+2026-12-23 12:06:20 [OK] WinRAR : installeur de la cle (WinRAR.exe) code 0
+2026-12-23 12:06:20 [OK] Adobe Reader : deja installe
+2026-12-23 12:06:32 [OK] AnyDesk : installe, demarre avec Windows
+2026-12-23 12:06:35 [OK] Aide MCIE : installe, client contrat
+2026-12-23 12:06:35 [ETAPE] Office 365
+2026-12-23 12:07:08 [OK] Messages de securite et maintenance : Toutes les cases modifiables sont decochees (10)
+2026-12-23 12:07:34 [OK] Google Chrome : Google choisi comme moteur de recherche, AdBlock visible en haut
+2026-12-23 12:07:50 [OK] Telechargement d'avance : 3 mise(s) a jour
+2026-12-23 12:08:59 [ERREUR] Office 365 : code -1, deuxieme essai
+2026-12-23 12:08:59 [INFO] Office 365 : attente de la fin des mises a jour deja lancees
+2026-12-23 12:10:52 [OK] Installation d'avance : 3 mise(s) a jour sur 3
+2026-12-23 12:15:44 [OK] Office 365 : installe depuis la cle en 5 min, code 0
+2026-12-23 12:15:44 [ETAPE] Reseau et mises a jour
+2026-12-23 12:15:44 [OK] Reseau : Rallume apres l'installation hors ligne
+2026-12-23 12:15:45 [OK] Mises a jour Windows et pilotes (tour 1) : 3 installee(s) sur 3 pendant les logiciels
+2026-12-23 12:15:59 [OK] Mises a jour Windows et pilotes : Derniere recherche a 12:15 : plus rien a installer, pilotes facultatifs compris
+2026-12-23 12:16:30 [OK] Agent GLPI : installe, TAG ESSAI1
+2026-12-23 12:16:42 [OK] Point de restauration : MCIE - Installation terminee
+2026-12-23 12:17:00 [OK] Messages de securite et maintenance : Toutes les cases modifiables sont decochees (11)
+2026-12-23 12:17:00 [OK] Mise en veille : Jamais, sur secteur et sur batterie
+2026-12-23 12:17:05 [OK] Icones a cote de l'heure : Aide MCIE
+2026-12-23 12:17:26 [OK] Rapport : C:\MCIE\Logs\Rapport-MCIE-PC-PRO-20261223-1217.html (Installation conforme)
+2026-12-23 12:17:29 [OK] Icones du bureau rangees : 13 icones, 4 lignes
+12:08:44 pris True
+12:11:15 rendu
+

@@ -1,0 +1,9 @@
+WARNING: Task may not run because /ST is earlier than current time.
+Select-String : Cannot find path 'D:\nettoie.txt' because it does not exist.
+At D:\secours-4.ps1:1 char:772
++ ...  -and -not (Select-String D:\nettoie.txt -Pattern '^fini' -EA 0)) { S ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: (D:\nettoie.txt:String) [Select-String], ItemNotFou 
+   ndException
+    + FullyQualifiedErrorId : PathNotFound,Microsoft.PowerShell.Commands.SelectStringCommand
+ 

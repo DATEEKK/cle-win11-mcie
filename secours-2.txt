@@ -1,0 +1,88 @@
+Off
+WorkDir 1 12/23/2026 11:32:13
+bcdinfo.txt 5124 12/23/2026 11:32:22
+bootfailure.txt 4 12/23/2026 11:32:21
+bootstat.dat 67584 12/23/2026 11:31:46
+diagerr.xml 24611 12/23/2026 11:35:55
+diagwrn.xml 19371 12/23/2026 11:35:55
+disklayout.txt 2130 12/23/2026 11:32:27
+DISMRepairLogFile.txt 1439524 12/23/2026 11:34:02
+setupact.log 116950 12/23/2026 11:35:55
+setuperr.log 2223 12/23/2026 11:35:51
+setupmem.dmp 877863 12/23/2026 11:32:13
+SrSettings.TMP.ini 112 12/23/2026 11:33:21
+SrtTrail.log 35784 12/23/2026 11:35:51
+SrtTrail.txt 16386 12/23/2026 11:35:51
+SRT_STATE.INI 0 12/23/2026 11:32:12
+--- dumps
+--- evenements
+11:30:15 Service Control Manager 7040 The start type of the IsolationSession service was changed from D‚marrage automatique to D‚marrage … la demande.
+11:30:01 Microsoft-Windows-DistributedCOM 10016 The propres … l'application permission settings do not grant Local Ex‚cution permission for the COM Server application with CLSID 
+11:30:01 Microsoft-Windows-DistributedCOM 10016 The propres … l'application permission settings do not grant Local Ex‚cution permission for the COM Server application with CLSID 
+11:30:01 Microsoft-Windows-DistributedCOM 10016 The propres … l'application permission settings do not grant Local Ex‚cution permission for the COM Server application with CLSID 
+11:29:59 Service Control Manager 7023 The Gestionnaire des cartes t‚l‚charg‚es service terminated with the following error: 
+11:29:58 Microsoft-Windows-Time-Service 37 The time provider NtpClient is currently receiving valid time data from time.windows.com,0x9 (ntp.m|0x9|0.0.0.0:123->168.61.215.74:123).
+11:29:58 Microsoft-Windows-Kernel-General 1 The system time has changed to ?2026?-?12?-?23T11:29:58.744924800Z from ?2026?-?12?-?23T11:29:58.744668500Z.
+11:29:58 Microsoft-Windows-Kernel-General 24 The time zone information was refreshed with exit reason 0. Current time zone bias is -60.
+11:29:44 Service Control Manager 7045 A service was installed in the system.
+11:29:28 Service Control Manager 7045 A service was installed in the system.
+11:29:26 Microsoft-Windows-Kernel-General 16 The access history in hive \??\C:\Users\Client Pro\AppData\Local\Packages\Microsoft.WindowsStore_8wekyb3d8bbwe\Settings\settings.dat was cleared updating 0 keys and creating 0 modified pages.
+11:29:24 Service Control Manager 7040 The start type of the Programme d'installation pour les modules Windows service was changed from D‚marrage automatique to D‚marrage … la demande.
+11:29:20 Service Control Manager 7040 The start type of the Service de l'Assistant Compatibilit‚ des programmes service was changed from D‚marrage … la demande to D‚marrage automatique.
+11:29:16 Service Control Manager 7040 The start type of the Programme d'installation pour les modules Windows service was changed from D‚marrage … la demande to D‚marrage automatique.
+11:29:12 Microsoft-Windows-Time-Service 37 The time provider NtpClient is currently receiving valid time data from time.windows.com,0x9 (ntp.m|0x9|0.0.0.0:123->168.61.215.74:123).
+11:29:12 Microsoft-Windows-Time-Service 137 NtpClient succeeds in resolving manual peer time.windows.com,0x9 after a previous failure.
+11:29:12 Microsoft-Windows-Kernel-General 1 The system time has changed to ?2026?-?12?-?23T11:29:12.461014900Z from ?2026?-?12?-?23T11:29:12.460692200Z.
+11:29:12 Microsoft-Windows-Kernel-General 24 The time zone information was refreshed with exit reason 0. Current time zone bias is -60.
+11:29:09 Microsoft-Windows-UserModePowerService 12 Process C:\Windows\System32\powercfg.exe (process ID:6700) reset policy scheme from {381b4222-f694-41f0-9685-ff5bb260df2e} to {381b4222-f694-41f0-9685-ff5bb260df2e}
+11:29:05 Service Control Manager 7040 The start type of the Programme d'installation pour les modules Windows service was changed from D‚marrage automatique to D‚marrage … la demande.
+11:29:01 Microsoft-Windows-TPM-WMI 1281 This event triggers the TBS device identifier generation.
+11:28:57 Microsoft-Windows-Hyper-V-Netvsc 11 Miniport NIC 'Microsoft Hyper-V Network Adapter' restarted
+11:28:57 Microsoft-Windows-Hyper-V-Netvsc 3 The miniport 'Microsoft Hyper-V Network Adapter' was successfully initialized
+11:28:57 Microsoft-Windows-Hyper-V-Netvsc 12 Miniport NIC 'Microsoft Hyper-V Network Adapter' connected
+11:28:57 Microsoft-Windows-Hyper-V-Netvsc 1 The VM and host networking components successfully negotiated protocol version '6.1'
+11:28:51 Service Control Manager 7040 The start type of the Programme d'installation pour les modules Windows service was changed from D‚marrage … la demande to D‚marrage automatique.
+11:28:50 Service Control Manager 7040 The start type of the Programme d'installation pour les modules Windows service was changed from D‚marrage automatique to D‚marrage … la demande.
+11:28:46 Service Control Manager 7040 The start type of the Programme d'installation pour les modules Windows service was changed from D‚marrage … la demande to D‚marrage automatique.
+11:28:33 Microsoft-Windows-Kernel-General 16 The access history in hive \??\C:\Users\Client Pro\AppData\Local\Packages\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\Settings\settings.dat was cleared updating 0 keys and creating 0 modified pages.
+11:28:33 Microsoft-Windows-Kernel-General 16 The access history in hive \??\C:\Users\Client Pro\AppData\Local\Packages\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\Settings\settings.dat was cleared updating 0 keys and creating 0 modified pages.
+11:28:32 Microsoft-Windows-Kernel-General 16 The access history in hive \??\C:\Users\Client Pro\AppData\Local\Packages\Microsoft.AAD.BrokerPlugin_cw5n1h2txyewy\Settings\settings.dat was cleared updating 0 keys and creating 0 modified pages.
+11:28:32 Microsoft-Windows-Kernel-General 16 The access history in hive \??\C:\Users\Client Pro\AppData\Local\Packages\Microsoft.Windows.ContentDeliveryManager_cw5n1h2txyewy\Settings\settings.dat was cleared updating 0 keys and creating 0 modified pages.
+11:28:31 Service Control Manager 7040 The start type of the IsolationSession service was changed from D‚marrage … la demande to D‚marrage automatique.
+11:28:29 Microsoft-Windows-GroupPolicy 1501 The Group Policy settings for the user were processed successfully. There were no changes detected since the last successful processing of Group Policy.
+11:28:28 Microsoft-Windows-Winlogon 7001 User Logon Notification for Customer Experience Improvement Program
+11:28:27 Microsoft-Windows-Winlogon 7002 User Logoff Notification for Customer Experience Improvement Program
+11:28:24 Microsoft-Windows-DistributedCOM 10016 The propres … l'application permission settings do not grant Local Activation permission for the COM Server application with CLSID 
+11:28:17 Microsoft-Windows-Kernel-General 16 The access history in hive \??\C:\Users\defaultuser0\AppData\Local\Packages\Microsoft.Windows.ContentDeliveryManager_cw5n1h2txyewy\Settings\settings.dat was cleared updating 0 keys and creating 0 modified pages.
+11:28:17 Microsoft-Windows-Kernel-General 16 The access history in hive \??\C:\Users\defaultuser0\AppData\Local\Packages\Microsoft.Windows.CloudExperienceHost_cw5n1h2txyewy\Settings\settings.dat was cleared updating 0 keys and creating 0 modified pages.
+11:28:15 Microsoft-Windows-Kernel-General 16 The access history in hive \??\C:\Users\defaultuser0\AppData\Local\Packages\Microsoft.AAD.BrokerPlugin_cw5n1h2txyewy\Settings\settings.dat was cleared updating 0 keys and creating 0 modified pages.
+--- pantherlog
+bootstat.dat 67584 12/23/2026 11:33:24
+--- efi
+efi 1 314572800
+11:36:59 18502 'MCIE-ESSAI' was turned off. (Virtual machine ID 33F4EBAE-2375-4440-9DB8-168EC4306999)
+11:33:44 18601 'MCIE-ESSAI' successfully booted an operating system. (Virtual machine ID 33F4EBAE-2375-4440-9DB8-168EC4306999)
+11:33:40 18590 'MCIE-ESSAI' has encountered a fatal error.  The guest operating system reported that it failed with the following error codes: ErrorCode0: 0xF, ErrorCode1: 0x0, ErrorCode2: 0x0, ErrorCode3: 0x0, ErrorCode4: 0x0,  PreOSId: 3, VTL 0x0.  If the problem persists, contact Product Support for the guest operating system.  (Virtual machine ID 33F4EBAE-2375-4440-9DB8-168EC4306999)
+11:33:40 3086 'MCIE-ESSAI' The -2375-4440-9DB8-168EC4306999 repository has logged performance summary (Virtual machine ID {00330033-0046-0034-4500-420041004500}) [runtime]: Finished starting the VM's VMWP
+11:33:40 3086 'MCIE-ESSAI' The -2375-4440-9DB8-168EC4306999 repository has logged performance summary (Virtual machine ID {00330033-0046-0034-4500-420041004500}) [configuration]: Finished starting the VM's VMWP
+11:33:40 18514 'MCIE-ESSAI' was reset by the guest operating system. (Virtual machine ID 33F4EBAE-2375-4440-9DB8-168EC4306999)
+11:33:40 12597 'MCIE-ESSAI' Network Adapter (33F4EBAE-2375-4440-9DB8-168EC4306999--91CF5EE1-30AD-4497-A9D2-989DDEDA515F) Connected to virtual network. (Virtual Machine ID 33F4EBAE-2375-4440-9DB8-168EC4306999)
+11:33:29 18590 'MCIE-ESSAI' has encountered a fatal error.  The guest operating system reported that it failed with the following error codes: ErrorCode0: 0x7E, ErrorCode1: 0xFFFFFFFFC0000005, ErrorCode2: 0xFFFFF807576853EE, ErrorCode3: 0xFFFFCF88090897C8, ErrorCode4: 0xFFFFCF8809088FE0,  PreOSId: 0, VTL 0x0.  If the problem persists, contact Product Support for the guest operating system.  (Virtual machine ID 33F4EBAE-2375-4440-9DB8-168EC4306999)
+11:33:25 18601 'MCIE-ESSAI' successfully booted an operating system. (Virtual machine ID 33F4EBAE-2375-4440-9DB8-168EC4306999)
+11:33:25 3086 'MCIE-ESSAI' The -2375-4440-9DB8-168EC4306999 repository has logged performance summary (Virtual machine ID {00330033-0046-0034-4500-420041004500}) [runtime]: Finished starting the VM's VMWP
+11:33:25 3086 'MCIE-ESSAI' The -2375-4440-9DB8-168EC4306999 repository has logged performance summary (Virtual machine ID {00330033-0046-0034-4500-420041004500}) [configuration]: Finished starting the VM's VMWP
+11:33:25 18514 'MCIE-ESSAI' was reset by the guest operating system. (Virtual machine ID 33F4EBAE-2375-4440-9DB8-168EC4306999)
+11:33:25 12597 'MCIE-ESSAI' Network Adapter (33F4EBAE-2375-4440-9DB8-168EC4306999--91CF5EE1-30AD-4497-A9D2-989DDEDA515F) Connected to virtual network. (Virtual Machine ID 33F4EBAE-2375-4440-9DB8-168EC4306999)
+11:32:01 18601 'MCIE-ESSAI' successfully booted an operating system. (Virtual machine ID 33F4EBAE-2375-4440-9DB8-168EC4306999)
+11:31:57 18590 'MCIE-ESSAI' has encountered a fatal error.  The guest operating system reported that it failed with the following error codes: ErrorCode0: 0xF, ErrorCode1: 0x0, ErrorCode2: 0x0, ErrorCode3: 0x0, ErrorCode4: 0x0,  PreOSId: 3, VTL 0x0.  If the problem persists, contact Product Support for the guest operating system.  (Virtual machine ID 33F4EBAE-2375-4440-9DB8-168EC4306999)
+11:31:57 3086 'MCIE-ESSAI' The -2375-4440-9DB8-168EC4306999 repository has logged performance summary (Virtual machine ID {00330033-0046-0034-4500-420041004500}) [runtime]: Finished starting the VM's VMWP
+11:31:57 3086 'MCIE-ESSAI' The -2375-4440-9DB8-168EC4306999 repository has logged performance summary (Virtual machine ID {00330033-0046-0034-4500-420041004500}) [configuration]: Finished starting the VM's VMWP
+11:31:57 18514 'MCIE-ESSAI' was reset by the guest operating system. (Virtual machine ID 33F4EBAE-2375-4440-9DB8-168EC4306999)
+11:31:57 12597 'MCIE-ESSAI' Network Adapter (33F4EBAE-2375-4440-9DB8-168EC4306999--91CF5EE1-30AD-4497-A9D2-989DDEDA515F) Connected to virtual network. (Virtual Machine ID 33F4EBAE-2375-4440-9DB8-168EC4306999)
+11:31:52 18590 'MCIE-ESSAI' has encountered a fatal error.  The guest operating system reported that it failed with the following error codes: ErrorCode0: 0x7E, ErrorCode1: 0xFFFFFFFFC0000005, ErrorCode2: 0xFFFFF8012D5253EE, ErrorCode3: 0xFFFF9100D63E67C8, ErrorCode4: 0xFFFF9100D63E5FE0,  PreOSId: 0, VTL 0x0.  If the problem persists, contact Product Support for the guest operating system.  (Virtual machine ID 33F4EBAE-2375-4440-9DB8-168EC4306999)
+11:31:48 18601 'MCIE-ESSAI' successfully booted an operating system. (Virtual machine ID 33F4EBAE-2375-4440-9DB8-168EC4306999)
+11:31:47 3086 'MCIE-ESSAI' The -2375-4440-9DB8-168EC4306999 repository has logged performance summary (Virtual machine ID {00330033-0046-0034-4500-420041004500}) [runtime]: Finished starting the VM's VMWP
+11:31:47 3086 'MCIE-ESSAI' The -2375-4440-9DB8-168EC4306999 repository has logged performance summary (Virtual machine ID {00330033-0046-0034-4500-420041004500}) [configuration]: Finished starting the VM's VMWP
+11:31:47 18514 'MCIE-ESSAI' was reset by the guest operating system. (Virtual machine ID 33F4EBAE-2375-4440-9DB8-168EC4306999)
+11:31:47 12597 'MCIE-ESSAI' Network Adapter (33F4EBAE-2375-4440-9DB8-168EC4306999--91CF5EE1-30AD-4497-A9D2-989DDEDA515F) Connected to virtual network. (Virtual Machine ID 33F4EBAE-2375-4440-9DB8-168EC4306999)
+relance 11:41:11 AM

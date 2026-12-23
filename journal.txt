@@ -1,0 +1,108 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261223120200
+Username: runnervm8z2it\runneradmin
+RunAs User: runnervm8z2it\runneradmin
+Configuration Name: 
+Machine: runnervm8z2it (Microsoft Windows NT 10.0.26100.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File D:\a\cle-win11-mcie\cle-win11-mcie\tools\Creer-Cle.ps1 -Edition Pro -Suivi D:\suivi -DiskNumber 2 -TailleDisque 62277025792
+Process ID: 400
+PSVersion: 5.1.26100.34029
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.34029
+BuildVersion: 10.0.26100.34029
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+WARNING: Pas de token GitHub valable : réglages de l'entreprise pris dans le fichier config-prive.ini de ce PC, peut-être anciens.
+
+=== Vérification de la clé USB ===
+
+Number FriendlyName      Taille (Go)
+------ ------------      -----------
+     2 Msft Virtual Disk          58
+
+
+La cle 'Msft Virtual Disk' (58 Go) va etre effacee, sauf son dossier Rapports.
+
+=== Vérification de la version de Windows 11 ===
+Version trouvee : 26300.10251.261209-2346.26h2_ge_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_fr-fr.esd (6.1 Go)
+Windows : 26300.10251 sur ce PC, 26300.10251 chez Microsoft : a jour, rien a changer
+
+=== Windows 11 est déjà prêt sur ce PC ===
+
+=== Ajout de la configuration MCIE ===
+Compte de secours : MCIE07 sera cree sur les PC.
+WARNING: Bitdefender : pas de lien (LIEN_BITDEFENDER) lu sur GitHub, il ne sera pas propose.
+
+=== Google Chrome ===
+Google Chrome : en cache (0 jours), pas de telechargement
+
+=== VLC ===
+VLC : en cache (0 jours), pas de telechargement
+
+=== WinRAR ===
+WinRAR : en cache (0 jours), pas de telechargement
+
+=== Adobe Reader ===
+Adobe Reader : en cache (0 jours), pas de telechargement
+
+=== LibreOffice ===
+LibreOffice : en cache (0 jours), pas de telechargement
+
+=== AnyDesk ===
+WARNING: AnyDesk : votre fichier est introuvable dans Telechargements, version officielle du site utilisee (pour mettre la votre : prive\AnyDesk.exe).
+
+AnyDesk : sur la cle
+GLPI Agent 1.20 : sur la cle, 2 entreprises
+
+=== Pilotes ===
+Pilotes : deja sur ce PC, aucune recherche sur Internet.
+Intel AX201 11e gen : meme fichier que Intel AX210-AX211, une seule copie sur la cle
+Intel AX211 12e gen : meme fichier que Intel AX210-AX211, une seule copie sur la cle
+Intel AX211 13e gen : pris en charge par un autre pilote de la cle
+Intel Core Ultra : meme fichier que Intel AX210-AX211, une seule copie sur la cle
+Intel BE201 Core Ultra 200 : meme fichier que Intel BE200, une seule copie sur la cle
+Intel I226-V 2.5G : pris en charge par un autre pilote de la cle
+Intel Serial IO I2C 12e-14e gen bureau : meme fichier que Intel Serial IO I2C 12e-13e gen (pave tactile), une seule copie sur la cle
+AMD audio Ryzen 7040-8040 : meme fichier que AMD audio Ryzen 6000-7035, une seule copie sur la cle
+AMD NPU Ryzen AI : meme fichier que AMD NPU Ryzen 7040-8040, une seule copie sur la cle
+Intel thermique 11e gen : meme fichier que Intel thermique 8e-9e gen, une seule copie sur la cle
+Intel UHD 12e-14e gen bureau : deja pris en charge par un autre pilote de la cle
+Intel UHD N95-N100-N305 : deja pris en charge par un autre pilote de la cle
+Intel Iris Xe 11e gen : pris en charge par un autre pilote de la cle
+Intel UHD 13e-14e gen bureau : pris en charge par un autre pilote de la cle
+Intel Arc Core Ultra 200 : pris en charge par un autre pilote de la cle
+Intel UHD 10e gen : deja pris en charge par un autre pilote de la cle
+Intel UHD 8e-9e gen : deja pris en charge par un autre pilote de la cle
+Intel UHD 8e gen portables : deja pris en charge par un autre pilote de la cle
+NVIDIA GeForce GTX 750 a RTX 50 : 417 puces prises en charge
+AMD Radeon RX 5000 a 9000 et Ryzen recents : 303 puces prises en charge
+AMD Radeon Vega, RX 400-500 et Ryzen 2000-5000 : 293 puces prises en charge
+
+=== Office ===
+Office en cache (16.0.20625.20254, 0 jours) reutilise : pas de telechargement. Les PC le mettent a jour une fois au bureau.
+
+=== Ajout d'Office ===
+Office 16.0.20625.20254 : 3.3 Go
+Demarrage de la cle : signature Secure Boot 2011.
+Rapports de la cle mis de cote : 3
+
+=== Comparaison de la clé avec les fichiers du PC ===
+19.21 Go relus sur la cle en 2 min 14 s : 2 fichier(s) a effacer, 2 a ecrire (0.00 Go)
+
+=== Copie des fichiers changés sur la clé (E:) ===
+0.00 Go copies en 0 min 00 s
+Rapports remis sur la cle : 3
+
+=== Vérification de la clé ===
+2 fichier(s) relu(s) sur la cle : identiques
+
+Cle Windows 11 Pro prete (E:). Version : 26300.10251.261209-2346.26h2_ge_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_fr-fr.esd
+Termine en 2 min 50 s.
+**********************
+Windows PowerShell transcript end
+End time: 20261223120449
+**********************

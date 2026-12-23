@@ -1,0 +1,146 @@
+
+Gestionnaire de d‚marrage du microprogramme
+-------------------------------------------
+identificateur          {fwbootmgr}
+displayorder            {bootmgr}
+                        {4912f3ec-fec3-11f1-85f2-00155d000a01}
+                        {4912f3ed-fec3-11f1-85f2-00155d000a01}
+timeout                 0
+
+Gestionnaire de d‚marrage Windows
+---------------------------------
+identificateur          {bootmgr}
+device                  partition=\Device\HarddiskVolume1
+path                    \EFI\Microsoft\Boot\bootmgfw.efi
+description             Windows Boot Manager
+locale                  fr-FR
+inherit                 {globalsettings}
+default                 {default}
+resumeobject            {46d29dde-fec3-11f1-85f2-00155d000a01}
+displayorder            {default}
+toolsdisplayorder       {memdiag}
+timeout                 30
+
+Application logicielle (101fffff)
+--------------------------------
+identificateur          {4912f3eb-fec3-11f1-85f2-00155d000a01}
+description             EFI Network
+
+Application logicielle (101fffff)
+--------------------------------
+identificateur          {4912f3ec-fec3-11f1-85f2-00155d000a01}
+description             EFI SCSI Device
+
+Application logicielle (101fffff)
+--------------------------------
+identificateur          {4912f3ed-fec3-11f1-85f2-00155d000a01}
+description             EFI SCSI Device
+
+Chargeur de d‚marrage Windows
+-----------------------------
+identificateur          {default}
+device                  partition=C:
+path                    \Windows\system32\winload.efi
+description             Windows 11
+locale                  fr-FR
+inherit                 {bootloadersettings}
+recoverysequence        {current}
+displaymessageoverride  Recovery
+recoveryenabled         Yes
+isolatedcontext         Yes
+allowedinmemorysettings 0x15000075
+osdevice                partition=C:
+systemroot              \Windows
+resumeobject            {46d29dde-fec3-11f1-85f2-00155d000a01}
+nx                      OptIn
+bootmenupolicy          Standard
+
+Chargeur de d‚marrage Windows
+-----------------------------
+identificateur          {current}
+device                  ramdisk=[E:]\Recovery\WindowsRE\Winre.wim,{4912f3ef-fec3-11f1-85f2-00155d000a01}
+path                    \windows\system32\winload.efi
+description             Windows Recovery Environment
+locale                  fr-fr
+inherit                 {bootloadersettings}
+displaymessage          Recovery
+osdevice                ramdisk=[E:]\Recovery\WindowsRE\Winre.wim,{4912f3ef-fec3-11f1-85f2-00155d000a01}
+systemroot              \windows
+nx                      OptIn
+bootmenupolicy          Standard
+winpe                   Yes
+
+Reprendre … partir de la mise en veille prolong‚e
+-------------------------------------------------
+identificateur          {46d29dde-fec3-11f1-85f2-00155d000a01}
+device                  partition=C:
+path                    \Windows\system32\winresume.efi
+description             Windows Resume Application
+locale                  fr-FR
+inherit                 {resumeloadersettings}
+recoverysequence        {current}
+recoveryenabled         Yes
+isolatedcontext         Yes
+allowedinmemorysettings 0x15000075
+filedevice              partition=C:
+custom:21000026         partition=C:
+filepath                \hiberfil.sys
+bootmenupolicy          Standard
+debugoptionenabled      No
+
+Testeur de m‚moire Windows
+--------------------------
+identificateur          {memdiag}
+device                  partition=\Device\HarddiskVolume1
+path                    \EFI\Microsoft\Boot\memtest.efi
+description             Diagnostics m‚moire Windows
+locale                  fr-FR
+inherit                 {globalsettings}
+badmemoryaccess         Yes
+
+ParamŠtres EMS
+--------------
+identificateur          {emssettings}
+bootems                 No
+
+ParamŠtres du d‚bogueur
+-----------------------
+identificateur          {dbgsettings}
+debugtype               Local
+
+Erreurs de m‚moire RAM
+----------------------
+identificateur          {badmemory}
+
+ParamŠtres globaux
+------------------
+identificateur          {globalsettings}
+inherit                 {dbgsettings}
+                        {emssettings}
+                        {badmemory}
+highestmode             Yes
+
+ParamŠtres du chargeur de d‚marrage
+-----------------------------------
+identificateur          {bootloadersettings}
+inherit                 {globalsettings}
+                        {hypervisorsettings}
+
+ParamŠtres de l'hyperviseur
+-------------------
+identificateur          {hypervisorsettings}
+hypervisordebugtype     Serial
+hypervisordebugport     1
+hypervisorbaudrate      115200
+
+ParamŠtres du chargeur de reprise
+---------------------------------
+identificateur          {resumeloadersettings}
+inherit                 {globalsettings}
+
+Options de p‚riph‚rique
+-----------------------
+identificateur          {4912f3ef-fec3-11f1-85f2-00155d000a01}
+description             Windows Recovery
+ramdisksdidevice        partition=E:
+ramdisksdipath          \Recovery\WindowsRE\boot.sdi
