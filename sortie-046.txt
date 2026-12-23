@@ -1,0 +1,18 @@
+﻿
+
+
+
+
+
+
+
+Office 1
+installation.xml 640
+Installer-Office.cmd 114
+office-2021.xml 662
+office-365.xml 614
+setup.exe 7034136
+Adobe Acrobat.lnk, Aide MCIE.lnk, AnyDesk.lnk, Excel.lnk, Google Chrome.lnk, Outlook (classic).lnk, PowerPoint.lnk, VLC media player.lnk, Word.lnk
+
+
+

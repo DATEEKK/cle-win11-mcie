@@ -1,0 +1,216 @@
+﻿2026-12-23 00:40:08 [INFO] Nom du PC attendu : POSTETEST (actuel : MINWINPC)
+2026-12-23 00:40:08 [INFO] Menu Demarrer : pas d'ouverture automatique (code 0, profil par defaut referme : True)
+2026-12-23 00:40:10 [INFO] Retire : Microsoft.BingNews
+2026-12-23 00:40:11 [INFO] Retire : Microsoft.GetHelp
+2026-12-23 00:40:12 [INFO] Retire : Microsoft.MicrosoftSolitaireCollection
+2026-12-23 00:40:12 [INFO] Retire : Microsoft.OutlookForWindows
+2026-12-23 00:40:13 [INFO] Retire : Microsoft.WindowsFeedbackHub
+2026-12-23 00:40:14 [INFO] Retire : MicrosoftCorporationII.QuickAssist
+2026-12-23 00:40:34 [INFO] Retire : App.StepsRecorder~~~~0.0.1.0
+2026-12-23 00:40:44 [INFO] Retire : Browser.InternetExplorer~~~~0.0.11.0
+2026-12-23 00:40:49 [INFO] Retire : MediaPlayback
+2026-12-23 00:40:51 [OK] Aide MCIE : installe, client contrat
+2026-12-23 00:40:51 [INFO] Barre des taches : Explorateur et Aide MCIE
+2026-12-23 00:41:22 [OK] Google Chrome : installeur code 0
+2026-12-23 00:43:18 [OK] Adobe Reader : installeur code 0
+2026-12-23 00:43:18 [OK] Applications par defaut : 5 association(s) importee(s) (code 0)
+2026-12-23 00:43:23 [INFO] Hors ligne : 1 carte(s) reseau coupee(s), sorties bloquees jusqu'au bureau
+2026-12-23 00:45:06 [OK] Compte administrateur MCIE07 : Cree, membre des Administrateurs
+2026-12-23 00:45:06 [ETAPE] Apparence
+2026-12-23 00:45:07 [OK] Apparence : Fond d'ecran centre, mode sombre, ecran de verrouillage
+2026-12-23 00:45:10 [OK] Effets visuels : Parametres personnalises appliques
+2026-12-23 00:45:10 [OK] Assistance a distance : Desactivee
+2026-12-23 00:45:10 [OK] Bureau et barre des taches : Recherche en grand, icones Ce PC / Documents / Telechargements
+2026-12-23 00:45:11 [OK] Raccourcis du bureau : Ce PC, Documents, Telechargements, Corbeille ; barre des taches : programmes par defaut retires
+2026-12-23 00:45:11 [ETAPE] Protection du systeme
+2026-12-23 00:45:12 [OK] Protection du systeme : Activee sur C: (max 10%)
+2026-12-23 00:45:12 [ETAPE] Applications
+2026-12-23 00:45:12 [OK] Google Chrome : deja installe
+2026-12-23 00:45:12 [INFO] Installation de VLC
+2026-12-23 00:45:26 [OK] VLC : installeur de la cle (VLC.msi) code 0
+2026-12-23 00:45:26 [INFO] Installation de WinRAR
+2026-12-23 00:45:28 [OK] WinRAR : installeur de la cle (WinRAR.exe) code 0
+2026-12-23 00:45:28 [OK] Adobe Reader : deja installe
+2026-12-23 00:45:44 [OK] AnyDesk : installe, demarre avec Windows
+2026-12-23 00:45:48 [OK] Aide MCIE : installe, client contrat
+2026-12-23 00:45:48 [ETAPE] Office 365
+**********************
+Début de la transcription Windows PowerShell
+Heure de début : 20261223004449
+Nom d'utilisateur : POSTETEST\Testeur
+Utilisateur runAs :  POSTETEST\Testeur
+Nom de la configuration : 
+Ordinateur : POSTETEST (Microsoft Windows NT 10.0.26300.0)
+Application hôte : C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File C:\MCIE\Scripts\PostInstall.ps1
+ID de processus : 8948
+PSVersion: 5.1.26100.10248
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10248
+BuildVersion: 10.0.26100.10248
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+2026-12-23 00:45:06 [OK] Compte administrateur MCIE07 : Cree, membre des Administrateurs
+2026-12-23 00:45:06 [ETAPE] Apparence
+2026-12-23 00:45:07 [OK] Apparence : Fond d'ecran centre, mode sombre, ecran de verrouillage
+2026-12-23 00:45:10 [OK] Effets visuels : Parametres personnalises appliques
+2026-12-23 00:45:10 [OK] Assistance a distance : Desactivee
+2026-12-23 00:45:10 [OK] Bureau et barre des taches : Recherche en grand, icones Ce PC / Documents / Telechargements
+2026-12-23 00:45:11 [OK] Raccourcis du bureau : Ce PC, Documents, Telechargements, Corbeille ; barre des taches : programmes par defaut retires
+2026-12-23 00:45:11 [ETAPE] Protection du systeme
+2026-12-23 00:45:12 [OK] Protection du systeme : Activee sur C: (max 10%)
+2026-12-23 00:45:12 [ETAPE] Applications
+2026-12-23 00:45:12 [OK] Google Chrome : deja installe
+2026-12-23 00:45:12 [INFO] Installation de VLC
+2026-12-23 00:45:26 [OK] VLC : installeur de la cle (VLC.msi) code 0
+2026-12-23 00:45:26 [INFO] Installation de WinRAR
+2026-12-23 00:45:28 [OK] WinRAR : installeur de la cle (WinRAR.exe) code 0
+2026-12-23 00:45:28 [OK] Adobe Reader : deja installe
+2026-12-23 00:45:44 [OK] AnyDesk : installe, demarre avec Windows
+2026-12-23 00:45:48 [OK] Aide MCIE : installe, client contrat
+2026-12-23 00:45:48 [ETAPE] Office 365
+**********************
+Début de la transcription Windows PowerShell
+Heure de début : 20261223004008
+Nom d'utilisateur : \Système
+Utilisateur runAs :  \Système
+Nom de la configuration : 
+Ordinateur : WIN-NHR50IED6VD (Microsoft Windows NT 10.0.26300.0)
+Application hôte : powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\MCIE\Scripts\Specialize.ps1
+ID de processus : 1280
+PSVersion: 5.1.26100.10248
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10248
+BuildVersion: 10.0.26100.10248
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+2026-12-23 00:40:08 [INFO] Nom du PC attendu : POSTETEST (actuel : MINWINPC)
+2026-12-23 00:40:08 [INFO] Menu Demarrer : pas d'ouverture automatique (code 0, profil par defaut referme : True)
+2026-12-23 00:40:10 [INFO] Retire : Microsoft.BingNews
+2026-12-23 00:40:11 [INFO] Retire : Microsoft.GetHelp
+2026-12-23 00:40:12 [INFO] Retire : Microsoft.MicrosoftSolitaireCollection
+2026-12-23 00:40:12 [INFO] Retire : Microsoft.OutlookForWindows
+2026-12-23 00:40:13 [INFO] Retire : Microsoft.WindowsFeedbackHub
+2026-12-23 00:40:14 [INFO] Retire : MicrosoftCorporationII.QuickAssist
+2026-12-23 00:40:34 [INFO] Retire : App.StepsRecorder~~~~0.0.1.0
+2026-12-23 00:40:44 [INFO] Retire : Browser.InternetExplorer~~~~0.0.11.0
+AVERTISSEMENT : Le redémarrage est supprimé car NoRestart est spécifié.
+2026-12-23 00:40:49 [INFO] Retire : MediaPlayback
+2026-12-23 00:40:51 [OK] Aide MCIE : installe, client contrat
+2026-12-23 00:40:51 [INFO] Barre des taches : Explorateur et Aide MCIE
+PS>Erreur de terminaison () : « Le pipeline a été arrêté. »
+2026-12-23 00:41:22 [OK] Google Chrome : installeur code 0
+PS>Erreur de terminaison () : « Le pipeline a été arrêté. »
+2026-12-23 00:43:18 [OK] Adobe Reader : installeur code 0
+2026-12-23 00:43:18 [OK] Applications par defaut : 5 association(s) importee(s) (code 0)
+2026-12-23 00:43:23 [INFO] Hors ligne : 1 carte(s) reseau coupee(s), sorties bloquees jusqu'au bureau
+**********************
+Fin de la transcription Windows PowerShell
+Heure de fin : 20261223004323
+**********************
+ sp�cifi�e.
+
+
+    0 pour cent effectu�s
+  100 pour cent effectu�s
+
+
+DiskPart a format� le volume.
+
+DiskPart a correctement assign� la lettre de lecteur ou le point de montage.
+
+DiskPart a r�ussi � cr�er la partition sp�cifi�e.
+
+DiskPart a r�ussi � cr�er la partition sp�cifi�e.
+
+DiskPart a r�duit la taille du volume de : 1000 M octets
+
+
+    0 pour cent effectu�s
+  100 pour cent effectu�s
+
+
+DiskPart a format� le volume.
+
+DiskPart a correctement assign� la lettre de lecteur ou le point de montage.
+
+DiskPart a r�ussi � cr�er la partition sp�cifi�e.
+
+
+    0 pour cent effectu�s
+  100 pour cent effectu�s
+
+
+DiskPart a format� le volume.
+
+DiskPart a correctement assign� la lettre de lecteur ou le point de montage.
+
+DiskPart a d�fini l'ID de partition.
+
+DiskPart a assign� avec succ�s les attributs � la partition GPT s�lectionn�e.
+dism OK 
+6 fichier(s) copi�(s)
+6 fichier(s) copi�(s)
+6 fichier(s) copi�(s)
+6 fichier(s) copi�(s)
+6 fichier(s) copi�(s)
+5 fichier(s) copi�(s)
+4 fichier(s) copi�(s)
+
+Outil Gestion et maintenance des images de d�ploiement
+Version : 10.0.26100.10068
+
+Version de l'image�: 10.0.26300.10251
+
+Recherche des packages de pilotes � installer...
+8 package(s) de pilotes � installer.
+Installation de 1 sur 8 - W:\MCIE-Pilotes\Reseau\Realtek_USB_RTL8153__adaptateurs_USB-Ethernet_.cab\rtu53cx22x64.inf�: Le package de pilotes a �t� install� avec succ�s.
+Installation de 2 sur 8 - W:\MCIE-Pilotes\Stockage\AMD_RAID\rcbottom.inf�: Le package de pilotes a �t� install� avec succ�s.
+Installation de 3 sur 8 - W:\MCIE-Pilotes\Stockage\Intel_RST_VMD_11e_gen\iaStorVD.inf�: Le package de pilotes a �t� install� avec succ�s.
+Installation de 4 sur 8 - W:\MCIE-Pilotes\Stockage\Intel_RST_VMD_12e_gen\iaStorVD.inf�: Le package de pilotes a �t� install� avec succ�s.
+Installation de 5 sur 8 - W:\MCIE-Pilotes\Stockage\Intel_RST_VMD_13e-14e_gen\iaStorVD.inf�: Le package de pilotes a �t� install� avec succ�s.
+Installation de 6 sur 8 - W:\MCIE-Pilotes\Stockage\Intel_RST_VMD_Core_Ultra\iaStorVD.inf�: Le package de pilotes a �t� install� avec succ�s.
+Installation de 7 sur 8 - W:\MCIE-Pilotes\Stockage\Intel_RST_VMD_Core_Ultra_200\iaStorVD.inf�: Le package de pilotes a �t� install� avec succ�s.
+Installation de 8 sur 8 - W:\MCIE-Pilotes\Stockage\Intel_RST_VMD_Core_Ultra_300\iaStorVD21.inf�: Le package de pilotes a �t� install� avec succ�s.
+L'op�ration a r�ussi.
+Les fichiers de d�marrage ont bien �t� cr��s.
+Pas de pilote graphique sur la cle pour ce PC 
+L'op�ration a r�ussi.
+W:\Windows\System32\Recovery\Winre.wim
+1 fichier(s) copi�(s)
+R�pertoire d�fini�: \\?\GLOBALROOT\device\harddisk0\partition4\Recovery\WindowsRE
+
+REAGENTC.EXE�: op�ration r�ussie.
+    
+unattend.xml ecrit pour le compte Testeur et le PC POSTETEST 
+47 fichier(s) copi�(s)
+Fin 22/12/2026 23:37:43,35 
+L'op�ration a r�ussi.
+L'op�ration a r�ussi.
+
+
+    Répertoire : C:\MCIE\Logs
+
+
+Mode                 LastWriteTime         Length Name                                                                 
+----                 -------------         ------ ----                                                                 
+-a----        23/12/2026     00:40            163 attendu.ini                                                          
+-a----        22/12/2026     23:37            125 durees-cle.txt                                                       
+-a----        23/12/2026     00:45            152 durees.txt                                                           
+-a----        23/12/2026     00:44            155 etapes.txt                                                           
+-a----        23/12/2026     00:45             45 installations.txt                                                    
+-a----        23/12/2026     00:45           2543 mcie.log                                                             
+-a----        23/12/2026     00:45           2081 postinstall.log                                                      
+-a----        23/12/2026     00:44             21 premiere-session.txt                                                 
+-a----        23/12/2026     00:45             44 progression.txt                                                      
+-a----        23/12/2026     00:43           2249 specialize.log                                                       
+-a----        22/12/2026     23:37           3998 winpe.log                                                            
+
+
+
+

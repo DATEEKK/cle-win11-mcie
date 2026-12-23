@@ -1,0 +1,92 @@
+﻿22:48:41 Machine : AMD EPYC 7763 64-Core Processor                , Microsoft Windows Server 2025 Datacenter
+22:48:51 Creation de la cle Pro, tour 1
+22:48:56    0.48 % Recherche de la dernière version de Windows 11
+22:49:01    1.77 % Téléchargement de Windows 11
+22:55:06    20.16 % Vérification du fichier téléchargé
+22:55:16    23.71 % Préparation des fichiers d'installation (2/2)
+22:57:32    26.61 % Préparation de Windows 11 Pro, l'étape la plus longue
+23:12:24    41.61 % Ajout du démarrage MCIE
+23:13:04    44.03 % Découpage pour la clé USB
+23:14:09    46.64 % VLC
+23:14:14    47.31 % WinRAR
+23:14:19    47.98 % Adobe Reader
+23:14:49    48.66 % LibreOffice
+23:14:54    49.33 % AnyDesk
+23:14:59    50.00 % Pilotes
+23:19:00    59.68 % Téléchargement d'Office
+23:20:00    71.77 % Formatage de la clé
+23:20:05    72.62 % Copie de Windows sur la clé (E:)
+23:20:55    84.55 % Copie des logiciels et pilotes sur la clé (E:)
+23:21:45    99.44 % Vérification de la clé
+23:21:55    100.00 % Terminé
+23:21:55 Tour 1 : code 0, 33 min 4 s, etat fini 
+23:21:55 Creation de la cle Pro, tour 2
+23:22:00    0.00 % Vérification de la clé USB
+23:22:25    5.00 % Google Chrome
+23:22:30    6.25 % Adobe Reader
+23:22:40    7.08 % AnyDesk
+23:22:45    7.50 % Pilotes
+23:22:50    12.50 % Formatage de la clé
+23:22:55    16.40 % Copie de Windows sur la clé (E:)
+23:23:45    53.80 % Copie des logiciels et pilotes sur la clé (E:)
+23:24:35    98.25 % Vérification de la clé
+23:24:50    100.00 % Terminé
+23:24:50 Tour 2 : code 0, 3 min 55 s, etat fini 
+23:24:51 Creation de la machine virtuelle
+23:28:51 Machine virtuelle demarree, en attente de commandes
+23:29:39 commande 1 : Texte 'Testeur'
+23:29:40 commande 2 : Touche 9
+23:29:41 commande 3 : Texte 'POSTETEST'
+23:29:41 commande 4 : Touche 9 2
+23:29:42 commande 5 : Touche 32
+23:30:42 commande 6 : Touche 9 2
+23:30:43 commande 7 : Touche 32
+23:30:43 commande 8 : Touche 9
+23:30:44 commande 9 : Touche 32
+23:31:23 commande 10 : Touche 13
+23:31:24 commande 11 : Touche 9 10
+23:32:21 commande 12 : Touche 9 8
+23:32:52 commande 13 : Touche 13
+23:33:38 commande 14 : Touche 9
+23:33:38 commande 15 : Touche 13
+23:45:44 commande 16 : try { Dans-Vm { Get-Content C:\MCIE\Logs\*.log -Encoding UTF8 -Tail 80; Get-ChildItem C:\MCIE\Logs | Out-String } } catch { "$_" }
+23:48:10 commande 17 : Dans-Vm { Get-Content C:\MCIE\Logs\mcie.log -Encoding UTF8 -Tail 25; Get-ChildItem C:\MCIE\Logs\interface*.log | ForEach-Object { "--- $($_.Name)"; Get-Content $_.FullName -Encoding UTF8 } }
+23:50:45 commande 18 : Dans-Vm { Get-Content C:\MCIE\Logs\mcie.log -Encoding UTF8 -Tail 6; Get-ChildItem C:\MCIE\Logs\interface*.log | ForEach-Object { "--- $($_.Name)"; Get-Content $_.FullName -Encoding UTF8 } }
+23:52:52 commande 19 : Dans-Vm { Get-Date; Get-Process | Sort-Object CPU -Descending | Select-Object -First 14 Name, Id, CPU, StartTime | Format-Table -Auto | Out-String; Get-Content C:\MCIE\Logs\mcie.log -Encoding UTF8 -Tail 3; Get-ChildItem C:\Windows\Temp, 'C:\Users\Testeur\AppData\Local\Temp' -Filter *.log | Sort-Object LastWriteTime | Select-Object -Last 5 | Out-String }
+23:55:47 commande 20 : Dans-Vm { Get-Date; Get-Process | Sort-Object CPU -Descending | Select-Object -First 10 Name, Id, CPU, StartTime | Format-Table -Auto | Out-String; Get-Content C:\MCIE\Logs\mcie.log -Encoding UTF8 -Tail 3; (Get-CimInstance Win32_Process | Where-Object Name -match 'setup|Click|msiexec|vcredist|winword').CommandLine; Get-ChildItem $env:SystemRoot\Temp, 'C:\Users\Testeur\AppData\Local\Temp' | Sort-Object LastWriteTime | Select-Object -Last 6 | Out-String }
+00:01:12 commande 21 : Dans-Vm { Get-Content C:\MCIE\Logs\mcie.log -Encoding UTF8 -Tail 28; Get-ChildItem C:\MCIE\Logs\interface*.log | ForEach-Object { "--- $($_.Name)"; Get-Content $_.FullName -Encoding UTF8 -Tail 12 } }
+00:09:04 commande 22 : Dans-Vm { $ProgressPreference = 'SilentlyContinue'; foreach ($x in 'Interface', 'Verify') { curl.exe -sSL --fail -o C:\MCIE\Scripts\$x.ps1 https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/92a468f3bec1533f8a834b7241da0137dcdd8cab/$x.ps1; "code $LASTEXITCODE $((Get-Item C:\MCIE\Scripts\$x.ps1).Length)" } }
+00:09:08 commande 23 : Texte 'exit'; Touche 13
+00:09:48 commande 24 : Dans-Vm { Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | ForEach-Object { "$($_.ProcessId) $($_.CommandLine)"; if ($_.CommandLine -match 'powershell.exe"?\s*$') { Stop-Process -Id $_.ProcessId -Force; 'ferme' } } }
+00:11:37 commande 25 : Dans-Vm { Get-Content C:\MCIE\Logs\mcie.log -Encoding UTF8 -Tail 14; 'Messages', 'Chrome', 'Pdf' | ForEach-Object { "--- $_"; Get-Content C:\MCIE\Logs\interface-$_.log -Encoding UTF8 -EA 0 | Select-Object -Last 22 }; Get-ChildItem C:\*.html | ForEach-Object Name; (Get-Content (Get-ChildItem C:\MCIE\Logs\Rapport*.html | Select-Object -Last 1).FullName -Encoding UTF8 -Raw) -split "`n" | Where-Object { $_ -match "class=.verdict|<tr class='(ATTENTION|ERREUR)|Total" } | ForEach-Object { $_ -replace '<[^>]+>', ' | ' } }
+00:12:46 commande 26 : Dans-Vm { Get-AppxPackage -AllUsers *Outlook* | ForEach-Object { "$($_.PackageFullName) $((Get-Item $_.InstallLocation).CreationTime) $(@($_.PackageUserInformation) -join ',')" }; Get-AppxProvisionedPackage -Online | Where-Object DisplayName -like '*Outlook*' | ForEach-Object PackageName; Get-Content C:\MCIE\Logs\durees.txt; Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-AppXDeploymentServer/Operational' } -EA 0 | Where-Object { $_.Message -match 'OutlookForWindows' } | Sort-Object TimeCreated | Select-Object -First 4 | ForEach-Object { "$($_.TimeCreated) $(($_.Message -replace '\s+', ' ').Substring(0, 300))" } }
+00:12:54    erreur : Exception lors de l'appel de « Substring » avec « 2 » argument(s) : « L'index et la longueur doivent faire référence à un emplacement situé dans la chaîne.
+Nom du paramètre : length »
+00:13:46 commande 27 : Dans-Vm { Get-AppxPackage -AllUsers *Outlook* | ForEach-Object { "$($_.PackageFullName) $((Get-Item $_.InstallLocation).CreationTime) $(@($_.PackageUserInformation) -join ',')" }; Get-AppxProvisionedPackage -Online | Where-Object DisplayName -like '*Outlook*' | ForEach-Object PackageName; Get-Content C:\MCIE\Logs\durees.txt }
+00:15:21 commande 28 : curl.exe -sSL -o D:\vm\lib.ps1 https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/60ff6aa73a8a8e6ba9c006697feeee45d7351e47/lib.ps1; . D:\vm\lib.ps1; Dans-Session https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/60ff6aa73a8a8e6ba9c006697feeee45d7351e47/e9.ps1 110
+00:17:19 commande 29 : curl.exe -sSL --fail -o D:\vm\lib2.ps1 https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/34910b2e3b920477d557fee7b5f474172f38990c/lib2.ps1; . D:\vm\lib2.ps1; Refaire-Cle Pro
+00:20:40 commande 30 : Etat-Cle | Select-Object -First 1; Get-Content $etat\creation-3-err.txt; Nouvelle-Machine
+00:25:17 commande 31 : function Souris([int]$X, [int]$Y) { $m = Get-CimAssociatedInstance (Get-Vmw) -ResultClassName Msvm_SyntheticMouse; Invoke-CimMethod $m -MethodName SetAbsolutePosition -Arguments @{ horizontalPosition = $X; verticalPosition = $Y } | Out-Null; Start-Sleep -Milliseconds 400; [void](Invoke-CimMethod $m -MethodName ClickButton -Arguments @{ buttonIndex = [uint32]1 }) }; Souris 360 222; Texte 'Paul Essai'; Souris 360 327; Texte 'PC-DEUX'; Souris 242 435; Souris 1038 222
+00:26:19 commande 32 : Souris 919 706; Start-Sleep 3; Save-Ecran $etat\ecran.jpg
+00:27:02 commande 33 : Texte 'BCDFG-HJKMP-QRTVW-XY234-6789B'; Save-Ecran $etat\cle-office.jpg; Souris 807 497; Start-Sleep 3; Save-Ecran $etat\ecran.jpg
+00:28:18 commande 34 : Souris 742 558; Start-Sleep 4; Save-Ecran $etat\ecran.jpg
+00:41:50 commande 35 : Start-Sleep 45; Dire 'coupure de courant simulee'; Stop-VM $vm -TurnOff -Force; Start-Sleep 5; Start-VM $vm
+00:42:35 coupure de courant simulee
+00:45:00 commande 36 : Dans-Vm { whoami; Get-ScheduledTask | ? TaskName -like '*MCIE*' | select TaskName,State | ft -auto; Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | select ProcessId,CreationDate,CommandLine | fl; Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce','HKLM:\Software\Microsoft\Windows\CurrentVersion\RunOnce' | fl; Get-ChildItem C:\MCIE\Logs | sort LastWriteTime | select -last 12 LastWriteTime,Name,Length | ft -auto; Get-Content C:\MCIE\Logs\PostInstall.log -Tail 30; Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon' | select AutoAdminLogon,AutoLogonCount,DefaultUserName | fl }
+00:45:24    erreur : Impossible de trouver le chemin d'accès « HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce », car il n'existe pas.
+00:55:26 commande 37 : Dans-Vm { '--- actions'; Get-Content C:\MCIE\Logs\actions.csv -Encoding UTF8; '--- log'; Get-Content C:\MCIE\Logs\mcie.log -Encoding UTF8 -Tail 80; '--- install'; Get-Content C:\MCIE\Logs\installations.txt -Encoding UTF8 -Tail 20; '--- dossiers'; Get-ChildItem C:\MCIE\Logs | ft LastWriteTime,Length,Name -auto | Out-String; (Get-ChildItem C:\MCIE\Office -Recurse -EA 0 | Measure-Object Length -Sum).Sum; Get-ChildItem 'C:\Program Files\Microsoft Office\root\Office16\*.exe' -EA 0 | select -first 5 Name; Get-ChildItem C:\*.html | % Name; Get-Content C:\MCIE\config.ini | Select-String 'MDP|CLE_' | % { $_ -replace '=.+','=...' } }
+00:56:16 commande 38 : Dans-Vm { '--- postinstall'; Get-Content C:\MCIE\Logs\postinstall.log -Encoding UTF8 | Select-Object -Last 70; '--- office'; Get-ChildItem C:\MCIE\Office -Recurse -EA 0 | % { "$($_.Length) $($_.FullName)" }; (Get-ChildItem 'C:\Program Files\Microsoft Office\root\Office16\*.exe' -EA 0).Name -join ','; Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Office\ClickToRun\Configuration' -EA 0 | fl ProductReleaseIds,VersionToReport,Platform,ClientCulture,*Excluded*; Get-ItemProperty HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\* -EA 0 | ? DisplayName -match 'Office' | % DisplayName; (Get-ChildItem 'C:\ProgramData\Microsoft\Windows\Start Menu\Programs' -Recurse -Filter *.lnk).Name -join ','; Get-ChildItem C:\Windows\Temp,$env:TEMP,C:\Users\*\AppData\Local\Temp -Filter *.log -EA 0 | ? Name -match 'PC-DEUX|MINWIN' | % { "$($_.LastWriteTime) $($_.Length) $($_.FullName)" }; Get-Process OfficeClickToRun,setup,OfficeC2RClient -EA 0 | ft Name,StartTime -auto | Out-String }
+00:57:19 commande 39 : Dans-Vm { Get-CimInstance Win32_Process -Filter "Name='setup.exe'" | % { "$($_.ProcessId) $($_.CommandLine)" }; $o='C:\Program Files\Microsoft Office\root\Office16'; foreach ($x in 'WINWORD','EXCEL','OUTLOOK') { "$x $(Test-Path "$o\$x.EXE") $((Get-Item "$o\$x.EXE").VersionInfo.FileVersion)" }; Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Office\ClickToRun\Scenario\*' -EA 0 | fl PSChildName,*State*,*Result* | Out-String; Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Office\ClickToRun\Configuration' | fl InstallationPath,*Streaming*,*Executing* | Out-String; Select-String -Path C:\Windows\Temp\PC-DEUX-*.log -Pattern 'exit code|ExitCode|failed|Bootstrapper.*error|0x8|30\d{3}-' | Select-Object -Last 25 | % { $_.Line.Substring(0,[Math]::Min(260,$_.Line.Length)) } }
+00:59:25 commande 40 : . D:\vm\lib2.ps1; Refaire-Cle Pro
+01:00:27 commande 41 : while (-not $script:creation.HasExited) { Start-Sleep 5 }; Etat-Cle | Select-Object -First 1; Get-Content $etat\creation-3-err.txt; Nouvelle-Machine
+01:04:51 commande 42 : Start-Sleep 5; Souris 360 222; Texte 'Marie Durand'; Souris 360 327; Texte 'PC-COUPURE'; Souris 242 435; Start-Sleep 1; Save-Ecran $etat\ecran.jpg
+01:05:20 commande 43 : Save-Ecran $etat\avant.jpg; Souris 919 706; Start-Sleep 3; Save-Ecran $etat\ecran.jpg
+01:06:10 commande 44 : Souris 742 558; Start-Sleep 4; Save-Ecran $etat\ecran.jpg
+01:16:51 commande 45 : foreach ($i in 1..80) { try { $o = Dans-Vm { $s = 0; try { Get-ChildItem 'C:\Program Files\Microsoft Office' -Recurse -File -EA 0 | ForEach-Object { $s += $_.Length } } catch { }; $s }; if ($o -gt 1.2GB) { break } } catch { }; Start-Sleep 6 }; Save-Ecran $etat\avant-coupure.jpg; Stop-VM $vm -TurnOff -Force; "coupure a $([math]::Round($o / 1GB, 1)) Go"; Start-Sleep 5; Start-VM $vm
+01:25:16 commande 46 : Dans-Vm { Get-Content C:\MCIE\Logs\mcie.log -Encoding UTF8 | Select-String 'Office|interrompue|Reprise|ERREUR'; Get-ChildItem C:\MCIE\Office -EA 0 | % { "$($_.Name) $($_.Length)" }; (Get-ChildItem C:\Users\Public\Desktop).Name -join ', ' }
+01:26:01 commande 47 : Dans-Vm { Get-Content C:\MCIE\Logs\mcie.log -Encoding UTF8 | Where-Object { $_ -match 'Office|interrompue|Reprise|ERREUR' }; Get-ChildItem C:\Windows\Temp\PC-COUPURE*.log | % { "$($_.CreationTime.ToString('HH:mm:ss')) $($_.LastWriteTime.ToString('HH:mm:ss')) $($_.Length) $($_.Name)" }; Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Winword.exe'; foreach ($f in Get-ChildItem C:\Windows\Temp\PC-COUPURE*.log) { "== $($f.Name)"; Get-Content $f.FullName | Where-Object { $_ -match 'ExitCode|exit code|ErrorCode|ErrorMessage|30\d{3}|17\d{3}' } | Select-Object -Last 6 | % { $_.Substring(0, [Math]::Min(700, $_.Length)) } } }
+01:27:07 commande 48 : Dans-Vm { $c = [Diagnostics.Stopwatch]::StartNew(); $p = Start-Process C:\MCIE\Office\setup.exe -ArgumentList '/configure C:\MCIE\Office\installation.xml' -PassThru -WorkingDirectory C:\MCIE\Office; $null = $p.Handle; $p.WaitForExit(); "code $($p.ExitCode), $([int]$c.Elapsed.TotalSeconds) s"; Get-Content C:\MCIE\Office\installation.xml }
+01:28:57 commande 49 : Dans-Vm { Get-Date; Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Office\ClickToRun' | Out-String -Width 200; Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Office\ClickToRun\Scenario' -Recurse -EA 0 | ForEach-Object { $_.Name; $k = $_; $k.GetValueNames() | ForEach-Object { "    $_ = $($k.GetValue($_))" } }; Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'Office|setup|integrator|teams' } | ForEach-Object { "$($_.Name) $($_.CreationDate) $($_.CommandLine)" } }
+01:32:32 commande 50 : Dans-Vm { $c = [Diagnostics.Stopwatch]::StartNew(); $p = Start-Process cmd.exe -ArgumentList '/c echo.|C:\MCIE\Office\Installer-Office.cmd & exit' -PassThru -WindowStyle Hidden; $null = $p.Handle; [void]$p.WaitForExit(240000); "$([int]$c.Elapsed.TotalSeconds) s"; Get-Content C:\MCIE\Office\Installer-Office.cmd; Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Office\ClickToRun' | % { "$($_.LastScenario) $($_.LastScenarioResult)" } }
+01:36:21 commande 51 : FIN
+01:36:21 Fin de l'essai

@@ -1,0 +1,26 @@
+﻿2026-12-23 00:40:51 [INFO] Barre des taches : Explorateur et Aide MCIE
+2026-12-23 00:41:22 [OK] Google Chrome : installeur code 0
+2026-12-23 00:43:18 [OK] Adobe Reader : installeur code 0
+2026-12-23 00:43:18 [OK] Applications par defaut : 5 association(s) importee(s) (code 0)
+2026-12-23 00:43:23 [INFO] Hors ligne : 1 carte(s) reseau coupee(s), sorties bloquees jusqu'au bureau
+2026-12-23 00:45:06 [OK] Compte administrateur MCIE07 : Cree, membre des Administrateurs
+2026-12-23 00:45:06 [ETAPE] Apparence
+2026-12-23 00:45:07 [OK] Apparence : Fond d'ecran centre, mode sombre, ecran de verrouillage
+2026-12-23 00:45:10 [OK] Effets visuels : Parametres personnalises appliques
+2026-12-23 00:45:10 [OK] Assistance a distance : Desactivee
+2026-12-23 00:45:10 [OK] Bureau et barre des taches : Recherche en grand, icones Ce PC / Documents / Telechargements
+2026-12-23 00:45:11 [OK] Raccourcis du bureau : Ce PC, Documents, Telechargements, Corbeille ; barre des taches : programmes par defaut retires
+2026-12-23 00:45:11 [ETAPE] Protection du systeme
+2026-12-23 00:45:12 [OK] Protection du systeme : Activee sur C: (max 10%)
+2026-12-23 00:45:12 [ETAPE] Applications
+2026-12-23 00:45:12 [OK] Google Chrome : deja installe
+2026-12-23 00:45:12 [INFO] Installation de VLC
+2026-12-23 00:45:26 [OK] VLC : installeur de la cle (VLC.msi) code 0
+2026-12-23 00:45:26 [INFO] Installation de WinRAR
+2026-12-23 00:45:28 [OK] WinRAR : installeur de la cle (WinRAR.exe) code 0
+2026-12-23 00:45:28 [OK] Adobe Reader : deja installe
+2026-12-23 00:45:44 [OK] AnyDesk : installe, demarre avec Windows
+2026-12-23 00:45:48 [OK] Aide MCIE : installe, client contrat
+2026-12-23 00:45:48 [ETAPE] Office 365
+2026-12-23 00:47:28 [OK] Telechargement d'avance : 3 mise(s) a jour
+

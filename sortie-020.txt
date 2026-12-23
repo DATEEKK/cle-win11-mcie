@@ -1,0 +1,56 @@
+﻿
+Tuesday, December 22, 2026 11:55:50 PM
+
+Name                Id        CPU StartTime          
+----                --        --- ---------          
+MsMpEng           3868    220,875 23/12/2026 00:43:45
+OfficeClickToRun 11212  208,78125 23/12/2026 00:45:53
+System               4 143,359375 23/12/2026 00:43:33
+powershell        8948   89,84375 23/12/2026 00:44:37
+powershell        4648  81,296875 23/12/2026 00:44:55
+taskhostw         3456  60,421875 23/12/2026 00:43:54
+svchost           4172     50,875 23/12/2026 00:43:46
+svchost           3572  48,984375 23/12/2026 00:43:45
+svchost           6116    47,0625 23/12/2026 00:44:03
+dwm               8168  32,765625 23/12/2026 00:44:25
+
+
+
+2026-12-23 00:45:48 [ETAPE] Office 365
+2026-12-23 00:47:28 [OK] Telechargement d'avance : 3 mise(s) a jour
+2026-12-23 00:55:22 [OK] Office 365 : installe depuis la cle en 10 min, code 0
+"C:\Program Files\Common Files\Microsoft Shared\ClickToRun\OfficeClickToRun.exe" /service
+C:\Windows\system32\msiexec.exe /V
+
+
+    Répertoire : C:\Users\Testeur\AppData\Local\Temp
+
+
+Mode                 LastWriteTime         Length Name                                                                 
+----                 -------------         ------ ----                                                                 
+-a----        23/12/2026     00:52          10107 dd_vcredist_x86_20261223005228.log                                   
+
+
+    Répertoire : C:\Windows\Temp
+
+
+Mode                 LastWriteTime         Length Name                                                                 
+----                 -------------         ------ ----                                                                 
+-a----        23/12/2026     00:54           4088 teamsprovision.2026-12-22.log                                        
+-a----        23/12/2026     00:55          15802 xpd_Setup_20261223125451.log                                         
+
+
+    Répertoire : C:\Users\Testeur\AppData\Local\Temp
+
+
+Mode                 LastWriteTime         Length Name                                                                 
+----                 -------------         ------ ----                                                                 
+-a----        23/12/2026     00:55         332048 POSTETEST-20261223-0045a.log                                         
+-a----        23/12/2026     00:55         258478 POSTETEST-20261223-0045.log                                          
+-a----        23/12/2026     00:55          96392 POSTETEST-20261223-0055.log                                          
+
+
+
+
+
+

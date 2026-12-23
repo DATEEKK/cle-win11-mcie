@@ -1,0 +1,8 @@
+﻿135 s
+@echo off
+cd /d "%~dp0"
+echo Installation d'Office, patientez...
+setup.exe /configure installation.xml
+pause
+RICHINTERACTION Success
+

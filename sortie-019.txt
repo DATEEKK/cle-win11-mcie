@@ -1,0 +1,50 @@
+﻿
+Tuesday, December 22, 2026 11:52:55 PM
+
+Name                Id        CPU StartTime          
+----                --        --- ---------          
+OfficeClickToRun 11212 208,578125 23/12/2026 00:45:53
+MsMpEng           3868  198,09375 23/12/2026 00:43:45
+System               4 130,296875 23/12/2026 00:43:33
+powershell        8948   74,28125 23/12/2026 00:44:37
+powershell        4648  67,171875 23/12/2026 00:44:55
+taskhostw         3456   56,46875 23/12/2026 00:43:54
+svchost           3572     48,375 23/12/2026 00:43:45
+svchost           6116    47,0625 23/12/2026 00:44:03
+svchost           2808   26,78125 23/12/2026 00:43:44
+dwm               8168   25,90625 23/12/2026 00:44:25
+svchost           2976  25,453125 23/12/2026 00:43:44
+explorer          6920     21,125 23/12/2026 00:44:28
+svchost           4172  20,703125 23/12/2026 00:43:46
+msiexec           2436  12,859375 23/12/2026 00:51:44
+
+
+
+2026-12-23 00:45:48 [OK] Aide MCIE : installe, client contrat
+2026-12-23 00:45:48 [ETAPE] Office 365
+2026-12-23 00:47:28 [OK] Telechargement d'avance : 3 mise(s) a jour
+
+
+    Répertoire : C:\Users\Testeur\AppData\Local\Temp
+
+
+Mode                 LastWriteTime         Length Name                                                                 
+----                 -------------         ------ ----                                                                 
+-a----        23/12/2026     00:52          11018 dd_vcredist_amd64_20261223005220.log                                 
+-a----        23/12/2026     00:52         151094 dd_vcredist_x86_20261223005228_000_vcRuntimeMinimum_x86.log          
+-a----        23/12/2026     00:52         147834 dd_vcredist_x86_20261223005228_001_vcRuntimeAdditional_x86.log       
+-a----        23/12/2026     00:52          10107 dd_vcredist_x86_20261223005228.log                                   
+
+
+    Répertoire : C:\Windows\Temp
+
+
+Mode                 LastWriteTime         Length Name                                                                 
+----                 -------------         ------ ----                                                                 
+-a----        23/12/2026     00:52              0 teamsprovision.2026-12-22.log                                        
+
+
+
+
+
+

@@ -1,0 +1,83 @@
+﻿
+Wednesday, December 23, 2026 1:29:01 AM
+
+
+MachineMetadataSentTime : 13442462859916
+RSODFinished            : 1
+InstallPath             : C:\Program Files\Microsoft Office
+PackageFolder           : C:\Program Files\Microsoft Office
+PackageGUID             : 9AC08E99-230B-47e8-9721-4577B7F124EA
+ConfigChangeID          : 253046
+LastScenario            : INSTALL
+LastScenarioResult      : Success
+PSPath                  : Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun
+PSParentPath            : Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office
+PSChildName             : ClickToRun
+PSDrive                 : HKLM
+PSProvider              : Microsoft.PowerShell.Core\Registry
+
+
+
+
+HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun\Scenario\INSTALL
+    ScenarioInstanceID = CAF2509C-4BD4-4BFA-B346-60C6714A3B29
+    ProductsToAdd = O365ProPlusRetail.16_fr-fr_x-none
+    Platform = x64
+    ClientCulture = fr-fr
+    DisplayLevel = False
+    ForceShutdown = True
+    UninstallCentennial = True
+    AllowCdnFallback = True
+    C2RFlighting.UseOfficeHelperAddon = unknown
+    C2RFlighting.UseOutlookShareAddon = unknown
+    BitnessMigration = False
+    BaseUrl = C:\MCIE\Office
+    Version = 16.0.20625.20254
+    MediaType = Local
+    CDNUrl = http://officecdn.microsoft.com/pr/492350f6-3a01-4f97-b9c0-c7c6ddf67d60
+    AcceptAllEulas = True
+    UpdatesEnabled = True
+    SourceType = Local
+    ExcludedApps = o365proplusretail_groove,lync,access,outlookforwindows
+    DeliveryMechanism = 492350f6-3a01-4f97-b9c0-c7c6ddf67d60
+    TelemetryScenarioMetadata = Install
+    ProductsOriginalToAdd = O365ProPlusRetail.16_fr-fr_x-none
+    PipelineInstallPath = C:\Program Files\Microsoft Office
+    LowBandwidthStreaming = True
+    WorkingConfigurationStatus = Published
+    AppTargets = root\office16\excel.exe|root\office16\onenote.exe|root\office16\outlook.exe|root\office16\powerpnt.exe|root\office16\winword.exe
+    PipelineDownloadPath = C:\Program Files\Microsoft Office\Updates\Download\PackageFiles\89BD8AF4-AAB1-4697-92FF-EAAB37823E34
+    TransportMethod = File
+    ResumeAttempt = 1
+HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun\Scenario\INSTALL\Condition
+    PromptAnswer = Continue
+    RegisterInstall = True
+    RunLastRun = True
+    RunOnlineInteraction = True
+HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office\ClickToRun\Scenario\INSTALL\TasksState
+    SCENARIO:{477E0208-58BD-4F33-978A-09BCC9AA9EB1} = TASKSTATE_COMPLETED
+    PROMPTUSER:{0468216F-0C80-4620-AA53-3F53A84CDFC4} = TASKSTATE_COMPLETED
+    BRANCH:{DF3BBBD9-F521-43BA-BE89-8749E5F80983} = TASKSTATE_COMPLETED
+    GROUP:{8D3B8D3F-A1B6-4149-8187-5530518A3849} = TASKSTATE_COMPLETED
+    CREATEWORKINGCONFIGURATION:{C6E51C1D-EDBC-42E9-A4A4-DEA2ED670FF2} = TASKSTATE_COMPLETED
+    STREAM:{4CCD26FB-A773-42FB-8E44-CD53798BC0E7} = TASKSTATE_COMPLETED
+    STAGEREGISTRY:{7237061A-5BDB-434B-83D9-F7550887CADC} = TASKSTATE_COMPLETED
+    UNINSTALLCENTENNIAL:{732E717C-22C1-4023-816C-7BB33BB24EAD} = TASKSTATE_COMPLETED
+    APPLYCONFIGURATION:{237C711E-B85B-47DB-B094-A51D55118EFE} = TASKSTATE_COMPLETED
+    BRANCH:{A94EA03C-786F-49B8-AED1-5F9D84881BF8} = TASKSTATE_COMPLETED
+    GROUP:{2BE168FD-0ECB-46A9-8998-03B2B55B4DF8} = TASKSTATE_COMPLETED
+    GROUP:{31DBF8A1-18DC-4A41-B76B-5BA9D3BFF2D8} = TASKSTATE_COMPLETED
+    MIGRATE:{D22F3964-0490-4BCB-AEA4-A9C353669022} = TASKSTATE_COMPLETED
+    FONTS:{74E7FD58-81CE-46EA-9BDC-A8125C77CC1A} = TASKSTATE_COMPLETED
+    INITUPDATES:{CB3F6915-84A5-4A18-889C-FA9A42D0BCBD} = TASKSTATE_COMPLETED
+    INTEGRATE_INSTALL:{FD07C30B-1348-43B9-B3F5-8476537C77CB} = TASKSTATE_COMPLETED
+    BRANCH:{6E052C8E-62F7-45D3-B864-40191450EFD6} = TASKSTATE_COMPLETED
+    LASTRUN:{50463D7B-18BA-4CCF-A839-9D2C8639F50D} = TASKSTATE_COMPLETED
+    BRANCH:{7A292448-F7C9-4871-9DF3-9D23D280D06F} = TASKSTATE_COMPLETED
+    ONLINEINTERACTION:{EC55774C-F4A7-4ACF-BA81-AD8989B6AD19} = TASKSTATE_COMPLETED
+    BRANCH:{C4E145E2-BFAD-4497-AB47-C92314E7E0A3} = TASKSTATE_COMPLETED
+OfficeClickToRun.exe 12/23/2026 02:19:51 "C:\Program Files\Common Files\Microsoft Shared\ClickToRun\OfficeClickToRun.exe" /service
+SecurityHealthSetup.exe 12/23/2026 02:28:58 C:\Windows\SoftwareDistribution\Download\Install\SecurityHealthSetup.exe "C:\Windows\SoftwareDistribution\Download\Install\SecurityHealthSetup.exe" nul
+
+
+

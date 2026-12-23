@@ -1,0 +1,20 @@
+﻿code 0
+code 0
+code 0
+2026-12-23 01:15:35 [INFO] Retire de nouveau : Microsoft.OutlookForWindows
+2026-12-23 01:11:21 [OK] Rapport : C:\MCIE\Logs\Rapport-MCIE-POSTETEST-20261223-0111.html (Installation conforme)
+2026-12-23 01:11:25 [OK] Icones du bureau rangees : 13 icones, 4 lignes
+2026-12-23 01:15:35 [INFO] Retire de nouveau : Microsoft.OutlookForWindows
+reste : 
+2026-12-23 01:16:00 [OK] Rapport : C:\MCIE\Logs\Rapport-MCIE-POSTETEST-20261223-0116.html (Installation conforme)
+ | Installation conforme &mdash; 88 OK, 2 attention, 0 erreur(s) | 
+
+ |  | Systeme |  | Activation Windows |  | Active |  | Notification |  | ATTENTION |  | 
+ |  | Securite |  | Mots de passe sans expiration |  | Illimite |  | Dur&#233;e de vie maximale du mot de passe (jours)&#160;:                        Pas de limite |  | OK |  | 
+ |  | Sauvegarde |  | Point de restauration final |  | MCIE - Installation terminee |  | Cree le 23/12/2026 00:59 |  | OK |  | 
+ |  | Installation |  | Essai echec |  | Reussi |  | detail de l&#39;echec &lt;b&gt; |  | ATTENTION |  | 
+
+ | Essai echec : detail de l&#39;echec &lt;b&gt; |  | 
+
+FINI
+

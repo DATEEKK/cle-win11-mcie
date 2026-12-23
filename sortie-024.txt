@@ -1,0 +1,6 @@
+﻿8948 "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File C:\MCIE\Scripts\PostInstall.ps1
+4648 "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -STA -File "C:\MCIE\Scripts\Progression.ps1" -ParentPid 8948 
+8428 "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" 
+ferme
+8080 powershell.exe -NoLogo -NoProfile -V2SocketServerMode -Token enQO67eBmKcNwMybd5zWI0BJtq4sCysX7m395heQzgs= -UTCTimestamp 2026-12-23T00:09:48Z
+

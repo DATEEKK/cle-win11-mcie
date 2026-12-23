@@ -1,0 +1,42 @@
+﻿2026-12-23 00:45:10 [OK] Effets visuels : Parametres personnalises appliques
+2026-12-23 00:45:10 [OK] Assistance a distance : Desactivee
+2026-12-23 00:45:10 [OK] Bureau et barre des taches : Recherche en grand, icones Ce PC / Documents / Telechargements
+2026-12-23 00:45:11 [OK] Raccourcis du bureau : Ce PC, Documents, Telechargements, Corbeille ; barre des taches : programmes par defaut retires
+2026-12-23 00:45:11 [ETAPE] Protection du systeme
+2026-12-23 00:45:12 [OK] Protection du systeme : Activee sur C: (max 10%)
+2026-12-23 00:45:12 [ETAPE] Applications
+2026-12-23 00:45:12 [OK] Google Chrome : deja installe
+2026-12-23 00:45:12 [INFO] Installation de VLC
+2026-12-23 00:45:26 [OK] VLC : installeur de la cle (VLC.msi) code 0
+2026-12-23 00:45:26 [INFO] Installation de WinRAR
+2026-12-23 00:45:28 [OK] WinRAR : installeur de la cle (WinRAR.exe) code 0
+2026-12-23 00:45:28 [OK] Adobe Reader : deja installe
+2026-12-23 00:45:44 [OK] AnyDesk : installe, demarre avec Windows
+2026-12-23 00:45:48 [OK] Aide MCIE : installe, client contrat
+2026-12-23 00:45:48 [ETAPE] Office 365
+2026-12-23 00:47:28 [OK] Telechargement d'avance : 3 mise(s) a jour
+2026-12-23 00:55:22 [OK] Office 365 : installe depuis la cle en 10 min, code 0
+2026-12-23 00:56:03 [ERREUR] Messages de securite et maintenance : la page des messages ne s'est pas ouverte
+2026-12-23 00:56:03 [ETAPE] Reseau et mises a jour
+2026-12-23 00:56:03 [OK] Reseau : Rallume apres l'installation hors ligne
+2026-12-23 00:59:03 [OK] Mises a jour Windows et pilotes (tour 1) : 3 installee(s) sur 3
+2026-12-23 00:59:14 [OK] Mises a jour Windows et pilotes : Derniere recherche a 00:59 : plus rien a installer, pilotes facultatifs compris
+2026-12-23 00:59:14 [ETAPE] Agent GLPI
+2026-12-23 00:59:56 [OK] Agent GLPI : installe, TAG ESSAI2
+2026-12-23 00:59:56 [ETAPE] Point de restauration
+2026-12-23 01:00:14 [OK] Point de restauration : MCIE - Installation terminee
+2026-12-23 01:00:14 [ETAPE] Fenetre PowerShell administrateur : attente de sa fermeture
+--- interface-Messages.log
+00:56:02    Edit : Zone de recherche
+00:56:02    Button : Rechercher
+00:56:02    Text : Activer ou désactiver les messages
+00:56:02    Text : Messages de sécurité
+00:56:02    Text : Messages de maintenance
+00:56:02 Fenetre « Modifier les paramètres du centre Sécurité et maintenance »
+00:56:03    Edit : Zone de recherche
+00:56:03    Button : Rechercher
+00:56:03    Text : Activer ou désactiver les messages
+00:56:03    Text : Messages de sécurité
+00:56:03    Text : Messages de maintenance
+00:56:03 NON|la page des messages ne s'est pas ouverte
+

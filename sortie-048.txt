@@ -1,0 +1,17 @@
+﻿code 17003, 6 s
+<Configuration>
+  <!-- SourcePath ajoute par PostInstall.ps1 : Office est installe depuis la cle (copie a l'avance par CREER-CLE), sans Internet -->
+  <Add OfficeClientEdition="64" Channel="Current" AllowCdnFallback="True" SourcePath="C:\MCIE\Office">
+    <Product ID="O365ProPlusRetail">
+      <Language ID="fr-fr" />
+      <ExcludeApp ID="Groove" />
+      <ExcludeApp ID="Lync" />
+      <ExcludeApp ID="Access" />
+      <ExcludeApp ID="OutlookForWindows" />
+    </Product>
+  </Add>
+  <Property Name="FORCEAPPSHUTDOWN" Value="TRUE" />
+  <Updates Enabled="TRUE" />
+  <Display Level="None" AcceptEULA="TRUE" />
+</Configuration>
+

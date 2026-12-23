@@ -1,0 +1,3 @@
+﻿5d6c5f3 Office : une mesure de taille ne peut plus arreter l'installation, deuxieme essai, fichiers gardes en cas d'echec
+creation lancee, disque 2
+

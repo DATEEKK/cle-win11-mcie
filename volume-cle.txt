@@ -1,0 +1,10 @@
+
+
+FileSystem      : FAT32
+Size            : 62259200000
+SizeRemaining   : 41055617024
+FileSystemLabel : WIN11_MCIE
+
+
+
+

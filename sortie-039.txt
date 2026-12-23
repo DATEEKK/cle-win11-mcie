@@ -1,0 +1,46 @@
+﻿7936 "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.72\Installer\setup.exe" --msedgewebview --delete-old-versions --system-level --verbose-logging
+WINWORD True 16.0.20625.20254
+EXCEL True 16.0.20625.20254
+OUTLOOK True 16.0.20625.20254
+
+
+PSChildName : INSTALL
+
+PSChildName : RICHINTERACTION
+
+
+
+
+
+
+InstallationPath : C:\Program Files\Microsoft Office
+
+
+
+
+12/23/2026 01:45:10.791	OFFICECL (0xdb0)	0x1254		Click-To-Run	apkpk	Monitorable	ScenarioController::CheckProcessPool - Failed to get/create ui process pool, and we are not the ui handler. Cannot process event	
+12/23/2026 01:45:41.982	OFFICECL (0xdb0)	0x11f0		Click-To-Run General Telemetry	6la6o	Medium	C2R::RepomanLogger::Report {"MachineId": "6e2ed937b82fa948a51428abb3677c61", "SessionID": "2d798bb2-907c-491d-a97f-a23ab1718859", "GeoID": 84, "Ver": "16.0.20625.20254
+12/23/2026 01:45:57.599	OFFICECL (0xdb0)	0x11f0		Click-To-Run General Telemetry	6la6o	Medium	C2R::RepomanLogger::Report {"MachineId": "6e2ed937b82fa948a51428abb3677c61", "SessionID": "2d798bb2-907c-491d-a97f-a23ab1718859", "GeoID": 84, "Ver": "16.0.20625.20254
+12/23/2026 01:46:02.925	OFFICECL (0xdb0)	0x654		Click-To-Run	8r7bu	Medium	Transport::Disconnect {"ContextData": "{\"message\":\"Statistics of transport\",\"TotalRequestedBytes\":\"1854042177\",\"TransferredBytes\":\"1854042177\",\"CancelledBytes\":\"0\",\"Canc
+12/23/2026 01:46:02.925	OFFICECL (0xdb0)	0x654		Activity	bjtcv	Medium	ActivityDetached {"Name": "Office.ClickToRun.Transport2", "CV": "uQF1/tGuKEW/+HYvkurhGQ.22", "DetachedDuration": 168610801, "Data.TransportType": "Unknown", "Data.SourcePathNoFilePath": "UNC
+12/23/2026 01:46:02.927	OFFICECL (0xdb0)	0x1350		Activity	bjtcu	Medium	ActivityAttached {"Name": "Office.ClickToRun.Transport2", "CV": "uQF1/tGuKEW/+HYvkurhGQ.22", "DetachedDuration": 168612878, "Data.TransportType": "Unknown", "Data.SourcePathNoFilePath": "UN
+12/23/2026 01:46:02.927	OFFICECL (0xdb0)	0x1350		Activity	bjtcw	Medium	ActivityEnded {"Name": "Office.ClickToRun.Transport2", "CV": "uQF1/tGuKEW/+HYvkurhGQ.22", "Duration": 168613052, "DetachedDuration": 168612878, "Success": true, "Data.TransportType": "Unkno
+12/23/2026 01:46:02.927	OFFICECL (0xdb0)	0x1350		Telemetry Event	biyhq	Medium	SendEvent {"EventName": "Office.ClickToRun.Transport2", "Flags": 33777014402039553, "InternalSequenceNumber": 29, "Time": "2026-12-23T00:46:02Z", "AriaTenantToken": "0da1917aa56040d3
+12/23/2026 01:46:02.929	OFFICECL (0xdb0)	0x20f8		Click-To-Run	8r7bu	Medium	Transport::Disconnect {"ContextData": "{\"message\":\"Statistics of transport\",\"TotalRequestedBytes\":\"182563360\",\"TransferredBytes\":\"182563360\",\"CancelledBytes\":\"0\",\"Cance
+12/23/2026 01:46:02.929	OFFICECL (0xdb0)	0x20f8		Activity	bjtcv	Medium	ActivityDetached {"Name": "Office.ClickToRun.Transport2", "CV": "uQF1/tGuKEW/+HYvkurhGQ.25", "DetachedDuration": 168502209, "Data.TransportType": "Unknown", "Data.SourcePathNoFilePath": "UN
+12/23/2026 01:46:02.929	OFFICECL (0xdb0)	0x1350		Activity	bjtcu	Medium	ActivityAttached {"Name": "Office.ClickToRun.Transport2", "CV": "uQF1/tGuKEW/+HYvkurhGQ.25", "DetachedDuration": 168503406, "Data.TransportType": "Unknown", "Data.SourcePathNoFilePath": "UN
+12/23/2026 01:46:02.929	OFFICECL (0xdb0)	0x1350		Activity	bjtcw	Medium	ActivityEnded {"Name": "Office.ClickToRun.Transport2", "CV": "uQF1/tGuKEW/+HYvkurhGQ.25", "Duration": 168503603, "DetachedDuration": 168503406, "Success": true, "Data.TransportType": "Unkno
+12/23/2026 01:46:02.931	OFFICECL (0xdb0)	0x1350		Telemetry Event	biyhq	Medium	SendEvent {"EventName": "Office.ClickToRun.Transport2", "Flags": 33777014402039553, "InternalSequenceNumber": 31, "Time": "2026-12-23T00:46:02Z", "AriaTenantToken": "0da1917aa56040d3
+12/23/2026 01:46:13.371	OFFICECL (0xdb0)	0x1748		Click-To-Run General Telemetry	385rq	Medium	CallerMustBe {"MachineId": "6e2ed937b82fa948a51428abb3677c61", "SessionID": "2d798bb2-907c-491d-a97f-a23ab1718859", "GeoID": 84, "Ver": "16.0.20625.20254", "C2RClientV
+12/23/2026 01:47:34.784	OFFICECL (0xdb0)	0x994		Activity	bjtcw	Medium	ActivityEnded {"Name": "Office.ClickToRun.RetryPublishAfterReintegrate", "CV": "uQF1/tGuKEW/+HYvkurhGQ.29.5.1", "Duration": 25562652, "Data.PublishFirstAttempt": "[AppV Error: Code(0x80-0x0)
+12/23/2026 01:47:35.017	OFFICECL (0xdb0)	0x994		Click-To-Run Task Telemetry	34omh	Medium	C2R::SdxUpdater::Wait {"MachineId": "6e2ed937b82fa948a51428abb3677c61", "SessionID": "2d798bb2-907c-491d-a97f-a23ab1718859", "GeoID": 84, "Ver": "16.0.20625.20254", "C2RCl
+12/23/2026 01:47:35.019	OFFICECL (0xdb0)	0x994		Activity	bjtcw	Medium	ActivityEnded {"Name": "Office.ClickToRun.SdxUpdateWait", "CV": "uQF1/tGuKEW/+HYvkurhGQ.29.6", "Duration": 14273, "Success": true, "Result.Code": 0, "Result.Type": "Completed", "Data.Caller"
+12/23/2026 01:47:35.027	OFFICECL (0xdb0)	0x994		Telemetry Event	biyhq	Medium	SendEvent {"EventName": "Office.ClickToRun.SdxUpdateWait", "Flags": 33777018696958209, "InternalSequenceNumber": 44, "Time": "2026-12-23T00:47:35Z", "AriaTenantToken": "0da1917aa56040
+12/23/2026 01:49:57.926	OFFICECL (0xdb0)	0x1138		Click-To-Run General Telemetry	385rq	Medium	CallerMustBe {"MachineId": "6e2ed937b82fa948a51428abb3677c61", "SessionID": "2d798bb2-907c-491d-a97f-a23ab1718859", "GeoID": 84, "Ver": "16.0.20625.20254", "C2RClientV
+12/23/2026 01:49:57.950	OFFICECL (0xdb0)	0xf60		Click-To-Run Task Error	4pz4g	Monitorable	OnlineInteraction::GetOfficeInfo {"ScenarioInstanceId": "24FCFC76-0D62-40E3-9848-F71AB4E770D3", "TaskId": "EC55774C-F4A7-4ACF-BA81-AD8989B6AD19", "TaskType": "ONLINEINTER
+12/23/2026 01:49:59.862	OFFICECL (0xdb0)	0x2208		Click-To-Run General Telemetry	385rq	Medium	CallerMustBe {"MachineId": "6e2ed937b82fa948a51428abb3677c61", "SessionID": "2d798bb2-907c-491d-a97f-a23ab1718859", "GeoID": 84, "Ver": "16.0.20625.20254", "C2RClientV
+12/23/2026 01:50:01.785	OFFICECL (0xdb0)	0x2208		Click-To-Run	apvcy	Medium	ClickToRunData::GetConfigurationSetting - Failed to get value for ProPlus2021Retail.devicebasedlicensing.	
+12/23/2026 01:50:01.852	OFFICECL (0xdb0)	0x2208		Click-To-Run	apvcy	Medium	ClickToRunData::GetConfigurationSetting - Failed to get value for unknown.devicebasedlicensing.	
+12/23/2026 01:50:03.762	OFFICECL (0xdb0)	0xe9c		Click-To-Run General Telemetry	385rq	Medium	CallerMustBe {"MachineId": "6e2ed937b82fa948a51428abb3677c61", "SessionID": "2d798bb2-907c-491d-a97f-a23ab1718859", "GeoID": 84, "Ver": "16.0.20625.20254", "C2RClientVe
+12/23/2026 01:50:03.845	OFFICECL (0xdb0)	0x2528		Click-To-Run Task Error	4pz4g	Monitorable	OnlineInteraction::GetOfficeInfo {"ScenarioInstanceId": "C3AADC51-95BB-4A7C-B4A6-EB0254E3D939", "TaskId": "8F40ABF1-88C8-49F2-9B8C-FAF494FB3F43", "TaskType": "ONLINEINTE
+

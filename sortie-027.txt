@@ -1,0 +1,18 @@
+﻿Microsoft.OutlookForWindows_1.2026.1207.200_x64__8wekyb3d8bbwe 12/23/2026 00:54:58 S-1-5-21-1175538741-4266939541-454467347-1000 [Testeur]: Installed
+Microsoft.OutlookForWindows_1.2026.1207.200_x64__8wekyb3d8bbwe
+639335796083037535|Préparation de Windows
+639335798951138555|Réglages de Windows
+639335799126580493|Applications
+639335799489767519|Office 365
+639335805229020508|Bureau
+639335805635854126|Connexion à Internet (attente du câble comprise)
+639335805653687968|Mises à jour : téléchargement
+639335805653766946|Mises à jour : recherche
+639335805836037956|Mises à jour : installation
+639335807430995931|Mises à jour : recherche
+639335807545213259|Agent GLPI
+639335807960281038|Point de restauration
+639335808143206476|Fenêtre PowerShell (attente du technicien)
+639335813923787887|Finalisation
+639335814550183406|#FIN
+
