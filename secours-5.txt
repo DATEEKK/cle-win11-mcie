@@ -1,0 +1,8 @@
+Verify 29038 octets
+apres : -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "C:\MCIE\Scripts\Verify.ps1" -Open | Client Pro Highest | MSFT_TaskLogonTrigger PC-PRO\Client Pro
+tache : 0
+Rapport-MCIE-PC-PRO-20261223-1317.html
+Rapport-MCIE-PC-PRO-20261223-1317.html
+2026-12-23 13:11:53 [OK] Messages de securite et maintenance : Toutes les cases modifiables sont decochees (11)
+2026-12-23 13:11:54 [OK] Mise en veille : Jamais, sur secteur et sur batterie
+2026-12-23 13:17:28 [OK] Rapport : C:\MCIE\Logs\Rapport-MCIE-PC-PRO-20261223-1317.html (Installation conforme)

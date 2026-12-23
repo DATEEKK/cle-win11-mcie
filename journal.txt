@@ -1,0 +1,212 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261223114609
+Username: runnervm8z2it\runneradmin
+RunAs User: runnervm8z2it\runneradmin
+Configuration Name: 
+Machine: runnervm8z2it (Microsoft Windows NT 10.0.26100.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File D:\a\cle-win11-mcie\cle-win11-mcie\tools\Creer-Cle.ps1 -Edition Pro -Suivi D:\suivi -DiskNumber 2 -TailleDisque 62277025792
+Process ID: 9748
+PSVersion: 5.1.26100.34029
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.34029
+BuildVersion: 10.0.26100.34029
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+WARNING: Pas de token GitHub valable : réglages de l'entreprise pris dans le fichier config-prive.ini de ce PC, peut-être anciens.
+
+=== Vérification de la clé USB ===
+
+Number FriendlyName      Taille (Go)
+------ ------------      -----------
+     2 Msft Virtual Disk          58
+
+
+La cle 'Msft Virtual Disk' (58 Go) va etre effacee, sauf son dossier Rapports.
+
+=== Vérification de la version de Windows 11 ===
+Version trouvee : 26300.10251.261209-2346.26h2_ge_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_fr-fr.esd (6.1 Go)
+Windows : 26300.10251 sur ce PC, 26300.10251 chez Microsoft : a jour, rien a changer
+
+=== Windows 11 est déjà prêt sur ce PC ===
+
+=== Ajout de la configuration MCIE ===
+Compte de secours : MCIE07 sera cree sur les PC.
+WARNING: Bitdefender : pas de lien (LIEN_BITDEFENDER) lu sur GitHub, il ne sera pas propose.
+
+=== Google Chrome ===
+Google Chrome : en cache (0 jours), pas de telechargement
+
+=== VLC ===
+VLC : en cache (0 jours), pas de telechargement
+
+=== WinRAR ===
+WinRAR : en cache (0 jours), pas de telechargement
+
+=== Adobe Reader ===
+Adobe Reader : en cache (0 jours), pas de telechargement
+
+=== LibreOffice ===
+LibreOffice : en cache (0 jours), pas de telechargement
+
+=== AnyDesk ===
+WARNING: AnyDesk : votre fichier est introuvable dans Telechargements, version officielle du site utilisee (pour mettre la votre : prive\AnyDesk.exe).
+
+AnyDesk : sur la cle
+GLPI Agent 1.20 : sur la cle, 2 entreprises
+
+=== Pilotes ===
+Pilotes a telecharger : 31
+11:46:57 Intel Serial IO I2C Core Ultra 200V (pave tactile) : telecharge ()
+11:46:57 Intel Serial IO I2C Core Ultra 200 bureau : telecharge ()
+11:46:57 Intel Serial IO I2C Core Ultra 300 (pave tactile) : telecharge ()
+11:46:57 AMD chipset gestion de l'energie (PPM) : telecharge ()
+11:46:57 Intel Serial IO I2C N95-N305 (pave tactile) : telecharge ()
+11:46:57 Intel Serial IO I2C 8e gen portables (pave tactile) : telecharge ()
+11:46:58 Intel Serial IO I2C Core Ultra 200V (pave tactile) : lit ()
+Intel Serial IO I2C Core Ultra 200V (pave tactile) : Intel Corporation System Driver Update (30.100.2627.27)
+11:46:58 Intel Serial IO I2C Core Ultra 200 bureau : lit ()
+Intel Serial IO I2C Core Ultra 200 bureau : Intel Corporation System Driver Update (30.100.2627.34)
+11:46:58 Intel Serial IO I2C Core Ultra 300 (pave tactile) : lit ()
+Intel Serial IO I2C Core Ultra 300 (pave tactile) : Intel Corporation System Driver Update (30.100.2626.44)
+11:46:58 AMD chipset gestion de l'energie (PPM) : lit ()
+AMD chipset gestion de l'energie (PPM) : Advanced Micro Devices, Inc. System Driver Update (8.0.0.65)
+11:46:58 Intel Serial IO I2C N95-N305 (pave tactile) : lit ()
+Intel Serial IO I2C N95-N305 (pave tactile) : Intel Corporation System Driver Update (30.100.2629.27)
+11:46:58 Intel Serial IO I2C 8e gen portables (pave tactile) : lit ()
+Intel Serial IO I2C 8e gen portables (pave tactile) : Intel Corporation - System - 30.100.2351.81
+11:46:58 Intel Serial IO I2C 10e gen i5-1035G1 (pave tactile) : telecharge ()
+11:46:58 AMD chipset 3D V-Cache : telecharge ()
+11:46:58 AMD chipset veille (Micro PEP) : telecharge ()
+11:46:58 AMD chipset UART : telecharge ()
+11:46:58 AMD chipset I2C (pave tactile) : telecharge ()
+11:46:58 Intel touches de fonction (HID Event Filter) : telecharge ()
+11:46:58 Intel Serial IO I2C 10e gen i5-1035G1 (pave tactile) : lit ()
+Intel Serial IO I2C 10e gen i5-1035G1 (pave tactile) : Intel Corporation - System - 30.100.2010.1
+11:46:58 AMD chipset 3D V-Cache : lit ()
+AMD chipset 3D V-Cache : Advanced Micro Devices, Inc. System Driver Update (1.0.0.12)
+11:46:58 AMD chipset veille (Micro PEP) : lit ()
+AMD chipset veille (Micro PEP) : Advanced Micro Devices, Inc. System Driver Update (1.0.47.1)
+11:46:58 AMD chipset UART : lit ()
+AMD chipset UART : AMD System Driver Update (1.2.0.121)
+11:46:58 AMD chipset I2C (pave tactile) : lit ()
+AMD chipset I2C (pave tactile) : Advanced Micro Devices, Inc. System Driver Update (1.2.0.133)
+11:46:58 Intel touches de fonction (HID Event Filter) : lit ()
+Intel touches de fonction (HID Event Filter) : Intel(R) Corporation HIDClass Driver Update (2.2.2.20)
+11:46:58 AMD chipset GPIO : telecharge ()
+11:46:58 AMD chipset I2C capteurs : telecharge ()
+11:46:58 Intel chien de garde : telecharge ()
+11:46:58 AMD chipset GPIO cartes meres : telecharge ()
+11:46:58 Intel chipset 8e gen portables : telecharge ()
+11:46:58 Intel chipset 10e gen portables (i5-1035G1) : telecharge ()
+11:46:59 AMD chipset GPIO : lit ()
+AMD chipset GPIO : Advanced Micro Devices, Inc System Driver Update (2.2.0.137)
+11:46:59 AMD chipset I2C capteurs : lit ()
+AMD chipset I2C capteurs : Advanced Micro Devices System Driver Update (1.0.0.87)
+11:46:59 Intel chien de garde : lit ()
+Intel chien de garde : Intel System Driver Update (11.7.0.1021)
+11:46:59 AMD chipset GPIO cartes meres : lit ()
+AMD chipset GPIO cartes meres : Advanced Micro Devices, Inc. System Driver Update (3.0.5.0)
+11:46:59 Intel chipset 8e gen portables : lit ()
+Intel chipset 8e gen portables : INTEL - System - 10.1.5.1
+11:46:59 Intel chipset 10e gen portables (i5-1035G1) : lit ()
+Intel chipset 10e gen portables (i5-1035G1) : INTEL - System - 10.1.12.2
+11:46:59 Intel processeur 8e-9e gen : telecharge ()
+11:46:59 Intel chipset 11e gen bureau : telecharge ()
+11:46:59 Intel chipset Core Ultra 300 : telecharge ()
+11:46:59 Intel chipset J4125-N4020 : telecharge ()
+11:46:59 Intel processeur 12e-14e gen : telecharge ()
+11:46:59 Intel chipset Core Ultra 200 bureau : telecharge ()
+11:47:00 Intel processeur 8e-9e gen : lit ()
+Intel processeur 8e-9e gen : INTEL - System - 10.1.14.7
+11:47:00 Intel chipset 11e gen bureau : lit ()
+Intel chipset 11e gen bureau : INTEL System Driver Update (10.1.34.13)
+11:47:00 Intel chipset Core Ultra 300 : lit ()
+Intel chipset Core Ultra 300 : INTEL System Driver Update (10.1.56.28)
+11:47:00 Intel chipset J4125-N4020 : lit ()
+Intel chipset J4125-N4020 : INTEL - System - 10.1.13.3
+11:47:00 Intel processeur 12e-14e gen : lit ()
+Intel processeur 12e-14e gen : INTEL System Driver Update (10.1.45.10)
+11:47:00 Intel chipset Core Ultra 200 bureau : lit ()
+Intel chipset Core Ultra 200 bureau : INTEL Driver Update (10.1.51.10)
+11:47:00 Intel chipset Core Ultra 200H : telecharge ()
+11:47:00 Intel processeur 11e gen bureau : telecharge ()
+11:47:00 Intel processeur 10e gen : telecharge ()
+11:47:00 Intel chipset 8e gen portables (i5-8265U) : telecharge ()
+11:47:00 Intel chipset 10e gen bureau H410 : telecharge ()
+11:47:00 Intel processeur 11e gen portables : telecharge ()
+11:47:00 Intel chipset Core Ultra 200H : lit ()
+Intel chipset Core Ultra 200H : INTEL System Driver Update (10.1.57.6)
+11:47:00 Intel processeur 11e gen bureau : lit ()
+Intel processeur 11e gen bureau : INTEL - System - 10.1.41.5
+11:47:00 Intel processeur 10e gen : lit ()
+Intel processeur 10e gen : INTEL - System - 10.1.30.4
+11:47:00 Intel chipset 8e gen portables (i5-8265U) : lit ()
+Intel chipset 8e gen portables (i5-8265U) : INTEL - System - 10.1.15.7
+11:47:00 Intel chipset 10e gen bureau H410 : lit ()
+Intel chipset 10e gen bureau H410 : INTEL - System - 10.1.33.5
+11:47:00 Intel processeur 11e gen portables : lit ()
+Intel processeur 11e gen portables : INTEL - System - 10.1.43.5
+11:47:00 Intel processeur N4500-N6005 : telecharge ()
+11:47:01 Intel processeur N4500-N6005 : lit ()
+Intel processeur N4500-N6005 : INTEL - System - 10.1.29.4
+Pilotes : a jour en 0 min 19 s
+Intel AX201 11e gen : meme fichier que Intel AX210-AX211, une seule copie sur la cle
+Intel AX211 12e gen : meme fichier que Intel AX210-AX211, une seule copie sur la cle
+Intel AX211 13e gen : pris en charge par un autre pilote de la cle
+Intel Core Ultra : meme fichier que Intel AX210-AX211, une seule copie sur la cle
+Intel BE201 Core Ultra 200 : meme fichier que Intel BE200, une seule copie sur la cle
+Intel I226-V 2.5G : pris en charge par un autre pilote de la cle
+Intel Serial IO I2C 8e-10e gen (pave tactile) : pris en charge par un autre pilote de la cle
+Intel Serial IO I2C J4125-N4020 (pave tactile) : pris en charge par un autre pilote de la cle
+Intel Serial IO I2C N4500-N6005 (pave tactile) : pris en charge par un autre pilote de la cle
+Intel Serial IO I2C 12e-14e gen bureau : meme fichier que Intel Serial IO I2C 12e-13e gen (pave tactile), une seule copie sur la cle
+AMD audio Ryzen 7040-8040 : meme fichier que AMD audio Ryzen 6000-7035, une seule copie sur la cle
+AMD NPU Ryzen AI : meme fichier que AMD NPU Ryzen 7040-8040, une seule copie sur la cle
+Intel thermique 8e-9e gen : pris en charge par un autre pilote de la cle
+Intel UHD 12e-14e gen bureau : deja pris en charge par un autre pilote de la cle
+Intel UHD N95-N100-N305 : deja pris en charge par un autre pilote de la cle
+Intel Iris Xe 11e gen : pris en charge par un autre pilote de la cle
+Intel UHD 13e-14e gen bureau : pris en charge par un autre pilote de la cle
+Intel Arc Core Ultra 200 : pris en charge par un autre pilote de la cle
+Intel UHD 10e gen : deja pris en charge par un autre pilote de la cle
+Intel UHD 8e-9e gen : deja pris en charge par un autre pilote de la cle
+Intel UHD 8e gen portables : pris en charge par un autre pilote de la cle
+NVIDIA GeForce GTX 750 a RTX 50 : 417 puces prises en charge
+AMD Radeon RX 5000 a 9000 et Ryzen recents : 303 puces prises en charge
+AMD Radeon Vega, RX 400-500 et Ryzen 2000-5000 : 293 puces prises en charge
+
+=== Office ===
+Office en cache (16.0.20625.20254, 0 jours) reutilise : pas de telechargement. Les PC le mettent a jour une fois au bureau.
+
+=== Ajout d'Office ===
+Office 16.0.20625.20254 : 3.3 Go
+Demarrage de la cle : signature Secure Boot 2011.
+Rapports de la cle mis de cote : 3
+
+=== Comparaison de la clé avec les fichiers du PC ===
+19.21 Go relus sur la cle en 1 min 58 s : 20 fichier(s) a effacer, 37 a ecrire (0.00 Go)
+
+=== Copie des fichiers changés sur la clé (E:) ===
+0.00 Go copies en 0 min 00 s
+Rapports remis sur la cle : 3
+
+=== Vérification de la clé ===
+37 fichier(s) relu(s) sur la cle : identiques
+
+Cle Windows 11 Pro prete (E:). Version : 26300.10251.261209-2346.26h2_ge_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_fr-fr.esd
+Menage : D:\a\cle-win11-mcie\cle-win11-mcie\cache\pilotes\Divers\Intel_thermique_6e-9e_gen efface (ne sert plus)
+Menage : D:\a\cle-win11-mcie\cle-win11-mcie\cache\pilotes\Divers\Intel_TXE_Celeron-Pentium_N2800-J1900 efface (ne sert plus)
+Menage : D:\a\cle-win11-mcie\cle-win11-mcie\cache\pilotes\Divers\Intel_TXE_Celeron-Pentium_N3000-N3700_et_Atom_x5 efface (ne sert plus)
+Menage : D:\a\cle-win11-mcie\cle-win11-mcie\cache\pilotes\Divers\Intel_TXE_Celeron-Pentium_N3300-N4200 efface (ne sert plus)
+Menage : D:\a\cle-win11-mcie\cle-win11-mcie\cache\pilotes\Video\Intel_HD_6e_gen efface (ne sert plus)
+Menage : D:\a\cle-win11-mcie\cle-win11-mcie\cache\pilotes\Video\Intel_HD_7e_gen efface (ne sert plus)
+Menage : 0.7 Go liberes
+Termine en 3 min 00 s.
+**********************
+Windows PowerShell transcript end
+End time: 20261223114908
+**********************

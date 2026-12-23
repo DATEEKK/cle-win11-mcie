@@ -1,0 +1,14 @@
+﻿ok ACPI\INT3F0D
+ok PCI\VEN_8086&DEV_9B61
+ok PCI\VEN_1022&DEV_790B
+ok PCI\VEN_8086&DEV_02A3
+Utilitaire Plug-and-Play Microsoft
+
+Recherche de modifications matÚrielles de l'appareil.
+Analyse terminÚe.
+
+ROOT\MCIEESSAI\0000 OK Appareil d essai ACPI\INT3F0D pilote 
+ROOT\MCIEESSAI\0001 OK Appareil d essai PCI\VEN_8086&DEV_9B61 pilote 
+ROOT\MCIEESSAI\0002 OK Appareil d essai PCI\VEN_1022&DEV_790B pilote 
+ROOT\MCIEESSAI\0003 OK Appareil d essai PCI\VEN_8086&DEV_02A3 pilote 
+

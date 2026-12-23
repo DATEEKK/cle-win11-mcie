@@ -1,0 +1,58 @@
+﻿2026-12-23 12:23:13 [INFO] Nom du PC attendu : PC-PRO (actuel : MINWINPC)
+2026-12-23 12:23:13 [INFO] Menu Demarrer : pas d'ouverture automatique (code 0, profil par defaut referme : True)
+2026-12-23 12:23:15 [INFO] Retire : Microsoft.BingNews
+2026-12-23 12:23:16 [INFO] Retire : Microsoft.GetHelp
+2026-12-23 12:23:17 [INFO] Retire : Microsoft.MicrosoftSolitaireCollection
+2026-12-23 12:23:17 [INFO] Retire : Microsoft.OutlookForWindows
+2026-12-23 12:23:17 [INFO] Retire : Microsoft.WindowsFeedbackHub
+2026-12-23 12:23:18 [INFO] Retire : MicrosoftCorporationII.QuickAssist
+2026-12-23 12:23:40 [INFO] Retire : App.StepsRecorder~~~~0.0.1.0
+2026-12-23 12:23:50 [INFO] Retire : Browser.InternetExplorer~~~~0.0.11.0
+2026-12-23 12:23:55 [INFO] Retire : MediaPlayback
+2026-12-23 12:23:57 [OK] Aide MCIE : installe, client contrat
+2026-12-23 12:23:57 [INFO] Barre des taches : Explorateur et Aide MCIE
+2026-12-23 12:23:58 [OK] Google Chrome : installeur code 0
+2026-12-23 12:25:47 [OK] Adobe Reader : installeur code 0
+2026-12-23 12:25:47 [OK] Applications par defaut : 5 association(s) importee(s) (code 0)
+2026-12-23 12:25:52 [INFO] Hors ligne : 1 carte(s) reseau coupee(s), sorties bloquees jusqu'au bureau
+2026-12-23 12:27:24 [OK] Compte administrateur MCIE07 : Cree, membre des Administrateurs
+2026-12-23 12:27:33 [INFO] Mises a jour pendant l'installation d'Office : oui
+2026-12-23 12:27:33 [ETAPE] Apparence
+2026-12-23 12:27:34 [OK] Apparence : Fond d'ecran centre, Windows sombre, applications claires, ecran de verrouillage
+2026-12-23 12:27:35 [OK] Effets visuels : Parametres personnalises appliques
+2026-12-23 12:27:35 [OK] Assistance a distance : Desactivee
+2026-12-23 12:27:35 [OK] Bureau et barre des taches : Recherche en grand, icones Ce PC / Documents / Telechargements
+2026-12-23 12:27:36 [OK] Raccourcis du bureau : Ce PC, Documents, Telechargements, Corbeille ; barre des taches : programmes par defaut retires
+2026-12-23 12:27:36 [ETAPE] Protection du systeme
+2026-12-23 12:27:36 [OK] Protection du systeme : Activee sur C: (max 10%)
+2026-12-23 12:27:36 [ETAPE] Applications
+2026-12-23 12:27:36 [OK] Google Chrome : deja installe
+2026-12-23 12:27:36 [INFO] Installation de VLC
+2026-12-23 12:27:49 [OK] VLC : installeur de la cle (VLC.msi) code 0
+2026-12-23 12:27:49 [INFO] Installation de WinRAR
+2026-12-23 12:27:51 [OK] WinRAR : installeur de la cle (WinRAR.exe) code 0
+2026-12-23 12:27:51 [OK] Adobe Reader : deja installe
+2026-12-23 12:28:05 [OK] AnyDesk : installe, demarre avec Windows
+2026-12-23 12:28:07 [OK] Aide MCIE : installe, client contrat
+2026-12-23 12:28:07 [ETAPE] Office 365
+2026-12-23 12:28:35 [OK] Messages de securite et maintenance : Toutes les cases modifiables sont decochees (10)
+2026-12-23 12:29:03 [OK] Google Chrome : Google choisi comme moteur de recherche, AdBlock visible en haut
+2026-12-23 12:30:56 [OK] Telechargement d'avance : 4 mise(s) a jour
+2026-12-23 12:34:34 [OK] Installation d'avance : 4 mise(s) a jour sur 4
+2026-12-23 12:34:39 [OK] Office 365 : installe depuis la cle en 7 min, code 0
+2026-12-23 12:34:39 [ETAPE] Reseau et mises a jour
+2026-12-23 12:34:39 [OK] Reseau : Rallume apres l'installation hors ligne
+2026-12-23 12:34:40 [OK] Mises a jour Windows et pilotes (tour 1) : 4 installee(s) sur 4 pendant les logiciels
+2026-12-23 12:35:22 [OK] Mises a jour Windows et pilotes (tour 2) : 2 installee(s) sur 2
+2026-12-23 12:35:45 [OK] Mises a jour Windows et pilotes : Derniere recherche a 12:35 : plus rien a installer, pilotes facultatifs compris
+2026-12-23 12:35:46 [ETAPE] Agent GLPI
+2026-12-23 12:36:27 [OK] Agent GLPI : installe, TAG ESSAI1
+2026-12-23 12:36:27 [ETAPE] Point de restauration
+2026-12-23 12:36:54 [OK] Point de restauration : MCIE - Installation terminee
+2026-12-23 12:37:29 [OK] Mises a jour Windows et pilotes (derniere recherche) : 6 installee(s) sur 6 : Advanced Micro Devices, Inc - System - 2.2.0.121 / Advanced Micro Devices Inc. - SecurityDevices - 5.17.0.0 / Intel - System - 2406.5.5.0 / Advanced Micro Devices, Inc - System - 8/30/2017 12:00:00 AM - 5.12.0.38 / Advanced Micro Devices Inc. - SecurityDevices - 6/2/2017 12:00:00 AM - 4.4.0.0 / Advanced Micro Devices, Inc driver update for AMD SMBus
+2026-12-23 12:38:20 [OK] Messages de securite et maintenance : Toutes les cases modifiables sont decochees (11)
+2026-12-23 12:38:20 [OK] Mise en veille : Jamais, sur secteur et sur batterie
+2026-12-23 12:38:20 [OK] Icones a cote de l'heure : Aide MCIE
+2026-12-23 12:38:20 [ETAPE] Verification finale
+2026-12-23 12:38:49 [OK] Rapport : C:\MCIE\Logs\Rapport-MCIE-PC-PRO-20261223-1238.html (Installation conforme)
+2026-12-23 12:38:53 [OK] Icones du bureau rangees : 13 icones, 4 lignes

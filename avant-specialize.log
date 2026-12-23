@@ -1,0 +1,42 @@
+﻿**********************
+Début de la transcription Windows PowerShell
+Heure de début : 20261223114053
+Nom d'utilisateur : \Système
+Utilisateur runAs :  \Système
+Nom de la configuration : 
+Ordinateur : WIN-8QDKA7FKGQJ (Microsoft Windows NT 10.0.26300.0)
+Application hôte : powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File C:\MCIE\Scripts\Specialize.ps1
+ID de processus : 4564
+PSVersion: 5.1.26100.10248
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10248
+BuildVersion: 10.0.26100.10248
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+2026-12-23 11:40:54 [INFO] Nom du PC attendu : PC-PRO (actuel : MINWINPC)
+2026-12-23 11:40:54 [INFO] Menu Demarrer : pas d'ouverture automatique (code 0, profil par defaut referme : True)
+2026-12-23 11:40:55 [INFO] Retire : Microsoft.BingNews
+2026-12-23 11:40:56 [INFO] Retire : Microsoft.GetHelp
+2026-12-23 11:40:57 [INFO] Retire : Microsoft.MicrosoftSolitaireCollection
+2026-12-23 11:40:57 [INFO] Retire : Microsoft.OutlookForWindows
+2026-12-23 11:40:58 [INFO] Retire : Microsoft.WindowsFeedbackHub
+2026-12-23 11:40:58 [INFO] Retire : MicrosoftCorporationII.QuickAssist
+2026-12-23 11:41:17 [INFO] Retire : App.StepsRecorder~~~~0.0.1.0
+2026-12-23 11:41:25 [INFO] Retire : Browser.InternetExplorer~~~~0.0.11.0
+AVERTISSEMENT : Le redémarrage est supprimé car NoRestart est spécifié.
+2026-12-23 11:41:31 [INFO] Retire : MediaPlayback
+2026-12-23 11:41:33 [OK] Aide MCIE : installe, client contrat
+2026-12-23 11:41:33 [INFO] Barre des taches : Explorateur et Aide MCIE
+PS>Erreur de terminaison () : « Le pipeline a été arrêté. »
+2026-12-23 11:42:09 [OK] Google Chrome : installeur code 0
+PS>Erreur de terminaison () : « Le pipeline a été arrêté. »
+2026-12-23 11:43:59 [OK] Adobe Reader : installeur code 0
+2026-12-23 11:43:59 [OK] Applications par defaut : 5 association(s) importee(s) (code 0)
+2026-12-23 11:44:04 [INFO] Hors ligne : 1 carte(s) reseau coupee(s), sorties bloquees jusqu'au bureau
+**********************
+Fin de la transcription Windows PowerShell
+Heure de fin : 20261223114404
+**********************

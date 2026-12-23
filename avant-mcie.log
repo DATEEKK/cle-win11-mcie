@@ -1,0 +1,54 @@
+﻿2026-12-23 11:40:54 [INFO] Nom du PC attendu : PC-PRO (actuel : MINWINPC)
+2026-12-23 11:40:54 [INFO] Menu Demarrer : pas d'ouverture automatique (code 0, profil par defaut referme : True)
+2026-12-23 11:40:55 [INFO] Retire : Microsoft.BingNews
+2026-12-23 11:40:56 [INFO] Retire : Microsoft.GetHelp
+2026-12-23 11:40:57 [INFO] Retire : Microsoft.MicrosoftSolitaireCollection
+2026-12-23 11:40:57 [INFO] Retire : Microsoft.OutlookForWindows
+2026-12-23 11:40:58 [INFO] Retire : Microsoft.WindowsFeedbackHub
+2026-12-23 11:40:58 [INFO] Retire : MicrosoftCorporationII.QuickAssist
+2026-12-23 11:41:17 [INFO] Retire : App.StepsRecorder~~~~0.0.1.0
+2026-12-23 11:41:25 [INFO] Retire : Browser.InternetExplorer~~~~0.0.11.0
+2026-12-23 11:41:31 [INFO] Retire : MediaPlayback
+2026-12-23 11:41:33 [OK] Aide MCIE : installe, client contrat
+2026-12-23 11:41:33 [INFO] Barre des taches : Explorateur et Aide MCIE
+2026-12-23 11:42:09 [OK] Google Chrome : installeur code 0
+2026-12-23 11:43:59 [OK] Adobe Reader : installeur code 0
+2026-12-23 11:43:59 [OK] Applications par defaut : 5 association(s) importee(s) (code 0)
+2026-12-23 11:44:04 [INFO] Hors ligne : 1 carte(s) reseau coupee(s), sorties bloquees jusqu'au bureau
+2026-12-23 11:45:36 [OK] Compte administrateur MCIE07 : Cree, membre des Administrateurs
+2026-12-23 11:45:37 [ETAPE] Apparence
+2026-12-23 11:45:37 [OK] Apparence : Fond d'ecran centre, mode sombre, ecran de verrouillage
+2026-12-23 11:45:41 [OK] Effets visuels : Parametres personnalises appliques
+2026-12-23 11:45:41 [OK] Assistance a distance : Desactivee
+2026-12-23 11:45:41 [OK] Bureau et barre des taches : Recherche en grand, icones Ce PC / Documents / Telechargements
+2026-12-23 11:45:41 [OK] Raccourcis du bureau : Ce PC, Documents, Telechargements, Corbeille ; barre des taches : programmes par defaut retires
+2026-12-23 11:45:41 [ETAPE] Protection du systeme
+2026-12-23 11:45:42 [OK] Protection du systeme : Activee sur C: (max 10%)
+2026-12-23 11:45:42 [ETAPE] Applications
+2026-12-23 11:45:44 [OK] Google Chrome : deja installe
+2026-12-23 11:45:44 [INFO] Installation de VLC
+2026-12-23 11:45:55 [OK] VLC : installeur de la cle (VLC.msi) code 0
+2026-12-23 11:45:55 [INFO] Installation de WinRAR
+2026-12-23 11:45:56 [OK] WinRAR : installeur de la cle (WinRAR.exe) code 0
+2026-12-23 11:45:56 [OK] Adobe Reader : deja installe
+2026-12-23 11:46:11 [OK] AnyDesk : installe, demarre avec Windows
+2026-12-23 11:46:15 [OK] Aide MCIE : installe, client contrat
+2026-12-23 11:46:15 [ETAPE] Office 365
+2026-12-23 11:47:27 [OK] Telechargement d'avance : 3 mise(s) a jour
+2026-12-23 11:52:07 [OK] Office 365 : installe depuis la cle en 6 min, code 0
+2026-12-23 11:52:34 [OK] Messages de securite et maintenance : Toutes les cases modifiables sont decochees (11)
+2026-12-23 11:52:34 [ETAPE] Reseau et mises a jour
+2026-12-23 11:52:34 [OK] Reseau : Rallume apres l'installation hors ligne
+2026-12-23 11:55:13 [OK] Mises a jour Windows et pilotes (tour 1) : 3 installee(s) sur 3
+2026-12-23 11:55:23 [OK] Mises a jour Windows et pilotes : Derniere recherche a 11:55 : plus rien a installer, pilotes facultatifs compris
+2026-12-23 11:55:24 [ETAPE] Agent GLPI
+2026-12-23 11:56:04 [OK] Agent GLPI : installe, TAG ESSAI1
+2026-12-23 11:56:04 [ETAPE] Point de restauration
+2026-12-23 11:56:20 [OK] Point de restauration : MCIE - Installation terminee
+2026-12-23 11:56:30 [OK] Messages de securite et maintenance : Toutes les cases modifiables sont decochees (11)
+2026-12-23 11:56:57 [OK] Google Chrome : Google choisi comme moteur de recherche, AdBlock visible en haut
+2026-12-23 11:56:57 [OK] Mise en veille : Jamais, sur secteur et sur batterie
+2026-12-23 11:56:57 [OK] Icones a cote de l'heure : Aide MCIE
+2026-12-23 11:56:57 [ETAPE] Verification finale
+2026-12-23 11:57:23 [OK] Rapport : C:\MCIE\Logs\Rapport-MCIE-PC-PRO-20261223-1157.html (Installation conforme)
+2026-12-23 11:57:27 [OK] Icones du bureau rangees : 13 icones, 4 lignes

@@ -1,0 +1,4 @@
+﻿Advanced Micro Devices, Inc - System - 8/30/2017 12:00:00 AM - 5.12.0.38 | id 3b038648-da7b-4521-8241-42a2890fec78 | action 4 | saisie True redem 2 | dl False | obligatoire False auto 1 dlauto 2 | date 08/28/2018 00:00:00 | kb 
+Advanced Micro Devices, Inc driver update for AMD SMBus | id e45a46e5-0f62-425a-8b21-6dbbed83a5f8 | action 1 | saisie True redem 2 | dl False | obligatoire False auto 1 dlauto 2 | date 09/17/2018 00:00:00 | kb 
+2026-12 Correctif (KB5143899) (26300.10253) | id a6bcbeb7-f8b5-434c-a241-e582334d25fe | action 4 | saisie False redem 2 | dl False | obligatoire False auto 1 dlauto 2 | date 12/18/2026 00:00:00 | kb 5143899
+

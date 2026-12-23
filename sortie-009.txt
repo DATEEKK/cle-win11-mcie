@@ -1,0 +1,41 @@
+﻿service 8b24b027-1dee-babb-9a95-3517dfb9c552 DCat Flighting Prod defaut=False enregistre=False
+service 855e8a7c-ecb4-4ca3-b045-1dfa50104289 Windows Store (Prod) defaut=False enregistre=False
+service 9482f4b4-e343-43b6-b170-9a65bc822c77 Windows Update defaut=True enregistre=True
+== defaut | IsInstalled=0 and IsHidden=0 | code 2 | 3 | 5 s
+     Mise à jour pour Microsoft Defender Antivirus plateforme anti-programme malveillant – Ko4052623 (version 4.18.26110.10) – Canal actuel (large) | type 1 browse False auto True action 1 telecharge False | Definition Updates,Microsoft Defender Antivirus
+     Advanced Micro Devices, Inc - System - 8/30/2017 12:00:00 AM - 5.12.0.38 | type 2 browse False auto False action 4 telecharge False | Drivers
+     Advanced Micro Devices, Inc driver update for AMD SMBus | type 2 browse False auto False action 1 telecharge False | Drivers
+== defaut | IsInstalled=0 and DeploymentAction='OptionalInstallation' | code 2 | 2 | 5 s
+     Advanced Micro Devices, Inc - System - 8/30/2017 12:00:00 AM - 5.12.0.38 | type 2 browse False auto False action 4 telecharge False | Drivers
+     2026-12 Correctif (KB5143899) (26300.10253) | type 1 browse False auto True action 4 telecharge False | Updates
+== defaut | IsInstalled=0 and DeploymentAction=* | code 2 | 4 | 29 s
+     Mise à jour pour Microsoft Defender Antivirus plateforme anti-programme malveillant – Ko4052623 (version 4.18.26110.10) – Canal actuel (large) | type 1 browse False auto True action 1 telecharge False | Definition Updates,Microsoft Defender Antivirus
+     Advanced Micro Devices, Inc - System - 8/30/2017 12:00:00 AM - 5.12.0.38 | type 2 browse False auto False action 4 telecharge False | Drivers
+     Advanced Micro Devices, Inc driver update for AMD SMBus | type 2 browse False auto False action 1 telecharge False | Drivers
+     2026-12 Correctif (KB5143899) (26300.10253) | type 1 browse False auto True action 4 telecharge False | Updates
+== defaut | IsInstalled=0 and IsHidden=1 | code 2 | 0 | 6 s
+== WU | IsInstalled=0 and IsHidden=0 | code 2 | 3 | 5 s
+     Mise à jour pour Microsoft Defender Antivirus plateforme anti-programme malveillant – Ko4052623 (version 4.18.26110.10) – Canal actuel (large) | type 1 browse False auto True action 1 telecharge False | Definition Updates,Microsoft Defender Antivirus
+     Advanced Micro Devices, Inc - System - 8/30/2017 12:00:00 AM - 5.12.0.38 | type 2 browse False auto False action 4 telecharge False | Drivers
+     Advanced Micro Devices, Inc driver update for AMD SMBus | type 2 browse False auto False action 1 telecharge False | Drivers
+== WU | IsInstalled=0 and DeploymentAction='OptionalInstallation' | code 2 | 2 | 5 s
+     Advanced Micro Devices, Inc - System - 8/30/2017 12:00:00 AM - 5.12.0.38 | type 2 browse False auto False action 4 telecharge False | Drivers
+     2026-12 Correctif (KB5143899) (26300.10253) | type 1 browse False auto True action 4 telecharge False | Updates
+== WU | IsInstalled=0 and DeploymentAction=* | code 2 | 4 | 5 s
+     Mise à jour pour Microsoft Defender Antivirus plateforme anti-programme malveillant – Ko4052623 (version 4.18.26110.10) – Canal actuel (large) | type 1 browse False auto True action 1 telecharge False | Definition Updates,Microsoft Defender Antivirus
+     Advanced Micro Devices, Inc - System - 8/30/2017 12:00:00 AM - 5.12.0.38 | type 2 browse False auto False action 4 telecharge False | Drivers
+     Advanced Micro Devices, Inc driver update for AMD SMBus | type 2 browse False auto False action 1 telecharge False | Drivers
+     2026-12 Correctif (KB5143899) (26300.10253) | type 1 browse False auto True action 4 telecharge False | Updates
+== WU | IsInstalled=0 and IsHidden=1 | code 2 | 0 | 5 s
+== DCat | IsInstalled=0 and IsHidden=0 | code 2 | 2 | 4 s
+     Advanced Micro Devices, Inc - System - 8/30/2017 12:00:00 AM - 5.12.0.38 | type 2 browse False auto False action 4 telecharge False | Drivers
+     Advanced Micro Devices, Inc driver update for AMD SMBus | type 2 browse False auto False action 1 telecharge False | Drivers
+== DCat | IsInstalled=0 and DeploymentAction='OptionalInstallation' | code 2 | 2 | 4 s
+     Advanced Micro Devices, Inc - System - 8/30/2017 12:00:00 AM - 5.12.0.38 | type 2 browse False auto False action 4 telecharge False | Drivers
+     2026-12 Correctif (KB5143899) (26300.10253) | type 1 browse False auto True action 4 telecharge False | Updates
+== DCat | IsInstalled=0 and DeploymentAction=* | code 2 | 3 | 5 s
+     Advanced Micro Devices, Inc - System - 8/30/2017 12:00:00 AM - 5.12.0.38 | type 2 browse False auto False action 4 telecharge False | Drivers
+     Advanced Micro Devices, Inc driver update for AMD SMBus | type 2 browse False auto False action 1 telecharge False | Drivers
+     2026-12 Correctif (KB5143899) (26300.10253) | type 1 browse False auto True action 4 telecharge False | Updates
+== DCat | IsInstalled=0 and IsHidden=1 | code 2 | 0 | 3 s
+

@@ -1,0 +1,11 @@
+﻿== tour 1 : 2 trouvee(s) en 17 s
+   Advanced Micro Devices, Inc driver update for AMD SMBus | pilote True importante True bloquee False deja False essais 0
+   Advanced Micro Devices, Inc - System - 8/30/2017 12:00:00 AM - 5.12.0.38 | pilote True importante True bloquee False deja False essais 0
+   -> Advanced Micro Devices, Inc driver update for AMD SMBus : telechargee True, ok True, redemarrage False, 3 s
+   -> Advanced Micro Devices, Inc - System - 8/30/2017 12:00:00 AM - 5.12.0.38 : telechargee True, ok True, redemarrage False, 2 s
+== tour 2 : 0 trouvee(s) en 22 s
+ROOT\MCIEESSAI\0000 OK Appareil d essai pilote 
+ROOT\MCIEESSAI\0001 OK Appareil d essai pilote 
+ROOT\MCIEESSAI\0002 OK AMD SMBus pilote 5.12.0.38
+ROOT\MCIEESSAI\0003 OK Appareil d essai pilote 
+

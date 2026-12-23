@@ -1,0 +1,14 @@
+﻿12/23/2026 11:55:13 op 1 res 2 hr 0x00000000 par 'MCIE' Outil de suppression de logiciels malveillants Windows x64 - v5.148 (KB890830)
+12/23/2026 11:53:13 op 1 res 2 hr 0x00000000 par 'MCIE' Mise à jour pour Windows Security platform - KB5007651 (version 10.0.29700.1004)
+12/23/2026 11:53:12 op 1 res 2 hr 0x00000000 par 'MCIE' Mise à jour de la sélection disjointe pour Microsoft Defender Antivirus – 2267602 Ko (version 1.467.135.0) – Canal actuel (large)
+12/23/2026 11:47:25 op 1 res 2 hr 0x00000000 par 'Device Driver Retrieval Client' Microsoft Corporation AudioProcessingObject Driver Update (1.0.4.55794)
+4.18.25080.5
+
+AMEngineVersion AntivirusSignatureVersion AMServiceVersion
+--------------- ------------------------- ----------------
+1.1.26110.10    1.467.135.0               4.18.25080.5    
+
+
+
+False
+

@@ -1,0 +1,34 @@
+﻿ok ACPI\AMDI0030
+ok PCI\VEN_1022&DEV_15DF
+ok ACPI\AMDI0010
+ok PCI\VEN_8086&DEV_A0E0
+ok PCI\VEN_8086&DEV_9A03
+ok ACPI\INT34C5
+Utilitaire Plug-and-Play Microsoft
+
+Recherche de modifications matÚrielles de l'appareil.
+Analyse terminÚe.
+
+ROOT\MCIEESSAI\0000 OK Appareil d essai ACPI\INT3F0D pilote 
+ROOT\MCIEESSAI\0001 OK Appareil d essai PCI\VEN_8086&DEV_9B61 pilote 
+ROOT\MCIEESSAI\0002 OK AMD SMBus PCI\VEN_1022&DEV_790B pilote 5.12.0.38
+ROOT\MCIEESSAI\0003 OK Appareil d essai PCI\VEN_8086&DEV_02A3 pilote 
+ROOT\MCIEESSAI\0004 OK Appareil d essai ACPI\AMDI0030 pilote 
+ROOT\MCIEESSAI\0005 OK Appareil d essai PCI\VEN_1022&DEV_15DF pilote 
+ROOT\MCIEESSAI\0006 OK Appareil d essai ACPI\AMDI0010 pilote 
+ROOT\MCIEESSAI\0007 OK Appareil d essai PCI\VEN_8086&DEV_A0E0 pilote 
+ROOT\MCIEESSAI\0008 OK Appareil d essai PCI\VEN_8086&DEV_9A03 pilote 
+ROOT\MCIEESSAI\0009 OK Appareil d essai ACPI\INT34C5 pilote 
+== tour 1 : 4
+   Advanced Micro Devices Inc. - SecurityDevices - 5.17.0.0 | pilote True importante True bloquee False deja False essais 0
+   Intel - System - 2406.5.5.0 | pilote True importante True bloquee False deja False essais 0
+   Advanced Micro Devices Inc. - SecurityDevices - 6/2/2017 12:00:00 AM - 4.4.0.0 | pilote True importante True bloquee False deja False essais 0
+   Advanced Micro Devices, Inc - System - 2.2.0.121 | pilote True importante True bloquee False deja False essais 0
+   -> Advanced Micro Devices Inc. - SecurityDevices - 5.17.0.0 : True, ok True, redemarrage False, 2 s
+   -> Intel - System - 2406.5.5.0 : True, ok True, redemarrage False, 2 s
+   -> Advanced Micro Devices Inc. - SecurityDevices - 6/2/2017 12:00:00 AM - 4.4.0.0 : True, ok True, redemarrage False, 2 s
+   -> Advanced Micro Devices, Inc - System - 2.2.0.121 : True, ok True, redemarrage False, 2 s
+== tour 2 : 0
+DetectNow
+uso 
+
