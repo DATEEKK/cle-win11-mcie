@@ -6,6 +6,12 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 ## Pro
 
 ### 23 décembre 2026
+- Plus aucune mise à jour ni pilote Intel ou AMD en attente à la fin : dernière recherche juste avant le rapport
+- Pilotes chipset Intel et AMD sur la clé, chaque PC reçoit les siens ; plus de pilote réservé aux Intel d'avant la 8e génération
+- Installation plus courte : mises à jour et réglages faits pendant qu'Office s'installe
+- Première création bien plus rapide ; ensuite, seuls les fichiers changés sont réécrits sur la clé
+- Applications en mode clair, barre des tâches toujours sombre
+- Agent GLPI installé même si le PC redémarre pendant les mises à jour
 - Installation essayée en entier sur un vrai Windows, de la création de la clé au rapport
 - « Sécurité et maintenance » : les cases sont vraiment décochées, et vérifiées
 - Chrome : Google est choisi tout seul sur la page des moteurs de recherche
@@ -44,6 +50,11 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 ## Famille
 
 ### 23 décembre 2026
+- Plus aucune mise à jour ni pilote Intel ou AMD en attente à la fin : dernière recherche juste avant le rapport
+- Pilotes chipset Intel et AMD sur la clé, chaque PC reçoit les siens ; plus de pilote réservé aux Intel d'avant la 8e génération
+- Installation plus courte : mises à jour et réglages faits pendant qu'Office s'installe
+- Première création bien plus rapide ; ensuite, seuls les fichiers changés sont réécrits sur la clé
+- Applications en mode clair, barre des tâches toujours sombre
 - Installation essayée en entier sur un vrai Windows, de la création de la clé au rapport
 - « Sécurité et maintenance » : les cases sont vraiment décochées, et vérifiées
 - Chrome : Google est choisi tout seul sur la page des moteurs de recherche
@@ -76,6 +87,9 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 ## Mise à niveau
 
 ### 23 décembre 2026
+- Plus aucune mise à jour ni pilote Intel ou AMD en attente à la fin : dernière recherche juste avant le rapport
+- Première création de la clé plus rapide
+- Applications en mode clair, barre des tâches toujours sombre
 - Migration essayée en entier sur un vrai Windows 10, de la création de la clé au rapport
 - « Sécurité et maintenance » : les cases sont vraiment décochées, et vérifiées
 - Le menu Démarrer ne cache plus l'écran d'avancement
