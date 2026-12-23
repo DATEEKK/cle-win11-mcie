@@ -1,0 +1,43 @@
+﻿16:28:56 Essai de Windows 11 26H2 sur Microsoft Windows Server 2025 Datacenter, AMD EPYC 9V45 96-Core Processor                
+16:29:08    1.61 % Téléchargement de Windows 11
+16:29:43    20.16 % Vérification du fichier téléchargé
+16:29:48    21.77 % Préparation des fichiers d'installation (1/2)
+16:29:53    23.71 % Préparation des fichiers d'installation (2/2)
+16:31:34    26.61 % Préparation de Windows 11 Pro, l'étape la plus longue
+16:35:59    41.61 % Ajout du démarrage MCIE
+16:36:24    44.03 % Découpage pour la clé USB
+16:37:24    45.97 % Google Chrome
+16:37:29    47.31 % WinRAR
+16:37:34    47.98 % Adobe Reader
+16:37:44    48.66 % LibreOffice
+16:37:59    49.33 % AnyDesk
+16:38:09    50.00 % Pilotes
+16:43:45    71.77 % Formatage de la clé
+16:43:55    72.72 % Copie de Windows sur la clé (E:)
+16:44:55    85.85 % Copie des logiciels et pilotes sur la clé (E:)
+16:45:55    99.44 % Vérification de la clé
+16:46:00    100.00 % Terminé
+16:46:01    message : Pas de token GitHub valable : réglages de l'entreprise pris dans le fichier config-prive.ini de ce PC, peut-être anciens.
+16:46:01    message : Bitdefender : pas de lien (LIEN_BITDEFENDER) lu sur GitHub, il ne sera pas proposé.
+16:46:01    message : AnyDesk : votre fichier est introuvable dans Téléchargements, version officielle du site utilisée (pour mettre la vôtre : prive\AnyDesk.exe).
+16:46:01    message : Pilotes AMD chipset veille (Micro PEP), AMD chipset gestion de l'energie (PPM), Intel chipset 8e gen portables, Intel chipset 10e gen portables (i5-1035G1), Intel chipset 11e gen bureau, Intel chipset Core Ultra 200 bureau, Intel processeur 8e-9e gen, Intel chien de garde, Intel TXE Celeron-Pentium J4000-N4000, Intel thermique 8e-9e gen : catalogue Microsoft indisponible, pas sur la clé. Windows Update s'en occupera sur les PC.
+16:46:01 Cle creee en 17 min : Cle creee le 23/12/2026 16:43 - Edition : Pro - Windows : 26300.10251.261209-2346.26h2_ge_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_fr-fr.esd - config : commit ecbb68b
+16:48:48 Machine virtuelle demarree
+16:50:15 Installation de Windows commencee
+16:58:17    0|2026-12-23 17:58:16 [INFO] Installation de VLC
+16:58:29    0|2026-12-23 17:58:24 [OK] Adobe Reader : deja installe
+16:58:42    0|2026-12-23 17:58:34 [ETAPE] Office 365
+16:59:11    0|2026-12-23 17:58:58 [OK] Messages de securite et maintenance : Toutes les cases modifiables sont decochees (8)
+16:59:25    0|2026-12-23 17:59:25 [OK] Google Chrome : Google choisi comme moteur de recherche, AdBlock visible en haut
+17:02:19    0|2026-12-23 18:02:14 [OK] Installation d'avance : 4 mise(s) a jour sur 4
+17:03:23    0|2026-12-23 18:03:18 [OK] Mises a jour Windows et pilotes (tour 1) : 4 installee(s) sur 4 pendant les logiciels
+17:04:00    0|2026-12-23 18:03:52 [OK] Mises a jour Windows et pilotes (tour 2) : 2 installee(s) sur 2
+17:04:13    0|2026-12-23 18:04:12 [ETAPE] Agent GLPI
+17:04:39    0|2026-12-23 18:04:34 [ETAPE] Point de restauration
+17:04:52    0|2026-12-23 18:04:51 [ETAPE] Fenetre PowerShell administrateur : attente de sa fermeture
+17:05:08    0|2026-12-23 18:05:08 [OK] Messages de securite et maintenance : Toutes les cases modifiables sont decochees (11)
+17:05:21    0|2026-12-23 18:05:12 [ETAPE] Verification finale
+17:05:34    1|2026-12-23 18:05:33 [OK] Rapport : C:\MCIE\Logs\Rapport-MCIE-PC-ESSAI-20261223-1805.html (Installation conforme)
+17:06:36    ATTENTION Système | Activation Windows | Active | Notification | ATTENTION
+17:06:43 Recuperation : 1500 Mo, 625 Mo libres, active : True. Windows installe : 26300 26H2
+17:06:43 Resultat : OK, cle en 21 min, PC en 16 min, 0 erreur(s)
