@@ -1,12 +1,13 @@
 ﻿# Essai complet sur une machine prete par GitHub : vraie creation de la cle sur un disque virtuel, puis vraie installation dans une machine virtuelle Hyper-V.
 # Aucun secret : mots de passe et entreprises inventes. Rien de Windows ni d'Office n'est garde ni publie.
-param([ValidateSet('Pro', 'Famille')][string]$Edition = 'Pro', [int]$Minutes = 330)
+param([ValidateSet('Pro', 'Famille')][string]$Edition = 'Pro', [int]$Minutes = 330, [switch]$Mesures)
 $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
 $repo = $env:GITHUB_WORKSPACE; $etat = 'D:\etat'; $vm = 'MCIE-ESSAI'; $fin = (Get-Date).AddMinutes($Minutes)
 New-Item -ItemType Directory -Force $etat, 'D:\vm', 'D:\suivi' | Out-Null
 function Dire([string]$t) { $l = "$(Get-Date -Format 'HH:mm:ss') $t"; Write-Host $l; Add-Content "$etat\essai.txt" $l -Encoding UTF8 }
 $rap = Start-Process powershell -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSScriptRoot\Rapporteur.ps1`" -Depot $($env:GITHUB_REPOSITORY)" -PassThru -WindowStyle Hidden
 . "$PSScriptRoot\Machine.ps1"
+. "$PSScriptRoot\Mesures.ps1"
 try {
     Dire "Machine : $((Get-CimInstance Win32_Processor).Name), $((Get-CimInstance Win32_OperatingSystem).Caption)"
     # Fausse configuration privee : compte de secours, entreprise et serveur GLPI inventes
@@ -40,6 +41,7 @@ try {
     Get-ChildItem "${l}:\" -Recurse -File -Force | ForEach-Object { '{0,14:N0}  {1}' -f $_.Length, $_.FullName } | Set-Content "$etat\contenu-cle.txt" -Encoding UTF8
     if (Test-Path "${l}:\Pilotes\index.txt") { Copy-Item "${l}:\Pilotes\index.txt" "$etat\index-pilotes.txt" }
     Get-Volume -DriveLetter $l | Format-List FileSystem, Size, SizeRemaining, FileSystemLabel | Out-String | Set-Content "$etat\volume-cle.txt"
+    if ($Mesures) { Mesurer $l; Dire 'Mesures terminees'; Start-Sleep 40; Stop-Process -Id $rap.Id -Force; exit 0 }
     Dismount-VHD $cle
     Dire 'Creation de la machine virtuelle'
     New-Reseau

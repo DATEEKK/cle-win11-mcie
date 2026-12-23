@@ -11,12 +11,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        edition: [Pro]
+        nom: [Mesures]
     steps:
       - uses: actions/checkout@v4
       - name: Creation de la cle et installation
         shell: powershell
         env:
           JETON: ${{ github.token }}
-          MARQUE: essai-b-${{ matrix.edition }}
-        run: .\tests\essai-reel\Essai.ps1 -Edition ${{ matrix.edition }}
+          MARQUE: essai-b-${{ matrix.nom }}
+        run: .\tests\essai-reel\Essai.ps1 -Edition Pro -Mesures
