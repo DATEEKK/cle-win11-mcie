@@ -90,7 +90,7 @@ try {
     $recup = Dans-Vm {
         $p = Get-Partition | Where-Object { $_.GptType -eq '{de94bba4-06d1-4d40-a16a-bfd50179d6ac}' } | Select-Object -First 1
         $libre = ($p | Get-Volume).SizeRemaining; $etatRe = (reagentc.exe /info | Out-String)
-        [pscustomobject]@{ Taille = [int]($p.Size / 1MB); Libre = [int]($libre / 1MB); Active = $etatRe -match 'Enabled|Activ'; Windows = "$([Environment]::OSVersion.Version.Build) $((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').DisplayVersion)" }
+        [pscustomobject]@{ Taille = [int]($p.Size / 1MB); Libre = [int]($libre / 1MB); Active = $etatRe -match ':\s+(Enabled|Activ)'; Windows = "$([Environment]::OSVersion.Version.Build) $((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').DisplayVersion)" }
     }
     Dire "Recuperation : $($recup.Taille) Mo, $($recup.Libre) Mo libres, active : $($recup.Active). Windows installe : $($recup.Windows)"
     if (-not $recup.Active) { $erreurs += 'environnement de recuperation inactif' }

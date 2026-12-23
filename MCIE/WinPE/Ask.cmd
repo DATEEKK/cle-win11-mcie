@@ -305,6 +305,8 @@ set /p "OK_MCIE=  Entree pour lancer l'installation, N pour recommencer : "
 if /i "!OK_MCIE!"=="N" goto ENTETE
 
 rem ---------------- Partitionnement : GPT en UEFI, MBR en BIOS ----------------
+rem Partition de recuperation de 1500 Mo : son image Winre.wim en prend deja 854 en 26H2, et Windows demande 250 Mo libres pour la mettre a jour
+rem (sinon une mise a jour reste en echec, erreur 0x80070643). Avec 1000 Mo, il en restait 128.
 :PARTITION
 echo.
 echo   Preparation du disque %CIBLE%...
@@ -320,7 +322,7 @@ echo format quick fs=fat32 label="System"
 echo assign letter=S
 echo create partition msr size=16
 echo create partition primary
-echo shrink minimum=1000
+echo shrink minimum=1500
 echo format quick fs=ntfs label="Windows"
 echo assign letter=W
 echo create partition primary
@@ -339,7 +341,7 @@ echo format quick fs=ntfs label="System"
 echo assign letter=S
 echo active
 echo create partition primary
-echo shrink minimum=1000
+echo shrink minimum=1500
 echo format quick fs=ntfs label="Windows"
 echo assign letter=W
 echo create partition primary

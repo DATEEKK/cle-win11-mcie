@@ -1,5 +1,5 @@
 # Chaque lundi matin : tout ce que les cles prennent sur Internet (Windows, pilotes, logiciels, Office...) est essaye sur un vrai Windows. Le resultat
-# est affiche par le logiciel MCIE-CLE ; un probleme ouvre une fiche dans "Issues", que GitHub envoie par mail. Voir docs/developpement.md.
+# est affiche par le logiciel MCIE-CLE ; un probleme ouvre une fiche dans "Issues", que GitHub envoie par mail. Voir docs/controles.md.
 name: Controle de la semaine
 on:
   schedule:
@@ -17,7 +17,7 @@ jobs:
     env:
       JETON: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Scripts, listes et compilation
         id: verifier
         continue-on-error: true

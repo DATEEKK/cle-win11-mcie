@@ -11,7 +11,7 @@ function Get-Etat([string]$Dossier, [string]$Branche = 'veille') {
     Remove-Item $Dossier -Recurse -Force -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force $Dossier | Out-Null
     [void](Invoke-Git $Dossier @('init', '-q', '.'))
-    foreach ($r in @('user.name', 'Controle MCIE'), @('user.email', 'controle@users.noreply.github.com'), @('core.autocrlf', 'false')) { [void](Invoke-Git $Dossier (@('config') + $r)) }
+    foreach ($r in @('user.name', 'github-actions[bot]'), @('user.email', '41898282+github-actions[bot]@users.noreply.github.com'), @('core.autocrlf', 'false')) { [void](Invoke-Git $Dossier (@('config') + $r)) }
     [void](Invoke-Git $Dossier @('remote', 'add', 'origin', $depotEtat))
     if ((Invoke-Git $Dossier @('fetch', '-q', '--depth', '1', 'origin', $Branche)).Ok) { [void](Invoke-Git $Dossier @('checkout', '-q', '-B', $Branche, 'FETCH_HEAD')) }
     else { [void](Invoke-Git $Dossier @('checkout', '-q', '--orphan', $Branche)) }

@@ -14,7 +14,6 @@ New-Item -ItemType Directory -Force $cachePil, $Sortie | Out-Null
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
 if ($Publier) { . "$PSScriptRoot\Etat.ps1"; Get-Etat $Sortie $Branche }
-$nouvelleDejaVue = [regex]::Match("$(Get-Content (Join-Path $Sortie 'etat.txt') -Raw -ErrorAction SilentlyContinue)", '(?m)^WINDOWS_NOUVEAU=(\S*)').Groups[1].Value
 
 # --- Fonctions et reglages de Creer-Cle.ps1
 $arbre = [Management.Automation.Language.Parser]::ParseFile((Join-Path $repo 'tools\Creer-Cle.ps1'), [ref]$null, [ref]$null)
@@ -79,17 +78,17 @@ $controles['Windows 11 chez Microsoft'] = {
     if ($trouve) {
         $v = Get-VersionFichier $trouve.FileName
         $script:versionWindows = "$nomMax;$($v.Version);$($v.Date.ToString('yyyy-MM-dd'))"
-        if (-not $trouve.Sha256) { 'Microsoft ne donne plus l''empreinte SHA-256 du fichier Windows' }
+        if (-not $trouve.Sha256) { 'Microsoft ne donne plus l''empreinte du fichier Windows' }
         $taille = Test-Adresse $trouve.FilePath
-        if ($taille -ne [double]$trouve.Size) { "le fichier Windows $nomMax ne se telecharge pas (taille $taille au lieu de $($trouve.Size))" }
+        if ($taille -ne [double]$trouve.Size) { "le fichier Windows $nomMax ne se télécharge pas (taille $taille au lieu de $($trouve.Size))" }
         elseif ($trouve.Sha256) { $secours["windows;$nomMax"] = "windows;$nomMax;$(Net $trouve.FileName);$($trouve.Size);$($trouve.Sha256);$($trouve.FilePath)" }
-        if (((Get-Date) - $v.Date).TotalDays -gt 120) { "Microsoft ne met plus a jour le fichier Windows $nomMax (il date du $($v.Date.ToString('dd/MM/yyyy')))" }
+        if (((Get-Date) - $v.Date).TotalDays -gt 120) { "Microsoft ne met plus à jour le fichier Windows $nomMax (il date du $($v.Date.ToString('dd/MM/yyyy')))" }
     } else {
         $ancien = $avant["windows;$nomMax"]
         if ($ancien -and (Test-Adresse $ancien.Split(';')[5]) -gt 1GB) {
             $secours["windows;$nomMax"] = $ancien
-            "Microsoft ne propose plus la version $nomMax$(if ($vues.Count) { " (seulement $(@($vues.Values) -join ', '))" } else { " ($($erreurs -join ' ; '))" }) : les cles utilisent le dernier fichier connu, il faut valider la version suivante"
-        } else { "aucun fichier Windows $nomMax a telecharger : $($erreurs -join ' ; ')" }
+            "Microsoft ne propose plus la version $nomMax$(if ($vues.Count) { " (seulement $(@($vues.Values) -join ', '))" } else { " ($($erreurs -join ' ; '))" }) : les clés utilisent le dernier fichier connu, il faut valider la version suivante"
+        } else { "aucun fichier Windows $nomMax à télécharger : $($erreurs -join ' ; ')" }
     }
 }
 $controles['Fin de support de Windows'] = {
@@ -101,14 +100,16 @@ $controles['Fin de support de Windows'] = {
         $dates = @($c | Where-Object { $_ -match '^\d{4}-\d\d-\d\d$' })
         if (-not $dates) { continue }
         $noms += $c[0]
-        if ($c[0] -eq $nomMax -and $c[1] -match 'General Availability' -and $dates.Count -ge 3) {
-            # Colonnes : sortie, derniere revision, fin pour Famille et Pro, fin pour Entreprise
-            $finSupport = [datetime]::ParseExact($dates[2], 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
-            $script:finWindows = $dates[2]
+        if ($c[0] -eq $nomMax -and $c[1] -match 'General Availability') {
+            # Dates de sortie, de la derniere revision, de fin pour Famille et Pro, de fin pour Entreprise (plus tard) : la premiere a venir est la bonne
+            Write-Host "   $($c -join ' | ')"
+            $aVenir = @($dates | Where-Object { $_ -gt (Get-Date -Format 'yyyy-MM-dd') } | Sort-Object)
+            $script:finWindows = if ($aVenir) { $aVenir[0] } else { Get-Date -Format 'yyyy-MM-dd' }
+            $finSupport = [datetime]::ParseExact($script:finWindows, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
         }
     }
-    if (-not $noms) { 'la page des versions de Microsoft a change : la carte « Versions de Windows 11 » du logiciel sera vide'; return }
-    if ($finSupport -and ($finSupport - (Get-Date)).TotalDays -lt 180) { "Windows $nomMax n'aura plus de mises a jour a partir du $($finSupport.ToString('dd/MM/yyyy')) : il faut valider la version suivante" }
+    if (-not $noms) { 'la page des versions de Microsoft a changé : la carte « Versions de Windows 11 » du logiciel sera vide'; return }
+    if ($finSupport -and ($finSupport - (Get-Date)).TotalDays -lt 180) { "Windows $nomMax n'aura plus de mises à jour à partir du $($finSupport.ToString('dd/MM/yyyy')) : il faut valider la version suivante" }
 }
 $controles['Logiciels'] = {
     $applis = @(Get-Content (Join-Path $repo 'MCIE\apps.txt') | Where-Object { $_ -and $_ -notmatch '^\s*#' } | ForEach-Object { $f = $_.Split(';'); if ($f[2] -eq 'fichier') { @{ Nom = $f[1]; Source = $f[6]; Fichier = Split-Path $f[3] -Leaf } } })
@@ -139,7 +140,7 @@ $controles['GLPI Agent'] = {
     $f = Join-Path $cache 'glpi.msi'
     try {
         Save-Fichier "https://github.com/glpi-project/glpi-agent/releases/download/$glpiVersion/GLPI-Agent-$glpiVersion-x64.msi" $f
-        if ((Get-FileHash $f -Algorithm SHA256).Hash -ne $glpiEmpreinte) { "le fichier de la version $glpiVersion a change" }
+        if ((Get-FileHash $f -Algorithm SHA256).Hash -ne $glpiEmpreinte) { "le fichier de la version $glpiVersion a changé" }
     } finally { Remove-Item $f -Force -ErrorAction SilentlyContinue }
 }
 $controles['Office'] = {
@@ -148,7 +149,7 @@ $controles['Office'] = {
     $v = Get-VersionOffice
     if ($v) { Write-Host "   Office $v" } else { 'la version d''Office chez Microsoft n''est plus lisible' }
 }
-$controles['Bloqueur de publicites de Chrome'] = {
+$controles['Bloqueur de publicités de Chrome'] = {
     $r = (Invoke-WebRequest 'https://clients2.google.com/service/update2/crx?response=updatecheck&prodversion=140.0.0.0&acceptformat=crx3&x=id%3Dgighmmpiobklfepjocnamgkkbiglidom%26uc' -UseBasicParsing -TimeoutSec 60).Content
     if ($r -is [byte[]]) { $r = [Text.Encoding]::UTF8.GetString($r) }
     if ($r -notmatch '<updatecheck[^>]*status="ok"') { 'AdBlock n''est plus dans la boutique de Chrome' }
@@ -167,15 +168,17 @@ $controles['Pilotes'] = {
             $lien = Get-LienOfficiel $p.Hwid $p.Mot $p.Texte
             $connue = ($p.Mot -split '\|')[-1]
             # Repli de Creer-Cle.ps1 sur la version connue : la cle marche encore, mais avec un pilote qui vieillit
-            if ($p.Hwid -eq 'AMD' -and $lien -eq $connue) { $infos.Add("$($p.Nom) : la page d'AMD ne donne plus d'adresse, version connue utilisee") }
-            elseif ($p.Hwid -eq 'AMD' -and (Test-Adresse $lien $p.Origine) -lt 0) { $infos.Add("$($p.Nom) : rien a l'adresse lue sur la page d'AMD, version connue utilisee"); $lien = $connue }
+            # (elle peut etre la meme que celle de la page : seule la page elle-meme dit si l'adresse y est encore)
+            $motif = (($p.Mot -split '\|')[1] -replace '^win11-\w$', 'win11-\w') + '\.exe'
+            if ($p.Hwid -eq 'AMD' -and $p.Texte -notmatch "https://drivers\.amd\.com/drivers/[\w.\-]*$motif") { $infos.Add("Pilotes : $($p.Nom) : la page d'AMD ne donne plus d'adresse, version connue utilisée") }
+            elseif ($p.Hwid -eq 'AMD' -and (Test-Adresse $lien $p.Origine) -lt 0) { $infos.Add("Pilotes : $($p.Nom) : rien à l'adresse lue sur la page d'AMD, version connue utilisée"); $lien = $connue }
             $p.Choix = @{ Guid = $lien; Titre = ($lien -split '/')[-1]; Octets = 0; Lien = $lien }
             continue
         }
         if ($p.Texte -notmatch '_C1_R\d|noResultText|did not find') { $s = Get-PageSecours $p.Url; if ($s) { $p.Texte = $s } }
         $p.Candidats = @(Get-Candidats $p.Texte $p.Mot)
         if ($p.Candidats) { $p.Choix = $p.Candidats[0] }
-        else { $p.Erreur = if ($p.Texte -match '_C1_R\d|noResultText|did not find') { 'plus aucun pilote dans le catalogue de Microsoft' } else { 'le catalogue de Microsoft ne repond pas, ou sa page a change' } }
+        else { $p.Erreur = if ($p.Texte -match '_C1_R\d|noResultText|did not find') { 'plus aucun pilote dans le catalogue de Microsoft' } else { 'le catalogue de Microsoft ne répond pas, ou sa page a changé' } }
     }
     Set-PilotesCommuns @($lignes | Where-Object { $_.Cat -eq 'Video' -and -not $_.Officiel -and $_.Candidats })
     # Adresse de chaque fichier, puis ce fichier existe-t-il ?
@@ -192,14 +195,14 @@ $controles['Pilotes'] = {
             $t = $dialogues[$p.Choix.Guid].Texte; if ($t -notmatch "url\s*=\s*'https?://") { $t = Get-PageSecours "$catalogue/DownloadDialog.aspx" $dialogues[$p.Choix.Guid].Corps; $dialogues[$p.Choix.Guid].Texte = $t }
             [regex]::Match($t, "url\s*=\s*'(https?://[^']+)'").Groups[1].Value
         }
-        if (-not $u) { $p.Erreur = 'pas d''adresse de telechargement dans le catalogue de Microsoft'; continue }
+        if (-not $u) { $p.Erreur = 'pas d''adresse de téléchargement dans le catalogue de Microsoft'; continue }
         $p.Lien = $u; if (-not $liens[$u]) { $liens[$u] = @{ Url = $u; Tete = $true; Origine = $p.Origine } }
     }
     Read-Pages @($liens.Values) 'Fichiers'
     $parErreur = [ordered]@{}
     foreach ($p in $lignes) {
         $cle = "pilote;$($p.Hwid)|$($p.Mot)"
-        if (-not $p.Erreur -and -not $liens[$p.Lien].Texte -and (Test-Adresse $p.Lien $p.Origine) -lt 0) { $p.Erreur = "le fichier du pilote n'est plus a son adresse" }
+        if (-not $p.Erreur -and -not $liens[$p.Lien].Texte -and (Test-Adresse $p.Lien $p.Origine) -lt 0) { $p.Erreur = "le fichier du pilote n'est plus à son adresse" }
         if (-not $p.Erreur) {
             $o = [regex]::Matches("$($liens[$p.Lien].Texte)", '(?im)^content-length:\s*(\d+)')
             $secours[$cle] = "$cle;$($p.Choix.Guid);$(Net $p.Choix.Titre);$(if ($o.Count) { $o[$o.Count - 1].Groups[1].Value } else { [int64]$p.Choix.Octets });$($p.Lien)"
@@ -213,20 +216,20 @@ $controles['Pilotes'] = {
     Write-Host "   $(@($lignes | Where-Object { -not $_.Erreur }).Count) pilotes sur $($lignes.Count)"
     foreach ($e in $parErreur.Keys) { $n = $parErreur[$e]; "$e : $(@($n | Select-Object -First 8) -join ', ')$(if ($n.Count -gt 8) { " et $($n.Count - 8) autres" })" }
 }
-$controles['Mises a jour des logiciels MCIE'] = {
+$controles['Mises à jour des logiciels MCIE'] = {
     $brut = 'https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie'
     $v = "$((Invoke-WebRequest "$brut/main/appli/version.txt" -UseBasicParsing -TimeoutSec 60).Content)".Trim()
     if ($v -notmatch '^\d+\.\d+\.\d+$') { "version de MCIE-CLE illisible sur GitHub ($v)" }
-    if ((Test-Adresse "$brut/main/appli/MCIE-CLE-Setup.exe") -lt 0) { 'l''installateur de MCIE-CLE n''est plus a son adresse' }
+    if ((Test-Adresse "$brut/main/appli/MCIE-CLE-Setup.exe") -lt 0) { 'l''installateur de MCIE-CLE n''est plus à son adresse' }
     # Aide MCIE : ce que verifient les PC des clients avant de se mettre a jour (tools\aide\MiseAJour.cs)
     $m = @{}; foreach ($l in "$((Invoke-WebRequest "$brut/main/MCIE/Aide/maj.txt" -UseBasicParsing -TimeoutSec 60).Content)" -split '\r?\n') { $k, $x = $l.Split('=', 2); if ($x) { $m[$k] = $x } }
     $f = Join-Path $cache 'aide.exe'
     Save-Fichier "$brut/$($m.commit)/MCIE/Aide/MCIE-Aide-Setup.exe" $f
-    if ((Get-FileHash $f -Algorithm SHA256).Hash -ne $m.sha256) { 'l''installateur d''Aide MCIE ne correspond pas a maj.txt : les PC des clients refusent la mise a jour' }
+    if ((Get-FileHash $f -Algorithm SHA256).Hash -ne $m.sha256) { 'l''installateur d''Aide MCIE ne correspond pas à maj.txt : les PC des clients refusent la mise à jour' }
     $cleMcie = [regex]::Match([IO.File]::ReadAllText((Join-Path $repo 'tools\aide\MiseAJour.cs')), '<RSAKeyValue>.+?</RSAKeyValue>').Value
     $rsa = New-Object Security.Cryptography.RSACryptoServiceProvider; $rsa.FromXmlString($cleMcie)
     $texte = [Text.Encoding]::ASCII.GetBytes("MCIE-Aide`n$($m.version)`n$($m.commit)`n$($m.sha256)`n")
-    if (-not $rsa.VerifyData($texte, 'SHA256', [Convert]::FromBase64String($m.signature))) { 'la signature de maj.txt est fausse : les PC des clients refusent la mise a jour' }
+    if (-not $rsa.VerifyData($texte, 'SHA256', [Convert]::FromBase64String($m.signature))) { 'la signature de maj.txt est fausse : les PC des clients refusent la mise à jour' }
 }
 
 # --- Execution
@@ -235,16 +238,17 @@ $aFaire = @($controles.Keys)
 foreach ($pause in $Pauses) {
     if (-not $aFaire) { break }
     if ($pause) { Write-Host "Nouvel essai dans $pause s : $($aFaire -join ', ')"; Start-Sleep $pause }
-    $script:pannes = 0; $infos.Clear()
+    $script:pannes = 0
     $aFaire = @(foreach ($nom in $aFaire) {
         Write-Host $nom
+        foreach ($x in @($infos | Where-Object { $_.StartsWith("$nom : ") })) { [void]$infos.Remove($x) }   # remarques de l'essai d'avant
         $r = @(try { & $controles[$nom] } catch { "$($_.Exception.Message)" })
         $problemes.Remove($nom)
         if ($r) { $problemes[$nom] = $r; foreach ($x in $r) { Write-Host "   KO $x" -ForegroundColor Red }; $nom } else { Write-Host '   OK' -ForegroundColor Green }
     })
 }
 foreach ($k in $gardees.Keys) { if (-not $secours.Contains($k)) { $secours[$k] = $gardees[$k] } }
-if ($Verifications -ne 'success') { $problemes['Verifications'] = 'un script ou un logiciel ne passe plus les verifications automatiques' }
+if ($Verifications -ne 'success') { $problemes['Vérifications'] = 'un script ou un logiciel ne passe plus les vérifications automatiques' }
 
 # --- Etat : les lignes de l'essai complet (ESSAI...) restent, elles viennent de essai-complet.yml
 $fichierEtat = Join-Path $Sortie 'etat.txt'
@@ -271,8 +275,8 @@ Publish-Etat -Branche $Branche -Message "Controle du $(Get-Date -Format 'dd/MM/y
 if ($SansAlerte) { return }
 Update-Alerte 'Contrôle automatique des clés : un point à voir' @($lignes | Where-Object { $_ -like 'PROBLEME=*' } | ForEach-Object { $_.Substring(9) })
 # Nouvelle version de Windows 11 : installee toute seule dans une machine virtuelle, pour savoir si les cles la supportent avant de la valider
-if ($nouvelleWindows -and $nouvelleWindows -ne $nouvelleDejaVue) {
-    $nom, $numero = $nouvelleWindows.Split(';')
+$nom, $numero = $nouvelleWindows.Split(';')
+if ($nom -and -not @($reste -like "ESSAI_NOUVEAU=$nom;*")) {   # pas encore de resultat pour elle
     $corps = @{ ref = 'main'; inputs = @{ nom = $nom; numero = $numero } } | ConvertTo-Json
     Invoke-RestMethod "https://api.github.com/repos/$($env:GITHUB_REPOSITORY)/actions/workflows/essai-complet.yml/dispatches" -Method Post -Headers @{ Authorization = "Bearer $($env:JETON)"; Accept = 'application/vnd.github+json' } `
         -UserAgent 'MCIE' -ContentType 'application/json' -Body $corps
