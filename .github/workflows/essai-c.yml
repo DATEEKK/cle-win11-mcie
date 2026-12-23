@@ -1,33 +1,10 @@
 name: Essai du controle
 on:
   push:
-    branches: [essai-c]
+    branches: [essai-c2]
 permissions:
   contents: write
 jobs:
-  controle:
-    runs-on: windows-latest
-    timeout-minutes: 60
-    env:
-      JETON: ${{ github.token }}
-    steps:
-      - uses: actions/checkout@v5
-      - name: Scripts
-        id: verifier
-        continue-on-error: true
-        shell: powershell
-        run: .\tests\Verifier.ps1
-      - name: Controle
-        shell: powershell
-        run: .\tests\controle\Veille.ps1 -Sortie "$env:RUNNER_TEMP\veille" -Publier -SansAlerte -Branche essai-c-etat -Pauses 0,60 -Verifications ${{ steps.verifier.outcome }}
-  licences:
-    runs-on: windows-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v5
-      - name: Cles de licence sans VBScript
-        shell: powershell
-        run: .\tests\essai-reel\Licences.ps1
   realtek:
     runs-on: windows-latest
     timeout-minutes: 15
