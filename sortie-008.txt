@@ -1,0 +1,10 @@
+﻿
+PartitionNumber Type    MbrType    Mo
+--------------- ----    -------    --
+              1 IFS           7   500
+              2 IFS           7 63534
+              3 Unknown      39  1500
+
+
+
+

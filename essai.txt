@@ -1,0 +1,37 @@
+﻿15:14:59 Machine : AMD EPYC 9V74 80-Core Processor                , Microsoft Windows Server 2025 Datacenter
+15:15:07 Creation de la cle Famille, tour 1
+15:15:12    0.48 % Recherche de la dernière version de Windows 11
+15:15:17    4.24 % Téléchargement de Windows 11
+15:15:42    20.16 % Vérification du fichier téléchargé
+15:15:53    21.77 % Préparation des fichiers d'installation (1/2)
+15:15:58    23.71 % Préparation des fichiers d'installation (2/2)
+15:17:43    26.61 % Préparation de Windows 11 Famille, l'étape la plus longue
+15:22:58    41.61 % Ajout du démarrage MCIE
+15:23:33    44.03 % Découpage pour la clé USB
+15:24:33    45.97 % Ajout de la configuration MCIE
+15:24:48    45.97 % Google Chrome
+15:24:53    46.64 % VLC
+15:24:58    47.31 % WinRAR
+15:25:03    47.98 % Adobe Reader
+15:25:13    48.66 % LibreOffice
+15:25:19    49.33 % AnyDesk
+15:25:24    50.00 % Pilotes
+15:30:30    71.77 % Formatage de la clé
+15:30:40    73.37 % Copie de Windows sur la clé (E:)
+15:31:30    85.30 % Copie des logiciels et pilotes sur la clé (E:)
+15:32:25    99.44 % Vérification de la clé
+15:32:30    100.00 % Terminé
+15:32:30 Tour 1 : code 0, 17 min 22 s, etat fini 
+15:32:31 Creation de la machine virtuelle
+15:35:35    disque cree
+15:35:37    machine de generation 1 creee
+15:35:38    disques branches, cle limitee a 100 Mo/s
+15:35:47 Machine virtuelle demarree, en attente de commandes
+15:35:49 commande 1 : Start-Sleep 100; Save-Ecran $etat\ecran.jpg; Souris 360 222; Texte 'Client Un'; Souris 360 327; Texte 'PC-UN'; Start-Sleep 1; Save-Ecran $etat\avant.jpg; Souris 919 706; Start-Sleep 3; Souris 742 558; Start-Sleep 4; Save-Ecran $etat\ecran.jpg
+15:38:42 commande 2 : $dep = Get-Date; $butee = $dep.AddMinutes(25); do { Start-Sleep 5; Save-Ecran $etat\ecran.jpg; $ev = Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-Hyper-V-Worker-Admin'; StartTime = $dep } -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'reset' } | Select-Object -First 1 } while (-not $ev -and (Get-Date) -lt $butee); "$($ev.TimeCreated) $($ev.Id) $($ev.Message)"; Passer-Disque
+15:56:11 commande 3 : Stop-VM $vm -Force -ErrorAction SilentlyContinue; if ((Get-VM $vm).State -ne 'Off') { Stop-VM $vm -TurnOff -Force }; $dv = Mount-VHD D:\vm\disque.vhdx -Passthru | Get-Disk; Start-Sleep 3; $lp = (Get-Partition -DiskNumber $dv.Number | Where-Object { $_.Size -gt 20GB }).DriveLetter; @(Get-ChildItem "${lp}:\MCIE\Logs" -File) + @(Get-ChildItem "${lp}:\" -Filter *.html) | Where-Object Length -lt 3MB | ForEach-Object { Copy-Item $_.FullName "$etat\fam-$($_.Name)" }; (Get-ChildItem "${lp}:\" -Force).Name -join ', '; (Get-ChildItem "${lp}:\MCIE" -Force).Name -join ', '; Dismount-VHD D:\vm\disque.vhdx
+15:56:22 commande 4 : $dv = Mount-VHD D:\vm\disque.vhdx -Passthru | Get-Disk; Start-Sleep 2; Get-Partition -DiskNumber $dv.Number | Format-Table PartitionNumber, Type, MbrType, @{ n = 'Mo'; e = { [int]($_.Size / 1MB) } } | Out-String; $p = Get-Partition -DiskNumber $dv.Number | Sort-Object Offset | Select-Object -Last 1; Add-PartitionAccessPath -DiskNumber $dv.Number -PartitionNumber $p.PartitionNumber -AccessPath R: ; Start-Sleep 2; $v = Get-Volume R; "recuperation : $([int]($v.Size / 1MB)) Mo, libres $([int]($v.SizeRemaining / 1MB)) Mo"; Get-ChildItem R:\ -Recurse -Force -File -ErrorAction SilentlyContinue | Where-Object Length -gt 1MB | ForEach-Object { "$($_.FullName) $([int]($_.Length / 1MB)) Mo" }; Dismount-VHD D:\vm\disque.vhdx
+15:56:27 commande 5 : $dv = Mount-VHD D:\vm\cle.vhdx -Passthru | Get-Disk; Start-Sleep 3; $lc = (Get-Partition -DiskNumber $dv.Number | Where-Object DriveLetter | Select-Object -First 1).DriveLetter; [Net.ServicePointManager]::SecurityProtocol = 'Tls12'; (New-Object Net.WebClient).DownloadFile('https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/essai-c/MCIE/WinPE/MCIE-Demarrage.exe', "${lc}:\MCIE\WinPE\MCIE-Demarrage.exe"); (Get-FileHash "${lc}:\MCIE\WinPE\MCIE-Demarrage.exe").Hash; Dismount-VHD D:\vm\cle.vhdx; New-VHD D:\vm\vide.vhdx -SizeBytes 64GB -Dynamic | Out-Null; Get-VMHardDiskDrive $vm | Remove-VMHardDiskDrive; Add-VMHardDiskDrive -VMName $vm -ControllerType IDE -ControllerNumber 0 -ControllerLocation 0 -Path D:\vm\cle.vhdx; Add-VMHardDiskDrive -VMName $vm -ControllerType IDE -ControllerNumber 0 -ControllerLocation 1 -Path D:\vm\vide.vhdx; Start-VM $vm; Start-Sleep 110; Save-Ecran $etat\ecran.jpg; Save-Ecran $etat\police.jpg
+15:59:35 commande 6 : Stop-VM $vm -TurnOff -Force; $dv = Mount-VHD D:\vm\cle.vhdx -Passthru | Get-Disk; Start-Sleep 3; $lc = (Get-Partition -DiskNumber $dv.Number | Where-Object DriveLetter | Select-Object -First 1).DriveLetter; $fa = "${lc}:\MCIE\WinPE\Ask.cmd"; $la = [Text.Encoding]::GetEncoding(28591); $ta = [IO.File]::ReadAllText($fa, $la); [regex]::Matches($ta, 'shrink minimum=1000').Count; [IO.File]::WriteAllText($fa, $ta.Replace('shrink minimum=1000', 'shrink minimum=1500'), $la); Dismount-VHD D:\vm\cle.vhdx; Start-VM $vm; Start-Sleep 105
+16:01:24 commande 7 : Souris 360 222; Texte 'Client Un'; Souris 360 327; Texte 'PC-UN'; Start-Sleep 1; Save-Ecran $etat\avant.jpg; Souris 919 706; Start-Sleep 3; Souris 742 558; Start-Sleep 4; Save-Ecran $etat\ecran.jpg
+16:01:37 commande 8 : Start-Sleep 45; Save-Ecran $etat\ecran.jpg; Stop-VM $vm -TurnOff -Force; $dv = Mount-VHD D:\vm\vide.vhdx -Passthru | Get-Disk; Start-Sleep 3; Get-Partition -DiskNumber $dv.Number | Format-Table PartitionNumber, Type, MbrType, @{ n = 'Mo'; e = { [int]($_.Size / 1MB) } } | Out-String; Dismount-VHD D:\vm\vide.vhdx

@@ -1,0 +1,54 @@
+﻿2026-12-23 16:43:16 [INFO] Nom du PC attendu : PC-UN (actuel : MINWINPC)
+2026-12-23 16:43:17 [INFO] Menu Demarrer : pas d'ouverture automatique (code 0, profil par defaut referme : True)
+2026-12-23 16:43:19 [INFO] Retire : Microsoft.BingNews
+2026-12-23 16:43:19 [INFO] Retire : Microsoft.GetHelp
+2026-12-23 16:43:20 [INFO] Retire : Microsoft.MicrosoftSolitaireCollection
+2026-12-23 16:43:20 [INFO] Retire : Microsoft.OutlookForWindows
+2026-12-23 16:43:21 [INFO] Retire : Microsoft.WindowsFeedbackHub
+2026-12-23 16:43:22 [INFO] Retire : MicrosoftCorporationII.MicrosoftFamily
+2026-12-23 16:43:23 [INFO] Retire : MicrosoftCorporationII.QuickAssist
+2026-12-23 16:43:42 [INFO] Retire : App.StepsRecorder~~~~0.0.1.0
+2026-12-23 16:43:49 [INFO] Retire : Browser.InternetExplorer~~~~0.0.11.0
+2026-12-23 16:43:52 [INFO] Retire : MediaPlayback
+2026-12-23 16:43:53 [INFO] Barre des taches : Explorateur
+2026-12-23 16:43:53 [OK] Google Chrome : installeur code 0
+2026-12-23 16:45:22 [OK] Adobe Reader : installeur code 0
+2026-12-23 16:45:22 [OK] Applications par defaut : 5 association(s) importee(s) (code 0)
+2026-12-23 16:45:26 [INFO] Hors ligne : 1 carte(s) reseau coupee(s), sorties bloquees jusqu'au bureau
+2026-12-23 16:47:00 [INFO] Mises a jour pendant l'installation d'Office : oui
+2026-12-23 16:47:01 [ETAPE] Apparence
+2026-12-23 16:47:02 [OK] Apparence : Fond d'ecran centre, Windows sombre, applications claires, ecran de verrouillage
+2026-12-23 16:47:03 [OK] Effets visuels : Parametres personnalises appliques
+2026-12-23 16:47:03 [OK] Assistance a distance : Desactivee
+2026-12-23 16:47:03 [OK] Bureau et barre des taches : Recherche en grand, icones Ce PC / Documents / Telechargements
+2026-12-23 16:47:03 [OK] Raccourcis du bureau : Ce PC, Documents, Telechargements, Corbeille ; barre des taches : programmes par defaut retires
+2026-12-23 16:47:03 [ETAPE] Protection du systeme
+2026-12-23 16:47:04 [OK] Protection du systeme : Activee sur C: (max 10%)
+2026-12-23 16:47:04 [ETAPE] Applications
+2026-12-23 16:47:04 [OK] Google Chrome : deja installe
+2026-12-23 16:47:04 [INFO] Installation de VLC
+2026-12-23 16:47:13 [OK] VLC : installeur de la cle (VLC.msi) code 0
+2026-12-23 16:47:13 [INFO] Installation de WinRAR
+2026-12-23 16:47:14 [OK] WinRAR : installeur de la cle (WinRAR.exe) code 0
+2026-12-23 16:47:14 [OK] Adobe Reader : deja installe
+2026-12-23 16:47:25 [OK] AnyDesk : installe, demarre avec Windows
+2026-12-23 16:47:25 [ETAPE] Office 365
+2026-12-23 16:47:52 [OK] Messages de securite et maintenance : Toutes les cases modifiables sont decochees (8)
+2026-12-23 16:48:19 [OK] Google Chrome : Google choisi comme moteur de recherche, AdBlock visible en haut
+2026-12-23 16:49:00 [OK] Telechargement d'avance : 4 mise(s) a jour
+2026-12-23 16:52:13 [OK] Installation d'avance : 4 mise(s) a jour sur 4
+2026-12-23 16:53:10 [OK] Office 365 : installe depuis la cle en 6 min, code 0
+2026-12-23 16:53:10 [ETAPE] Reseau et mises a jour
+2026-12-23 16:53:11 [OK] Reseau : Rallume apres l'installation hors ligne
+2026-12-23 16:53:11 [OK] Mises a jour Windows et pilotes (tour 1) : 4 installee(s) sur 4 pendant les logiciels
+2026-12-23 16:53:49 [OK] Mises a jour Windows et pilotes (tour 2) : 1 installee(s) sur 1
+2026-12-23 16:54:00 [OK] Mises a jour Windows et pilotes : Derniere recherche a 16:54 : plus rien a installer, pilotes facultatifs compris
+2026-12-23 16:54:00 [ETAPE] Point de restauration
+2026-12-23 16:54:14 [OK] Point de restauration : MCIE - Installation terminee
+2026-12-23 16:54:46 [OK] Messages de securite et maintenance : Toutes les cases modifiables sont decochees (11)
+2026-12-23 16:54:46 [OK] Mise en veille : Jamais, sur secteur et sur batterie
+2026-12-23 16:54:46 [OK] Demarrage et recuperation : Pas de liste au demarrage, pas de redemarrage automatique, pas de fichier de vidage
+2026-12-23 16:54:46 [OK] Icones a cote de l'heure : AnyDesk, Securite Windows
+2026-12-23 16:54:46 [ETAPE] Verification finale
+2026-12-23 16:55:06 [OK] Rapport : C:\MCIE\Logs\Rapport-MCIE-PC-UN-20261223-1655.html (Installation conforme)
+2026-12-23 16:55:12 [OK] Icones du bureau rangees : 12 icones, 4 lignes

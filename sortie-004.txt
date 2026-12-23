@@ -1,0 +1,13 @@
+﻿
+PartitionNumber Type    MbrType    Mo
+--------------- ----    -------    --
+              1 IFS           7   500
+              2 IFS           7 64034
+              3 Unknown      39  1000
+
+
+
+recuperation : 1000 Mo, libres 128 Mo
+R:\Recovery\WindowsRE\boot.sdi 3 Mo
+R:\Recovery\WindowsRE\Winre.wim 854 Mo
+
