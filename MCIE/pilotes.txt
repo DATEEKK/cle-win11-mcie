@@ -8,6 +8,9 @@
 # AMD PSP = "Controleur de codage/decodage PCI" : un seul pilote pour tous les Ryzen, Athlon et A. AMD audio = "Controleur multimedia"
 # (&REV_ : un pilote par generation de Ryzen). AMD SMBus = "Controleur de bus SM", capteurs et NPU = "Peripherique PCI".
 # Intel MEI et TXE (Celeron et Pentium) = "Controleur de communications PCI simplifie" ; SMBus, thermique, PMT, GNA et NPU = "Peripherique PCI". Les memes sur toutes les marques.
+# Chipset Intel : "chipset", "SMBus" et "processeur" = les fiches INTEL System de la carte mere et du processeur, "Serial IO" = I2C, GPIO et
+# UART. Chipset AMD = ce que contient l'installeur d'AMD, pilote par pilote. ACPI\ = composant de la carte mere, sans numero PCI.
+# Les reglages propres a une marque (AMD PMF, Intel ISH...) sont laisses a Windows Update, qui connait le modele du PC.
 # PC Intel : a partir de la 8e generation (2017). Aucun pilote qui ne servirait qu'aux generations d'avant ; Windows Update s'en occupe.
 # Mot "Intel" pour les SMBus : le catalogue y melange des pilotes de pave tactile Synaptics et ELAN.
 # Ce qui manque encore une fois Windows installe est cherche sur le PC par MCIE\Scripts\Pilotes.ps1.
@@ -49,10 +52,19 @@ Reseau;Realtek RTL8126 5G;PCI\VEN_10EC&DEV_8126;Net
 Reseau;Motorcomm YT6801 (mini PC);PCI\VEN_1F0A&DEV_6801;Net
 Reseau;Intel I211;PCI\VEN_8086&DEV_1539;Net
 Reseau;Realtek USB RTL8153 (adaptateurs USB-Ethernet);USB\VID_0BDA&PID_8153;Net
+Divers;Intel Serial IO I2C 8e gen portables (pave tactile);PCI\VEN_8086&DEV_9D60;System
+Divers;Intel Serial IO I2C 8e-10e gen (pave tactile);PCI\VEN_8086&DEV_02E8;Intel Corporation
+Divers;Intel Serial IO I2C 10e gen i5-1035G1 (pave tactile);PCI\VEN_8086&DEV_34E8;Intel Corporation
+Divers;Intel Serial IO I2C J4125-N4020 (pave tactile);PCI\VEN_8086&DEV_31AC;Intel Corporation
+Divers;Intel Serial IO I2C N4500-N6005 (pave tactile);PCI\VEN_8086&DEV_4DE8;Intel Corporation
+Divers;Intel Serial IO I2C N95-N305 (pave tactile);PCI\VEN_8086&DEV_54E8;Intel Corporation
 Divers;Intel Serial IO I2C 11e gen (pave tactile);PCI\VEN_8086&DEV_A0E8;System
 Divers;Intel Serial IO I2C 12e-13e gen (pave tactile);PCI\VEN_8086&DEV_51E8;System
 Divers;Intel Serial IO I2C 12e-14e gen bureau;PCI\VEN_8086&DEV_7ACC;System
 Divers;Intel Serial IO I2C Core Ultra (pave tactile);PCI\VEN_8086&DEV_7E78;System
+Divers;Intel Serial IO I2C Core Ultra 200 bureau;PCI\VEN_8086&DEV_7F4C;Intel Corporation
+Divers;Intel Serial IO I2C Core Ultra 200V (pave tactile);PCI\VEN_8086&DEV_A878;Intel Corporation
+Divers;Intel Serial IO I2C Core Ultra 300 (pave tactile);PCI\VEN_8086&DEV_E478;Intel Corporation
 Divers;AMD PSP;PCI\VEN_1022&DEV_15DF;SecurityDevices|PSP|System
 Divers;AMD SMBus;PCI\VEN_1022&DEV_790B;System
 Divers;AMD capteurs (portables Ryzen);PCI\VEN_1022&DEV_15E4;Advanced Micro|AMD
@@ -63,6 +75,31 @@ Divers;AMD audio Ryzen 7040-8040;PCI\VEN_1022&DEV_15E2&REV_63;System
 Divers;AMD audio Ryzen AI;PCI\VEN_1022&DEV_15E2&REV_70;System
 Divers;AMD NPU Ryzen 7040-8040;PCI\VEN_1022&DEV_1502;ComputeAccelerator
 Divers;AMD NPU Ryzen AI;PCI\VEN_1022&DEV_17F0;ComputeAccelerator
+Divers;AMD chipset GPIO;ACPI\AMDI0030;System
+Divers;AMD chipset GPIO cartes meres;ACPI\AMDIF031;System
+Divers;AMD chipset I2C (pave tactile);ACPI\AMDI0010;System
+Divers;AMD chipset I2C capteurs;ACPI\AMDI0011;System
+Divers;AMD chipset UART;ACPI\AMDI0022;System
+Divers;AMD chipset veille (Micro PEP);ACPI\AMDI0007;System
+Divers;AMD chipset gestion de l'energie (PPM);ACPI\AMDI0052;System
+Divers;AMD chipset 3D V-Cache;ACPI\AMDI0101;System
+Divers;Intel chipset 8e gen portables;PCI\VEN_8086&DEV_9D4E;Intel
+Divers;Intel chipset 8e gen portables (i5-8265U);PCI\VEN_8086&DEV_9D84;Intel
+Divers;Intel chipset 10e gen portables (i5-1035G1);PCI\VEN_8086&DEV_3482;Intel
+Divers;Intel chipset 10e gen bureau H410;PCI\VEN_8086&DEV_A3DA;Intel
+Divers;Intel chipset 11e gen bureau;PCI\VEN_8086&DEV_4385;Intel
+Divers;Intel chipset J4125-N4020;PCI\VEN_8086&DEV_31F0;Intel
+Divers;Intel chipset Core Ultra 200 bureau;PCI\VEN_8086&DEV_7F04;Intel
+Divers;Intel chipset Core Ultra 200H;PCI\VEN_8086&DEV_7702;Intel
+Divers;Intel chipset Core Ultra 300;PCI\VEN_8086&DEV_E302;Intel
+Divers;Intel processeur 8e-9e gen;PCI\VEN_8086&DEV_3EC2;Intel
+Divers;Intel processeur 10e gen;PCI\VEN_8086&DEV_9B61;Intel
+Divers;Intel processeur 11e gen portables;PCI\VEN_8086&DEV_9A14;Intel
+Divers;Intel processeur 11e gen bureau;PCI\VEN_8086&DEV_4C53;Intel
+Divers;Intel processeur 12e-14e gen;PCI\VEN_8086&DEV_4660;Intel
+Divers;Intel processeur N4500-N6005;PCI\VEN_8086&DEV_4E24;Intel
+Divers;Intel chien de garde;ACPI\INTC1099;Intel
+Divers;Intel touches de fonction (HID Event Filter);ACPI\INT33D5;Intel
 Divers;Intel MEI;PCI\VEN_8086&DEV_A0E0;System
 Divers;Intel TXE Celeron-Pentium J4000-N4000;PCI\VEN_8086&DEV_319A;System
 Divers;Intel thermique 8e-9e gen;PCI\VEN_8086&DEV_1903;System

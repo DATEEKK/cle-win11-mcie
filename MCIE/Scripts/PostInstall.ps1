@@ -307,8 +307,8 @@ try {
 
 # ---------------------------------------------------------------- 3. Activation Windows
 if ($cfg.CLE_WINDOWS) {
-    cscript //nologo C:\Windows\System32\slmgr.vbs /ipk $cfg.CLE_WINDOWS | Out-Null
-    Add-Action 'Activation Windows' $true 'Cle de config.ini installee (activation une fois le reseau rallume)'
+    $raison = if (Test-McieVbs) { cscript //nologo C:\Windows\System32\slmgr.vbs /ipk $cfg.CLE_WINDOWS | Out-Null; '' } else { Set-McieLicence $McieLicenceWindows $cfg.CLE_WINDOWS -SansActiver }
+    Add-Action 'Activation Windows' (-not $raison) $(if ($raison) { $raison } else { 'Cle de config.ini installee (activation une fois le reseau rallume)' })
 }
 
 # ---------------------------------------------------------------- 4. Applications (depuis la cle, sans Internet)
@@ -569,7 +569,7 @@ if ($a.OFFICE -eq '2021' -and $cleOffice -and -not $Reprise) {
     $raison = if ($enLigne) { Set-McieCleOffice $cleOffice } else { 'pas d''Internet : entrer la cle dans Word, Fichier > Compte' }
     Add-Action 'Cle Office 2021' (-not $raison) $(if ($raison) { $raison } else { 'Entree et activee' })
 }
-if ($enLigne -and $cfg.CLE_WINDOWS -and -not $Reprise) { cscript //nologo C:\Windows\System32\slmgr.vbs /ato | Out-Null }
+if ($enLigne -and $cfg.CLE_WINDOWS -and -not $Reprise) { if (Test-McieVbs) { cscript //nologo C:\Windows\System32\slmgr.vbs /ato | Out-Null } else { [void](Set-McieLicence $McieLicenceWindows '') } }
 
 # ---------------------------------------------------------------- 8. Mises a jour Windows et pilotes
 # Le rapport n'est fait qu'apres une recherche qui ne trouve plus rien d'important (voir Get-McieMisesAJour dans Common.ps1).
@@ -831,17 +831,12 @@ if ($a.POWERSHELL -eq 'OUI' -and $etat.POWERSHELL -ne 'fait') {
 # ---------------------------------------------------------------- 11. Nettoyage
 Set-McieProgression 96 97 'Finalisation'
 Start-McieEtape 'Finalisation'
-Unregister-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Confirm:$false -ErrorAction SilentlyContinue
+# PC coupe pendant la derniere minute : tout est installe, la session suivante fait seulement le rapport
+$suite = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PSScriptRoot\Verify.ps1`" -Open"
+try { Set-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Action $suite -ErrorAction Stop | Out-Null }
+catch { Unregister-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Confirm:$false -ErrorAction SilentlyContinue }
 Remove-Item $fichierEtat -Force -ErrorAction SilentlyContinue
-if (-not $surPlace) {   # mise a niveau : une ouverture de session automatique reglee par le client reste
-    $wl = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
-    Set-McieReg $wl 'AutoAdminLogon' '0' String
-    Remove-ItemProperty -Path $wl -Name 'DefaultPassword', 'AutoLogonCount' -ErrorAction SilentlyContinue
-}
-Remove-Item (Join-Path $McieRoot 'answers.ini') -Force -ErrorAction SilentlyContinue
-# Le mot de passe du compte de secours ne reste pas en clair sur le PC
-$cfgPc = Join-Path $McieRoot 'config.ini'
-if (Test-Path $cfgPc) { (Get-Content $cfgPc) -replace '^MDP_ADMIN2=.*', 'MDP_ADMIN2=' -replace '^LIEN_BITDEFENDER=.+', 'LIEN_BITDEFENDER=retire' -replace '^WIFI_MDP=.*', 'WIFI_MDP=' | Set-Content $cfgPc -Encoding UTF8 }
+Clear-McieSecrets $surPlace
 # Lanceur de la cle inutile sur le PC (et il pourrait etre pris pour la cle lors d'une reinstallation)
 Remove-Item (Join-Path $McieRoot 'WinPE') -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item (Join-Path $McieRoot 'Installeurs'), (Join-Path $McieRoot 'GLPI'), $McieEssaisMaj, (Join-Path $McieLogs 'precharge.txt'), (Join-Path $McieLogs 'precharge-fait.txt'), (Join-Path $McieLogs 'feu-vert.txt') -Recurse -Force -ErrorAction SilentlyContinue
@@ -900,6 +895,7 @@ if ($enLigne) { Set-McieProgression 97 98 'Lecture de l''identifiant AnyDesk'; [
 Set-McieProgression 98 99 'Vérification finale'
 Start-McieEtape '#FIN'
 & "$PSScriptRoot\Verify.ps1"
+Unregister-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Confirm:$false -ErrorAction SilentlyContinue
 if ($cfg.EDITION -eq 'Famille') { Remove-McieWifi $cfg.WIFI_SSID }   # plus besoin d'Internet : le PC part chez le client sans le Wi-Fi de l'atelier
 # Icones rangees en dernier : la resolution de l'ecran est definitive. Mise a niveau : le bureau du client garde son rangement
 if (-not $surPlace) {

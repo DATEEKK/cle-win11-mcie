@@ -12,7 +12,7 @@ Retour au [sommaire](../README.md)
 | `MCIE\Scripts\Specialize.ps1` | Nom du PC, compte administrateur local |
 | `MCIE\Scripts\PostInstall.ps1` | Apparence, sauvegarde, applications, Office, point de restauration |
 | `MCIE\Scripts\Progression.ps1` | Écran plein écran affiché pendant l'installation du bureau (`Progression.cs`, et `Verre.cs` partagé avec le logiciel MCIE-CLE) |
-| `MCIE\Scripts\Precharger-Maj.ps1` | Télécharge les mises à jour pendant l'installation des logiciels |
+| `MCIE\Scripts\Precharger-Maj.ps1` | Télécharge les mises à jour pendant l'installation des logiciels, et les installe pendant celle d'Office |
 | `MCIE\Scripts\Interface.ps1` | Ce qui ne se règle qu'à l'écran : messages de sécurité et maintenance, premier lancement de Chrome, Adobe pour les PDF (effacé du PC à la fin ; chaque geste est noté dans `C:\MCIE\Logs\interface-*.log`) |
 | `MCIE\Scripts\Pilotes.ps1` | Pilotes manquants après Windows Update, pris dans le catalogue de Microsoft (effacé du PC à la fin) |
 | `MCIE\Scripts\Icones.ps1` | Range les icônes du bureau (peut être relancé à tout moment) |

@@ -5,7 +5,7 @@
 .DESCRIPTION
   1. Telecharge la derniere version de Windows 11 directement chez Microsoft (le meme catalogue que
      l'outil de creation de media, renouvele chaque mois), verifie l'empreinte du fichier et le garde en cache.
-     La version ne depasse jamais $buildMax, valide a la main (voir plus bas).
+     La version ne depasse jamais celle de MCIE\config.ini (WINDOWS_MAX), changee a la main apres un essai.
   2. Construit les fichiers d'installation en ne gardant que l'edition Pro. Le resultat est garde dans
      cache\ : tant que Microsoft ne publie pas de nouvelle version, les cles suivantes sont creees sans
      refaire cette etape (la plus longue).
@@ -65,9 +65,6 @@ function Test-Etape([string]$Nom) { if ($MiseANiveau -and $Nom -eq 'pilotes') { 
 $editionId  = @{ Pro = 'Professional'; Famille = 'Core' }[$Edition]
 $nomEdition = "Windows 11 $Edition"
 $cleGenerique = @{ Pro = 'VK7JG-NPHTM-C97JM-9MPGT-3V66T'; Famille = 'YTMG3-N6DKC-DKB77-7M9GH-8HVX7' }[$Edition]   # cles generiques publiques Microsoft, n'activent pas
-# Version de Windows 11 la plus recente acceptee sur la cle : 26300 = 26H2. La suivante ne s'installera plus sur les anciens PC (BIOS)
-# et demandera le certificat Secure Boot de 2023 : augmenter ce nombre seulement apres l'avoir essayee sur un PC de test.
-$buildMax = 26300
 $debut = Get-Date
 
 if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
@@ -187,22 +184,55 @@ function Read-Token {
     try { ConvertTo-Clair ((Get-Content $fichierToken -Raw).Trim() | ConvertTo-SecureString -ErrorAction Stop) } catch { '' }
 }
 function Read-Ligne { [Console]::ReadLine() }   # pas Read-Host : le token serait ecrit dans le journal, et Ctrl+V ne marche pas en saisie masquee
-# Telecharge un fichier du depot prive. Rend 200, ou le code d'erreur (401 : token refuse, 404 : absent ou token sans acces, 0 : pas de reponse)
+# Telecharge un fichier du depot prive. Rend 200, ou le code d'erreur (401 : token refuse, 404 : absent ou token sans acces, 0 : pas de reponse).
+# GitHub donne aussi la date de fin du token : notee dans $script:finToken.
 function Get-FichierPrive([string]$Nom, [string]$Cible, [string]$Token) {
     $avant = $ProgressPreference
     try {
         $ProgressPreference = 'SilentlyContinue'
-        Invoke-WebRequest "https://api.github.com/repos/$depotPrive/contents/$Nom" -Headers @{ Authorization = "Bearer $Token"; Accept = 'application/vnd.github.raw+json' } `
-            -UserAgent 'MCIE-CLE' -OutFile $Cible -UseBasicParsing -TimeoutSec 120
-        return 200
-    } catch { if ($_.Exception.Response) { return [int]$_.Exception.Response.StatusCode } else { return 0 } }
-    finally { $ProgressPreference = $avant }
+        for ($i = 1; ; $i++) {
+            try {
+                $r = Invoke-WebRequest "https://api.github.com/repos/$depotPrive/contents/$Nom" -Headers @{ Authorization = "Bearer $Token"; Accept = 'application/vnd.github.raw+json' } `
+                    -UserAgent 'MCIE-CLE' -OutFile $Cible -PassThru -UseBasicParsing -TimeoutSec 120
+                $fin = [regex]::Match("$(@($r.Headers['github-authentication-token-expiration'])[0])", '^\d{4}-\d\d-\d\d').Value
+                if ($fin) { $script:finToken = $fin }
+                return 200
+            } catch {
+                $code = if ($_.Exception.Response) { [int]$_.Exception.Response.StatusCode } else { 0 }
+                if ($code -in 401, 403, 404 -or $i -ge 3) { return $code }
+                Start-Sleep 3   # GitHub ou la connexion hesite : nouvel essai
+            }
+        }
+    } finally { $ProgressPreference = $avant }
 }
+# Derniers reglages lus sur GitHub, gardes chiffres sur ce PC comme le token : si GitHub ne repond pas, ou si le token est arrive a sa date de fin,
+# la cle n'est pas incomplete pour autant. Un token supprime avant sa date (acces retire) les efface.
+$fichierReglages = Join-Path $env:LOCALAPPDATA 'MCIE\reglages-prives.txt'
+$script:finToken = ''
+function Save-ReglagesGardes([string]$Fichier) {
+    try {
+        $secret = ConvertTo-SecureString ([IO.File]::ReadAllText($Fichier)) -AsPlainText -Force | ConvertFrom-SecureString
+        Set-Content $fichierReglages (Get-Date -Format 'yyyy-MM-dd'), $script:finToken, $secret -Encoding ASCII
+    } catch { Write-Host "Reglages de l'entreprise non gardes sur ce PC : $_" }
+}
+# Rend @{ Date; Fin; Texte }, ou rien
+function Read-ReglagesGardes {
+    if (-not (Test-Path $fichierReglages)) { return }
+    try {
+        $l = @(Get-Content $fichierReglages)
+        @{ Date = [datetime]::ParseExact($l[0], 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture); Fin = $l[1]; Texte = ConvertTo-Clair ($l[2] | ConvertTo-SecureString -ErrorAction Stop) }
+    } catch { }
+}
+# Version de Windows 11 la plus recente acceptee sur la cle : un seul endroit, MCIE\config.ini. La suivante ne s'installera plus sur les anciens
+# PC (BIOS) et demandera le certificat Secure Boot de 2023 : ces deux lignes changent seulement apres l'avoir essayee.
+$publics = Read-Prive (Join-Path $repo 'MCIE\config.ini')
+$buildMax = [int]"0$($publics.WINDOWS_MAX)"; $nomMax = "$($publics.WINDOWS_NOM)"
+if ($buildMax -lt 26100 -or $nomMax -notmatch '^\d\dH\d$') { throw 'WINDOWS_MAX ou WINDOWS_NOM absent de MCIE\config.ini : mettez le logiciel à jour, puis recommencez.' }
 $secrets = Read-Prive
-$token = Read-Token; $refuse = ''
+$token = Read-Token; $refuse = ''; $lus = $null; $panne = ''
 $iniPrive = Join-Path $travail 'config-prive.tmp'
 while (-not $Preparer) {
-    if (-not $token -and $Suivi) { Write-Warning "Pas de token GitHub valable : $(if ($secrets.Count) { "réglages de l'entreprise pris dans le fichier config-prive.ini de ce PC, peut-être anciens" } else { "mot de passe MCIE07, Bitdefender et AnyDesk de l'entreprise non récupérés" })."; break }
+    if (-not $token -and $Suivi) { break }
     if (-not $token) {
         Write-Host ''
         Write-Host 'Token GitHub MCIE (il commence par github_pat_). Demande une seule fois sur ce PC.' -ForegroundColor Yellow
@@ -219,15 +249,36 @@ while (-not $Preparer) {
         foreach ($n in $lus.Keys) { if ($lus[$n]) { $secrets[$n] = $lus[$n] } }
         New-Item -ItemType Directory -Force -Path (Split-Path $fichierToken) | Out-Null
         ConvertTo-SecureString $token -AsPlainText -Force | ConvertFrom-SecureString | Set-Content $fichierToken -Encoding ASCII
+        Save-ReglagesGardes $iniPrive
         Write-Host "Reglages de l'entreprise lus sur GitHub ($depotPrive)." -ForegroundColor Green
+        if ($script:finToken) {
+            $reste = ([datetime]::ParseExact($script:finToken, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture) - (Get-Date).Date).Days
+            if ($reste -le 30) { Write-Warning "Le token GitHub s'arrête dans $reste jour(s). Faites-en un nouveau sur GitHub, puis collez-le avec le bouton « Token » du logiciel." }
+        }
         break
     }
-    if ($code -notin 401, 403, 404) { Write-Warning "GitHub ne repond pas (code $code) : reglages de l'entreprise non lus."; break }
+    if ($code -notin 401, 403, 404) { $panne = "GitHub ne répond pas (code $code)"; break }
     if ($code -eq 401) { Write-Host 'Token refuse par GitHub : mal copie, expire ou supprime.' -ForegroundColor Red }
     else { Write-Host "Ce token n'a pas acces a $depotPrive, ou config-prive.ini n'y est pas (code $code)." -ForegroundColor Red }
     $refuse = $token; $token = ''
 }
 Remove-Item $iniPrive -Force -ErrorAction SilentlyContinue
+if (-not $Preparer -and -not $lus) {
+    $gardes = Read-ReglagesGardes
+    if ($refuse -and $gardes) {
+        # Refuse apres sa date de fin : expire. Refuse avant : supprime sur GitHub, les reglages gardes ne servent plus
+        if ($gardes.Fin -and [datetime]::ParseExact($gardes.Fin, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture) -le (Get-Date).Date.AddDays(1)) { $panne = 'Le token GitHub est arrivé à sa date de fin, il en faut un nouveau' }
+        elseif ($code -eq 401) { Remove-Item $fichierReglages -Force -ErrorAction SilentlyContinue }
+    }
+    if ($panne -and $gardes) {
+        Set-Content $iniPrive $gardes.Texte -Encoding UTF8 -NoNewline
+        try { $anciensLus = Read-Prive $iniPrive } finally { Remove-Item $iniPrive -Force -ErrorAction SilentlyContinue }
+        foreach ($n in $anciensLus.Keys) { if ($anciensLus[$n]) { $secrets[$n] = $anciensLus[$n] } }
+        Write-Warning "$panne : la clé a reçu les réglages de l'entreprise du $($gardes.Date.ToString('dd/MM/yyyy')), gardés sur ce PC."
+    } else {
+        Write-Warning "$(if ($panne) { $panne } else { 'Pas de token GitHub valable' }) : $(if ($secrets.Count) { "réglages de l'entreprise pris dans le fichier config-prive.ini de ce PC, peut-être anciens" } else { "mot de passe MCIE07, Bitdefender et AnyDesk de l'entreprise non récupérés" })."
+    }
+}
 if ($secrets.MDP_ADMIN2 -and -not $secrets.COMPTE_ADMIN2) { $secrets.COMPTE_ADMIN2 = 'MCIE07' }
 
 # Suppression d'un dossier, y compris dans un dossier synchronise (OneDrive...) ou Remove-Item
@@ -500,9 +551,23 @@ function Get-VersionFichier([string]$Nom) {
     if ($Nom -notmatch '(?<!\d)(\d{5})\.(\d+)\.(\d{6})-\d{4}(?!\d)') { return $null }
     return [pscustomobject]@{ Version = [version]"$($Matches[1]).$($Matches[2])"; Date = [datetime]::ParseExact($Matches[3], 'yyMMdd', [Globalization.CultureInfo]::InvariantCulture) }
 }
+# Secours : chaque semaine, GitHub essaie tout ce que la cle prend sur Internet (.github\workflows\veille.yml) et note les adresses qui marchent dans
+# la branche "veille" de ce depot. Lu seulement quand un site ne repond plus ou a change ; chaque fichier reste controle (empreinte ou signature).
+# Lignes : windows;26H2;fichier;taille;empreinte;adresse  logiciel;nom;adresse  pilote;puce|mot;reference;titre;taille;adresse
+$adresseSecours = 'https://raw.githubusercontent.com/DATEEKK/cle-win11-mcie/veille/secours.txt'
+$script:secours = $null
+function Get-Secours([string]$Genre, [string]$Nom) {
+    if ($null -eq $script:secours) {
+        $avant = $ProgressPreference; $ProgressPreference = 'SilentlyContinue'
+        try { $script:secours = @("$((Invoke-WebRequest $adresseSecours -UseBasicParsing -TimeoutSec 20).Content)" -split '\r?\n' | Where-Object { $_ -match '^(windows|logiciel|pilote);.+;https?://' }) }
+        catch { $script:secours = @(); Write-Host "Adresses de secours indisponibles : $($_.Exception.Message)" }
+        finally { $ProgressPreference = $avant }
+    }
+    foreach ($l in $script:secours) { $c = $l.Split(';'); if ($c[0] -eq $Genre -and $c[1] -eq $Nom) { return , $c } }
+}
 # Catalogue Windows 11 donne par le service Windows Update, comme l'outil de creation de media de Microsoft : il change chaque mois
-function Save-Catalogue([string]$Cab, [int]$Delai = 60) {
-    $corps = @{ Products = 'PN=Windows.Products.Cab.amd64&V=26100.0.0.0'; DeviceAttributes = 'DUScan=1;OSVersion=10.0.26100.1' } | ConvertTo-Json -Compress
+function Save-Catalogue([string]$Cab, [int]$Delai = 60, [int]$Numero = 26100) {
+    $corps = @{ Products = "PN=Windows.Products.Cab.amd64&V=$Numero.0.0.0"; DeviceAttributes = "DUScan=1;OSVersion=10.0.$Numero.1" } | ConvertTo-Json -Compress
     $rep = Invoke-RestMethod 'https://fe3.delivery.mp.microsoft.com/UpdateMetadataService/updates/search/v1/bydeviceinfo' -Method Post `
         -ContentType 'application/json' -Headers @{ Accept = '*/*' } -Body $corps -TimeoutSec $Delai
     if ($rep -is [array]) { $rep = $rep[0] }
@@ -516,11 +581,21 @@ function Save-Catalogue([string]$Cab, [int]$Delai = 60) {
 # -Vite : simple controle, une image est deja prete. Quelques secondes, sans insister si Microsoft ne repond pas.
 function Get-FichierWindows([switch]$Vite) {
     $cab = Join-Path $cache 'products.cab'; $liste = Join-Path $cache 'products.xml'
-    $sources = if ($ancienCatalogueSeul) { , 'ancien' } elseif ($Vite) { , 'actuel' } else { 'actuel', 'ancien' }
+    # secours : dernier fichier valide vu par le controle de chaque semaine, plus recent que l'ancien catalogue
+    $sources = if ($ancienCatalogueSeul) { , 'ancien' } elseif ($Vite) { , 'actuel' } else { 'actuel', 'secours', 'ancien' }
     foreach ($source in $sources) {
         try {
+            if ($source -eq 'secours') {
+                $s = Get-Secours windows $nomMax
+                if ($s -and $Langue -eq 'fr-fr' -and $s[4] -match '^[0-9a-fA-F]{64}$' -and $s[5] -match '^https?://[\w.-]+\.microsoft\.com/' -and (Get-VersionFichier $s[2]).Version.Major -le $buildMax) {
+                    return [pscustomobject]@{ FileName = $s[2]; Size = $s[3]; Sha256 = $s[4]; FilePath = $s[5] }
+                }
+                continue
+            }
             Remove-Item $cab, $liste -Force -ErrorAction SilentlyContinue
-            if ($source -eq 'actuel') { Save-Catalogue $cab $(if ($Vite) { 10 } else { 60 }) } else { Invoke-WebRequest $CatalogUrl -OutFile $cab -UseBasicParsing -TimeoutSec 120 }
+            if ($source -eq 'actuel') {
+                if ($Vite) { Save-Catalogue $cab 10 } else { try { Save-Catalogue $cab } catch { Write-Host "Catalogue Microsoft : $_"; Save-Catalogue $cab 60 $buildMax } }
+            } else { Invoke-WebRequest $CatalogUrl -OutFile $cab -UseBasicParsing -TimeoutSec 120 }
             & "$env:SystemRoot\System32\expand.exe" $cab $liste | Out-Null   # expand refuse un dossier cible contenant le .cab
             [xml]$catalog = Get-Content $liste -Raw
             $tous = @($catalog.SelectNodes('//File') | Where-Object { $_.LanguageCode -eq $Langue -and $_.Architecture -eq 'x64' -and $_.FileName -match 'CLIENTCONSUMER' })
@@ -840,13 +915,17 @@ if ($prete -or ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.imag
         '{0}|{1}|{2}' -f $expected, $i.Length, $i.LastWriteTimeUtc.Ticks | Set-Content $marque -Encoding ASCII
 
         Start-OfficeAvance
-        # Le fichier ESD contient : 1 = fichiers du support, 2 = WinPE, 3 = Setup, puis les editions
+        # Le fichier ESD contient : 1 = fichiers du support, 2 = WinPE, 3 = Setup, puis les editions. Reconnus a leur nom, au cas ou l'ordre changerait
         Step "Préparation des fichiers d'installation (1/2)" image 0 0.08
-        Expand-WindowsImage -ImagePath $esd -Index 1 -ApplyPath $media | Out-Null
+        $contenuEsd = @(Get-WindowsImage -ImagePath $esd)
+        $numeroEsd = { param($motif, $habituel) $x = @($contenuEsd | Where-Object { $_.ImageName -match $motif }); if ($x.Count -eq 1) { $x[0].ImageIndex } else { $habituel } }
+        $nSupport = & $numeroEsd '^Windows Setup Media' 1; $nPe = & $numeroEsd '^Microsoft Windows PE' 2; $nSetup = & $numeroEsd '^Microsoft Windows Setup' 3
+        Write-Host "Contenu du fichier : $(@($contenuEsd | ForEach-Object { "$($_.ImageIndex) $($_.ImageName)" }) -join ', ') ; utilises : $nSupport, $nPe, $nSetup"
+        Expand-WindowsImage -ImagePath $esd -Index $nSupport -ApplyPath $media | Out-Null
         if (-not $MiseANiveau) {
             Step "Préparation des fichiers d'installation (2/2)" image 0.08 0.2
-            Export-WindowsImage -SourceImagePath $esd -SourceIndex 2 -DestinationImagePath "$media\sources\boot.wim" -CompressionType max | Out-Null
-            Export-WindowsImage -SourceImagePath $esd -SourceIndex 3 -DestinationImagePath "$media\sources\boot.wim" -CompressionType max -Setbootable | Out-Null
+            Export-WindowsImage -SourceImagePath $esd -SourceIndex $nPe -DestinationImagePath "$media\sources\boot.wim" -CompressionType max | Out-Null
+            Export-WindowsImage -SourceImagePath $esd -SourceIndex $nSetup -DestinationImagePath "$media\sources\boot.wim" -CompressionType max -Setbootable | Out-Null
         }
         Export-Editions $esd "$media\sources\install.wim" 0.2 0.82 ([double]$file.Size)
     }
@@ -964,6 +1043,17 @@ if (-not ($contenu -match '^LIEN_BITDEFENDER=.')) {
     $f = Join-Path $config 'MCIE\apps.txt'
     Set-Content $f @(Get-Content $f | Where-Object { $_ -notmatch '^\d+;[^;]*;bitdefender;' }) -Encoding ASCII
 }
+# Lien change ou supprime dans GravityZone : dit maintenant, au lieu de se voir a la fin de l'installation d'un PC. Seule une adresse absente compte.
+foreach ($n in $(if ($MiseANiveau) { 'LIEN_BITDEFENDER', 'LIEN_BITDEFENDER_FAMILLE' } else { $nomLien })) {
+    if (-not $secrets[$n]) { continue }
+    $code = 0
+    try {
+        $q = [Net.WebRequest]::Create($secrets[$n]); $q.Method = 'HEAD'; $q.Timeout = 10000
+        $rep = $q.GetResponse(); $code = [int]$rep.StatusCode; $rep.Close()
+    } catch { $x = $_.Exception; while ($x -and -not $x.Response) { $x = $x.InnerException }; if ($x) { $code = [int]$x.Response.StatusCode } }
+    Write-Host "Bitdefender, $n : reponse $code"
+    if ($code -in 404, 410) { Write-Warning "Bitdefender : le lien ne fonctionne plus (paquet supprimé ou refait dans GravityZone). Mettez le nouveau lien dans config-prive.ini ($n), puis recréez la clé." }
+}
 if ($Edition -ne 'Pro') {
     # Cle generique et textes de l'edition choisie dans le fichier de reponses et l'ecran de questions
     $f = Join-Path $config 'autounattend.xml'
@@ -1062,6 +1152,7 @@ foreach ($app in $aPrendre) {
         Add-Ancien $app.Nom $age 90
         Write-Host ("{0} : en cache ({1:N0} jours), pas de telechargement" -f $app.Nom, $age)
     } else {
+        $source = ''
         try {
             try {
                 $source = Get-AdresseAppli $app.Source
@@ -1073,18 +1164,26 @@ foreach ($app in $aPrendre) {
                 Save-Fichier $source $tmp
                 $signe = Test-Signature $tmp
             } catch {
-                # Secours : meme installeur officiel par winget, sur le PC qui cree la cle
-                $e = "$_"
-                if (-not $app.Winget -or -not (Get-Command winget.exe -ErrorAction SilentlyContinue)) { throw }
-                Write-Host "$($app.Nom) : $e ; essai avec winget"
-                $dw = Join-Path $cacheApps 'winget'
-                Remove-Dossier $dw
-                & winget.exe download --id $app.Winget --exact --source winget --architecture x64 --download-directory $dw --accept-package-agreements --accept-source-agreements --disable-interactivity | Out-Null
-                $f = Get-ChildItem $dw -Recurse -File -ErrorAction SilentlyContinue | Where-Object Extension -eq ([IO.Path]::GetExtension($app.Valeur)) | Sort-Object Length -Descending | Select-Object -First 1
-                if (-not $f) { throw "$e ; winget n'a rien telecharge" }
-                Move-Item -LiteralPath $f.FullName $tmp -Force
-                Remove-Dossier $dw
-                $signe = Test-Signature $tmp
+                $e = "$_"; if ($e -eq 'ANNULE') { throw }
+                # 1er secours : derniere adresse qui marchait
+                $signe = ''; $s = Get-Secours logiciel $app.Nom
+                if ($s -and $s[2] -ne $source) {
+                    Write-Host "$($app.Nom) : $e ; essai avec la derniere adresse connue"
+                    try { Save-Fichier $s[2] $tmp; $signe = Test-Signature $tmp } catch { if ("$_" -eq 'ANNULE') { throw }; $e = "$e ; $_" }
+                }
+                # 2e secours : meme installeur officiel par winget, sur le PC qui cree la cle
+                if (-not $signe) {
+                    if (-not $app.Winget -or -not (Get-Command winget.exe -ErrorAction SilentlyContinue)) { throw $e }
+                    Write-Host "$($app.Nom) : $e ; essai avec winget"
+                    $dw = Join-Path $cacheApps 'winget'
+                    Remove-Dossier $dw
+                    & winget.exe download --id $app.Winget --exact --source winget --architecture x64 --download-directory $dw --accept-package-agreements --accept-source-agreements --disable-interactivity | Out-Null
+                    $f = Get-ChildItem $dw -Recurse -File -ErrorAction SilentlyContinue | Where-Object Extension -eq ([IO.Path]::GetExtension($app.Valeur)) | Sort-Object Length -Descending | Select-Object -First 1
+                    if (-not $f) { throw "$e ; winget n'a rien telecharge" }
+                    Move-Item -LiteralPath $f.FullName $tmp -Force
+                    Remove-Dossier $dw
+                    $signe = Test-Signature $tmp
+                }
             }
             Move-Item $tmp $enCache -Force
             $script:remplaces++
@@ -1180,16 +1279,26 @@ $cachePil = Join-Path $cache 'pilotes'
 New-Item -ItemType Directory -Force -Path $cachePil | Out-Null
 $catalogue = 'https://www.catalog.update.microsoft.com'
 # Puces prises en charge par un pilote (lues dans ses .inf) : "VEN_xxxx&DEV_xxxx[&SUBSYS_xxxxxxxx]" -> premier .inf qui la contient.
-# Lire tous les .inf est long : le resultat est garde dans puces.txt, a cote du pilote (jamais modifie ensuite, le dossier est remplace en entier).
+# Sauf pour les pilotes graphiques, aussi les composants de la carte mere (ACPI\AMDI0030, ACPI\INTC1099...) : "AMDI0030", "INTC1099".
+# Lire tous les .inf est long : le resultat est garde dans puces.txt ou composants.txt, a cote du pilote (jamais modifie ensuite, le
+# dossier est remplace en entier). puces.txt n'a pas les composants de la carte mere : pour un pilote non graphique, il ne sert plus.
 function Get-PucesPilote([string]$Chemin) {
-    $garde = Join-Path $Chemin 'puces.txt'; $infDe = @{}
+    $graphique = (Split-Path (Split-Path $Chemin) -Leaf) -eq 'Video'
+    $garde = Join-Path $Chemin $(if ($graphique) { 'puces.txt' } else { 'composants.txt' }); $infDe = @{}
     if (Test-Path -LiteralPath $garde) {
         foreach ($l in [IO.File]::ReadAllLines($garde)) { $id, $inf = $l.Split(';'); if ($inf) { $infDe[$id] = $inf } }
         return $infDe
     }
     foreach ($inf in Get-ChildItem -LiteralPath $Chemin -Recurse -Filter *.inf | Sort-Object { $_.Name -ne 'nv_dispi.inf' }, Name) {
-        foreach ($m in [regex]::Matches((Get-Content -LiteralPath $inf.FullName -Raw), 'PCI\\(VEN_[0-9A-F]{4}&DEV_[0-9A-F]{4})(&SUBSYS_[0-9A-F]{8})?', 'IgnoreCase')) {
+        $texte = Get-Content -LiteralPath $inf.FullName -Raw
+        foreach ($m in [regex]::Matches($texte, 'PCI\\(VEN_[0-9A-F]{4}&DEV_[0-9A-F]{4})(&SUBSYS_[0-9A-F]{8})?', 'IgnoreCase')) {
             $id = $m.Value.Substring(4).ToUpper()
+            if (-not $infDe[$id]) { $infDe[$id] = $inf.Name }
+        }
+        if ($graphique) { continue }
+        # PNPxxxx : numeros communs a tous les PC, jamais ceux d'un pilote de fabricant
+        foreach ($m in [regex]::Matches($texte, 'ACPI\\(?:VEN_)?(?!PNP)([A-Z]{3,4})(?:&DEV_)?([0-9A-F]{4})(?![0-9A-Z])', 'IgnoreCase')) {
+            $id = ($m.Groups[1].Value + $m.Groups[2].Value).ToUpper()
             if (-not $infDe[$id]) { $infDe[$id] = $inf.Name }
         }
     }
@@ -1299,9 +1408,10 @@ $delaiSilence = 120; $delaiEtape = 600
 # Une ligne de resultat = cellules id="<guid>_C<colonne>_R<ligne>" : 1 titre, 2 produits, 4 date, 5 version, 6 taille
 # La version 26H1 (28000) est reservee a quelques nouveaux PC : un pilote fait seulement pour elle est refuse par la 26H2 (26300), de numero
 # plus petit. Le catalogue le presente pourtant en premier. $Produits : "Windows 11 Client, version 25H2 and later, Servicing Drivers..."
+# De meme pour un pilote fait seulement pour une version plus recente que celle de la cle ($nomMax).
 function Test-BonWindows([string]$Produits) {
     $v = @([regex]::Matches($Produits, 'version\s+(\d\dH\d)', 'IgnoreCase') | ForEach-Object { $_.Groups[1].Value.ToUpper() })
-    return (-not $v -or [bool]@($v | Where-Object { $_ -ne '26H1' -and $_ -le '26H2' }))
+    return (-not $v -or [bool]@($v | Where-Object { $_ -le $nomMax -and ($_ -ne '26H1' -or $buildMax -ge 28000) }))
 }
 # Meme question pour un pilote deja en cache : versions de Windows acceptees par ses .inf ([Manufacturer] ... NTamd64.10.0...22000)
 function Test-InfWindows([string]$Dossier) {
@@ -1320,6 +1430,8 @@ function Get-Candidats([string]$Page, [string]$MotTitre) {
         if (-not $res[$g]) { $res[$g] = @{ Guid = $g } }
         $res[$g][[int]$m.Groups[2].Value] = ([regex]::Replace($m.Groups[3].Value, '<[^>]+>', ' ') -replace '\s+', ' ').Trim()
     }
+    $vides = @($res.Values | Where-Object { "$($_[6])" -match '^0 KB' })   # retire par le fabricant : encore dans la liste, sans fichier
+    foreach ($r in $vides) { $res.Remove($r.Guid) }
     # Pilote Windows 11 de preference ; sinon pilote "Windows 10 et ulterieur" (beaucoup de puces Ethernet Realtek n'ont que ca)
     $bons = @($res.Values | Where-Object { $_[2] -match 'Windows 11' -and $_[1] -match $MotTitre -and "$($_[1]) $($_[2])" -notmatch 'ARM64' -and (Test-BonWindows $_[2]) })
     if (-not $bons) { $bons = @($res.Values | Where-Object { $_[2] -match 'Windows 10' -and $_[2] -notmatch 'Server' -and $_[1] -match $MotTitre -and "$($_[1]) $($_[2])" -notmatch 'ARM64' }) }
@@ -1341,6 +1453,8 @@ function Get-LienOfficiel([string]$Marque, [string]$Reglage, [string]$Texte) {
     $lien = [regex]::Match($Texte, "https://drivers\.amd\.com/drivers/whql-amd-software-adrenalin-edition-[\w.\-]*$motif\.exe").Value
     if ($lien) { return $lien -replace "$motif\.exe$", "$fin.exe" }
     Write-Host "Page d'AMD sans lien $fin : version connue utilisee"
+    $s = Get-Secours pilote "$Marque|$Reglage"
+    if ($s) { return $s[5] }
     return $secours
 }
 # L'installateur officiel est une archive 7z precedee d'un petit programme : seule l'archive est gardee
@@ -1569,19 +1683,33 @@ $pilotes = @(foreach ($ligne in $lignesPilotes) {
     $bon = $cat -eq 'Stockage' -or (Get-PaquetPilote $d) -or (Test-Path (Join-Path $d 'complet.txt'))
     if ($bon -and $g -and $hwid -notin 'NVIDIA', 'AMD' -and -not (Test-InfWindows $d)) { Write-Host "$nom : pilote d'une autre version de Windows, repris"; $bon = $false }
     @{ Cat = $cat; Nom = $nom; Hwid = $hwid; Mot = $motTitre; Dossier = $d; Officiel = $hwid -in 'NVIDIA', 'AMD'; Guid = $g; Pret = $bon -and $g -ne ''; Erreur = ''; Definitif = $false
-       Puce = $(if ($hwid -like 'PCI\*' -and $hwid -notlike '*&REV_*') { $hwid.Substring(4) } elseif ($hwid -in 'NVIDIA', 'AMD') { $hwid } else { '' }) }
+       Puce = $(if ($hwid -like 'PCI\*' -and $hwid -notlike '*&REV_*') { $hwid.Substring(4) } elseif ($hwid -like 'ACPI\*') { $hwid.Substring(5) } elseif ($hwid -in 'NVIDIA', 'AMD') { $hwid } else { '' }) }
 })
 # Cle de 16 Go : Windows, Office et les logiciels la remplissent deja, ces gros pilotes seraient telecharges pour rien
 if ($usb -and $usb.Size -lt 20GB -and @($pilotes | Where-Object { $_.Officiel })) {
     $pilotes = @($pilotes | Where-Object { -not $_.Officiel })
     Write-Warning "Clé de 16 Go : sans les pilotes graphiques NVIDIA et AMD, trop gros. Windows Update les installera sur les PC. Prenez une clé de 32 Go pour les avoir dès l'installation."
 }
+# Pilotes graphiques du catalogue (plusieurs centaines de Mo chacun) : un meme pilote prend souvent toute une generation de puces.
+# Le moins de pilotes possible, parmi ceux qui ont moins de 9 mois de retard sur le plus recent de chaque puce.
+function Set-PilotesCommuns([object[]]$Reste) {
+    while ($Reste) {
+        $pour = @{}
+        foreach ($p in $Reste) {
+            $limite = if ($p.Candidats[0].Date.Year -gt 2000) { $p.Candidats[0].Date.AddMonths(-9) } else { [datetime]::MinValue }
+            foreach ($c in $p.Candidats) { if ($c.Date -ge $limite) { if (-not $pour[$c.Guid]) { $pour[$c.Guid] = @{ Nombre = 0; C = $c } }; $pour[$c.Guid].Nombre++ } }
+        }
+        $meilleur = ($pour.Values | Sort-Object { $_.Nombre }, { $_.C.Date }, { $_.C.Version } -Descending | Select-Object -First 1).C
+        foreach ($p in $Reste) { if (@($p.Candidats | Where-Object { $_.Guid -eq $meilleur.Guid })) { $p.Choix = $meilleur } }
+        $Reste = @($Reste | Where-Object { $_.Choix.Guid -ne $meilleur.Guid })
+    }
+}
 # Puces deja prises en charge par un pilote du cache de la meme categorie
 function Get-PucesCouvertes([switch]$Generales) {
     $c = @{}
     foreach ($p in $pilotes) {
         if (-not $p.Pret -or $p.Officiel) { continue }
-        foreach ($id in @((Get-PucesPilote $p.Dossier).Keys)) { if (-not $Generales -or $id.Length -le 17) { $c["$($p.Cat);$($id.Substring(0, 17))"] = $true } }
+        foreach ($id in @((Get-PucesPilote $p.Dossier).Keys)) { if (-not $Generales -or $id.Length -le 17) { $c["$($p.Cat);$($id.Substring(0, [Math]::Min(17, $id.Length)))"] = $true } }
     }
     return $c
 }
@@ -1596,10 +1724,21 @@ if ($deZero) { foreach ($p in $pilotes) { if (-not $p.Officiel) { $p.Ancien = $p
 $fichierEchecs = Join-Path $cachePil 'echecs.txt'; $echecs = @{}
 if (Test-Path $fichierEchecs) { foreach ($l in Get-Content $fichierEchecs) { $q, $jour, $motifEchec = $l.Split("`t"); if ($motifEchec) { $echecs[$q] = @($jour, $motifEchec) } } }
 $couvertes = if (@($pilotes | Where-Object { -not $_.Pret })) { Get-PucesCouvertes } else { @{} }
+# Meme pilote pour deux lignes : range une seule fois, et retenu ici ("puce|mot" -> pilote) pour ne pas le rechercher a chaque cle.
+# Divers : on ne se fie qu'a cette liste. Une fiche de carte mere (INTEL System, un nom sans pilote) cite aussi la puce du pave tactile,
+# qui resterait alors sans son vrai pilote.
+$fichierMemes = Join-Path $cachePil 'memes.txt'; $memes = @{}
+if (Test-Path $fichierMemes) { foreach ($l in Get-Content $fichierMemes) { $q, $g = $l.Split("`t"); if ($g) { $memes[$q] = $g } } }
+function Get-GuidsPrets { $r = @{}; foreach ($p in $pilotes) { if ($p.Pret) { $r[$p.Guid] = $true } }; return $r }
+function Test-Couvert($p) {
+    if ($p.Cat -eq 'Divers') { return [bool]$prisAilleurs["$($memes["$($p.Hwid)|$($p.Mot)"])"] }
+    return [bool]$couvertes["$($p.Cat);$($p.Puce)"]
+}
+$prisAilleurs = Get-GuidsPrets
 $aChercher = @(foreach ($p in $pilotes) {
     if ($p.Officiel -and $p.Pret -and -not $Preparer) { continue }
     if ($refaire.pilotes) { $p; continue }
-    if ($p.Pret -or $couvertes["$($p.Cat);$($p.Puce)"]) { continue }
+    if ($p.Pret -or (Test-Couvert $p)) { continue }
     $e = $echecs["$($p.Hwid)|$($p.Mot)"]
     if ($e -and ((Get-Date) - [datetime]::ParseExact($e[0], 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)).TotalDays -lt 30) { $p.Erreur = $e[1]; $p.DejaDit = $true; continue }
     $p
@@ -1620,6 +1759,10 @@ if ($aChercher) {
             } else {
                 if ($p.Texte -notmatch '_C1_R\d|noResultText|did not find') { $s = Get-PageSecours $p.Url; if ($s) { $p.Texte = $s } }
                 $p.Candidats = @(Get-Candidats $p.Texte $p.Mot)
+                if (-not $p.Candidats -and ($s = Get-Secours pilote "$($p.Hwid)|$($p.Mot)")) {
+                    Write-Host "$($p.Nom) : catalogue Microsoft sans reponse utilisable, dernier pilote connu utilise"
+                    $p.Candidats = @([pscustomobject]@{ Guid = $s[2]; Titre = $s[3]; Date = Get-Date; Version = [version]'0.0'; Octets = [double]$s[4]; Lien = $s[5] })
+                }
                 if (-not $p.Candidats) {
                     $p.Definitif = $p.Texte -match '_C1_R\d|noResultText|did not find'
                     throw $(if ($p.Definitif) { 'aucun pilote trouvé dans le catalogue Microsoft' } else { 'catalogue Microsoft indisponible' })
@@ -1628,19 +1771,7 @@ if ($aChercher) {
             $p.Choix = $p.Candidats[0]
         } catch { $p.Erreur = "$_"; $p.Candidats = @() }
     }
-    # Pilotes graphiques du catalogue (plusieurs centaines de Mo chacun) : un meme pilote prend souvent toute une generation de puces.
-    # Le moins de pilotes possible, parmi ceux qui ont moins de 9 mois de retard sur le plus recent de chaque puce.
-    $reste = @($aChercher | Where-Object { $_.Cat -eq 'Video' -and -not $_.Officiel -and $_.Candidats })
-    while ($reste) {
-        $pour = @{}
-        foreach ($p in $reste) {
-            $limite = if ($p.Candidats[0].Date.Year -gt 2000) { $p.Candidats[0].Date.AddMonths(-9) } else { [datetime]::MinValue }
-            foreach ($c in $p.Candidats) { if ($c.Date -ge $limite) { if (-not $pour[$c.Guid]) { $pour[$c.Guid] = @{ Nombre = 0; C = $c } }; $pour[$c.Guid].Nombre++ } }
-        }
-        $meilleur = ($pour.Values | Sort-Object { $_.Nombre }, { $_.C.Date }, { $_.C.Version } -Descending | Select-Object -First 1).C
-        foreach ($p in $reste) { if (@($p.Candidats | Where-Object { $_.Guid -eq $meilleur.Guid })) { $p.Choix = $meilleur } }
-        $reste = @($reste | Where-Object { $_.Choix.Guid -ne $meilleur.Guid })
-    }
+    Set-PilotesCommuns @($aChercher | Where-Object { $_.Cat -eq 'Video' -and -not $_.Officiel -and $_.Candidats })
     # Deuxieme tour : puces que le pilote commun ne prend finalement pas, avec leur propre pilote
     foreach ($tour in 1, 2) {
         $taches = [ordered]@{}; $dejaLa = @{}
@@ -1664,11 +1795,12 @@ if ($aChercher) {
         # Adresse du fichier (catalogue) ou sa taille (NVIDIA, AMD)
         foreach ($t in $taches.Values) {
             if ($t.P.Officiel) { $t.Demande = @{ Url = $t.Guid; Tete = $true; Origine = $t.Origine } }
+            elseif ($t.P.Choix.Lien) { $t.Demande = $null }         # adresse de secours : deja directe
             else { $t.Demande = @{ Url = "$catalogue/DownloadDialog.aspx"; Champ = 'updateIDs'; Corps = '[{"size":0,"languages":"","uidInfo":"' + $t.Guid + '","updateID":"' + $t.Guid + '"}]' } }
         }
-        Read-Pages @($taches.Values | ForEach-Object { $_.Demande }) 'Adresses des pilotes'
+        Read-Pages @($taches.Values | ForEach-Object { $_.Demande } | Where-Object { $_ }) 'Adresses des pilotes'
         foreach ($t in $taches.Values) {
-            $texte = $t.Demande.Texte
+            $texte = if ($t.Demande) { $t.Demande.Texte } else { '' }
             if ($t.P.Officiel) {
                 $t.Fichier += '.exe'
                 $taille = [regex]::Matches($texte, '(?im)^content-length:\s*(\d+)')
@@ -1683,8 +1815,15 @@ if ($aChercher) {
                 continue
             }
             $motif = "url\s*=\s*'(https?://[^']+)'"
-            if ($texte -notmatch $motif) { $texte = Get-PageSecours $t.Demande.Url $t.Demande.Corps }
-            $t.Url = [regex]::Match($texte, $motif).Groups[1].Value
+            if ($t.P.Choix.Lien) { $t.Url = $t.P.Choix.Lien }
+            else {
+                if ($texte -notmatch $motif) { $texte = Get-PageSecours $t.Demande.Url $t.Demande.Corps }
+                $t.Url = [regex]::Match($texte, $motif).Groups[1].Value
+                if (-not $t.Url -and ($s = Get-Secours pilote "$($t.P.Hwid)|$($t.P.Mot)")) {
+                    Write-Host "$($t.P.Nom) : pas de lien dans le catalogue Microsoft, dernier pilote connu utilise"
+                    $t.Guid = $s[2]; $t.Titre = $s[3]; $t.Url = $s[5]; $t.P.Choix = [pscustomobject]@{ Guid = $s[2]; Titre = $s[3] }
+                }
+            }
             if ($t.Url) { $t.Fichier += [IO.Path]::GetExtension(([Uri]$t.Url).AbsolutePath) } else { $t.P.Erreur = 'lien de telechargement introuvable' }
         }
         $bonnes = @($taches.Values | Where-Object { $_.Url })
@@ -1701,6 +1840,12 @@ if ($aChercher) {
         $q = "$($p.Hwid)|$($p.Mot)"
         if ($p.Erreur -and $p.Definitif) { $echecs[$q] = @((Get-Date -Format 'yyyy-MM-dd'), $p.Erreur) } else { $echecs.Remove($q) }
     }
+    $prisAilleurs = Get-GuidsPrets
+    foreach ($p in $aChercher) {
+        $q = "$($p.Hwid)|$($p.Mot)"
+        if (-not $p.Pret -and $p.Choix -and $prisAilleurs[$p.Choix.Guid]) { $memes[$q] = $p.Choix.Guid } elseif ($p.Pret) { $memes.Remove($q) }
+    }
+    if ($memes.Count) { Set-Content $fichierMemes @($memes.Keys | Sort-Object | ForEach-Object { "$_`t$($memes[$_])" }) -Encoding UTF8 }
     if ($echecs.Count) { Set-Content $fichierEchecs @($echecs.Keys | Sort-Object | ForEach-Object { "$_`t$($echecs[$_][0])`t$($echecs[$_][1] -replace '\s+', ' ')" }) -Encoding UTF8 }
     else { Remove-Item $fichierEchecs -Force -ErrorAction SilentlyContinue }
     Write-Host "Pilotes : a jour en $(Format-Duree $debutPilotes.Elapsed.TotalSeconds)"
@@ -1711,7 +1856,7 @@ $videoCouvert = @{}                                             # puces graphiqu
 $dejaPris = @{}
 $parTaille = @{}                                                # paquets deja sur la cle, par categorie et taille
 $couvertes = if (@($pilotes | Where-Object { -not $_.Pret })) { Get-PucesCouvertes } else { @{} }
-$prisAilleurs = @{}; foreach ($p in $pilotes) { if ($p.Pret) { $prisAilleurs[$p.Guid] = $true } }
+$prisAilleurs = Get-GuidsPrets
 $absents = @(); $aPreparer = @()
 $avertis = [ordered]@{}                                         # meme message pour plusieurs pilotes : une seule ligne
 function Add-Averti([string]$Message, [string]$Pilote) { if (-not $avertis.Contains($Message)) { $avertis[$Message] = @() }; $avertis[$Message] += $Pilote }
@@ -1719,7 +1864,7 @@ foreach ($p in $pilotes) {
     $cat = $p.Cat; $nom = $p.Nom; $dossierPilote = $p.Dossier; $officiel = $p.Officiel
     if ($p.Pret -and $p.Erreur) { Add-Averti "$($p.Erreur), version déjà sur le PC utilisée" $nom }
     if (-not $p.Pret) {
-        if ($couvertes["$cat;$($p.Puce)"] -or ($p.Choix -and $prisAilleurs[$p.Choix.Guid])) { Write-Host "$nom : pris en charge par un autre pilote de la cle"; continue }
+        if ((Test-Couvert $p) -or ($p.Choix -and $prisAilleurs[$p.Choix.Guid])) { Write-Host "$nom : pris en charge par un autre pilote de la cle"; continue }
         if ($p.Guid -and (Test-Path (Join-Path $dossierPilote 'guid.txt'))) { if ($p.Erreur) { Add-Averti "$($p.Erreur), version déjà sur le PC utilisée" $nom } }   # ancien format, faute de mieux
         elseif ($p.DejaDit) { $absents += $nom; continue }
         elseif ($p.APreparer) { $aPreparer += $p.Hwid; continue }
@@ -1753,7 +1898,7 @@ foreach ($p in $pilotes) {
             New-Item -ItemType Directory -Force -Path (Split-Path $surCle) | Out-Null
             $lien = try { [McieLien]::CreateHardLink($surCle, $paquet, [IntPtr]::Zero) } catch { $false }
             if (-not $lien) { Copy-Item $paquet $surCle -Force }
-        } else { Copy-Lien $dossierPilote $surCle 'guid.txt', 'puces.txt' }
+        } else { Copy-Lien $dossierPilote $surCle 'guid.txt', 'puces.txt', 'composants.txt' }
     }
     if ($officiel) {
         # Pilote NVIDIA : un .inf par marque de PC. Le nom du bon .inf est mis en 3e colonne, sinon Windows prendrait les 40.

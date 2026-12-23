@@ -50,7 +50,7 @@ Resultat 'Liste des pilotes' @(
         $c = $l.Split(';')
         if ($c.Count -ne 4) { "$l : 4 colonnes attendues"; continue }
         if ($c[0] -notin 'Stockage', 'Wifi', 'Reseau', 'Divers', 'Video') { "$($c[1]) : categorie $($c[0]) inconnue" }
-        if ($c[2] -notmatch '^(PCI\\VEN_[0-9A-F]{4}&DEV_[0-9A-F]{4}(&REV_[0-9A-F]{2})?|USB\\VID_[0-9A-F]{4}&PID_[0-9A-F]{4}|NVIDIA|AMD)$') { "$($c[1]) : numero de puce $($c[2]) mal ecrit" }
+        if ($c[2] -notmatch '^(PCI\\VEN_[0-9A-F]{4}&DEV_[0-9A-F]{4}(&REV_[0-9A-F]{2})?|ACPI\\[A-Z]{3,4}[0-9A-F]{4}|USB\\VID_[0-9A-F]{4}&PID_[0-9A-F]{4}|NVIDIA|AMD)$') { "$($c[1]) : numero de puce $($c[2]) mal ecrit" }
         foreach ($q in "nom $($c[0]) $($c[1])", "puce $($c[2]) $(if ($c[2] -in 'NVIDIA', 'AMD') { $c[1] })") { if ($vus[$q]) { "$q en double" }; $vus[$q] = $true }
         if ($c[2] -notin 'NVIDIA', 'AMD') { try { [void][regex]$c[3] } catch { "$($c[1]) : mot attendu illisible" } }
     }
@@ -70,6 +70,7 @@ Resultat 'Tri des mises a jour' @(
     $arbre = [Management.Automation.Language.Parser]::ParseFile((Join-Path $repo ('MCIE\Scripts\Common.ps1' -replace '\\', [IO.Path]::DirectorySeparatorChar)), [ref]$null, [ref]$null)
     . ([scriptblock]::Create(($arbre.FindAll({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Get-McieMisesAJour' }, $true) | Select-Object -First 1).Extent.Text))
     function Write-McieLog { }
+    function Get-McieConfig { @{ WINDOWS_NOM = '26H2' } }; function Get-McieReg { '26H2' }
     $essaisFaits = @{ 'f' = 3; 'g' = 3; 'g-ok' = 3 }
     function Read-McieIni { $essaisFaits }
     $maj = { param($id, $type, $titre, $kb, $question) [pscustomobject]@{ Identity = [pscustomobject]@{ UpdateID = $id }; Type = $type; Title = $titre; BrowseOnly = $false; DriverClass = 'System'; MaxDownloadSize = 1; KBArticleIDs = @($kb); Categories = @(); InstallationBehavior = [pscustomobject]@{ CanRequestUserInput = $question } } }
@@ -78,12 +79,72 @@ Resultat 'Tri des mises a jour' @(
         (& $maj 'c' 1 'Mise a jour pour Microsoft Defender Antivirus plateforme anti-programme malveillant - Ko4052623' '4052623' $false),
         (& $maj 'd' 1 'Mise a jour pour Windows Security platform - KB5007651' '5007651' $false),
         (& $maj 'e' 1 'Mise a jour de la selection disjointe pour Microsoft Defender Antivirus - 2267602 Ko' '2267602' $false),
-        (& $maj 'f' 1 'Mise a jour refusee' '1' $false), (& $maj 'g' 1 'Mise a jour reposee' '2' $false), (& $maj 'h' 1 'Logiciel qui pose une question' '3' $true))
+        (& $maj 'f' 1 'Mise a jour refusee' '1' $false), (& $maj 'g' 1 'Mise a jour reposee' '2' $false), (& $maj 'h' 1 'Logiciel qui pose une question' '3' $true),
+        # Versions de Windows : pas plus recente que celle de config.ini. Une mise a jour du mois de la version en place est prise
+        (& $maj 'i' 1 'Windows 11, version 27H2' '5000001' $false), (& $maj 'j' 1 'Mise a jour de fonctionnalites vers Windows 11, version 27H2' '5000002' $false),
+        (& $maj 'k' 1 'Windows 11, version 26H2' '5000003' $false), (& $maj 'l' 1 '2026-12 Mise a jour cumulative pour Windows 11, version 26H2 pour les systemes x64 (KB5000004)' '5000004' $false),
+        (& $maj 'm' 1 '2026-12 .NET Framework 4.8.1 pour Windows 11, version 26H2 et Windows 11, version 27H2 (KB5000005)' '5000005' $false))
     $chercheur = [pscustomobject]@{} | Add-Member ScriptMethod Search { param($c) [pscustomobject]@{ ResultCode = 2; Updates = $(if ($c -match 'Optional') { @() } else { $proposees }) } } -PassThru
     $r = Get-McieMisesAJour ([pscustomobject]@{} | Add-Member ScriptMethod CreateUpdateSearcher { $chercheur } -PassThru)
     $lu = @{}; foreach ($x in $r) { $lu[$x.Id] = "$(if ($x.Bloquee) { 'laissee' } else { 'a installer' })$(if (-not $x.Importante) { ', du jour' })$(if ($x.DejaInstallee) { ', deja installee' })" }
-    $voulu = @{ a = 'a installer'; b = 'a installer'; c = 'a installer'; d = 'a installer'; e = 'a installer, du jour'; f = 'laissee'; g = 'laissee, deja installee'; h = 'laissee' }
+    $voulu = @{ a = 'a installer'; b = 'a installer'; c = 'a installer'; d = 'a installer'; e = 'a installer, du jour'; f = 'laissee'; g = 'laissee, deja installee'; h = 'laissee'; i = $null; j = $null; k = 'a installer'; l = 'a installer'; m = 'a installer' }
     foreach ($k in $voulu.Keys | Sort-Object) { if ($lu[$k] -ne $voulu[$k]) { "$(($proposees | Where-Object { $_.Identity.UpdateID -eq $k }).Title) : $($lu[$k]) au lieu de $($voulu[$k])" } }
+)
+# Une seule version de Windows validee, dans config.ini : la creation des cles, les PC et le logiciel la lisent la
+Resultat 'Version de Windows validee' @(
+    $c = @{}; foreach ($l in Lignes 'MCIE\config.ini') { $k, $v = $l.Split('=', 2); $c[$k] = $v }
+    if ($c.WINDOWS_MAX -notmatch '^\d{5}$' -or $c.WINDOWS_NOM -notmatch '^\d\dH\d$') { "WINDOWS_MAX=$($c.WINDOWS_MAX), WINDOWS_NOM=$($c.WINDOWS_NOM)" }
+    foreach ($f in $fichiers | Where-Object { $_.FullName -match '[\\/](MCIE|tools)[\\/]' -and $_.Extension -in '.ps1', '.cs', '.cmd', '.c' }) {
+        $n = 0; foreach ($l in [IO.File]::ReadAllLines($f.FullName)) { $n++; if ($l -notmatch '^\s*(#|//|rem )' -and ($l -replace '\s//.*$') -match '(?<!\d)26300(?!\d)|[''"]26H2[''"]') { "$($f.Name) ligne $n : version ecrite en dur" } }
+    }
+)
+# Ce que Windows retire ou change : un outil supprime (wmic), ou une page Internet lue avec Internet Explorer (sans -UseBasicParsing), qui demande
+# maintenant une confirmation a l'ecran et bloquerait l'installation
+Resultat 'Rien de ce que Windows retire' @(foreach ($f in $fichiers | Where-Object { $_.Extension -eq '.ps1' -and $_.FullName -match '[\\/](MCIE|tools|controle)[\\/]' }) {
+    $arbre = [Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$null, [ref]$null)
+    foreach ($a in $arbre.FindAll({ param($x) $x -is [Management.Automation.Language.CommandAst] }, $true)) {
+        $nom = "$($a.GetCommandName())"
+        if ($nom -eq 'Invoke-WebRequest' -and -not @($a.CommandElements | Where-Object { $_ -is [Management.Automation.Language.CommandParameterAst] -and $_.ParameterName -eq 'UseBasicParsing' })) { "$($f.Name) ligne $($a.Extent.StartLineNumber) : Invoke-WebRequest sans -UseBasicParsing" }
+        if ($nom -match '^(wmic|bitsadmin|dsget)(\.exe)?$|^Get-WmiObject$') { "$($f.Name) ligne $($a.Extent.StartLineNumber) : $nom n'existe plus partout" }
+    }
+})
+# Installation d'une mise a jour refusee parce que Windows en installe deja une autre (0x80240016) : on attend son tour, sans compter un
+# echec ; si Windows attend un redemarrage, il est demande tout de suite ; une vraie erreur n'est pas retentee sans fin.
+Resultat 'Mise a jour refusee puis reprise' @(& {
+    $arbre = [Management.Automation.Language.Parser]::ParseFile((Join-Path $repo ('MCIE\Scripts\Common.ps1' -replace '\\', [IO.Path]::DirectorySeparatorChar)), [ref]$null, [ref]$null)
+    . ([scriptblock]::Create(($arbre.FindAll({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Install-McieMaj' }, $true) | Select-Object -First 1).Extent.Text))
+    function Write-McieLog { }; function Add-McieEssai { }; function Start-McieGarde { }; function Stop-McieGarde { }
+    function Start-Sleep { $etat.Attente++ }
+    function New-Object { param([string]$ComObject) if ($ComObject -like '*SystemInfo') { [pscustomobject]@{ RebootRequired = $etat.Redemarrer } } else { [pscustomobject]@{} | Add-Member ScriptMethod Add { param($m) 0 } -PassThru } }
+    $occupe = -2145124330; $refus = -2147024891
+    foreach ($cas in @(@{ Nom = 'occupe deux fois'; Suite = $occupe, $occupe, 0; Voulu = 'True False 3 essais 2 attentes' }, @{ Nom = 'redemarrage attendu'; Suite = @($occupe); Redemarrer = $true; Voulu = 'False True 1 essais 0 attentes' },
+            @{ Nom = 'toujours occupe'; Suite = @($occupe) * 30; Voulu = 'False False 19 essais 18 attentes' }, @{ Nom = 'vraie erreur'; Suite = $refus, 0; Voulu = 'False False 1 essais 0 attentes' })) {
+        $etat = @{ N = 0; Attente = 0; Redemarrer = [bool]$cas.Redemarrer; Suite = @($cas.Suite) }
+        $installeur = [pscustomobject]@{ Updates = $null; ForceQuiet = $false } | Add-Member ScriptMethod Install {
+            $h = $etat.Suite[$etat.N]; $etat.N++
+            [pscustomobject]@{ ResultCode = $(if ($h) { 4 } else { 2 }); RebootRequired = $false; H = $h } | Add-Member ScriptMethod GetUpdateResult { param($i) [pscustomobject]@{ HResult = $this.H } } -PassThru
+        } -PassThru
+        $r = Install-McieMaj ([pscustomobject]@{} | Add-Member ScriptMethod CreateUpdateInstaller { $installeur } -PassThru) ([pscustomobject]@{ Id = 'x'; Titre = 'Essai'; Pilote = $false; Maj = [pscustomobject]@{ IsDownloaded = $true } })
+        $lu = "$($r.Ok) $($r.Redemarrage) $($etat.N) essais $($etat.Attente) attentes"
+        if ($lu -ne $cas.Voulu) { "$($cas.Nom) : $lu au lieu de $($cas.Voulu)" }
+    }
+})
+# Puces lues dans les pilotes : ce que contient l'index de la cle, compare par Ask.cmd aux puces du PC. Un composant de la carte mere (ACPI)
+# doit y etre, sinon son pilote irait sur tous les PC ; un numero commun a tous les PC (PNP) n'y est jamais.
+Resultat 'Puces lues dans les pilotes' @(
+    $arbre = [Management.Automation.Language.Parser]::ParseFile((Join-Path $repo ('tools\Creer-Cle.ps1' -replace '\\', [IO.Path]::DirectorySeparatorChar)), [ref]$null, [ref]$null)
+    foreach ($nom in 'Get-PucesPilote', 'Get-IdsPilote') { . ([scriptblock]::Create(($arbre.FindAll({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $nom }, $true) | Select-Object -First 1).Extent.Text)) }
+    $essai = Join-Path ([IO.Path]::GetTempPath()) "mcie-puces-$PID"
+    try {
+        foreach ($categorie in 'Divers', 'Video') {
+            $dossier = Join-Path (Join-Path $essai $categorie) 'Pilote'; New-Item -ItemType Directory -Force $dossier | Out-Null
+            [IO.File]::WriteAllText((Join-Path $dossier 'puces.txt'), $(if ($categorie -eq 'Video') { "VEN_8086&DEV_46A6;ancien.inf`r`n" } else { "VEN_8086&DEV_0000;ancien.inf`r`n" }))
+            [IO.File]::WriteAllText((Join-Path $dossier 'essai.inf'), "[Std]`r`n%A%=A,PCI\VEN_8086&DEV_7A84`r`n%B%=B,PCI\VEN_8086&DEV_7A84&SUBSYS_12345678`r`n%C%=C,pci\ven_1022&dev_790b&subsys_11112222`r`n%D%=D,ACPI\AMDI0030`r`n%E%=E,ACPI\VEN_INTC&DEV_1099`r`n%F%=F,ACPI\INT34BB`r`nACPI\INT34C6Desc=x`r`n%G%=G,ACPI\PNP0C0A`r`n")
+            $lu = @(Get-IdsPilote $dossier | Sort-Object) -join ' '; $relu = @(Get-IdsPilote $dossier | Sort-Object) -join ' '
+            $voulu = @($(if ($categorie -eq 'Video') { 'VEN_8086&DEV_46A6' } else { 'AMDI0030', 'INT34BB', 'INTC1099', 'VEN_1022&DEV_790B&SUBSYS_11112222', 'VEN_8086&DEV_7A84' }) | Sort-Object) -join ' '
+            if ($lu -ne $voulu -or $relu -ne $voulu) { "$categorie : $lu, puis $relu, au lieu de $voulu" }
+        }
+    } finally { Remove-Item $essai -Recurse -Force -ErrorAction SilentlyContinue }
 )
 # Le depot est public
 $secrets = 'ghp_[A-Za-z0-9]{20}', 'github_pat_[A-Za-z0-9_]{20}', '-----BEGIN [A-Z ]*PRIVATE KEY', '(?m)^\s*(WIFI_MDP|MDP_ADMIN2|CLE_WINDOWS|CLE_OFFICE2021|LIEN_BITDEFENDER\w*|GLPI_SERVEUR)[ \t]*=[ \t]*[^\s#;$''")]'

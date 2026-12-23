@@ -150,6 +150,18 @@ function Register-McieSuite([string]$Script, [string]$Options, [string]$Compte) 
     $reglages = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 8)
     Register-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Action $action -Trigger $declencheur -Principal $principal -Settings $reglages -Force -ErrorAction Stop | Out-Null
 }
+# Fin de l'installation : plus d'ouverture de session automatique, ni de mot de passe en clair sur le PC. Mise a niveau : une ouverture de
+# session automatique reglee par le client reste.
+function Clear-McieSecrets([bool]$MiseANiveau) {
+    if (-not $MiseANiveau) {
+        $wl = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
+        Set-McieReg $wl 'AutoAdminLogon' '0' String
+        Remove-ItemProperty -Path $wl -Name 'DefaultPassword', 'AutoLogonCount' -ErrorAction SilentlyContinue
+    }
+    Remove-Item (Join-Path $McieRoot 'answers.ini') -Force -ErrorAction SilentlyContinue
+    $cfgPc = Join-Path $McieRoot 'config.ini'
+    if (Test-Path $cfgPc) { (Get-Content $cfgPc) -replace '^MDP_ADMIN2=.*', 'MDP_ADMIN2=' -replace '^LIEN_BITDEFENDER=.+', 'LIEN_BITDEFENDER=retire' -replace '^WIFI_MDP=.*', 'WIFI_MDP=' | Set-Content $cfgPc -Encoding UTF8 }
+}
 # Autre antivirus que celui de Windows et que Bitdefender, d'apres le Centre de securite ('' s'il n'y en a pas) : deux antivirus se genent
 function Get-McieAutreAntivirus {
     @(Get-CimInstance -Namespace 'root\SecurityCenter2' -ClassName AntiVirusProduct -ErrorAction SilentlyContinue | ForEach-Object { "$($_.displayName)" } |
@@ -307,9 +319,34 @@ function Invoke-McieOspp([string]$Option) {
         return "$(Get-Content -LiteralPath $sortie -Raw -ErrorAction SilentlyContinue)"
     } catch { return "$_" } finally { Remove-Item -LiteralPath $sortie -Force -ErrorAction SilentlyContinue }
 }
-function Test-McieOfficeActive { (Invoke-McieOspp '/dstatus') -match 'LICENSE STATUS:\s*---LICENSED---' }
+# Microsoft retire peu a peu VBScript de Windows, dont ospp.vbs (Office) et slmgr.vbs (Windows) ont besoin. Sans lui, les memes demandes sont faites
+# directement au service de licences de Windows, avec la cle du client ou de l'entreprise.
+$Global:McieLicenceWindows = '55c92734-d682-4d71-983e-d6ec3f16059f'
+$Global:McieLicenceOffice = '0ff1ce15-a989-479d-af46-f275c6370663'
+function Test-McieVbs { (Test-Path "$env:SystemRoot\System32\cscript.exe") -and (Test-Path "$env:SystemRoot\System32\vbscript.dll") }
+function Get-McieLicences([string]$Application) { @(Get-CimInstance SoftwareLicensingProduct -Filter "ApplicationID='$Application' AND PartialProductKey IS NOT NULL" -ErrorAction SilentlyContinue) }
+# Rend '' si c'est fait, sinon la raison. -Cle vide : activation seulement.
+function Set-McieLicence([string]$Application, [string]$Cle, [switch]$SansActiver) {
+    $code = { param($e) $n = try { $e.Exception.ErrorData.CimInstanceProperties['error_Code'].Value } catch { }; if (-not $n) { $n = $e.Exception.StatusCode }; if ($n) { ' (0x{0:X8})' -f [uint32]$n } }
+    if ($Cle) {
+        try {
+            $service = Get-CimInstance SoftwareLicensingService -ErrorAction Stop
+            [void](Invoke-CimMethod -InputObject $service -MethodName InstallProductKey -Arguments @{ ProductKey = $Cle } -ErrorAction Stop)
+            [void](Invoke-CimMethod -InputObject $service -MethodName RefreshLicenseStatus -ErrorAction SilentlyContinue)
+        } catch { return "cle refusee$(& $code $_)" }
+    }
+    if ($SansActiver) { return '' }
+    $detail = ''
+    foreach ($p in Get-McieLicences $Application) { if ($p.LicenseStatus -ne 1) { try { [void](Invoke-CimMethod -InputObject $p -MethodName Activate -ErrorAction Stop) } catch { $detail = & $code $_ } } }
+    if (Get-McieLicences $Application | Where-Object LicenseStatus -eq 1) { return '' }
+    return "activation a terminer$detail"
+}
+function Test-McieOfficeActive {
+    if ((Test-McieVbs) -and (Get-McieOspp)) { return (Invoke-McieOspp '/dstatus') -match 'LICENSE STATUS:\s*---LICENSED---' }
+    return [bool](Get-McieLicences $McieLicenceOffice | Where-Object LicenseStatus -eq 1)
+}
 function Set-McieCleOffice([string]$Cle) {
-    if (-not (Get-McieOspp)) { return 'outil d''activation d''Office introuvable' }
+    if (-not (Test-McieVbs) -or -not (Get-McieOspp)) { return Set-McieLicence $McieLicenceOffice $Cle }
     $r = Invoke-McieOspp "/inpkey:$Cle"
     if ($r -notmatch 'successful') { return "cle refusee par Office$(if ($r -match '0x[0-9A-Fa-f]{8}') { " ($($Matches[0]))" })" }
     $r = Invoke-McieOspp '/act'
@@ -606,8 +643,13 @@ public static class McieAssoc {
 # Bloquee = deja essayee 3 fois sans disparaitre de la liste (DejaInstallee : Windows dit pourtant l'avoir installee) : signalee dans le
 # rapport au lieu de tourner en boucle. Un logiciel qui poserait une question a l'ecran n'est pas essaye non plus ; pour un pilote, Windows
 # met cette mention sur presque tous ceux d'Intel et d'AMD pour le chipset alors qu'ils s'installent sans rien demander.
+# Une version de Windows plus recente que celle validee par MCIE (WINDOWS_NOM de config.ini) n'est pas installee non plus : le PC sort avec la version
+# essayee, et Windows Update proposera l'autre au client plus tard.
 $Global:McieEssaisMaj = Join-Path $McieLogs 'maj-essais.txt'
 function Get-McieMisesAJour($Session) {
+    $nomMax = "$((Get-McieConfig).WINDOWS_NOM)"
+    $nomPc = "$(Get-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' 'DisplayVersion')"
+    if ($nomMax -and $nomPc -match '^\d\dH\d$' -and $nomPc -gt $nomMax) { $nomMax = $nomPc }
     $essais = Read-McieIni $McieEssaisMaj
     $chercheur = $Session.CreateUpdateSearcher()
     $resultat = $chercheur.Search('IsInstalled=0 and IsHidden=0')
@@ -629,6 +671,8 @@ function Get-McieMisesAJour($Session) {
         if ($vues["$($u.Identity.UpdateID)"]) { continue }
         $vues["$($u.Identity.UpdateID)"] = $true
         $pilote = $u.Type -eq 2
+        $versions = @(if (-not $pilote -and $nomMax) { [regex]::Matches("$($u.Title)", '(?i)Windows 1\d,? version (\d\dH\d)') | ForEach-Object { $_.Groups[1].Value.ToUpper() } })
+        if ($versions -and -not ($versions | Where-Object { $_ -le $nomMax })) { Write-McieLog "Laissee a Windows Update (version pas encore validee par MCIE, $nomMax au plus) : $($u.Title)"; continue }
         $quotidienne = -not $pilote -and "$(@($u.KBArticleIDs) -join ' ') $($u.Title)" -match '\b(KB)?(2267602|890830)\b'
         $classe = if ($pilote) { "$($u.DriverClass)" } else { '' }
         [pscustomobject]@{
@@ -679,7 +723,7 @@ function Stop-McieGarde { if ('McieGarde' -as [type]) { [McieGarde]::Desarmer() 
 function Install-McieMaj($Session, [object]$Maj) {
     # Essai note avant l'installation : une mise a jour qui revient sans cesse est ecartee au bout de 3 fois
     Add-McieEssai $Maj.Id 1
-    $code = $null; $redemarrage = $false
+    $code = $null; $redemarrage = $false; $attentes = 0
     if ($Maj.Maj.IsDownloaded) {
         for ($i = 1; $i -le 3 -and $null -eq $code; $i++) {
             try {
@@ -690,10 +734,20 @@ function Install-McieMaj($Session, [object]$Maj) {
                 try { $r = $inst.Install() } finally { Stop-McieGarde }
                 $code = $r.ResultCode
                 if ($r.RebootRequired) { $redemarrage = $true }
+                if ($code -notin 2, 3) {
+                    $motif = try { $r.GetUpdateResult(0).HResult } catch { 0 }
+                    # 0x80240016 : Windows attend un redemarrage, ou installe deja autre chose de lui-meme. Chacun son tour, 3 minutes au plus.
+                    if ($motif -eq -2145124330) {
+                        if ((New-Object -ComObject Microsoft.Update.SystemInfo).RebootRequired) { $redemarrage = $true }
+                        elseif ($attentes -lt 18) { $attentes++; $code = $null; $i--; Start-Sleep 10; continue }
+                    }
+                    Write-McieLog ('Installation {0} : refusee pour le moment (0x{1:X8})' -f $Maj.Titre, $motif)
+                }
             } catch { Write-McieLog "Installation $($Maj.Titre) (essai $i) : $_" ERREUR; Start-Sleep 30 }
         }
     }
     if ($code -in 2, 3) { Add-McieEssai "$($Maj.Id)-ok" 1 }
+    if ($attentes) { Write-McieLog "Installation $($Maj.Titre) : a attendu $($attentes * 10) s la fin d'une autre installation de Windows" }
     return @{ Ok = $code -in 2, 3; Redemarrage = $redemarrage }
 }
 function Save-McieMaj([object]$Maj) {
