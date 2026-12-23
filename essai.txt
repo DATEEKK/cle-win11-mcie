@@ -1,0 +1,19 @@
+﻿10:18:20 Machine : AMD EPYC 9V45 96-Core Processor                
+10:19:56 Fichiers : 6.33 Go
+10:22:31    MESURE tour 0, actuel : 27.7 s (vidage 0.2 s), 9,947 ecritures, 6.35 Go
+10:23:05    MESURE tour 0, avance + place reservee + petits par la memoire : 28.2 s (vidage 0.2 s), 3,280 ecritures, 6.33 Go
+10:23:38    MESURE tour 0, sans place reservee : 27.4 s (vidage 0.3 s), 5,454 ecritures, 6.34 Go
+10:24:11    MESURE tour 0, petits fichiers directs : 27.8 s (vidage 0.2 s), 7,779 ecritures, 6.34 Go
+10:24:45    MESURE tour 1, actuel : 27.5 s (vidage 0.2 s), 9,947 ecritures, 6.35 Go
+10:25:18    MESURE tour 1, avance + place reservee + petits par la memoire : 28.0 s (vidage 0.3 s), 3,280 ecritures, 6.33 Go
+10:25:52    MESURE tour 1, sans place reservee : 27.8 s (vidage 0.3 s), 5,454 ecritures, 6.34 Go
+10:26:25    MESURE tour 1, petits fichiers directs : 28.0 s (vidage 0.2 s), 7,779 ecritures, 6.34 Go
+10:26:58    MESURE tour 2, actuel : 27.3 s (vidage 0.2 s), 9,947 ecritures, 6.35 Go
+10:27:32    MESURE tour 2, avance + place reservee + petits par la memoire : 28.1 s (vidage 0.2 s), 3,280 ecritures, 6.33 Go
+10:28:07    MESURE tour 2, sans place reservee : 29.8 s (vidage 0.3 s), 5,454 ecritures, 6.34 Go
+10:28:45    MESURE tour 2, petits fichiers directs : 32.1 s (vidage 0.1 s), 7,779 ecritures, 6.34 Go
+10:29:22    MESURE tour 3, actuel : 30.9 s (vidage 0.1 s), 9,947 ecritures, 6.35 Go
+10:29:59    MESURE tour 3, avance + place reservee + petits par la memoire : 32.0 s (vidage 0.2 s), 3,286 ecritures, 6.33 Go
+10:30:36    MESURE tour 3, sans place reservee : 31.6 s (vidage 0.3 s), 5,454 ecritures, 6.34 Go
+10:31:14    MESURE tour 3, petits fichiers directs : 31.7 s (vidage 0.1 s), 7,773 ecritures, 6.34 Go
+10:31:14 Fin de l'essai
