@@ -1,6 +1,6 @@
 ﻿# Essai complet sur une machine prete par GitHub : vraie creation de la cle sur un disque virtuel, puis vraie installation dans une machine virtuelle Hyper-V.
 # Aucun secret : mots de passe et entreprises inventes. Rien de Windows ni d'Office n'est garde ni publie.
-param([ValidateSet('Pro', 'Famille')][string]$Edition = 'Pro', [int]$Minutes = 330, [switch]$Mesures, [ValidateSet('avant', 'apres')][string]$Version = 'apres')
+param([ValidateSet('Pro', 'Famille')][string]$Edition = 'Pro', [int]$Minutes = 330, [switch]$Mesures, [ValidateSet('avant', 'apres', 'final')][string]$Version = 'apres')
 $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
 $repo = $env:GITHUB_WORKSPACE; $etat = 'D:\etat'; $vm = 'MCIE-ESSAI'; $fin = (Get-Date).AddMinutes($Minutes)
 New-Item -ItemType Directory -Force $etat, 'D:\vm', 'D:\suivi' | Out-Null
@@ -28,7 +28,7 @@ try {
     # Tour 1 : premiere creation. 2 : la meme cle refaite, rien n'a change. 3 : cle abimee, fichier efface, fichiers en trop. 4 : cle rendue meconnaissable, donc formatee
     $lettre = { (Get-Partition -DiskNumber $disque.Number | Where-Object DriveLetter | Select-Object -First 1).DriveLetter }
     $empreintes = @{}
-    foreach ($tour in $(if ($Mesures) { 1 } elseif ($Version -eq 'avant') { 1, 2 } else { 1, 2, 3, 4 })) {
+    foreach ($tour in $(if ($Mesures -or $Version -eq 'final') { 1 } elseif ($Version -eq 'avant') { 1, 2 } else { 1, 2, 3, 4 })) {
         if ($tour -eq 3) {
             $l = & $lettre
             foreach ($f in 'MCIE\Scripts\Verify.ps1', 'sources\install2.swm', 'MCIE\Office\setup.exe') {

@@ -7,12 +7,18 @@ permissions:
 jobs:
   essai:
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 358
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nom: Pro-finale, edition: Pro, version: final }
+          - { nom: Famille-finale, edition: Famille, version: final }
     steps:
       - uses: actions/checkout@v4
-      - name: Ecriture sur une cle
+      - name: Creation de la cle et installation
         shell: powershell
         env:
           JETON: ${{ github.token }}
-          MARQUE: essai-b-Copie
-        run: .\tests\essai-reel\Catalogue.ps1
+          MARQUE: essai-b-${{ matrix.nom }}
+        run: .\tests\essai-reel\Essai.ps1 -Edition ${{ matrix.edition }} -Version ${{ matrix.version }}
