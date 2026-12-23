@@ -224,7 +224,7 @@ $controles['Mises à jour des logiciels MCIE'] = {
     $m = @{}; foreach ($l in "$((Invoke-WebRequest "$brut/main/MCIE/Aide/maj.txt" -UseBasicParsing -TimeoutSec 60).Content)" -split '\r?\n') { $k, $x = $l.Split('=', 2); if ($x) { $m[$k] = $x } }
     $f = Join-Path $cache 'aide.exe'
     Save-Fichier "$brut/$($m.commit)/MCIE/Aide/MCIE-Aide-Setup.exe" $f
-    if ((Get-FileHash $f -Algorithm SHA256).Hash -ne $m.sha256) { 'l''installateur d''Aide MCIE ne correspond pas a maj.txt : les PC des clients refusent la mise à jour' }
+    if ((Get-FileHash $f -Algorithm SHA256).Hash -ne $m.sha256) { 'l''installateur d''Aide MCIE ne correspond pas à maj.txt : les PC des clients refusent la mise à jour' }
     $cleMcie = [regex]::Match([IO.File]::ReadAllText((Join-Path $repo 'tools\aide\MiseAJour.cs')), '<RSAKeyValue>.+?</RSAKeyValue>').Value
     $rsa = New-Object Security.Cryptography.RSACryptoServiceProvider; $rsa.FromXmlString($cleMcie)
     $texte = [Text.Encoding]::ASCII.GetBytes("MCIE-Aide`n$($m.version)`n$($m.commit)`n$($m.sha256)`n")
