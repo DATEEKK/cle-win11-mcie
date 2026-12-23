@@ -18,7 +18,7 @@ Retour au [sommaire](../README.md)
 | `MCIE\Scripts\Icones.ps1` | Range les icônes du bureau (peut être relancé à tout moment) |
 | `MCIE\Scripts\Verify.ps1` | Vérification et rapport (peut être relancé à tout moment) |
 | `MCIE\apps.txt` | Liste des applications proposées (à modifier ici) |
-| `MCIE\config.ini` | Clés de licence, taille des points de restauration, adresses de l'outil d'aide |
+| `MCIE\config.ini` | Version de Windows validée pour les clés, clés de licence, taille des points de restauration, adresses de l'outil d'aide |
 | `MCIE\Aide\MCIE-Aide-Setup.exe` | Installateur de l'outil de demande d'aide : utilisé par la clé, et à lancer à la main sur un PC client déjà installé, où il demande Pro ou Contrat (source : `installer\MCIE-Aide.nsi`) |
 | `MCIE\Aide\MCIE-Aide.exe` | L'outil de demande d'aide lui-même. Source : `tools\aide\` (`Accueil.cs` : accueil et contact, `Guide.cs` : textes du guide, `Illustrations.cs` : images du guide, `Aide.cs` : formulaire, `Messagerie.cs` : mail, `icone.py` : dessin du logo) |
 | `MCIE\Assets\devanture.jpg` | Photo du magasin affichée dans la fiche de contact |
@@ -33,6 +33,8 @@ Retour au [sommaire](../README.md)
 | `tools\app\`, `installer\` | Source de l'outil et de l'installateur (`CONSTRUIRE-APPLI.bat` sous Windows, `construire.sh` sous Linux) |
 | `CREER-CLE.bat` | Secours, sans le logiciel : met à jour la config (git pull) et crée la clé dans une fenêtre visible |
 | `tests\TESTER-VM.bat`, `tests\TESTER-HYPERV.bat` | Testent la clé dans une machine virtuelle VirtualBox ou Hyper-V, sans toucher aux disques réels |
+| `tests\Verifier.ps1` | Vérifications du dépôt à chaque envoi sur GitHub (`.github\workflows\verifications.yml`) |
+| `tests\controle\` | Contrôle de la semaine et essai complet du mois, faits par GitHub : voir [Contrôles automatiques](controles.md) |
 | `tools\Creer-Cle.ps1` | Télécharge Windows 11 chez Microsoft, garde l'édition Pro, ajoute la config MCIE, écrit la clé |
 
 ## Mises à jour de l'Aide MCIE

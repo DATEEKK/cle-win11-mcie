@@ -17,7 +17,7 @@ jobs:
     env:
       JETON: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Scripts, listes et compilation
         id: verifier
         continue-on-error: true

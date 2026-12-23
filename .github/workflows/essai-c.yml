@@ -11,7 +11,7 @@ jobs:
     env:
       JETON: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Scripts
         id: verifier
         continue-on-error: true
@@ -24,7 +24,20 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Cles de licence sans VBScript
         shell: powershell
         run: .\tests\essai-reel\Licences.ps1
+  realtek:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Catalogue
+        shell: powershell
+        run: .\tests\essai-reel\Realtek.ps1
+      - uses: actions/upload-artifact@v6
+        with:
+          name: essai
+          path: README.md
+          retention-days: 1
