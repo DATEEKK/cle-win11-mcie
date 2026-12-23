@@ -75,6 +75,8 @@ try {
         $ligne = try { Dans-Vm { "$(@(Get-ChildItem C:\MCIE\Logs\Rapport*.html -ErrorAction SilentlyContinue).Count)|$(Get-Content C:\MCIE\Logs\mcie.log -Tail 1 -Encoding UTF8 -ErrorAction SilentlyContinue)" } } catch { '' }
         if ($ligne -and $ligne -ne $avant) { $avant = $ligne; Dire "   $ligne"; $n++; if ($n % 5 -eq 0) { Copy-Item "$etat\ecran.jpg" ("$etat\etape-{0:000}.jpg" -f $n) -Force } }
         if ($ligne -match '^[1-9]') { break }
+        # La fenetre PowerShell de la fin, cochee au depart, attend le technicien : refermee ici (la seule lancee sans rien apres son nom)
+        if ($ligne -match 'attente de sa fermeture') { [void](Save-Ecran "$etat\powershell.jpg"); Dans-Vm { Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -match 'powershell\.exe"?\s*$' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force } } }
     }
     Start-Sleep 60; [void](Save-Ecran "$etat\fin.jpg")
     $dureePc = [int]($chrono.Elapsed - $debutPc).TotalMinutes

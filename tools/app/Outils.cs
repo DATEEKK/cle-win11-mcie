@@ -28,7 +28,7 @@ namespace Mcie
         public bool Arrete { get { return (DateTime.Now - Date).TotalDays > 21; } }      // GitHub arrete les controles d'un depot sans activite depuis 60 jours
     }
 
-    class DisqueUsb { public int Numero; public string Nom = ""; public long Taille; public string Lettres = ""; public string Etiquette = ""; }
+    class DisqueUsb { public int Numero; public string Nom = ""; public long Taille; public string Lettres = ""; public string Etiquette = ""; public string Contenu = "", Date = ""; }   // Contenu : sorte de cle MCIE deja dessus (Pro, Famille, MiseANiveau)
     class FichierPc { public string Id, Nom, Detail, Etat; public bool Present; public long Taille; public DateTime Date; }
 
     static class Outils
@@ -326,6 +326,15 @@ namespace Mcie
         static List<DisqueUsb> Ranger(List<DisqueUsb> l) { return l.Where(d => d.Taille > 0).OrderBy(d => d.Taille < CleMini ? 2 : d.Taille >= GrosDisque ? 1 : 0).ThenBy(d => d.Numero).ToList(); }
         public const long CleMini = 13L << 30, GrosDisque = 260000000000;      // minimum : cle de 16 Go, comme dans Creer-Cle.ps1
 
+        // Cle MCIE entiere : Creer-Cle.ps1 peut la mettre a jour sans la formater (memes conditions que Get-CleMcie, qui la controle ensuite en detail)
+        static void Reconnaitre(DisqueUsb d)
+        {
+            var v = new DriveInfo(d.Lettres.Substring(0, 2)); d.Etiquette = v.VolumeLabel;
+            var f = Path.Combine(v.RootDirectory.FullName, @"MCIE\version.txt");
+            if (d.Lettres.Length != 2 || v.DriveFormat != "FAT32" || !File.Exists(f)) return;
+            var m = Regex.Match(File.ReadAllText(f), @"(\d\d/\d\d/\d{4}).*? - Edition : (\w+)");
+            if (m.Success && d.Etiquette == (m.Groups[2].Value == "MiseANiveau" ? "MCIE_W10W11" : "WIN11_MCIE")) { d.Date = m.Groups[1].Value; d.Contenu = m.Groups[2].Value; }
+        }
         // ---- Cles USB branchees (disques USB, jamais les disques internes)
         public static List<DisqueUsb> Disques()
         {
@@ -333,7 +342,7 @@ namespace Mcie
             var test = Environment.GetEnvironmentVariable("MCIE_DISQUES_TEST");
             if (!string.IsNullOrEmpty(test))
             {
-                foreach (var l in test.Split(';')) { var c = l.Split('|'); if (c.Length == 4) liste.Add(new DisqueUsb { Numero = int.Parse(c[0]), Nom = c[1], Taille = long.Parse(c[2]), Lettres = c[3] }); }
+                foreach (var l in test.Split(';')) { var c = l.Split('|'); if (c.Length >= 4) liste.Add(new DisqueUsb { Numero = int.Parse(c[0]), Nom = c[1], Taille = long.Parse(c[2]), Lettres = c[3], Contenu = c.Length > 4 ? c[4] : "", Date = c.Length > 5 ? c[5] : "" }); }
                 return Ranger(liste);
             }
             try
@@ -363,7 +372,7 @@ namespace Mcie
             }
             foreach (var d in liste)
             {
-                try { d.Etiquette = new DriveInfo(d.Lettres.Substring(0, 2)).VolumeLabel; } catch { }
+                try { Reconnaitre(d); } catch { }
             }
             return Ranger(liste);
         }

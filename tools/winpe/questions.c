@@ -27,7 +27,7 @@ typedef struct { WCHAR t[72]; int n, curseur, max; } Champ;
 static Champ champs[5] = { { {0}, 0, 0, 0 }, { {0}, 0, 0, 20 }, { {0}, 0, 0, 15 }, { {0}, 0, 0, 40 }, { {0}, 0, 0, 29 } };
 static int client, office = 0, famille, aide, bios, feuille;      // feuille : 0 page, 1 disque a effacer, 2 eteindre, 3 entreprise (TAG GLPI), 4 cle Office 2021
 static int secoursPossible, secours = 1;     // compte administrateur de secours : propose si la cle a son nom et son mot de passe, coche au depart
-static int ps;                               // fenetre PowerShell vide a la fin de l'installation : seulement si la case est cochee
+static int ps = 1;                           // fenetre PowerShell vide a la fin de l'installation : seulement si la case est cochee, cochee au depart
 static int cleOffice;                        // la cle USB a deja une cle Office 2021 (CLE_OFFICE2021) : rien a demander
 static struct { int num; WCHAR nom[48]; int oui; } apps[12]; static int nbApps;
 static struct { int num; WCHAR nom[90], taille[24]; } disques[8]; static int nbDisques, disque = -1;
@@ -105,7 +105,7 @@ static void lireDonnees(WCHAR *listeDisques)
         {
             WCHAR *p = wcschr(l, L';'); if (!p || l[0] == L'#') continue;
             WCHAR *q = wcschr(++p, L';'); if (q) *q = 0;
-            apps[nbApps].num = _wtoi(l); wcsncpy(apps[nbApps].nom, p, 47); apps[nbApps++].oui = 1;
+            apps[nbApps].num = _wtoi(l); wcsncpy(apps[nbApps].nom, p, 47); apps[nbApps++].oui = !q || _wcsnicmp(q + 1, L"bitdefender;", 12);      // tout est coche au depart, sauf Bitdefender
         }
         fclose(f);
     }

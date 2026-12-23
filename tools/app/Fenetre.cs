@@ -303,17 +303,18 @@ namespace Mcie
         {
             bool niveau = sorte == MiseANiveau;
             disques = null; choixDisque = -1; deZero = false; demarrage2023 = false; ChercherDisques();
-            Action lancer = () =>
+            // Cle qui contient deja cette sorte d'installation : la mettre a jour (seuls les fichiers changes sont ecrits) ou la refaire entierement
+            Action<bool> lancer = formater =>
             {
                 var d = disques == null ? null : disques.FirstOrDefault(x => x.Numero == choixDisque);
                 if (d == null) return;
                 refaire = () => { Aller("accueil"); CreerCle(sorte); };     // la cle est toujours choisie et confirmee a nouveau
                 Demarrer(new Creation { Titre = niveau ? "Clé de mise à niveau" : "Clé Windows 11 " + sorte, Sorte = sorte, MiseANiveau = niveau },
-                    (niveau ? "-MiseANiveau" : "-Edition " + sorte) + " -DiskNumber " + d.Numero + " -TailleDisque " + d.Taille + (deZero ? " -Rafraichir windows,image,logiciels,office" + (niveau ? "" : ",pilotes") : "") + (demarrage2023 ? " -Demarrage2023" : ""));
+                    (niveau ? "-MiseANiveau" : "-Edition " + sorte) + " -DiskNumber " + d.Numero + " -TailleDisque " + d.Taille + (formater ? " -FormaterCle" : "") + (deZero ? " -Rafraichir windows,image,logiciels,office" + (niveau ? "" : ",pilotes") : "") + (demarrage2023 ? " -Demarrage2023" : ""));
             };
             Ouvrir(new Feuille
             {
-                Largeur = 560, Hauteur = 528,
+                Largeur = 560, Hauteur = 570,
                 Dessin = (g, r) =>
                 {
                     float x = r.X + 30, w = r.Width - 60;
@@ -343,7 +344,7 @@ namespace Mcie
                         Verre.Symbole(g, "cle", new RectangleF(c.X + 18, c.Y + 16, 26, 26), Color.White, 1.6f);
                         bool gros = d.Taille >= Outils.GrosDisque;
                         verre.Texte(g, d.Nom, verre.Police("gras", 15), Teintes.Texte, new RectangleF(c.X + 58, c.Y + 9, w - 120, 22));
-                        verre.Texte(g, Outils.Go(d.Taille) + (d.Lettres != "" ? "  ·  " + d.Lettres : "") + (d.Etiquette != "" ? "  ·  " + d.Etiquette : "") + (petit ? "  ·  trop petite, il faut au moins 16 Go" : gros ? "  ·  gros disque, vérifiez bien" : ""), verre.Police("normal", 12.5f), gros || petit ? Teintes.Orange : Teintes.Second, new RectangleF(c.X + 58, c.Y + 31, w - 120, 20));
+                        verre.Texte(g, Outils.Go(d.Taille) + (d.Lettres != "" ? "  ·  " + d.Lettres : "") + (d.Contenu != "" ? "  ·  clé " + (d.Contenu == MiseANiveau ? "de mise à niveau" : "Windows 11 " + d.Contenu) + (d.Date != "" ? " du " + d.Date : "") : d.Etiquette != "" ? "  ·  " + d.Etiquette : "") + (petit ? "  ·  trop petite, il faut au moins 16 Go" : gros ? "  ·  gros disque, vérifiez bien" : ""), verre.Police("normal", 12.5f), gros || petit ? Teintes.Orange : Teintes.Second, new RectangleF(c.X + 58, c.Y + 31, w - 120, 20));
                         var rond = new RectangleF(c.Right - 40, c.Y + 18, 22, 22);
                         using (var b = new SolidBrush(Color.FromArgb((int)(255 * k), 40, 130, 255))) g.FillEllipse(b, rond);
                         if (!petit) using (var t = new Pen(Color.FromArgb(150, 255, 255, 255), 1.4f)) g.DrawEllipse(t, rond);
@@ -367,9 +368,18 @@ namespace Mcie
                         Interrupteur(g, "sb2023", new RectangleF(x, y + 64, w, 52), x + w - 50, y + 76, demarrage2023, false, () => { demarrage2023 = !demarrage2023; Invalidate(); });
                     }
                     var ch = disques == null ? null : disques.FirstOrDefault(q => q.Numero == choixDisque);
-                    verre.Texte(g, ch != null ? "« " + ch.Nom + " » sera effacé, sauf le dossier Rapports." : "", verre.Police("normal", 13), Teintes.Orange, new RectangleF(x, r.Bottom - 104, w, 22), 0, 0);
-                    Bouton(g, "annuler", new RectangleF(x, r.Bottom - 72, 160, 44), "Annuler", "verre", Echapper, true, 15);
-                    Bouton(g, "effacer", new RectangleF(x + 172, r.Bottom - 72, w - 172, 44), "Effacer et créer la clé", "rouge", lancer, ch != null, 15);
+                    bool deja = ch != null && ch.Contenu == sorte;
+                    if (deja)
+                    {
+                        verre.Texte(g, "Cette clé contient déjà " + (niveau ? "la mise à niveau" : "Windows 11 " + sorte) + " : la mettre à jour ou la refaire ?", verre.Police("gras", 14.5f), Teintes.Texte, new RectangleF(x, r.Bottom - 142, w, 22), 0, 0);
+                        verre.Texte(g, "Mettre à jour écrit seulement ce qui a changé, c'est plus rapide.", verre.Police("normal", 13), Teintes.Second, new RectangleF(x, r.Bottom - 120, w, 20), 0, 0);
+                        verre.Texte(g, "Vos autres fichiers sont effacés dans les deux cas, sauf le dossier Rapports.", verre.Police("normal", 13), Teintes.Orange, new RectangleF(x, r.Bottom - 100, w, 20), 0, 0);
+                    }
+                    else verre.Texte(g, ch != null ? "« " + ch.Nom + " » sera effacé, sauf le dossier Rapports." : "", verre.Police("normal", 13), Teintes.Orange, new RectangleF(x, r.Bottom - 108, w, 22), 0, 0);
+                    Bouton(g, "annuler", new RectangleF(x, r.Bottom - 72, deja ? 110 : 160, 44), "Annuler", "verre", Echapper, true, 15);
+                    if (deja) Bouton(g, "effacer", new RectangleF(x + 122, r.Bottom - 72, 172, 44), "Refaire la clé", "rouge", () => lancer(true), true, 15);
+                    if (deja) Bouton(g, "majcle", new RectangleF(x + 306, r.Bottom - 72, w - 306, 44), "Mettre à jour", "accent", () => lancer(false), true, 15);
+                    else Bouton(g, "effacer", new RectangleF(x + 172, r.Bottom - 72, w - 172, 44), "Effacer et créer la clé", "rouge", () => lancer(true), ch != null, 15);
                 }
             });
         }
