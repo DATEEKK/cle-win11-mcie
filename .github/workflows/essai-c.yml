@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        n: [1, 2, 3]
+        n: [1, 2, 3, 4, 5, 6]
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
@@ -19,5 +19,7 @@ jobs:
         run: |
           (Get-Content MCIE\pilotes.txt) -notmatch ';(NVIDIA|AMD);|^Video;' | Set-Content MCIE\pilotes.txt
           .\tools\Creer-Cle.ps1 -Preparer -Rafraichir pilotes *> D:\sortie.txt
-          Get-ChildItem cache\journaux\*.txt | ForEach-Object { Get-Content $_.FullName -Encoding UTF8 } | Where-Object { $_ -match 'reponse utilisable|indisponible|sans reponse|Pilotes a telecharger|WARNING|manque|Termine|rror' } | Select-Object -First 60
-          Write-Host "FIN : $(@(Get-ChildItem cache\pilotes -Recurse -Filter guid.txt).Count) dossiers"
+          $j = Get-ChildItem cache\journaux\*.txt | ForEach-Object { Get-Content $_.FullName -Encoding UTF8 }
+          $j | Where-Object { $_ -match 'reponse utilisable|Pilotes a telecharger|WARNING' } | ForEach-Object { "INFO $_" }
+          Get-ChildItem cache\pilotes -Recurse -Filter guid.txt | ForEach-Object { "LIGNE $($_.Directory.Name) $((Get-Content $_.FullName -Raw).Trim())" } | Sort-Object
+          Get-Content cache\pilotes\memes.txt | ForEach-Object { "MEME $_" }
