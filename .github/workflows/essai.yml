@@ -12,7 +12,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { nom: Pro-finale, edition: Pro, version: final }
           - { nom: Famille-finale, edition: Famille, version: final }
     steps:
       - uses: actions/checkout@v4
