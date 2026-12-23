@@ -150,6 +150,18 @@ function Register-McieSuite([string]$Script, [string]$Options, [string]$Compte) 
     $reglages = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 8)
     Register-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Action $action -Trigger $declencheur -Principal $principal -Settings $reglages -Force -ErrorAction Stop | Out-Null
 }
+# Fin de l'installation : plus d'ouverture de session automatique, ni de mot de passe en clair sur le PC. Mise a niveau : une ouverture de
+# session automatique reglee par le client reste.
+function Clear-McieSecrets([bool]$MiseANiveau) {
+    if (-not $MiseANiveau) {
+        $wl = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
+        Set-McieReg $wl 'AutoAdminLogon' '0' String
+        Remove-ItemProperty -Path $wl -Name 'DefaultPassword', 'AutoLogonCount' -ErrorAction SilentlyContinue
+    }
+    Remove-Item (Join-Path $McieRoot 'answers.ini') -Force -ErrorAction SilentlyContinue
+    $cfgPc = Join-Path $McieRoot 'config.ini'
+    if (Test-Path $cfgPc) { (Get-Content $cfgPc) -replace '^MDP_ADMIN2=.*', 'MDP_ADMIN2=' -replace '^LIEN_BITDEFENDER=.+', 'LIEN_BITDEFENDER=retire' -replace '^WIFI_MDP=.*', 'WIFI_MDP=' | Set-Content $cfgPc -Encoding UTF8 }
+}
 # Autre antivirus que celui de Windows et que Bitdefender, d'apres le Centre de securite ('' s'il n'y en a pas) : deux antivirus se genent
 function Get-McieAutreAntivirus {
     @(Get-CimInstance -Namespace 'root\SecurityCenter2' -ClassName AntiVirusProduct -ErrorAction SilentlyContinue | ForEach-Object { "$($_.displayName)" } |

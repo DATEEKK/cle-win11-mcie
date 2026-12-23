@@ -6,6 +6,10 @@ param([switch]$Open)
 $a   = Get-McieAnswers
 $cfg = Get-McieConfig
 $surPlace = $a.MODE -eq 'MISEANIVEAU'   # mise a niveau d'un PC client : ses comptes, son bureau et ses logiciels ne sont pas juges
+# Lance seul a l'ouverture de session : PC coupe pendant la derniere minute de l'installation (PostInstall.ps1). Une coupure peut faire perdre
+# les derniers changements : le nettoyage est refait avant de controler.
+$repris = "$((Get-ScheduledTask -TaskName 'MCIE-Suite-Installation' -ErrorAction SilentlyContinue).Actions.Arguments)" -like '*Verify.ps1*' -and $Open
+if ($repris) { Write-McieLog 'PC coupe pendant la derniere minute : nettoyage refait, puis rapport'; Clear-McieSecrets $surPlace }
 $checks = [System.Collections.Generic.List[object]]::new()
 function Check($Categorie, $Nom, $Etat, $Attendu, $Constate) {
     # Etat : OK, ATTENTION ou ERREUR
@@ -318,7 +322,5 @@ if ($usb) {
     Copy-Item $file (Join-Path $usb 'Rapports') -Force -ErrorAction SilentlyContinue
 }
 Write-McieLog "Rapport : $file ($verdict)" ($(if ($err -eq 0) { 'OK' } else { 'ERREUR' }))
-if ($Open) {   # lance a la main, ou seul a l'ouverture de session quand le PC a ete coupe pendant la derniere minute de l'installation
-    Unregister-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Confirm:$false -ErrorAction SilentlyContinue
-    Start-Process $file
-}
+if ($repris) { Unregister-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Confirm:$false -ErrorAction SilentlyContinue }
+if ($Open) { Start-Process $file }

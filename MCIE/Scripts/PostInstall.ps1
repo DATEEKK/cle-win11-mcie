@@ -836,15 +836,7 @@ $suite = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile
 try { Set-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Action $suite -ErrorAction Stop | Out-Null }
 catch { Unregister-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Confirm:$false -ErrorAction SilentlyContinue }
 Remove-Item $fichierEtat -Force -ErrorAction SilentlyContinue
-if (-not $surPlace) {   # mise a niveau : une ouverture de session automatique reglee par le client reste
-    $wl = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
-    Set-McieReg $wl 'AutoAdminLogon' '0' String
-    Remove-ItemProperty -Path $wl -Name 'DefaultPassword', 'AutoLogonCount' -ErrorAction SilentlyContinue
-}
-Remove-Item (Join-Path $McieRoot 'answers.ini') -Force -ErrorAction SilentlyContinue
-# Le mot de passe du compte de secours ne reste pas en clair sur le PC
-$cfgPc = Join-Path $McieRoot 'config.ini'
-if (Test-Path $cfgPc) { (Get-Content $cfgPc) -replace '^MDP_ADMIN2=.*', 'MDP_ADMIN2=' -replace '^LIEN_BITDEFENDER=.+', 'LIEN_BITDEFENDER=retire' -replace '^WIFI_MDP=.*', 'WIFI_MDP=' | Set-Content $cfgPc -Encoding UTF8 }
+Clear-McieSecrets $surPlace
 # Lanceur de la cle inutile sur le PC (et il pourrait etre pris pour la cle lors d'une reinstallation)
 Remove-Item (Join-Path $McieRoot 'WinPE') -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item (Join-Path $McieRoot 'Installeurs'), (Join-Path $McieRoot 'GLPI'), $McieEssaisMaj, (Join-Path $McieLogs 'precharge.txt'), (Join-Path $McieLogs 'precharge-fait.txt'), (Join-Path $McieLogs 'feu-vert.txt') -Recurse -Force -ErrorAction SilentlyContinue
