@@ -6,6 +6,10 @@ param([switch]$Open)
 $a   = Get-McieAnswers
 $cfg = Get-McieConfig
 $surPlace = $a.MODE -eq 'MISEANIVEAU'   # mise a niveau d'un PC client : ses comptes, son bureau et ses logiciels ne sont pas juges
+# Lance seul a l'ouverture de session : PC coupe pendant la derniere minute de l'installation (PostInstall.ps1). Une coupure peut faire perdre
+# les derniers changements : le nettoyage est refait avant de controler.
+$repris = "$((Get-ScheduledTask -TaskName 'MCIE-Suite-Installation' -ErrorAction SilentlyContinue).Actions.Arguments)" -like '*Verify.ps1*' -and $Open
+if ($repris) { Write-McieLog 'PC coupe pendant la derniere minute : nettoyage refait, puis rapport'; Clear-McieSecrets $surPlace }
 $checks = [System.Collections.Generic.List[object]]::new()
 function Check($Categorie, $Nom, $Etat, $Attendu, $Constate) {
     # Etat : OK, ATTENTION ou ERREUR
@@ -22,7 +26,9 @@ $edition = if ($cfg.EDITION -eq 'Famille') { 'Famille' } else { 'Pro' }
 $editionWin = if (-not $surPlace) { $edition } elseif ($a.EDITION_WINDOWS -eq 'Core') { 'Famille' } else { 'Pro' }
 $motif = if ($editionWin -eq 'Famille') { 'Windows 11 (Famille|Home)' } else { 'Windows 11 Pro' }
 Check 'Systeme' 'Edition' ($(if ($os.Caption -match $motif) { 'OK' } else { 'ERREUR' })) "Windows 11 $editionWin" $os.Caption
-Check 'Systeme' 'Version' 'OK' '' "$($os.Version) (build $($os.BuildNumber))"
+$validee = [int]"0$($cfg.WINDOWS_MAX)"
+if ($validee -and [int]$os.BuildNumber -gt $validee) { Check 'Systeme' 'Version' 'ATTENTION' "$($cfg.WINDOWS_NOM) au plus (validee par MCIE)" "$($os.Version) (build $($os.BuildNumber)), plus recente" }
+else { Check 'Systeme' 'Version' 'OK' '' "$($os.Version) (build $($os.BuildNumber))" }
 $lic = Get-CimInstance SoftwareLicensingProduct -Filter "PartialProductKey IS NOT NULL AND Name LIKE 'Windows%'" | Select-Object -First 1
 $licTxt = @{ 0 = 'Sans licence'; 1 = 'Active'; 2 = 'Periode de grace'; 3 = 'Grace supplementaire'; 4 = 'Non authentique'; 5 = 'Notification'; 6 = 'Grace etendue' }[[int]$lic.LicenseStatus]
 Check 'Systeme' 'Activation Windows' ($(if ($lic.LicenseStatus -eq 1) { 'OK' } else { 'ATTENTION' })) 'Active' $licTxt
@@ -87,7 +93,7 @@ Check-Eq 'Apparence' 'Fond d''ecran centre' '0' (Get-McieReg 'HKCU:\Control Pane
 }
 $pers = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
 Check-Eq 'Apparence' 'Mode Windows sombre' 0 (Get-McieReg $pers 'SystemUsesLightTheme')
-Check-Eq 'Apparence' 'Mode applications sombre' 0 (Get-McieReg $pers 'AppsUseLightTheme')
+Check-Eq 'Apparence' 'Mode applications clair' 1 (Get-McieReg $pers 'AppsUseLightTheme')
 if ($a.VERROU -ne 'CLIENT') {
 $csp = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\PersonalizationCSP'
 Check-Eq 'Apparence' 'Ecran de verrouillage' 'C:\Windows\Web\Wallpaper\MCIE\verrouillage-mcie.jpg' (Get-McieReg $csp 'LockScreenImagePath')
@@ -232,8 +238,8 @@ if (-not $surPlace -and (Get-McieProgIdAdobe)) {
 # ------------------------------------------------------------ Mises a jour et ecran
 $majEtat = Read-McieIni (Join-Path $McieLogs 'maj-etat.txt')
 $majOk = $majEtat.VERIFIEES -eq 'oui'
-Check 'Mises a jour' 'Windows et pilotes' ($(if ($majOk -and -not $majEtat.RESTANTES) { 'OK' } else { 'ERREUR' })) 'Plus rien a installer' `
-    ($(if (-not $majOk) { 'Non verifie jusqu''au bout' } elseif ($majEtat.RESTANTES) { "Refusees par Windows : $($majEtat.RESTANTES)" } else { "Aucune restante (recherche du $($majEtat.DATE))" }))
+Check 'Mises a jour' 'Windows et pilotes' ($(if (-not $majOk -or $majEtat.RESTANTES) { 'ERREUR' } elseif ($majEtat.REPOSEES) { 'ATTENTION' } else { 'OK' })) 'Plus rien a installer' `
+    ($(if (-not $majOk) { 'Non verifie jusqu''au bout' } elseif ($majEtat.RESTANTES) { "Refusees par Windows : $($majEtat.RESTANTES)" } elseif ($majEtat.REPOSEES) { "Installees, mais Windows les propose encore : $($majEtat.REPOSEES)" } else { "Aucune restante (recherche du $($majEtat.DATE))" }))
 $facultatifs = $majOk -and $majEtat.FACULTATIFS -eq 'oui'
 Check 'Mises a jour' 'Pilotes facultatifs' ($(if ($facultatifs) { 'OK' } else { 'ATTENTION' })) 'Tous installes' ($(if ($facultatifs) { 'Verifies par la derniere recherche' } else { 'Non verifies : Parametres > Windows Update > Options avancees > Mises a jour facultatives' }))
 $sansPilote = @(Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode=28' -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Name) ($($_.DeviceID))" })
@@ -247,7 +253,12 @@ Check 'Mises a jour' 'Pilote graphique' ($(if ($base) { 'ERREUR' } else { 'OK' }
 # Sans cette ligne, le rapport disait « conforme » alors qu'une etape sans verification propre n'avait pas abouti
 $actionsCsv = Join-Path $McieLogs 'actions.csv'
 $actions = @(if (Test-Path $actionsCsv) { Import-Csv $actionsCsv })
-foreach ($g in $actions | Group-Object Etape) { $r = $g.Group[-1]; if ($r.Ok -ne 'True') { Check 'Installation' $r.Etape 'ATTENTION' 'Reussi' $r.Detail } }
+foreach ($g in $actions | Group-Object Etape) {
+    $r = $g.Group[-1]
+    # Mise a jour refusee a un tour puis installee au suivant : la derniere recherche (controle « Windows et pilotes ») a le dernier mot
+    if ($majOk -and $r.Etape -like 'Mises a jour Windows et pilotes (*') { continue }
+    if ($r.Ok -ne 'True') { Check 'Installation' $r.Etape 'ATTENTION' 'Reussi' $r.Detail }
+}
 
 # ------------------------------------------------------------ Rapport HTML
 $ok  = @($checks | Where-Object Etat -eq 'OK').Count
@@ -313,4 +324,5 @@ if ($usb) {
     Copy-Item $file (Join-Path $usb 'Rapports') -Force -ErrorAction SilentlyContinue
 }
 Write-McieLog "Rapport : $file ($verdict)" ($(if ($err -eq 0) { 'OK' } else { 'ERREUR' }))
+if ($repris) { Unregister-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Confirm:$false -ErrorAction SilentlyContinue }
 if ($Open) { Start-Process $file }

@@ -427,6 +427,8 @@ if exist "%SRC%\Pilotes\index.txt" (
     set "HW_!HWID:~0,33!=1"
     set "HW_!HWID:~0,17!!HWID:~33!=1"
   )
+  rem Composants de la carte mere (GPIO, I2C, gestion d'energie...) : AMDI0030, INTC1099...
+  for /f "tokens=6 delims=\" %%a in ('reg query HKLM\SYSTEM\CurrentControlSet\Enum\ACPI 2^>nul') do set "HW_%%a=1"
   for /f "usebackq tokens=1-3 delims=;" %%a in ("%SRC%\Pilotes\index.txt") do if defined HW_%%a if not defined PRIS_%%b (
     set "PRIS_%%b=1"
     set "PRIS=1"

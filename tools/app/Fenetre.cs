@@ -44,7 +44,7 @@ namespace Mcie
             {
                 creation = Creation.Reprendre();
                 if (creation != null) { page = "progression"; SuivreCreation(); }
-                Actualiser(); ChargerVersions(); VerifierLogiciel(); VerifierToken(); MesurerFichiers(); ChargerCartes();
+                Actualiser(); ChargerVersions(); VerifierLogiciel(); VerifierToken(); MesurerFichiers(); ChargerCartes(); ChargerControle();
             };
         }
 
@@ -105,7 +105,7 @@ namespace Mcie
         // ------------------------------------------------------------------ Accueil
         string gitValeur = "Vérification…", gitDetail = "", cleValeur = "Recherche…", cleDetail = "", versionsEtat = "Recherche chez Microsoft…";
         Color gitCouleur = Teintes.Tiers, cleCouleur = Teintes.Tiers, versionsCouleur = Teintes.Second;
-        bool gitAction, gitOccupe;
+        bool gitAction, gitOccupe, gitAJour; string nomMax = "";      // version de Windows validee pour les cles
         List<VersionWindows> versions; int buildCle;
         Version versionEnLigne; bool majEnCours, chercheMaj; string etatMaj = "Rechercher une mise à jour";
 
@@ -115,6 +115,12 @@ namespace Mcie
             CarteCle(g, "Famille", "Windows 11", "Famille", "Sans compte de secours", new RectangleF(342, 126, 296, 232), Color.FromArgb(185, 16, 104, 255));
             CarteCle(g, MiseANiveau, "Windows 10 vers 11", "Mise à niveau", "Garde les fichiers et logiciels du client", new RectangleF(656, 126, 296, 232), Color.FromArgb(190, 0, 158, 108));
             CarteEtat(g, "Configuration", gitValeur, gitCouleur, gitDetail, new RectangleF(656, 376, 296, 113), gitAction && !gitOccupe ? (Outils.Repo == null ? "Télécharger" : "Mettre à jour") : null, "git", MettreAJourGit);
+            if (controle != null && Outils.Repo != null && !gitOccupe && gitAJour)
+            {
+                int n = controle.Problemes.Count; string jour = controle.Date.ToString("dd/MM");
+                Lien(g, "controle", new RectangleF(678, 465, 262, 18), controle.Arrete ? "Contrôle arrêté depuis le " + jour + "  ›" : n == 0 ? "Contrôle du " + jour + " : tout va bien  ›" : "Contrôle du " + jour + " : " + n + (n == 1 ? " point à voir  ›" : " points à voir  ›"),
+                    n == 0 && !controle.Arrete ? Teintes.Vert : Teintes.Orange, DetailControle, -1, 12.5f);
+            }
             CarteEtat(g, "Clé USB", cleValeur, cleCouleur, cleDetail, new RectangleF(656, 505, 296, 113), "Vérifier", "verifier", Actualiser);
 
             var r = new RectangleF(28, 376, 610, 242);
@@ -125,7 +131,7 @@ namespace Mcie
                 verre.Texte(g, versionsEtat, verre.Police("normal", 13), versionsCouleur, new RectangleF(r.X + 26, r.Y + 46, r.Width - 52, 20));
                 if (versions != null)
                 {
-                    var derniere = versions.FirstOrDefault(x => x.Nom.EndsWith("H2")) ?? versions[0];
+                    var derniere = DesCles();
                     float y = r.Y + 80;
                     foreach (var v in versions.Take(3))
                     {
@@ -135,7 +141,8 @@ namespace Mcie
                         string badge = null; var c = Teintes.Tiers;
                         if (buildCle != 0 && v.Build == buildCle) { badge = "Sur la clé"; c = Teintes.Vert; }
                         else if (v.Nom.EndsWith("H1")) badge = "Nouveaux PC seulement";
-                        else if (v == derniere) { badge = "Dernière version"; c = Teintes.Bleu; }
+                        else if (nomMax != "" && string.CompareOrdinal(v.Nom, nomMax) > 0) { badge = "Pas encore validée"; c = Teintes.Orange; }
+                        else if (v == derniere) { badge = v == versions.FirstOrDefault(x => x.Nom.EndsWith("H2")) ? "Dernière version" : "Version des clés"; c = Teintes.Bleu; }
                         if (badge != null) Badge(g, badge, c, r.Right - 26, y + 12);
                         y += 50;
                     }
@@ -146,6 +153,23 @@ namespace Mcie
             Lien(g, "dossier", new RectangleF(30, 634, 560, 24), Outils.Repo == null ? "Configuration pas encore téléchargée" : "Dossier : " + Outils.Repo, Teintes.Tiers, ChoisirDepot);
             if (versionEnLigne != null && versionEnLigne > version) Bouton(g, "logiciel", new RectangleF(L - 28 - 250, 630, 250, 34), majEnCours ? "Téléchargement…" : "Mettre à jour le logiciel (" + versionEnLigne.ToString(3) + ")", "accent", MettreAJourLogiciel, !majEnCours, 13);
             else Lien(g, "chercher", new RectangleF(L - 28 - 310, 634, 310, 24), "Version " + version.ToString(3) + "  ·  " + etatMaj, Teintes.Tiers, ForcerMiseAJour, 1);
+        }
+
+        // Controle automatique de GitHub : Internet donne-t-il toujours tout ce que prennent les cles ?
+        Controle controle;
+        void ChargerControle() { Fil(() => { var c = Outils.LireControle(); Ici(() => { controle = c; Invalidate(); }); }); }
+        void DetailControle()
+        {
+            Action ouvrir = () => Outils.Ouvrir("https://github.com/DATEEKK/cle-win11-mcie/actions/workflows/veille.yml");
+            if (controle.Arrete)
+            {
+                Message("Contrôle automatique arrêté", "GitHub vérifie chaque lundi que les clés trouvent encore Windows, les pilotes et les logiciels. Il ne l'a plus fait depuis le " + controle.Date.ToString("dd/MM/yyyy") +
+                    ". Sur la page qui va s'ouvrir, cliquez sur « Enable workflow » si ce bouton est affiché, puis sur « Run workflow ».", "Ouvrir la page", ouvrir, "Fermer", () => { });
+                return;
+            }
+            var lignes = controle.Problemes.Concat(controle.Infos).Select(x => "•  " + x).ToList();
+            if (controle.Problemes.Count == 0) lignes.Insert(0, "Windows, pilotes, logiciels et Office : tout ce que prennent les clés est disponible.");
+            Message("Contrôle du " + controle.Date.ToString("d MMMM yyyy", fr), string.Join("\n\n", lignes), "OK", null);
         }
 
         const string MiseANiveau = "MiseANiveau";      // troisieme sorte de cle, a cote des editions Pro et Famille
@@ -484,13 +508,15 @@ namespace Mcie
         Creation finVue;
 
         // ================================================================== Token GitHub
-        string tokenTexte = "Token GitHub"; Color tokenCouleur = Teintes.Tiers; bool tokenRefuse;
+        string tokenTexte = "Token GitHub"; Color tokenCouleur = Teintes.Tiers; bool tokenRefuse, tokenBientot;
 
         void EtatToken(string token, int code)
         {
             tokenRefuse = token != "" && (code == 401 || code == 403 || code == 404);
-            tokenTexte = token == "" ? "Ajouter le token" : tokenRefuse ? "Token refusé" : code == 200 ? "Token GitHub OK" : "Token enregistré";
-            tokenCouleur = token == "" ? Teintes.Orange : tokenRefuse ? Teintes.Rouge : code == 200 ? Teintes.Vert : Teintes.Tiers;
+            int jours = code == 200 && Outils.FinToken.HasValue ? (Outils.FinToken.Value - DateTime.Now.Date).Days : 9999;      // a refaire avant sa date de fin
+            tokenBientot = jours <= 30;
+            tokenTexte = token == "" ? "Ajouter le token" : tokenRefuse ? "Token refusé" : tokenBientot ? "Token : " + Math.Max(0, jours) + (jours < 2 ? " jour" : " jours") : code == 200 ? "Token GitHub OK" : "Token enregistré";
+            tokenCouleur = token == "" || tokenBientot ? Teintes.Orange : tokenRefuse ? Teintes.Rouge : code == 200 ? Teintes.Vert : Teintes.Tiers;
             Invalidate();
         }
         void VerifierToken() { Fil(() => { var token = Outils.LireToken(); int code = token == "" ? 0 : Outils.TesterToken(token); Ici(() => EtatToken(token, code)); }); }
@@ -502,6 +528,7 @@ namespace Mcie
             champToken.Text = "";
             try { var copie = Clipboard.GetText().Trim(); if (Regex.IsMatch(copie, @"^(github_pat_|ghp_)\w+$")) { champToken.Text = copie; etat = "Token repris de ce que vous avez copié."; couleur = Teintes.Vert; } } catch { }
             if (etat == "" && tokenRefuse) etat = "Le token enregistré n'est plus accepté par GitHub (expiré ou supprimé).";
+            if (etat == "" && tokenBientot && Outils.FinToken.HasValue) etat = "Le token actuel s'arrête le " + Outils.FinToken.Value.ToString("dd/MM/yyyy") + ". Faites-en un nouveau sur GitHub, puis collez-le ici.";
             Action valider = () =>
             {
                 var token = champToken.Text.Trim();
@@ -555,7 +582,7 @@ namespace Mcie
             cleValeur = "Recherche…"; cleCouleur = Teintes.Tiers; cleDetail = ""; Invalidate();
             Fil(() =>
             {
-                string gv, gd; Color gc; bool retard = false; string head = null;
+                string gv, gd; Color gc; bool retard = false, joignable = false; string head = null;
                 if (!Outils.EstDepot(Outils.Repo)) Outils.Repo = Outils.TrouverDepot();
                 if (Outils.Repo == null) { retard = true; gv = "À télécharger"; gc = Teintes.Orange; gd = "Première utilisation : récupérez la configuration MCIE."; }
                 else
@@ -565,10 +592,10 @@ namespace Mcie
                     var derriere = code == 0 ? Outils.Git("rev-list --count HEAD..origin/main") : null;
                     var date = Outils.Git("log -1 --format=%cd --date=format:%d/%m/%Y HEAD");
                     if (code != 0) { gv = "Hors ligne"; gc = Teintes.Orange; gd = "GitHub ne répond pas. Version de ce PC : " + date + "."; }
-                    else if (derriere == "0") { gv = "À jour"; gc = Teintes.Vert; gd = "Dernière modification le " + date + "."; }
+                    else if ((joignable = true) && derriere == "0") { gv = "À jour"; gc = Teintes.Vert; gd = "Dernière modification le " + date + "."; }
                     else { retard = true; gv = derriere + (derriere == "1" ? " nouveauté" : " nouveautés"); gc = Teintes.Orange; gd = "Elles seront prises à la prochaine création."; }
                 }
-                string cv, cd, v; Color cc;
+                string cv, cd, v, max = Outils.Reglage("WINDOWS_NOM"); Color cc;
                 var lecteur = Outils.TrouverCle(out v); int build = Outils.BuildDe(v);
                 if (lecteur == null) { cv = "Aucune clé MCIE"; cc = Teintes.Tiers; cd = "Branchez une clé pour la vérifier."; }
                 else
@@ -580,7 +607,7 @@ namespace Mcie
                     cv = (nb == "0" ? "À jour" : nb == null ? "Clé MCIE" : "À refaire") + "  ·  " + lecteur; cc = nb == "0" ? Teintes.Vert : nb == null ? Teintes.Bleu : Teintes.Orange;
                     cd = (sorte == MiseANiveau ? "Mise à niveau" : "Windows 11 " + sorte) + ", créée le " + (mDate.Success ? mDate.Groups[1].Value : "?") + (nb == "0" ? "." : nb == null ? ". Changements depuis : inconnus." : ". " + nb + (nb == "1" ? " changement depuis." : " changements depuis."));
                 }
-                Ici(() => { if (!gitOccupe) { gitValeur = gv; gitCouleur = gc; gitDetail = gd; gitAction = retard; } cleValeur = cv; cleCouleur = cc; cleDetail = cd; buildCle = build; EtatVersions(); Invalidate(); });
+                Ici(() => { if (!gitOccupe) { gitValeur = gv; gitCouleur = gc; gitDetail = gd; gitAction = retard; gitAJour = joignable; } nomMax = max; cleValeur = cv; cleCouleur = cc; cleDetail = cd; buildCle = build; EtatVersions(); Invalidate(); });
             });
         }
 
@@ -696,10 +723,16 @@ namespace Mcie
         {
             versionsCouleur = Teintes.Second;
             if (versions == null) { versionsEtat = "Les versions s'affichent quand Microsoft répond."; return; }
-            var d = versions.FirstOrDefault(x => x.Nom.EndsWith("H2")) ?? versions[0];   // les versions « H1 » recentes sont reservees aux nouveaux PC
-            if (buildCle == 0) versionsEtat = "La plus récente est la " + d.Nom + ", sortie le " + d.Sortie.ToString("d MMMM yyyy", fr) + ".";
+            var d = DesCles(); var neuve = versions.FirstOrDefault(x => x.Nom.EndsWith("H2"));
+            bool attente = neuve != null && neuve != d;      // une version plus recente que celle essayee par MCIE est sortie
+            if (buildCle == 0) versionsEtat = attente ? "La " + neuve.Nom + " est sortie. Les clés restent en " + d.Nom + " jusqu'à ce qu'elle soit essayée." : "La plus récente est la " + d.Nom + ", sortie le " + d.Sortie.ToString("d MMMM yyyy", fr) + ".";
             else if (d.Build > buildCle) { versionsEtat = "La " + d.Nom + " est disponible. La clé branchée contient une version plus ancienne : refaites-la."; versionsCouleur = Teintes.Orange; }
-            else { versionsEtat = "La clé branchée contient la dernière version (" + d.Nom + ")."; versionsCouleur = Teintes.Vert; }
+            else { versionsEtat = attente ? "La clé branchée est à jour (" + d.Nom + "). La " + neuve.Nom + " n'est pas encore validée." : "La clé branchée contient la dernière version (" + d.Nom + ")."; versionsCouleur = Teintes.Vert; }
+        }
+        // Version mise sur les cles : la plus recente, sans depasser celle validee dans config.ini. Les versions « H1 » recentes sont reservees aux nouveaux PC.
+        VersionWindows DesCles()
+        {
+            return versions.FirstOrDefault(x => x.Nom.EndsWith("H2") && (nomMax == "" || string.CompareOrdinal(x.Nom, nomMax) <= 0)) ?? versions.FirstOrDefault(x => x.Nom.EndsWith("H2")) ?? versions[0];
         }
     }
 }

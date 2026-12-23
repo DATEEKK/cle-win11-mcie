@@ -1,0 +1,28 @@
+# Chaque lundi matin : tout ce que les cles prennent sur Internet (Windows, pilotes, logiciels, Office...) est essaye sur un vrai Windows. Le resultat
+# est affiche par le logiciel MCIE-CLE ; un probleme ouvre une fiche dans "Issues", que GitHub envoie par mail. Voir docs/developpement.md.
+name: Controle de la semaine
+on:
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+  actions: write
+concurrency: veille
+jobs:
+  controle:
+    runs-on: windows-latest
+    timeout-minutes: 150
+    env:
+      JETON: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scripts, listes et compilation
+        id: verifier
+        continue-on-error: true
+        shell: powershell
+        run: .\tests\Verifier.ps1
+      - name: Tout ce que les cles prennent sur Internet
+        shell: powershell
+        run: .\tests\controle\Veille.ps1 -Sortie "$env:RUNNER_TEMP\veille" -Publier -Verifications ${{ steps.verifier.outcome }}
