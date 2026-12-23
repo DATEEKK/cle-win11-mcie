@@ -1,0 +1,29 @@
+name: Essai complet, mise au point
+on:
+  push:
+    branches: [essai-d]
+permissions:
+  contents: write
+jobs:
+  essai:
+    runs-on: windows-latest
+    timeout-minutes: 355
+    env:
+      JETON: ${{ github.token }}
+      MARQUE: essai-d
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cle, puis installation de Windows
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force D:\etat | Out-Null
+          $r = Start-Process powershell -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File $PWD\tests\essai-reel\Rapporteur.ps1 -Depot $env:GITHUB_REPOSITORY" -PassThru -WindowStyle Hidden
+          .\tests\controle\Essai.ps1 -Publier -SansAlerte -Branche essai-c-etat
+          Start-Sleep 40
+      - name: Captures, journaux et rapport
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: essai
+          path: D:\etat
+          retention-days: 30
