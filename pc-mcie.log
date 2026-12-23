@@ -1,0 +1,57 @@
+﻿2026-12-23 16:47:59 [INFO] Nom du PC attendu : PC-ESSAI (actuel : MINWINPC)
+2026-12-23 16:48:00 [INFO] Menu Demarrer : pas d'ouverture automatique (code 0, profil par defaut referme : True)
+2026-12-23 16:48:02 [INFO] Retire : Microsoft.BingNews
+2026-12-23 16:48:03 [INFO] Retire : Microsoft.GetHelp
+2026-12-23 16:48:04 [INFO] Retire : Microsoft.MicrosoftSolitaireCollection
+2026-12-23 16:48:04 [INFO] Retire : Microsoft.OutlookForWindows
+2026-12-23 16:48:05 [INFO] Retire : Microsoft.WindowsFeedbackHub
+2026-12-23 16:48:06 [INFO] Retire : MicrosoftCorporationII.QuickAssist
+2026-12-23 16:48:30 [INFO] Retire : App.StepsRecorder~~~~0.0.1.0
+2026-12-23 16:48:39 [INFO] Retire : Browser.InternetExplorer~~~~0.0.11.0
+2026-12-23 16:48:44 [INFO] Retire : MediaPlayback
+2026-12-23 16:48:46 [OK] Aide MCIE : installe, client contrat
+2026-12-23 16:48:46 [INFO] Barre des taches : Explorateur et Aide MCIE
+2026-12-23 16:48:47 [OK] Google Chrome : installeur code 0
+2026-12-23 16:50:36 [OK] Adobe Reader : installeur code 0
+2026-12-23 16:50:36 [OK] Applications par defaut : 5 association(s) importee(s) (code 0)
+2026-12-23 16:50:41 [INFO] Hors ligne : 1 carte(s) reseau coupee(s), sorties bloquees jusqu'au bureau
+2026-12-23 16:52:24 [OK] Compte administrateur MCIE07 : Cree, membre des Administrateurs
+2026-12-23 16:52:35 [INFO] Mises a jour pendant l'installation d'Office : oui
+2026-12-23 16:52:35 [ETAPE] Apparence
+2026-12-23 16:52:35 [OK] Apparence : Fond d'ecran centre, Windows sombre, applications claires, ecran de verrouillage
+2026-12-23 16:52:38 [OK] Effets visuels : Parametres personnalises appliques
+2026-12-23 16:52:38 [OK] Assistance a distance : Desactivee
+2026-12-23 16:52:38 [OK] Bureau et barre des taches : Recherche en grand, icones Ce PC / Documents / Telechargements
+2026-12-23 16:52:38 [OK] Raccourcis du bureau : Ce PC, Documents, Telechargements, Corbeille ; barre des taches : programmes par defaut retires
+2026-12-23 16:52:38 [ETAPE] Protection du systeme
+2026-12-23 16:52:39 [OK] Protection du systeme : Activee sur C: (max 10%)
+2026-12-23 16:52:39 [ETAPE] Applications
+2026-12-23 16:52:39 [OK] Google Chrome : deja installe
+2026-12-23 16:52:39 [INFO] Installation de VLC
+2026-12-23 16:52:52 [OK] VLC : installeur de la cle (VLC.msi) code 0
+2026-12-23 16:52:52 [INFO] Installation de WinRAR
+2026-12-23 16:52:53 [OK] WinRAR : installeur de la cle (WinRAR.exe) code 0
+2026-12-23 16:52:53 [OK] Adobe Reader : deja installe
+2026-12-23 16:53:09 [OK] AnyDesk : installe, demarre avec Windows
+2026-12-23 16:53:14 [OK] Aide MCIE : installe, client contrat
+2026-12-23 16:53:14 [ETAPE] Office 365
+2026-12-23 16:53:44 [OK] Messages de securite et maintenance : Toutes les cases modifiables sont decochees (10)
+2026-12-23 16:54:14 [OK] Google Chrome : Google choisi comme moteur de recherche, AdBlock visible en haut
+2026-12-23 16:56:12 [OK] Telechargement d'avance : 4 mise(s) a jour
+2026-12-23 16:59:30 [OK] Office 365 : installe depuis la cle en 6 min, code 0
+2026-12-23 16:59:31 [ETAPE] Reseau et mises a jour
+2026-12-23 16:59:31 [OK] Reseau : Rallume apres l'installation hors ligne
+2026-12-23 17:00:46 [OK] Installation d'avance : 4 mise(s) a jour sur 4
+2026-12-23 17:00:48 [OK] Mises a jour Windows et pilotes (tour 1) : 4 installee(s) sur 4 pendant les logiciels
+2026-12-23 17:01:53 [OK] Mises a jour Windows et pilotes (tour 2) : 1 installee(s) sur 1
+2026-12-23 17:02:04 [OK] Mises a jour Windows et pilotes : Derniere recherche a 17:02 : plus rien a installer, pilotes facultatifs compris
+2026-12-23 17:02:05 [ETAPE] Agent GLPI
+2026-12-23 17:02:46 [OK] Agent GLPI : installe, TAG ESSAI1
+2026-12-23 17:02:46 [ETAPE] Point de restauration
+2026-12-23 17:03:02 [OK] Point de restauration : MCIE - Installation terminee
+2026-12-23 17:03:35 [OK] Messages de securite et maintenance : Toutes les cases modifiables sont decochees (11)
+2026-12-23 17:03:36 [OK] Mise en veille : Jamais, sur secteur et sur batterie
+2026-12-23 17:03:36 [OK] Icones a cote de l'heure : Aide MCIE
+2026-12-23 17:03:36 [ETAPE] Verification finale
+2026-12-23 17:04:12 [OK] Rapport : C:\MCIE\Logs\Rapport-MCIE-PC-ESSAI-20261223-1704.html (Installation conforme)
+2026-12-23 17:04:16 [OK] Icones du bureau rangees : 13 icones, 4 lignes
