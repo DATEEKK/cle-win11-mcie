@@ -207,15 +207,17 @@ static void roue(R4 r, double temps)
 }
 
 // ------------------------------------------------------------------ Texte
-static int demi, leger;     // polices « Segoe UI Semibold » et « Segoe UI Light » presentes ou non dans WinPE
+static int demi, leger, droite, milegere;     // polices « Segoe UI Semibold », « Light », normale et « Semilight » presentes ou non dans WinPE
 static int CALLBACK trouve(const LOGFONTW *a, const TEXTMETRICW *b, DWORD t, LPARAM p) { (void)a; (void)b; (void)t; *(int *)p = 1; return 0; }
+// Microsoft a retire la « Segoe UI » normale de l'image de demarrage, pas son italique : tout le texte courant sortait penche
+static int CALLBACK trouveDroite(const LOGFONTW *a, const TEXTMETRICW *b, DWORD t, LPARAM p) { (void)b; (void)t; if (!a->lfItalic && a->lfWeight <= FW_MEDIUM) *(int *)p = 1; return 1; }
 static HFONT police(char style, float taille)    // n normal, g gras, l leger
 {
     static struct { char s; int t; HFONT f; } c[40]; static int n;
     int t = (int)(taille * e * 4 + .5f);
     for (int i = 0; i < n; i++) if (c[i].s == style && c[i].t == t) return c[i].f;
     HFONT f = CreateFontW(-(int)(taille * e + .5f), 0, 0, 0, style == 'g' ? (demi ? FW_NORMAL : FW_SEMIBOLD) : FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, VARIABLE_PITCH | FF_SWISS,
-                          style == 'g' && demi ? L"Segoe UI Semibold" : style == 'l' && leger ? L"Segoe UI Light" : L"Segoe UI");
+                          style == 'g' && demi ? L"Segoe UI Semibold" : style == 'l' && leger ? L"Segoe UI Light" : style != 'g' && !droite && milegere ? L"Segoe UI Semilight" : L"Segoe UI");
     if (n < 40) { c[n].s = style; c[n].t = t; c[n++].f = f; }
     return f;
 }
@@ -251,6 +253,8 @@ static void preparerDessin(int l, int h, float largeur, float hauteur)
     LOGFONTW f = { 0 }; f.lfCharSet = DEFAULT_CHARSET;
     lstrcpyW(f.lfFaceName, L"Segoe UI Semibold"); EnumFontFamiliesExW(dcToile, &f, (FONTENUMPROCW)trouve, (LPARAM)&demi, 0);
     lstrcpyW(f.lfFaceName, L"Segoe UI Light"); EnumFontFamiliesExW(dcToile, &f, (FONTENUMPROCW)trouve, (LPARAM)&leger, 0);
+    lstrcpyW(f.lfFaceName, L"Segoe UI"); EnumFontFamiliesExW(dcToile, &f, (FONTENUMPROCW)trouveDroite, (LPARAM)&droite, 0);
+    lstrcpyW(f.lfFaceName, L"Segoe UI Semilight"); EnumFontFamiliesExW(dcToile, &f, (FONTENUMPROCW)trouve, (LPARAM)&milegere, 0);
     allouer(&fond, l, h); allouer(&flou, l, h); allouer(&base, l, h);
     dessinerFond(&fond); flouter(&fond, &flou, 16 * e, 1.12f, .03f); tout();
 }
