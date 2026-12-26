@@ -25,7 +25,7 @@ GitHub peut arrêter ces contrôles si le dépôt n'a aucune activité pendant 6
 
 Le 20 de chaque mois, après les mises à jour de Microsoft (`.github/workflows/essai-complet.yml`, `tests/controle/Essai.ps1`) : une vraie clé Pro est créée sur un disque virtuel, puis elle installe Windows toute seule dans une machine virtuelle, jusqu'au rapport final. Le résultat s'ajoute à `etat.txt` ; les captures, les journaux et le rapport se téléchargent pendant 30 jours sur la page de l'essai.
 
-Les réponses à l'écran des questions sont données par des clics à des endroits fixes. Si la disposition de cet écran change (`tools/winpe/questions.c`), les adapter dans `Essai.ps1`.
+Les réponses à l'écran des questions sont données par des clics à des endroits fixes. Si la disposition de cet écran change (`tools/winpe/questions.c`), les adapter dans `Essai.ps1`. Lancé depuis une autre branche que `main` (« Run workflow », choix de la branche), l'essai sert à contrôler un changement avant de le publier : son résultat ne va pas dans `etat.txt`.
 
 ## Valider une nouvelle version de Windows
 

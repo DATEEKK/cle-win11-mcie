@@ -24,7 +24,7 @@ try {
     # --- La cle
     Set-Content "$repo\config-prive.ini" "COMPTE_ADMIN2=MCIE07`r`nMDP_ADMIN2=$motSecours`r`nGLPI_SERVEUR=https://127.0.0.1/" -Encoding ASCII
     New-Item -ItemType Directory -Force "$repo\prive" | Out-Null
-    Set-Content "$repo\prive\glpi-agent-tag.txt" "ESSAI1;Entreprise Essai Un`r`nESSAI2;Entreprise Essai Deux" -Encoding ASCII
+    Set-Content "$repo\prive\glpi-agent-tag.txt" "ESSAI1;Entreprise Essai Un`r`nESSAI2;Entreprise Essai Deux; SANS CONTRAT" -Encoding ASCII
     # Le disque virtuel joue la cle USB : seul le type de connexion attendu change
     $script = "$repo\tools\Creer-Cle.ps1"; $t = [IO.File]::ReadAllText($script)
     $t2 = $t.Replace("BusType -eq 'USB'", "BusType -eq 'File Backed Virtual'"); if ($t2 -eq $t) { throw 'type de disque introuvable dans Creer-Cle.ps1' }
@@ -48,8 +48,8 @@ try {
     if ($nouvelle -and $versionCle -notmatch "(?<!\d)$Numero\.") { throw "la cle ne contient pas la version $Nom ($Numero)" }
     Dismount-VHD $cle
 
-    # --- L'installation. Reponses donnees a l'ecran des questions a la souris (tools\winpe\questions.c, en 1280 x 800) : nom, nom du PC, client sous
-    # contrat, entreprise, installer, confirmer. Refait si le disque ne se remplit pas : l'ecran a pu tarder a s'afficher.
+    # --- L'installation. Reponses donnees a l'ecran des questions a la souris (tools\winpe\questions.c, en 1280 x 800) : entreprise (la seconde de la
+    # liste, sous contrat : « Contrat » et GLPI suivent tout seuls), nom, nom du PC, continuer, confirmer. Refait si le disque ne se remplit pas : l'ecran a pu tarder a s'afficher.
     New-Reseau
     $disquePc = 'D:\vm\disque.vhdx'; New-Machine $cle $disquePc
     Dire 'Machine virtuelle demarree'
@@ -58,9 +58,9 @@ try {
         $pret = 0; $limite = (Get-Date).AddMinutes(6)
         while ($pret -lt 3 -and (Get-Date) -lt $limite) { Start-Sleep 10; if ((Save-Ecran "$etat\ecran.jpg") -gt 0.5) { $pret++ } else { $pret = 0 } }
         Start-Sleep 20
-        if ($essai -gt 1) { Souris 360 222; Vider; Souris 360 327; Vider }
-        Souris 360 222; Texte 'Client Essai'; Souris 360 327; Texte 'PC-ESSAI'
-        Souris 488 436; Souris 244 596; Start-Sleep 1; Souris 640 325; Souris 742 665; Start-Sleep 1
+        Souris 250 211; Start-Sleep 1; [void](Save-Ecran "$etat\entreprises-$essai.jpg"); Souris 640 325; Start-Sleep 1
+        if ($essai -gt 1) { Souris 360 380; Vider; Souris 360 482; Vider }
+        Souris 360 380; Texte 'Client Essai'; Souris 360 482; Texte 'PC-ESSAI'; Start-Sleep 1
         [void](Save-Ecran "$etat\questions-$essai.jpg"); Souris 919 706; Start-Sleep 2; [void](Save-Ecran "$etat\confirmation-$essai.jpg"); Souris 742 571
         $limite = (Get-Date).AddMinutes(4)
         while (-not $lance -and (Get-Date) -lt $limite) { Start-Sleep 5; [void](Save-Ecran "$etat\ecran.jpg"); $lance = (Get-Item $disquePc).Length -gt 1GB }

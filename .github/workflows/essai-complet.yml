@@ -30,7 +30,9 @@ jobs:
         shell: powershell
         run: |
           $version = @{}; if ($env:NOM) { $version = @{ Nom = $env:NOM; Numero = [int]$env:NUMERO } }
-          .\tests\controle\Essai.ps1 -Publier @version
+          # Une autre branche essaie un changement pas encore publie : rien ne va dans l'etat affiche par MCIE-CLE
+          if ($env:GITHUB_REF_NAME -eq 'main') { $version.Publier = $true }
+          .\tests\controle\Essai.ps1 @version
       - name: Captures, journaux et rapport
         if: always()
         uses: actions/upload-artifact@v6

@@ -22,7 +22,7 @@ static HWND fen; static const BYTE *img; static volatile LONG affiche;
 static double secondes(void) { static LARGE_INTEGER f, d; LARGE_INTEGER n; if (!f.QuadPart) { QueryPerformanceFrequency(&f); QueryPerformanceCounter(&d); } QueryPerformanceCounter(&n); return (double)(n.QuadPart - d.QuadPart) / f.QuadPart; }
 
 // ------------------------------------------------------------------ Donnees
-enum { F_USER = 1, F_PC, F_TAG, F_CLE, B_SECOURS, B_PRO, B_CONTRAT, B_GLPI, B_OFFICE = 10, B_APP = 20, B_DISQUE = 40, B_INSTALLER = 60, B_ANNULER, B_EFFACER, B_ETEINDRE, B_TEXTE, B_OUI, B_ENTREPRISE, B_PS, B_IGNORER, B_TAG = 100 };       // les champs de texte d'abord : 1 a F_CLE
+enum { F_USER = 1, F_PC, F_TAG, F_CLE, B_SECOURS, B_PRO, B_CONTRAT, B_OFFICE = 10, B_APP = 20, B_DISQUE = 40, B_INSTALLER = 60, B_ANNULER, B_EFFACER, B_ETEINDRE, B_TEXTE, B_OUI, B_ENTREPRISE, B_PS, B_IGNORER, B_RETIRER, B_CLIENT_PRO, B_TAG = 100 };       // les champs de texte d'abord : 1 a F_CLE
 typedef struct { WCHAR t[72]; int n, curseur, max; } Champ;
 static Champ champs[5] = { { {0}, 0, 0, 0 }, { {0}, 0, 0, 20 }, { {0}, 0, 0, 15 }, { {0}, 0, 0, 40 }, { {0}, 0, 0, 29 } };
 static int client, office = 0, famille, aide, bios, feuille;      // feuille : 0 page, 1 disque a effacer, 2 eteindre, 3 entreprise (TAG GLPI), 4 cle Office 2021
@@ -32,13 +32,17 @@ static int cleOffice;                        // la cle USB a deja une cle Office
 static struct { int num; WCHAR nom[48]; int oui; } apps[12]; static int nbApps;
 static struct { int num; WCHAR nom[90], taille[24]; } disques[8]; static int nbDisques, disque = -1;
 static WCHAR reserves[24]; static WCHAR dossier[MAX_PATH], sortie[MAX_PATH];
-enum { E_CLIENT = F_CLE + 1, E_GLPI, NB_ERREURS };
-static WCHAR erreurs[NB_ERREURS][90];       // d'abord les champs, puis le client et l'entreprise GLPI
-// GLPI : propose seulement au client « Contrat », si la cle a la liste des entreprises (MCIE\GLPI\tags.txt, une ligne « TAG;Nom affiche » ou « TAG »)
-typedef struct { WCHAR tag[128], nom[128], cle[260]; } Entreprise;      // cle : texte de recherche, en minuscules sans accents
-static Entreprise *tags; static int nbTags, *trouves, nbTrouves, glpi, entreprise = -1, vise, defil;
+enum { E_CLIENT = F_CLE + 1, NB_ERREURS };
+static WCHAR erreurs[NB_ERREURS][90];       // d'abord les champs, puis le client
+// Entreprises de GLPI : la liste de la cle (MCIE\GLPI\tags.txt, une ligne « TAG;Nom affiche » ou « TAG », avec « ;SANS CONTRAT » a la fin pour celles qui n'en ont pas).
+// En choisir une coche « Contrat » ou « Sans contrat » a la place du technicien. GLPI ne s'installe que pour un contrat.
+typedef struct { WCHAR tag[128], nom[128], cle[260]; int sans; } Entreprise;      // cle : texte de recherche, en minuscules sans accents
+static Entreprise *tags; static int nbTags, *trouves, nbTrouves, entreprise = -1, vise, defil;
 #define LIGNES_TAG 7
+static int listeClients(void) { return aide && nbTags; }
 static int glpiPropose(void) { return nbTags && client == 2; }
+static int avecGlpi(void) { return client == 2 && entreprise >= 0; }
+static void choisirClient(int c, int e1) { client = c; entreprise = e1; erreurs[E_CLIENT][0] = 0; }      // la case et l'entreprise vont toujours ensemble
 static const WCHAR *offices[4] = { L"Microsoft 365", L"Office 2021", L"LibreOffice", L"Aucune" };
 static const char *codesOffice[4] = { "365", "2021", "LIBRE", "AUCUN" };
 
@@ -60,6 +64,15 @@ static void simplifier(const WCHAR *t, WCHAR *d, int n)
     }
     d[j] = 0;
 }
+// « ;SANS CONTRAT » a la fin de la ligne : enleve du nom et signale
+static int sansContrat(WCHAR *nom)
+{
+    WCHAR *p = wcsrchr(nom, L';'), *m = p; if (!p) return 0;
+    do m++; while (*m == L' ');
+    if (_wcsnicmp(m, L"sans contrat", 12)) return 0;
+    while (p > nom && p[-1] == L' ') p--;
+    *p = 0; return 1;
+}
 static int parNom(const void *a, const void *b) { return lstrcmpiW(((const Entreprise *)a)->nom, ((const Entreprise *)b)->nom); }
 static void lireTags(void)
 {
@@ -72,7 +85,7 @@ static void lireTags(void)
         WCHAR *t = l; while (*t == L' ') t++; int k = lstrlenW(t); while (k && t[k - 1] == L' ') t[--k] = 0;
         if (!k || k > 127) continue;       // un TAG coupe rangerait le PC au mauvais endroit
         if (nbTags == place) { place = place ? place * 2 : 256; Entreprise *n = (Entreprise *)realloc(tags, place * sizeof *tags); if (!n) break; tags = n; }
-        Entreprise *e1 = &tags[nbTags++]; memset(e1, 0, sizeof *e1); lstrcpyW(e1->tag, t); wcsncpy(e1->nom, q && *q ? q : t, 127);
+        Entreprise *e1 = &tags[nbTags++]; memset(e1, 0, sizeof *e1); if (q) { while (*q == L' ') q++; e1->sans = sansContrat(q); } lstrcpyW(e1->tag, t); wcsncpy(e1->nom, q && *q ? q : t, 127);
         WCHAR b[260]; _snwprintf(b, 259, L"%ls %ls", e1->nom, lstrcmpW(e1->nom, e1->tag) ? e1->tag : L""); b[259] = 0; simplifier(b, e1->cle, 260);
     }
     fclose(f); if (!nbTags) return;
@@ -147,8 +160,7 @@ static int verifier(void)
     if (!p->n) lstrcpyW(erreurs[2], L"Indiquez un nom NetBIOS.");
     else if (ch) lstrcpyW(erreurs[2], L"Ajoutez au moins une lettre.");
     else if (!_wcsicmp(p->t, u->t)) lstrcpyW(erreurs[2], L"Il doit être différent du nom d'utilisateur.");
-    if (aide && !client) lstrcpyW(erreurs[E_CLIENT], L"Choisissez Pro ou Contrat.");
-    if (glpiPropose() && glpi && entreprise < 0) lstrcpyW(erreurs[E_GLPI], L"Choisissez l'entreprise.");
+    if (aide && !client) lstrcpyW(erreurs[E_CLIENT], nbTags ? L"Cherchez l'entreprise." : L"Choisissez Pro ou Contrat.");
     for (int i = 1; i < NB_ERREURS; i++) if (erreurs[i][0]) return i;
     return 0;
 }
@@ -176,11 +188,11 @@ static int ecrire(void)
     fprintf(f, "\xEF\xBB\xBFUTILISATEUR=%ls\r\nNOMPC=%ls\r\n", u->t, p->t); if (cl[0]) fprintf(f, "CLIENT=%s\r\n", cl); if (secoursPossible) fprintf(f, "ADMIN_SECOURS=%s\r\n", secours ? "OUI" : "NON");
     fprintf(f, "OFFICE=%s\r\nAPPS=%s\r\nPOWERSHELL=%s\r\n", codesOffice[office], liste, ps ? "OUI" : "NON");
     if (avecCle() && champs[F_CLE].n) fprintf(f, "CLE_OFFICE2021=%ls\r\n", champs[F_CLE].t);
-    if (glpiPropose()) fprintf(f, "GLPI=%s\r\n", glpi ? "OUI" : "NON");
-    if (glpiPropose() && glpi) { char t[512]; WideCharToMultiByte(CP_UTF8, 0, tags[entreprise].tag, -1, t, sizeof t, 0, 0); fprintf(f, "GLPI_TAG=%s\r\n", t); }      // accents compris
+    if (glpiPropose()) fprintf(f, "GLPI=%s\r\n", avecGlpi() ? "OUI" : "NON");
+    if (avecGlpi()) { char t[512]; WideCharToMultiByte(CP_UTF8, 0, tags[entreprise].tag, -1, t, sizeof t, 0, 0); fprintf(f, "GLPI_TAG=%s\r\n", t); }      // accents compris
     int ok = !ferror(f); fclose(f);
     _snwprintf(c, MAX_PATH, L"%ls\\mcie-choix.txt", sortie); if (!(f = _wfopen(c, L"wb"))) return 0;
-    fprintf(f, "USERNAME_MCIE=%ls\r\nPC_MCIE=%ls\r\nCLIENT=%s\r\nOFFICE=%s\r\nAPPS_MCIE=%s\r\nCIBLE=%d\r\nGLPI=%s\r\n", u->t, p->t, cl, codesOffice[office], liste, disques[disque].num, glpiPropose() && glpi ? "OUI" : "NON");
+    fprintf(f, "USERNAME_MCIE=%ls\r\nPC_MCIE=%ls\r\nCLIENT=%s\r\nOFFICE=%s\r\nAPPS_MCIE=%s\r\nCIBLE=%d\r\nGLPI=%s\r\n", u->t, p->t, cl, codesOffice[office], liste, disques[disque].num, avecGlpi() ? "OUI" : "NON");
     ok &= !ferror(f); fclose(f); return ok;
 }
 
@@ -215,14 +227,24 @@ static void champ(int id, R4 r)
     texte(t, r4(r.x + 16, r.y - 1, r.w - 32, r.h), 'n', 15.5f, BLANC, -1, 0);
     if (focus == id && (!feuille || id >= F_TAG) && fmod(secondes(), 1.06) < .6) { float x = r.x + 16 + mesure(t, c->curseur, 'n', 15.5f); if (x < r.x + r.w - 12) trait(x + .5f, r.y + 13, x + .5f, r.y + r.h - 13, BLANC, 1.4f); }
 }
+// CONTRAT en violet comme dans GLPI, rien d'autre n'a cette couleur ici ; SANS CONTRAT en gris. Rend la largeur prise, bord droit en x
+#define VIOLET1 COUL(122, 80, 222)
+#define VIOLET2 COUL(74, 47, 159)
+static float pastille(float x, float milieu, float taille, int contrat)
+{
+    const WCHAR *t = contrat ? L"CONTRAT" : L"SANS CONTRAT"; float l = mesure(t, -1, 'g', taille) + taille * 1.7f, h = taille * 1.95f; R4 r = r4(x - l, milieu - h / 2, l, h);
+    if (contrat) { remplir(r, h * .36f, VIOLET1, VIOLET2, 1, 1); bord(r, h * .36f, .6f); } else { remplir(r, h * .36f, COUL(28, 34, 58), COUL(28, 34, 58), .75f, .75f); contour(r, h * .36f, SECOND, .8f, 1.2f); }
+    texte(t, r4(r.x - 4, r.y - .5f, r.w + 8, r.h), 'g', taille, TEXTE, 0, 0);
+    return l;
+}
 // Carte a cocher ou a choisir
 static void tuile(int id, R4 r, const WCHAR *t, int oui, int rond)
 {
     int s = survol == id; zone(id, r);
-    if (oui) remplir(r, 15, COUL(64, 146, 255), COUL(30, 110, 240), .55f, .45f); else remplir(r, 15, BLANC, BLANC, s ? .17f : .09f, s ? .17f : .09f);
+    if (oui && id == B_CONTRAT) remplir(r, 15, VIOLET1, VIOLET2, .95f, .95f); else if (oui) remplir(r, 15, COUL(64, 146, 255), COUL(30, 110, 240), .55f, .45f); else remplir(r, 15, BLANC, BLANC, s ? .17f : .09f, s ? .17f : .09f);
     bord(r, 15, oui ? .7f : .4f); cadreFocus(id, r, 15);
     R4 o = r4(r.x + 14, r.y + (r.h - 20) / 2, 20, 20);
-    if (oui) { remplir(o, rond ? 10 : 6, BLANC, BLANC, 1, 1); if (rond) remplir(r4(o.x + 6, o.y + 6, 8, 8), 4, COUL(30, 110, 240), COUL(30, 110, 240), 1, 1); else coche(r4(o.x + 3, o.y + 3, 14, 14), COUL(30, 110, 240), 2.4f); }
+    if (oui) { remplir(o, rond ? 10 : 6, BLANC, BLANC, 1, 1); if (rond) { DWORD p = id == B_CONTRAT ? VIOLET2 : COUL(30, 110, 240); remplir(r4(o.x + 6, o.y + 6, 8, 8), 4, p, p, 1, 1); } else coche(r4(o.x + 3, o.y + 3, 14, 14), COUL(30, 110, 240), 2.4f); }
     else contour(r4(o.x + 1, o.y + 1, 18, 18), rond ? 9 : 5, BLANC, .4f, 1.6f);
     texte(t, r4(r.x + 44, r.y - 1, r.w - 50, r.h), 'g', 14.5f, oui ? TEXTE : SECOND, -1, 0);
 }
@@ -232,6 +254,17 @@ static void decor(void)
 {
     copier(&toile, &fond); logo(24, 14, 66, img, LOGO_L, LOGO_H);
 }
+// L'entreprise : un champ a chercher ; une fois choisie, son nom et CONTRAT, et une croix pour l'enlever
+static void loupe(float x, float y, DWORD c) { contour(r4(x, y, 13, 13), 6.5f, c, 1, 1.8f); trait(x + 11.2f, y + 11.2f, x + 16, y + 16, c, 1.9f); }
+static void entrepriseChoisie(R4 c)
+{
+    int s = survol == B_ENTREPRISE, oui = entreprise >= 0; float d = c.x + c.w; zone(B_ENTREPRISE, c);
+    remplir(c, 15, CHAMP, CHAMP, 1, 1); bord(c, 15, s ? .8f : .5f); if (oui) contour(c, 15, tags[entreprise].sans ? SECOND : COUL(150, 116, 240), .9f, 1.8f); cadreFocus(B_ENTREPRISE, c, 15);
+    if (!oui) { loupe(c.x + 17, c.y + 14.5f, SECOND); texte(L"Rechercher l'entreprise", r4(c.x + 46, c.y - 1, c.w - 60, c.h), 'n', 15.5f, SECOND, -1, 0); return; }
+    R4 x = r4(d - 42, c.y + 5, 36, 36); int sx = survol == B_RETIRER; zone(B_RETIRER, x); if (sx) remplir(x, 11, BLANC, BLANC, .14f, .14f); cadreFocus(B_RETIRER, x, 11);
+    float cx = x.x + 18, cy = x.y + 18; trait(cx - 5, cy - 5, cx + 5, cy + 5, sx ? TEXTE : SECOND, 1.8f); trait(cx - 5, cy + 5, cx + 5, cy - 5, sx ? TEXTE : SECOND, 1.8f);
+    float p = pastille(d - 48, c.y + c.h / 2, tags[entreprise].sans ? 11 : 12.5f, !tags[entreprise].sans); texte(tags[entreprise].nom, r4(c.x + 16, c.y - 1, c.w - p - 76, c.h), 'g', 15.5f, TEXTE, -1, 0);
+}
 static float yApp(int i, float *h) { int l = (nbApps + 1) / 2; *h = l > 3 ? 38 : 46; return 328 + (i / 2) * (*h + 8); }
 static void page(void)
 {
@@ -239,31 +272,26 @@ static void page(void)
     texte(L"Préparer ce PC", r4(224, 14, 500, 36), 'g', 27, TEXTE, -1, 0);
     _snwprintf(b, 159, L"Répondez ici, puis Windows 11 %ls s'installe tout seul.", famille ? L"Famille" : L"Pro"); texte(b, r4(225, 52, 720, 24), 'n', 14.5f, SECOND, -1, 0);
     R4 g = r4(28, 100, 456, 430), d = r4(500, 100, 452, 430); float x = g.x + 26, w = g.w - 52;
-    titre(L"Nom d'utilisateur", x, 122, erreurs[1], w); champ(F_USER, r4(x, 146, w, 46));
-    titre(L"Nom NetBIOS", x, 212, erreurs[2], w); champ(F_PC, r4(x, 236, w, 46));
+    // Le client d'abord : la liste de la cle dit s'il est sous contrat. Avec elle, les lignes se resserrent un peu
+    int liste = listeClients(); float y = 122, m2 = (w - 10) / 2, hc = liste ? 44 : 46, et = liste ? 22 : 24, ecart = liste ? 16 : 20;
     if (aide)
     {
-        titre(L"Client", x, 302, erreurs[E_CLIENT], w); float m = (w - 10) / 2;
-        tuile(B_PRO, r4(x, 326, m, 50), L"Pro", client == 1, 1); tuile(B_CONTRAT, r4(x + m + 10, 326, m, 50), L"Contrat", client == 2, 1);
-        if (erreurs[E_CLIENT][0]) { contour(r4(x, 326, m, 50), 15, ROUGE, 1, 1.8f); contour(r4(x + m + 10, 326, m, 50), 15, ROUGE, 1, 1.8f); }
+        titre(L"Client", x, y, erreurs[E_CLIENT], w);
+        if (liste && client && !erreurs[E_CLIENT][0]) texte(avecGlpi() ? L"GLPI sera installé" : client == 1 ? L"GLPI ne sera pas installé" : L"Sans entreprise, GLPI ne sera pas installé", r4(x, y, w - 2, 20), 'n', 12.5f, SECOND, 1, 0);
+        y += 24; if (liste) { entrepriseChoisie(r4(x, y, w, 46)); y += 54; }
+        float ht = liste ? 44 : 50; R4 a = r4(x, y, m2, ht), c = r4(x + m2 + 10, y, m2, ht);
+        tuile(B_PRO, a, L"Pro, sans contrat", client == 1, 1); tuile(B_CONTRAT, c, L"Contrat", client == 2, 1);
+        if (erreurs[E_CLIENT][0]) { contour(a, 15, ROUGE, 1, 1.8f); contour(c, 15, ROUGE, 1, 1.8f); }
+        y += ht + 16;
     }
-    // Options : la session de secours et la fenetre PowerShell cote a cote, puis GLPI et son entreprise pour un contrat
-    float m2 = (w - 10) / 2, y = aide ? 391 : 302; titre(L"Options", x, y, erreurs[E_GLPI], w); y += 23;
+    titre(L"Nom d'utilisateur", x, y, erreurs[1], w); champ(F_USER, r4(x, y + et, w, hc)); y += et + hc + ecart;
+    titre(L"Nom NetBIOS", x, y, erreurs[2], w); champ(F_PC, r4(x, y + et, w, hc)); y += et + hc + ecart;
+    // Options : la session de secours et la fenetre PowerShell cote a cote
+    titre(L"Options", x, y, 0, w); y += et;
     if (secoursPossible) { _snwprintf(b, 159, L"Session %ls", reserves); tuile(B_SECOURS, r4(x, y, m2, 44), b, secours, 0); }
-    tuile(B_PS, r4(secoursPossible ? x + m2 + 10 : x, y, secoursPossible ? m2 : w, 44), L"PowerShell à la fin", ps, 0); y += 52;
-    if (glpiPropose())
-    {
-        tuile(B_GLPI, r4(x, y, m2, 44), L"Installer GLPI", glpi, 0);
-        if (glpi)
-        {
-            R4 c = r4(x + m2 + 10, y, m2, 44); int s = survol == B_ENTREPRISE; zone(B_ENTREPRISE, c);
-            remplir(c, 15, CHAMP, CHAMP, 1, 1); bord(c, 15, s ? .8f : .5f); if (erreurs[E_GLPI][0]) contour(c, 15, ROUGE, 1, 1.8f); cadreFocus(B_ENTREPRISE, c, 15);
-            texte(entreprise >= 0 ? tags[entreprise].nom : L"Entreprise...", r4(c.x + 14, c.y - 1, c.w - 42, c.h), 'g', 14, entreprise >= 0 ? TEXTE : SECOND, -1, 0);
-            trait(c.x + c.w - 25, c.y + 20, c.x + c.w - 20, c.y + 25, SECOND, 1.7f); trait(c.x + c.w - 20, c.y + 25, c.x + c.w - 15, c.y + 20, SECOND, 1.7f);
-        }
-    }
-    else if (client == 2) texte(L"GLPI n'est pas sur cette clé : à recréer avec MCIE-CLE.", r4(x + 2, y, w, 20), 'n', 12.5f, SECOND, -1, 0);
-    else texte(secoursPossible ? L"Session admin de MCIE, et fenêtre vide pour taper une commande." : L"Une fenêtre vide s'ouvre à la fin, pour taper une commande.", r4(x + 2, y, w, 20), 'n', 12.5f, TIERS, -1, 0);
+    tuile(B_PS, r4(secoursPossible ? x + m2 + 10 : x, y, secoursPossible ? m2 : w, 44), L"PowerShell à la fin", ps, 0); y += 51;
+    if (client == 2 && !nbTags) texte(L"GLPI n'est pas sur cette clé : à recréer avec MCIE-CLE.", r4(x + 2, y, w, 20), 'n', 12.5f, SECOND, -1, 0);
+    else texte(secoursPossible ? L"Session admin de MCIE, et fenêtre pour les commandes." : L"Une fenêtre vide s'ouvre à la fin, pour taper une commande.", r4(x + 2, y, w, 20), 'n', 12.5f, TIERS, -1, 0);
     float X = d.x + 26, W = d.w - 52, m = (W - 10) / 2;
     titre(L"Bureautique", X, 122, 0, W);
     for (int i = 0; i < 4; i++) tuile(B_OFFICE + i, r4(X + (i % 2) * (m + 10), 146 + (i / 2) * 56.f, m, 48), offices[i], office == i, 1);
@@ -278,7 +306,7 @@ static void page(void)
 }
 static void feuilleDisque(void)
 {
-    int avecGlpi = glpiPropose() && glpi; float h = 306 + 62.f * nbDisques + (avecGlpi ? 26 : 0); R4 r = r4((L - 560) / 2.f, (H - h) / 2, 560, h); float x = r.x + 30, w = r.w - 60, y = r.y + 88; WCHAR b[200], l[200];
+    int avecClient = client != 0; float h = 306 + 62.f * nbDisques + (avecClient ? 26 : 0); R4 r = r4((L - 560) / 2.f, (H - h) / 2, 560, h); float x = r.x + 30, w = r.w - 60, y = r.y + 88; WCHAR b[200], l[200];
     plaque(r, 30, BLANC, .10f, .5f, 1);
     texte(nbDisques > 1 || disque < 0 ? L"Quel disque effacer ?" : L"Ce disque va être effacé", r4(x, r.y + 24, w, 30), 'g', 21, TEXTE, -1, 0);
     texte(L"Tout son contenu sera perdu. La clé USB n'est pas dans la liste.", r4(x, r.y + 55, w, 22), 'n', 14, SECOND, -1, 0);
@@ -292,15 +320,15 @@ static void feuilleDisque(void)
     }
     y += 12; trait(x, y, x + w, y, COUL(110, 120, 150), 1); y += 14;
     b[0] = 0; for (int i = 0; i < nbApps; i++) if (apps[i].oui && lstrlenW(b) < 145) { if (b[0]) lstrcatW(b, L", "); lstrcatW(b, apps[i].nom); }
-    const WCHAR *noms[4] = { L"Nom NetBIOS", L"Compte", L"Logiciels", L"GLPI" };
-    for (int k = 0; k < 3 + avecGlpi; k++)
+    const WCHAR *noms[4] = { L"Nom NetBIOS", L"Compte", L"Logiciels", L"Client" };
+    for (int k = 0; k < 3 + avecClient; k++)
     {
-        int i = !avecGlpi || k < 2 ? k : 5 - k; float yl = y + 26 * k;       // GLPI avant les logiciels, qui prennent deux lignes
-        if (i == 3) lstrcpyW(l, tags[entreprise].nom);
-        else if (i == 0) _snwprintf(l, 199, L"%ls%ls", champs[F_PC].t, client == 1 ? L"   ·   Pro" : client == 2 ? L"   ·   Contrat" : L"");
+        int i = !avecClient ? k : k ? k - 1 : 3; float yl = y + 26 * k, p = 0;       // le client en tete
+        if (i == 3) { p = pastille(x + w, yl + 11, 11, client == 2) + 10; lstrcpyW(l, entreprise >= 0 ? tags[entreprise].nom : client == 1 ? L"Pro" : L"Sans entreprise ni GLPI"); }
+        else if (i == 0) lstrcpyW(l, champs[F_PC].t);
         else if (i == 1) _snwprintf(l, 199, L"%ls%ls%ls", champs[F_USER].t, !secoursPossible ? L"" : secours ? L"   ·   avec la session " : L"   ·   sans la session ", secoursPossible ? reserves : L"");
         else _snwprintf(l, 199, L"%ls%ls%ls%ls", office < 3 ? offices[office] : b[0] ? L"" : L"aucun", avecCle() && champs[F_CLE].n ? L" (clé saisie)" : L"", office < 3 && b[0] ? L", " : L"", b);
-        l[199] = 0; texte(noms[i], r4(x, yl, 108, 24), 'n', 13.5f, TIERS, -1, 0); texte(l, r4(x + 112, yl + (i == 2 ? 2 : 0), w - 112, i == 2 ? 44 : 24), 'g', 13.5f, TEXTE, -1, i == 2);
+        l[199] = 0; texte(noms[i], r4(x, yl, 108, 24), 'n', 13.5f, TIERS, -1, 0); texte(l, r4(x + 112, yl + (i == 2 ? 2 : 0), w - 112 - p, i == 2 ? 44 : 24), 'g', 13.5f, TEXTE, -1, i == 2);
     }
     bouton(B_ANNULER, r4(x, r.y + r.h - 72, 160, 46), L"Retour", 'v', 1, 15);
     bouton(B_EFFACER, r4(x + 172, r.y + r.h - 72, w - 172, 46), L"Effacer et installer Windows", 'r', disque >= 0, 15);
@@ -311,21 +339,22 @@ static void feuilleTag(void)
     plaque(r, 30, BLANC, .10f, .5f, 1);
     texte(L"Quelle entreprise ?", r4(x, r.y + 24, w, 30), 'g', 21, TEXTE, -1, 0);
     _snwprintf(b, 79, nbTrouves > 1 ? L"%d entreprises" : L"%d entreprise", nbTrouves); texte(b, r4(x, r.y + 28, w, 24), 'n', 13.5f, TIERS, 1, 0);
-    texte(L"Le PC sera rangé dans cette entreprise dans GLPI.", r4(x, r.y + 54, w, 22), 'n', 14, SECOND, -1, 0);
+    texte(L"La clé coche ensuite Contrat ou Sans contrat toute seule.", r4(x, r.y + 54, w, 22), 'n', 14, SECOND, -1, 0);
     champ(F_TAG, r4(x, r.y + 88, w, 46));
-    if (!nbTrouves) texte(L"Aucune entreprise ne correspond.", r4(x, y + 20, w, 30), 'n', 15, SECOND, 0, 0);
+    if (!nbTrouves) { texte(L"Aucune entreprise à ce nom.", r4(x, y + 84, w, 30), 'g', 16, TEXTE, 0, 0); texte(L"Vérifiez l'orthographe, et que la clé est à jour.", r4(x, y + 114, w, 26), 'n', 14, SECOND, 0, 0); }
     for (int k = 0; k < LIGNES_TAG && defil + k < nbTrouves; k++, y += 45)
     {
         int n = defil + k, i = trouves[n], id = B_TAG + n; Entreprise *t = &tags[i]; R4 c = r4(x, y, w - (nbTrouves > LIGNES_TAG ? 16 : 0), 40); zone(id, c);
         if (n == vise) remplir(c, 13, COUL(64, 146, 255), COUL(30, 110, 240), .55f, .45f); else if (survol == id) remplir(c, 13, BLANC, BLANC, .15f, .15f); else remplir(c, 13, BLANC, BLANC, .06f, .06f);
         int deux = lstrcmpW(t->nom, t->tag) != 0;
-        texte(t->nom, r4(c.x + 16, c.y - 1, deux ? c.w * .62f - 16 : c.w - 60, 40), 'g', 14.5f, TEXTE, -1, 0);
-        if (deux) texte(t->tag, r4(c.x + c.w * .62f + 8, c.y - 1, c.w * .38f - 48, 40), 'n', 13, SECOND, 1, 0);
-        if (i == entreprise) coche(r4(c.x + c.w - 32, c.y + 12, 16, 16), BLANC, 2.2f);
+        float d = c.x + c.w - 12, p = pastille(d, c.y + 20, 10.5f, !t->sans), l = c.w - p - 24, g = i == entreprise ? 28 : 0; if (g) coche(r4(c.x + 14, c.y + 12, 16, 16), BLANC, 2.2f);
+        float lt = deux ? min(mesure(t->tag, -1, 'n', 13) + 14, l * .4f) : 0;       // le nom prend toute la place que laisse le TAG
+        texte(t->nom, r4(c.x + 16 + g, c.y - 1, l - lt - 20 - g, 40), 'g', 14.5f, TEXTE, -1, 0);
+        if (deux) texte(t->tag, r4(c.x + l - lt, c.y - 1, lt, 40), 'n', 13, SECOND, 1, 0);
     }
     if (nbTrouves > LIGNES_TAG) { float h = 45.f * LIGNES_TAG - 5, p = max(28.f, h * LIGNES_TAG / nbTrouves), d = (h - p) * defil / (nbTrouves - LIGNES_TAG); R4 o = r4(x + w - 6, r.y + 146, 5, h); remplir(o, 2.5f, BLANC, BLANC, .08f, .08f); remplir(r4(o.x, o.y + d, 5, p), 2.5f, BLANC, BLANC, .4f, .4f); }
     bouton(B_ANNULER, r4(x, r.y + r.h - 70, 160, 44), L"Annuler", 'v', 1, 15);
-    bouton(B_OUI, r4(x + 172, r.y + r.h - 70, w - 172, 44), L"Choisir cette entreprise", 'a', nbTrouves > 0, 15);
+    if (nbTrouves) bouton(B_OUI, r4(x + 172, r.y + r.h - 70, w - 172, 44), L"Choisir cette entreprise", 'a', 1, 15); else bouton(B_CLIENT_PRO, r4(x + 172, r.y + r.h - 70, w - 172, 44), L"Continuer sans contrat", 'a', 1, 15);
 }
 static void feuilleOffice(void)
 {
@@ -403,28 +432,32 @@ static void viser(int n)        // ligne visee dans la liste des entreprises, to
     vise = max(0, min(n, nbTrouves - 1)); if (vise < defil) defil = vise; if (vise >= defil + LIGNES_TAG) defil = vise - LIGNES_TAG + 1;
     dessiner(0);
 }
+// Retour a la page, sur ce qu'il reste a remplir
+static void fermerListe(void) { feuille = 0; survol = -1; focus = !champs[F_USER].n ? F_USER : !champs[F_PC].n ? F_PC : B_INSTALLER; dessiner(220); }
 static void agir(int id)
 {
     if (feuille == 3 && (id == B_OUI || id >= B_TAG))
     {
         if (id >= B_TAG) vise = id - B_TAG;
         if (vise >= nbTrouves) return;
-        entreprise = trouves[vise]; glpi = 1; erreurs[E_GLPI][0] = 0; feuille = 0; focus = B_INSTALLER; survol = -1; dessiner(220); return;
+        choisirClient(tags[trouves[vise]].sans ? 1 : 2, trouves[vise]); fermerListe(); return;
     }
+    if (id == B_CLIENT_PRO) { choisirClient(1, -1); fermerListe(); return; }
     if (feuille == 4 && id == B_IGNORER) { champs[F_CLE].t[0] = 0; champs[F_CLE].n = champs[F_CLE].curseur = 0; erreurs[F_CLE][0] = 0; ouvrir(1); return; }
     if (feuille == 4 && id == B_OUI) { if (verifierOffice()) ouvrir(1); else { focus = F_CLE; dessiner(120); } return; }
     if (id >= 1 && id <= F_CLE) { focus = id; champs[id].curseur = champs[id].n; dessiner(0); return; }
     if (id == B_SECOURS) secours ^= 1;
     else if (id == B_PS) ps ^= 1;
-    else if (id == B_PRO || id == B_CONTRAT) { client = id == B_PRO ? 1 : 2; erreurs[E_CLIENT][0] = erreurs[E_GLPI][0] = 0; }
-    else if (id == B_GLPI) { glpi ^= 1; erreurs[E_GLPI][0] = 0; if (glpi && entreprise < 0) { ouvrir(3); return; } }
+    else if (id == B_PRO) { if (client != 1) choisirClient(1, -1); }
+    else if (id == B_CONTRAT) { if (client != 2) choisirClient(2, -1); if (listeClients() && entreprise < 0) { ouvrir(3); return; } }
+    else if (id == B_RETIRER) { choisirClient(0, -1); focus = B_ENTREPRISE; }
     else if (id == B_ENTREPRISE) { ouvrir(3); return; }
     else if (id >= B_OFFICE && id < B_OFFICE + 4) office = id - B_OFFICE;
     else if (id >= B_APP && id < B_APP + nbApps) apps[id - B_APP].oui ^= 1;
     else if (id >= B_DISQUE && id < B_DISQUE + nbDisques) disque = id - B_DISQUE;
-    else if (id == B_INSTALLER) { int f = verifier(); if (!f) { ouvrir(avecCle() ? 4 : 1); return; } focus = f == E_CLIENT ? B_PRO : f == E_GLPI ? B_ENTREPRISE : f; }
+    else if (id == B_INSTALLER) { int f = verifier(); if (!f) { ouvrir(avecCle() ? 4 : 1); return; } focus = f == E_CLIENT ? (nbTags ? B_ENTREPRISE : B_PRO) : f; }
     else if (id == B_ETEINDRE) { ouvrir(2); return; }
-    else if (id == B_ANNULER) { if (feuille == 4) erreurs[F_CLE][0] = 0; focus = feuille == 1 || feuille == 4 ? B_INSTALLER : feuille == 3 ? B_GLPI : F_USER; if (feuille == 3 && entreprise < 0) glpi = 0; feuille = 0; survol = -1; dessiner(220); return; }
+    else if (id == B_ANNULER) { if (feuille == 4) erreurs[F_CLE][0] = 0; focus = feuille == 1 || feuille == 4 ? B_INSTALLER : feuille == 3 ? B_ENTREPRISE : F_USER; feuille = 0; survol = -1; dessiner(220); return; }
     else if (id == B_EFFACER) { if (disque >= 0) quitter(ecrire() ? 0 : 3); }
     else if (id == B_OUI) quitter(4);
     else if (id == B_TEXTE) quitter(2);
@@ -468,6 +501,7 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l)
         }
         case WM_CHAR:
         {
+            if (!feuille && focus == B_ENTREPRISE && w > 32 && w != 127) ouvrir(3);      // on tape directement le nom
             if (focus < 1 || focus > F_CLE || (feuille && focus < F_TAG)) return 0;
             Champ *c = &champs[focus]; WCHAR x = (WCHAR)w;
             if (x == 8) { if (focus == F_CLE && c->curseur && c->t[c->curseur - 1] == L'-') c->curseur--; if (c->curseur) { memmove(c->t + c->curseur - 1, c->t + c->curseur, (c->n - c->curseur + 1) * sizeof(WCHAR)); c->curseur--; c->n--; } if (focus == F_CLE) grouper(c); }
@@ -573,7 +607,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE a, LPWSTR b, int c)
     if (q)
     {
         wcsncpy(dossier, arg[2], MAX_PATH - 1); wcsncpy(sortie, arg[3], MAX_PATH - 1); lireDonnees(arg[4]); if (!nbDisques) return 3;
-        decor(); plaque(r4(28, 100, 456, 430), 30, 0, 0, .41f, 1); plaque(r4(500, 100, 452, 430), 30, 0, 0, .41f, 1); GdiFlush(); copier(&base, &toile); focus = F_USER;
+        decor(); plaque(r4(28, 100, 456, 430), 30, 0, 0, .41f, 1); plaque(r4(500, 100, 452, 430), 30, 0, 0, .41f, 1); GdiFlush(); copier(&base, &toile); focus = listeClients() ? B_ENTREPRISE : F_USER;
     }
     copier(&vue, &fond);
     fen = CreateWindowExW(WS_EX_TOPMOST, k.lpszClassName, L"MCIE - Installation de Windows", WS_POPUP | WS_VISIBLE, 0, 0, w, h, 0, 0, inst, 0); if (!fen) return 3;
