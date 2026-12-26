@@ -16,7 +16,7 @@ Retour au [sommaire](../README.md)
 | `MCIE\Scripts\Interface.ps1` | Ce qui ne se règle qu'à l'écran : messages de sécurité et maintenance, premier lancement de Chrome, Adobe pour les PDF (effacé du PC à la fin ; chaque geste est noté dans `C:\MCIE\Logs\interface-*.log`) |
 | `MCIE\Scripts\Pilotes.ps1` | Pilotes manquants après Windows Update, pris dans le catalogue de Microsoft (effacé du PC à la fin) |
 | `MCIE\Scripts\Icones.ps1` | Range les icônes du bureau (peut être relancé à tout moment) |
-| `MCIE\Scripts\Verify.ps1` | Vérification et rapport (peut être relancé à tout moment) |
+| `MCIE\Scripts\Verify.ps1` | Vérification et rapport (peut être relancé à tout moment). Le rapport est aussi confié à l'agent GLPI du PC, dans `C:\Program Files\MCIE\rapport-glpi.json` (`Send-McieRapportGlpi`) ; le plugin MCIE de GLPI le lit dans `src/Installations.php` |
 | `MCIE\apps.txt` | Liste des applications proposées (à modifier ici) |
 | `MCIE\config.ini` | Version de Windows validée pour les clés, clés de licence, taille des points de restauration, adresses de l'outil d'aide |
 | `MCIE\Aide\MCIE-Aide-Setup.exe` | Installateur de l'outil de demande d'aide : utilisé par la clé, et à lancer à la main sur un PC client déjà installé, où il demande Pro ou Contrat (source : `installer\MCIE-Aide.nsi`) |

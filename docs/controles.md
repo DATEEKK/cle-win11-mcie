@@ -21,11 +21,15 @@ Un problème ouvre aussi une fiche dans l'onglet « Issues » du dépôt, que Gi
 
 GitHub peut arrêter ces contrôles si le dépôt n'a aucune activité pendant 60 jours. MCIE-CLE affiche alors « Contrôle arrêté » : ouvrir la page [Controle de la semaine](https://github.com/DATEEKK/cle-win11-mcie/actions/workflows/veille.yml), cliquer sur « Enable workflow », puis sur « Run workflow ».
 
+## À chaque envoi sur `main`
+
+`.github/workflows/verifications.yml` relit les scripts et les listes (`tests/Verifier.ps1`), puis installe le vrai agent GLPI et vérifie que le rapport de fin part avec son inventaire (`tests/controle/Rapport.ps1`, avec un petit serveur à la place de GLPI).
+
 ## Essai complet du mois
 
 Le 20 de chaque mois, après les mises à jour de Microsoft (`.github/workflows/essai-complet.yml`, `tests/controle/Essai.ps1`) : une vraie clé Pro est créée sur un disque virtuel, puis elle installe Windows toute seule dans une machine virtuelle, jusqu'au rapport final. Le résultat s'ajoute à `etat.txt` ; les captures, les journaux et le rapport se téléchargent pendant 30 jours sur la page de l'essai.
 
-Les réponses à l'écran des questions sont données par des clics à des endroits fixes. Si la disposition de cet écran change (`tools/winpe/questions.c`), les adapter dans `Essai.ps1`.
+Les réponses à l'écran des questions sont données par des clics à des endroits fixes. Si la disposition de cet écran change (`tools/winpe/questions.c`), les adapter dans `Essai.ps1`. Lancé depuis une autre branche que `main` (« Run workflow », choix de la branche), l'essai sert à contrôler un changement avant de le publier : son résultat ne va pas dans `etat.txt`.
 
 ## Valider une nouvelle version de Windows
 

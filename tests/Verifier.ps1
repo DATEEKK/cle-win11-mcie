@@ -129,6 +129,22 @@ Resultat 'Mise a jour refusee puis reprise' @(& {
         if ($lu -ne $cas.Voulu) { "$($cas.Nom) : $lu au lieu de $($cas.Voulu)" }
     }
 })
+# Rapport de fin envoye dans GLPI : lu par le plugin MCIE, qui attend exactement ces listes. Une seule ligne reste une liste, un journal
+# demesure est laisse de cote plutot que d'empecher l'inventaire du PC
+Resultat 'Rapport pour GLPI' @(
+    $arbre = [Management.Automation.Language.Parser]::ParseFile((Join-Path $repo ('MCIE\Scripts\Common.ps1' -replace '\\', [IO.Path]::DirectorySeparatorChar)), [ref]$null, [ref]$null)
+    . ([scriptblock]::Create(($arbre.FindAll({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'ConvertTo-McieRapportGlpi' }, $true) | Select-Object -First 1).Extent.Text))
+    $hasard = New-Object Random 1; $long = -join (1..90000 | ForEach-Object { [char]$hasard.Next(33, 126) })
+    foreach ($detail in 'installé', $long) {
+        $envs = (ConvertTo-McieRapportGlpi ([ordered]@{ v = 1; controles = @(, @('Systeme', 'Edition', 'OK', '', 'é " \ <b>')); durees = @(); actions = @(, @('Aide', 1, $detail)) }) | ConvertFrom-Json).content.envs
+        if (@($envs).Count -ne 1 -or $envs[0].key -ne 'MCIE_RAPPORT' -or $envs[0].val.Length -gt 50000) { "variable de $($envs[0].val.Length) caracteres" ; continue }
+        $gz = New-Object IO.Compression.GZipStream (New-Object IO.MemoryStream (, [Convert]::FromBase64String($envs[0].val))), ([IO.Compression.CompressionMode]::Decompress)
+        $lu = (New-Object IO.StreamReader $gz, ([Text.Encoding]::UTF8)).ReadToEnd()
+        $actions = if ($detail -eq $long) { '[]' } else { '[["Aide",1,"installé"]]' }
+        $r = $lu | ConvertFrom-Json
+        if (-not $lu.Contains('"controles":[["Systeme","Edition","OK","",') -or $r.controles[0][4] -ne 'é " \ <b>' -or -not $lu.Contains('"durees":[]') -or -not $lu.Contains("`"actions`":$actions")) { $lu.Substring(0, [Math]::Min(200, $lu.Length)) }
+    }
+)
 # Puces lues dans les pilotes : ce que contient l'index de la cle, compare par Ask.cmd aux puces du PC. Un composant de la carte mere (ACPI)
 # doit y etre, sinon son pilote irait sur tous les PC ; un numero commun a tous les PC (PNP) n'y est jamais.
 Resultat 'Puces lues dans les pilotes' @(

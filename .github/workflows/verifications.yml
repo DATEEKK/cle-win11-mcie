@@ -15,3 +15,6 @@ jobs:
       - name: Scripts, listes et compilation
         shell: powershell
         run: .\tests\Verifier.ps1
+      - name: Rapport de fin recu avec l'inventaire de l'agent GLPI
+        shell: powershell
+        run: .\tests\controle\Rapport.ps1

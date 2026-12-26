@@ -5,6 +5,12 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 
 ## Pro
 
+### 26 décembre 2026
+- L'entreprise se cherche en premier : CONTRAT ou SANS CONTRAT est écrit à côté de chaque nom, et la bonne case se coche toute seule
+- GLPI s'installe tout seul dans l'entreprise choisie, seulement si elle est sous contrat
+- Le récapitulatif avant d'effacer le disque commence par le client et son contrat
+- Le rapport de fin arrive aussi sur la fiche du PC dans GLPI, quand il a l'agent GLPI
+
 ### 23 décembre 2026
 - Clé déjà faite : le logiciel la reconnaît et demande s'il faut la mettre à jour ou la refaire
 - Au départ, Bitdefender est décoché et « PowerShell à la fin » est coché
@@ -108,6 +114,11 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 - Première version de la clé Windows 11 Famille, sans compte de secours
 
 ## Mise à niveau
+
+### 26 décembre 2026
+- L'entreprise se cherche en premier : CONTRAT ou SANS CONTRAT est écrit à côté de chaque nom, et la bonne case se coche toute seule
+- GLPI s'installe tout seul dans l'entreprise choisie, seulement si elle est sous contrat et si le PC ne l'a pas déjà
+- Le rapport de fin arrive aussi sur la fiche du PC dans GLPI, quand il a l'agent GLPI
 
 ### 23 décembre 2026
 - Clé déjà faite : le logiciel la reconnaît et demande s'il faut la mettre à jour ou la refaire

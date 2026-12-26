@@ -15,6 +15,7 @@ using Microsoft.Win32;
 
 namespace Mcie
 {
+    class Entreprise { public string Tag, Nom, Cherche; public bool Contrat; }
     class Logiciel { public string Num, Nom, Type, Fichier; public Regex Detection; public bool Present, SurCle; }
 
     class Poste
@@ -208,7 +209,7 @@ namespace Mcie
         public readonly string Racine, Mcie, Windows; public string CompteSecours = "", MotSecours = "", LienPro = "", LienFamille = "", ServeurGlpi = "", CleOffice = "";
         public readonly List<string> Manques = new List<string>();
         public readonly List<Logiciel> Logiciels = new List<Logiciel>();
-        public readonly List<string[]> Entreprises = new List<string[]>();     // TAG, nom, texte cherche
+        public readonly List<Entreprise> Entreprises = new List<Entreprise>();
         public double Octets;                                                  // Windows et logiciels courants, sans bureautique
         public bool OfficeLa, LibreLa, GlpiLa;
         readonly Dictionary<string, int> editions = new Dictionary<string, int>();
@@ -234,18 +235,19 @@ namespace Mcie
             if (File.Exists(tags) && ServeurGlpi != "" && File.Exists(Path.Combine(Mcie, "GLPI", "GLPI-Agent.msi")))
                 foreach (var l in File.ReadAllLines(tags).Where(l => l.Trim() != "" && l[0] != '#'))
                 {
-                    var f = l.Split(new[] { ';' }, 2); var tag = f[0].Trim(); var nom = f.Length > 1 && f[1].Trim() != "" ? f[1].Trim() : tag;
-                    if (tag != "") Entreprises.Add(new[] { tag, nom, Simplifier(nom + (nom == tag ? "" : " " + tag)) });
+                    var nue = Regex.Replace(l, @"\s*;\s*sans contrat\s*$", "", RegexOptions.IgnoreCase);       // mention mise par GLPI ; sans elle, l'entreprise est sous contrat
+                    var f = nue.Split(new[] { ';' }, 2); var tag = f[0].Trim(); var nom = f.Length > 1 && f[1].Trim() != "" ? f[1].Trim() : tag;
+                    if (tag != "") Entreprises.Add(new Entreprise { Tag = tag, Nom = nom, Cherche = Simplifier(nom + (nom == tag ? "" : " " + tag)), Contrat = nue == l });
                 }
-            Entreprises.Sort((a, b) => string.Compare(a[1], b[1], StringComparison.CurrentCultureIgnoreCase));
+            Entreprises.Sort((a, b) => string.Compare(a.Nom, b.Nom, StringComparison.CurrentCultureIgnoreCase));
             GlpiLa = Entreprises.Count > 0;
             Octets = Copie.Lister(this, new Reponses { Glpi = true, ToutesApps = true }).Sum(f => (double)f.Octets);
         }
         // Tous les mots tapes doivent s'y trouver ; les noms qui commencent par la recherche passent devant
-        public List<string[]> Chercher(string texte)
+        public List<Entreprise> Chercher(string texte)
         {
             var q = Simplifier(texte).Trim(); var mots = q.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-            return Entreprises.Where(e => mots.All(e[2].Contains)).OrderBy(e => q != "" && e[2].StartsWith(q) ? 0 : 1).ToList();
+            return Entreprises.Where(e => mots.All(e.Cherche.Contains)).OrderBy(e => q != "" && e.Cherche.StartsWith(q) ? 0 : 1).ToList();
         }
         static string Simplifier(string s)
         {

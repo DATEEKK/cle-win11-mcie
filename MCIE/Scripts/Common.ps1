@@ -454,6 +454,38 @@ function Test-McieAdmin([string]$Nom) {
 # Agent GLPI choisi au debut de l'installation (client "Contrat") : TAG de l'entreprise, ou '' s'il n'est pas demande.
 function Get-McieTagGlpi($Reponses) { if ($Reponses.GLPI -eq 'OUI' -and $Reponses.CLIENT -eq 'CONTRAT') { "$($Reponses.GLPI_TAG)" } else { '' } }
 
+# Rapport de fin sur la fiche du PC dans GLPI (plugin MCIE). L'agent GLPI l'envoie avec son inventaire (son reglage « additional-content »), dans
+# une variable d'environnement : tous les GLPI l'acceptent, meme sans le plugin. Compresse : quelques Ko.
+function ConvertTo-McieRapportGlpi($Rapport) {
+    $coder = {
+        $octets = [Text.Encoding]::UTF8.GetBytes((ConvertTo-Json $Rapport -Depth 5 -Compress))
+        $memoire = New-Object IO.MemoryStream
+        $gz = New-Object IO.Compression.GZipStream $memoire, ([IO.Compression.CompressionMode]::Compress)
+        $gz.Write($octets, 0, $octets.Length); $gz.Dispose()
+        [Convert]::ToBase64String($memoire.ToArray())
+    }
+    $val = & $coder
+    if ($val.Length -gt 50000) { $Rapport.actions = @(); $val = & $coder }   # GLPI garde 64 Ko au plus par variable
+    '{"action":"inventory","content":{"envs":[{"key":"MCIE_RAPPORT","val":"' + $val + '"}]}}'
+}
+# L'adresse de GLPI n'est plus sur le PC a ce moment : seul l'agent la connait. Un inventaire part tout de suite, sans etre attendu. Le reglage
+# reste : sans Internet, ou si GLPI ne repond pas, le rapport part avec un inventaire suivant, une fois le PC redemarre.
+# Fichier dans Program Files : un compte sans droits administrateur ne peut pas le changer.
+function Send-McieRapportGlpi($Rapport) {
+    $agent = 'HKLM:\SOFTWARE\GLPI-Agent'
+    $lanceur = if ("$(Get-McieReg 'HKLM:\SYSTEM\CurrentControlSet\Services\glpi-agent' 'ImagePath')" -match '^"?(.+?)\\perl\\') { Join-Path $Matches[1] 'glpi-agent.bat' }
+    if (-not $lanceur -or -not (Test-Path $lanceur) -or -not (Test-Path $agent)) { return }   # pas d'agent sur ce PC
+    try {
+        $dossier = Join-Path $env:ProgramFiles 'MCIE'
+        New-Item -ItemType Directory -Force -Path $dossier -ErrorAction Stop | Out-Null
+        $fichier = Join-Path $dossier 'rapport-glpi.json'
+        [IO.File]::WriteAllText($fichier, (ConvertTo-McieRapportGlpi $Rapport), [Text.Encoding]::ASCII)
+        Set-McieReg $agent 'additional-content' $fichier String
+        Start-Process $lanceur -ArgumentList '--force --tasks=inventory' -WindowStyle Hidden -ErrorAction Stop
+        Write-McieLog 'Rapport confie a l''agent GLPI' OK
+    } catch { Write-McieLog "Rapport pour GLPI : $_" ERREUR }
+}
+
 # Durees pour le rapport final : chaque etape note son heure de debut et dure jusqu'au debut de la suivante. Le nom '#FIN' arrete le
 # compte, '#HORLOGE' donne le decalage quand l'horloge du PC a ete corrigee.
 $Global:McieDurees = Join-Path $McieLogs 'durees.txt'
