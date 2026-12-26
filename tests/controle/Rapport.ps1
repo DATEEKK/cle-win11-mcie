@@ -35,7 +35,8 @@ function Read-Rapport([int]$Secondes) {
     }
 }
 try {
-    $p = Install-McieMsi $msi '/quiet /norestart SERVER="http://127.0.0.1:8099/" TAG="ESSAI1" ADDLOCAL="feat_AGENT,feat_NETINV,feat_DEPLOY,feat_COLLECT,feat_WOL" EXECMODE=1 ADD_FIREWALL_EXCEPTION=1'
+    # Memes parametres que la cle (PostInstall.ps1), sans inventaire tout de suite
+    $p = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /quiet /norestart SERVER=`"http://127.0.0.1:8099/`" TAG=`"ESSAI1`" ADDLOCAL=`"feat_AGENT,feat_NETINV,feat_DEPLOY,feat_COLLECT,feat_WOL`" EXECMODE=1 ADD_FIREWALL_EXCEPTION=1 NO_SSL_CHECK=0" -Wait -PassThru
     if ($p.ExitCode -notin 0, 3010) { throw "agent GLPI non installe, code $($p.ExitCode)" }
     if (Read-Rapport 5) { throw 'un rapport est arrive avant la fin de l''installation' }
     Send-McieRapportGlpi ([ordered]@{ v = 1; nom = 'PC-ESSAI'; controles = @(, @('Systeme', 'Edition', 'OK', '', 'Évalué à 100 %')); durees = @(); actions = @() })
