@@ -6,7 +6,7 @@ Dans MCIE-CLE, le bloc « Mise à niveau » crée une clé faite seulement pour 
 
 Les clés Pro et Famille ne contiennent rien de la mise à niveau : elles servent seulement à installer. Lancer `MISE-A-NIVEAU-WIN11.exe`, à la racine de la clé de mise à niveau, depuis la session Windows 10 du client (compte administrateur).
 
-1. Il vérifie le PC (langue, place, secteur, mises à jour en attente, édition présente sur la clé), puis pose les mêmes questions que la clé : Pro, Contrat ou Particulier, GLPI, bureautique, logiciels. Ceux qui sont déjà là sont grisés.
+1. Il vérifie le PC (langue, place, secteur, mises à jour en attente, édition présente sur la clé), puis pose les mêmes questions que la clé : Pro ou Particulier, l'entreprise (la clé sait si elle est sous contrat, et n'installe GLPI que dans ce cas), bureautique, logiciels. Ceux qui sont déjà là sont grisés.
 2. Il copie ce qu'il faut sur le PC, demande de retirer la clé, puis lance l'installateur de Microsoft en mise à niveau, sans mise à jour en ligne (`/dynamicupdate disable`). Fichiers, logiciels et réglages sont gardés.
 3. À la première ouverture de session sous Windows 11 : écran de progression, réglages MCIE, logiciels cochés, mises à jour et pilotes, puis rapport.
 

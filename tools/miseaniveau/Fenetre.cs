@@ -20,7 +20,7 @@ namespace Mcie
         readonly string racine, cleARetirer;
         Cle cle; Poste poste; readonly Reponses rep = new Reponses();
         readonly TextBox champTag, champCle;
-        string erreurClient = "", erreurGlpi = "";
+        string erreurClient = ""; Entreprise choisie;
 
         public Fenetre(string dossier, string suite) : base(980, 680, "MCIE - Mise à niveau vers Windows 11")
         {
@@ -101,10 +101,11 @@ namespace Mcie
             if (!fige) zones.Add(new Zone { Id = id, R = r, Clic = () => { clic(); Invalidate(); } });
             float s = (float)Math.Max(0, Math.Min(1, Vers("s:" + id, survol == id && !fige ? 1 : 0, 260, 30))), k = (float)Math.Max(0, Math.Min(1, Vers("k:" + id, oui ? 1 : 0, 300, 30))) * (fige ? .45f : 1);
             if (!Vu(r)) return;
+            bool violet = id == "cl-contrat"; var coche = violet ? violet2 : Color.FromArgb(30, 110, 235);
             using (var p = Verre.Forme(r, 15))
             {
                 using (var b = new SolidBrush(Color.FromArgb((int)(22 + 22 * s), 255, 255, 255))) g.FillPath(b, p);
-                if (k > 0.01f) using (var b = new LinearGradientBrush(Verre.Reduit(r, -1), Color.FromArgb((int)(215 * k), 64, 116, 208), Color.FromArgb((int)(215 * k), 36, 78, 168), 90f)) g.FillPath(b, p);
+                if (k > 0.01f) using (var b = new LinearGradientBrush(Verre.Reduit(r, -1), Teintes.A((int)(215 * k), violet ? violet1 : Color.FromArgb(64, 116, 208)), Teintes.A((int)(215 * k), violet ? violet2 : Color.FromArgb(36, 78, 168)), 90f)) g.FillPath(b, p);
                 verre.Bord(g, r, 15, .4f + .35f * k + .2f * s);
                 if (focus == id) using (var t = new Pen(Color.FromArgb(230, 120, 190, 255), 2)) using (var h = Verre.Forme(Verre.Reduit(r, -3), 18)) g.DrawPath(t, h);
             }
@@ -113,9 +114,42 @@ namespace Mcie
             {
                 if (oui) using (var b = new SolidBrush(Color.FromArgb(a, 255, 255, 255))) g.FillPath(b, p); else using (var t = new Pen(Color.FromArgb(fige ? 70 : 140, 255, 255, 255), 1.6f)) g.DrawPath(t, p);
             }
-            if (oui) { if (rond) using (var b = new SolidBrush(Color.FromArgb(30, 110, 235))) g.FillEllipse(b, Verre.Reduit(c, 6)); else Verre.Symbole(g, "ok", Verre.Reduit(c, 4), Color.FromArgb(30, 110, 235), 2.6f); }
+            if (oui) { if (rond) using (var b = new SolidBrush(coche)) g.FillEllipse(b, Verre.Reduit(c, 6)); else Verre.Symbole(g, "ok", Verre.Reduit(c, 4), coche, 2.6f); }
             verre.Texte(g, texte, verre.Police("gras", 14.5f), oui && !fige ? Teintes.Texte : fige ? Teintes.Tiers : Teintes.Second, new RectangleF(r.X + 46, note == "" ? r.Y - 1 : r.Y + 4, r.Width - 56, note == "" ? r.Height : 22), -1, 0);
             if (note != "") verre.Texte(g, note, verre.Police("normal", 12), Teintes.Tiers, new RectangleF(r.X + 46, r.Y + 24, r.Width - 56, 17), -1, 0);
+        }
+        // CONTRAT en violet comme dans GLPI, SANS CONTRAT en gris. Rend la largeur prise, bord droit en x
+        static readonly Color violet1 = Color.FromArgb(122, 80, 222), violet2 = Color.FromArgb(74, 47, 159);
+        float Pastille(Graphics g, float x, float milieu, float taille, bool contrat)
+        {
+            var t = contrat ? "CONTRAT" : "SANS CONTRAT"; var f = verre.Police("gras", taille); float l = verre.Mesure(g, t, f, 300).Width + taille * 1.5f, h = taille * 1.9f; var r = new RectangleF(x - l, milieu - h / 2, l, h);
+            using (var p = Verre.Forme(r, h * .36f))
+            {
+                if (contrat) { using (var b = new LinearGradientBrush(Verre.Reduit(r, -1), violet1, violet2, 90f)) g.FillPath(b, p); verre.Bord(g, r, h * .36f, .6f); }
+                else { using (var b = new SolidBrush(Color.FromArgb(190, 28, 34, 58))) g.FillPath(b, p); using (var s = new Pen(Teintes.A(210, Teintes.Second), 1.2f)) g.DrawPath(s, p); }
+            }
+            verre.Texte(g, t, f, Teintes.Texte, new RectangleF(r.X - 4, r.Y - .5f, r.Width + 8, r.Height), 0, 0); return l;
+        }
+        // L'entreprise : un champ a chercher ; une fois choisie, son nom et CONTRAT, et une croix pour l'enlever
+        void EntrepriseChoisie(Graphics g, RectangleF r)
+        {
+            zones.Add(new Zone { Id = "entreprise", R = r, Clic = FeuilleEntreprise }); float s = (float)Math.Max(0, Math.Min(1, Vers("s:entreprise", survol == "entreprise" ? 1 : 0, 260, 30)));
+            using (var p = Verre.Forme(r, 15))
+            {
+                using (var b = new SolidBrush(Color.FromArgb(225, 24, 30, 54))) g.FillPath(b, p); verre.Bord(g, r, 15, .5f + .3f * s);
+                if (choisie != null) using (var t = new Pen(choisie.Contrat ? Color.FromArgb(230, 150, 116, 240) : Teintes.A(230, Teintes.Second), 1.8f)) g.DrawPath(t, p);
+                if (focus == "entreprise") using (var t = new Pen(Color.FromArgb(230, 120, 190, 255), 2)) using (var h = Verre.Forme(Verre.Reduit(r, -3), 18)) g.DrawPath(t, h);
+            }
+            if (choisie == null)
+            {
+                using (var t = new Pen(Teintes.Second, 1.8f) { StartCap = LineCap.Round, EndCap = LineCap.Round }) { g.DrawEllipse(t, r.X + 17, r.Y + 15, 12, 12); g.DrawLine(t, r.X + 27.5f, r.Y + 25.5f, r.X + 32, r.Y + 30); }
+                verre.Texte(g, "Rechercher l'entreprise", verre.Police("normal", 15), Teintes.Second, new RectangleF(r.X + 46, r.Y - 1, r.Width - 60, r.Height), -1, 0); return;
+            }
+            var x = new RectangleF(r.Right - 42, r.Y + 5, 36, 36); zones.Add(new Zone { Id = "ent-retirer", R = x, Clic = () => Client("", null) }); bool vu = survol == "ent-retirer" || focus == "ent-retirer";
+            if (vu) using (var p = Verre.Forme(x, 11)) using (var b = new SolidBrush(Color.FromArgb(36, 255, 255, 255))) g.FillPath(b, p);
+            using (var t = new Pen(vu ? Teintes.Texte : Teintes.Second, 1.8f) { StartCap = LineCap.Round, EndCap = LineCap.Round }) { g.DrawLine(t, x.X + 13, x.Y + 13, x.X + 23, x.Y + 23); g.DrawLine(t, x.X + 13, x.Y + 23, x.X + 23, x.Y + 13); }
+            float l = Pastille(g, r.Right - 48, r.Y + r.Height / 2, choisie.Contrat ? 12.5f : 11, choisie.Contrat);
+            verre.Texte(g, choisie.Nom, verre.Police("gras", 15), Teintes.Texte, new RectangleF(r.X + 16, r.Y - 1, r.Width - l - 76, r.Height), -1, 0);
         }
         void Titre(Graphics g, string t, float x, float y, float w, string erreur = "", string droite = "")
         {
@@ -123,7 +157,12 @@ namespace Mcie
             if (erreur != "" || droite != "") verre.Texte(g, erreur != "" ? erreur : droite, verre.Police("normal", 12.5f), erreur != "" ? Teintes.Rouge : Teintes.Tiers, new RectangleF(x, y, w - 4, 20), 1);
         }
         string LienDuProfil { get { return rep.Particulier ? cle.LienFamille : rep.Profil != "" || cle.LienPro != "" ? cle.LienPro : ""; } }
-        bool AvecGlpi { get { return rep.Profil == "CONTRAT" && cle.GlpiLa && !poste.Glpi; } }
+        // La case et l'entreprise vont toujours ensemble. GLPI ne s'installe que pour un contrat, dans l'entreprise choisie
+        void Client(string profil, Entreprise e1)
+        {
+            rep.Profil = profil; choisie = e1; rep.Tag = e1 == null ? "" : e1.Tag; rep.NomEntreprise = e1 == null ? "" : e1.Nom; rep.Glpi = profil == "CONTRAT" && e1 != null && !poste.Glpi;
+            proOuvert = profil != "PARTICULIER"; erreurClient = ""; Invalidate();
+        }
 
         void PageQuestions(Graphics g)
         {
@@ -131,26 +170,23 @@ namespace Mcie
             verre.Plaque(g, a, 30, Color.Transparent, 104, true); verre.Plaque(g, b, 30, Color.Transparent, 104, true);
             float x = a.X + 26, w = a.Width - 52, m = (w - 10) / 2, y = a.Y + 22;
 
-            Titre(g, "Profil du poste", x, y, w, erreurClient); y += 24;
+            Titre(g, "Profil du poste", x, y, w, proOuvert ? "" : erreurClient); y += 24;
             bool pro = rep.Profil == "PRO" || rep.Profil == "CONTRAT" || (rep.Profil == "" && proOuvert);
-            Tuile(g, "pro", new RectangleF(x, y, m, 48), "Pro", pro, true, () => { proOuvert = true; if (rep.Particulier) rep.Profil = ""; erreurClient = ""; });
-            Tuile(g, "part", new RectangleF(x + m + 10, y, m, 48), "Particulier", rep.Particulier, true, () => { rep.Profil = "PARTICULIER"; proOuvert = false; rep.Glpi = false; erreurClient = erreurGlpi = ""; }); y += 66;
+            Tuile(g, "pro", new RectangleF(x, y, m, 48), "Pro", pro, true, () => { if (rep.Profil == "" || rep.Particulier) Client("", null); });
+            Tuile(g, "part", new RectangleF(x + m + 10, y, m, 48), "Particulier", rep.Particulier, true, () => Client("PARTICULIER", null)); y += 64;
             if (pro)
             {
-                Titre(g, "Client", x, y, w); y += 24;
-                Tuile(g, "cl-pro", new RectangleF(x, y, m, 48), "Pro", rep.Profil == "PRO", true, () => { rep.Profil = "PRO"; rep.Glpi = false; erreurClient = erreurGlpi = ""; });
-                Tuile(g, "cl-contrat", new RectangleF(x + m + 10, y, m, 48), "Contrat", rep.Profil == "CONTRAT", true, () => { rep.Profil = "CONTRAT"; erreurClient = ""; }); y += 66;
+                // La liste de la cle dit si l'entreprise est sous contrat
+                Titre(g, "Client", x, y, w, erreurClient, !cle.GlpiLa || rep.Profil == "" ? "" : poste.Glpi ? "GLPI est déjà sur ce PC" : rep.Glpi ? "GLPI sera installé" : rep.Profil == "PRO" ? "GLPI ne sera pas installé" : "Sans entreprise, GLPI ne sera pas installé"); y += 24;
+                if (cle.GlpiLa) { EntrepriseChoisie(g, new RectangleF(x, y, w, 46)); y += 54; }
+                Tuile(g, "cl-pro", new RectangleF(x, y, m, 48), "Pro, sans contrat", rep.Profil == "PRO", true, () => { if (rep.Profil != "PRO") Client("PRO", null); });
+                Tuile(g, "cl-contrat", new RectangleF(x + m + 10, y, m, 48), "Contrat", rep.Profil == "CONTRAT", true, () => { if (rep.Profil != "CONTRAT") Client("CONTRAT", null); if (cle.GlpiLa && choisie == null) FeuilleEntreprise(); }); y += 64;
             }
-            Titre(g, "Options", x, y, w, erreurGlpi); y += 24;
+            Titre(g, "Options", x, y, w); y += 24;
             bool secours = pro && cle.CompteSecours != "" && (cle.MotSecours != "" || poste.SessionSecours);
             if (secours) Tuile(g, "secours", new RectangleF(x, y, m, 46), "Session " + cle.CompteSecours, rep.Secours || poste.SessionSecours, false, () => rep.Secours = !rep.Secours, poste.SessionSecours, poste.SessionSecours ? "déjà là" : "");
             Tuile(g, "ps", new RectangleF(secours ? x + m + 10 : x, y, secours ? m : w, 46), "PowerShell à la fin", rep.PowerShell, false, () => rep.PowerShell = !rep.PowerShell); y += 56;
-            if (AvecGlpi)
-            {
-                Tuile(g, "glpi", new RectangleF(x, y, m, 46), "Installer GLPI", rep.Glpi, false, () => { rep.Glpi = !rep.Glpi; erreurGlpi = ""; if (rep.Glpi && rep.Tag == "") FeuilleEntreprise(null); });
-                if (rep.Glpi) Bouton(g, "entreprise", new RectangleF(x + m + 10, y, m, 46), rep.Tag != "" ? rep.NomEntreprise : "Entreprise…", "verre", () => FeuilleEntreprise(null));
-            }
-            else if (rep.Profil == "CONTRAT") verre.Texte(g, poste.Glpi ? "GLPI est déjà sur ce PC : il reste tel quel." : "GLPI n'est pas sur cette clé : à recréer avec MCIE-CLE.", verre.Police("normal", 12.5f), Teintes.Second, new RectangleF(x + 2, y, w, 20));
+            if (rep.Profil == "CONTRAT" && !cle.GlpiLa) verre.Texte(g, poste.Glpi ? "GLPI est déjà sur ce PC : il reste tel quel." : "GLPI n'est pas sur cette clé : à recréer avec MCIE-CLE.", verre.Police("normal", 12.5f), Teintes.Second, new RectangleF(x + 2, y, w, 20));
             verre.Texte(g, "Le réseau et les logiciels du client ne sont pas touchés.", verre.Police("normal", 12.5f), Teintes.Tiers, new RectangleF(x + 2, a.Bottom - 36, w, 20));
 
             // ---- a droite : bureautique et logiciels
@@ -178,38 +214,38 @@ namespace Mcie
         bool proOuvert;
         void Continuer()
         {
-            erreurClient = rep.Profil == "" ? (proOuvert ? "Choisissez Pro ou Contrat." : "Choisissez Pro ou Particulier.") : ""; erreurGlpi = "";
+            erreurClient = rep.Profil == "" ? (!proOuvert ? "Choisissez Pro ou Particulier." : cle.GlpiLa ? "Cherchez l'entreprise." : "Choisissez Pro ou Contrat.") : "";
             if (erreurClient != "") { Invalidate(); return; }
-            if (!AvecGlpi) rep.Glpi = false;
-            if (rep.Glpi && rep.Tag == "") { erreurGlpi = "Choisissez l'entreprise."; FeuilleEntreprise(null); return; }
             if (rep.Office == "2021" && cle.CleOffice == "") FeuilleOffice(); else { rep.CleOffice = ""; FeuilleRecap(); }
         }
 
         // ------------------------------------------------------------------ Feuilles
         int vise, defil;
-        void FeuilleEntreprise(Action suite)
+        void FeuilleEntreprise()
         {
             champTag.Text = ""; vise = defil = 0;
-            Action valider = () => { var t = cle.Chercher(champTag.Text); if (t.Count == 0) return; var e1 = t[Math.Min(vise, t.Count - 1)]; rep.Tag = e1[0]; rep.NomEntreprise = e1[1]; rep.Glpi = true; erreurGlpi = ""; Fermer(); };
+            Action valider = () => { var t = cle.Chercher(champTag.Text); if (t.Count == 0) return; var e1 = t[Math.Min(vise, t.Count - 1)]; Client(e1.Contrat ? "CONTRAT" : "PRO", e1); Fermer(); };
             Ouvrir(new Feuille
             {
-                Largeur = 560, Hauteur = 500, Entree = valider, Echap = () => { if (rep.Tag == "") rep.Glpi = false; },
+                Largeur = 600, Hauteur = 500, Entree = valider,
                 Dessin = (g, r) =>
                 {
                     float x = r.X + 30, w = r.Width - 60; var t = cle.Chercher(champTag.Text); const int lignes = 6;
                     verre.Texte(g, "Quelle entreprise ?", verre.Police("gras", 21), Teintes.Texte, new RectangleF(x, r.Y + 24, w, 30));
                     verre.Texte(g, t.Count + (t.Count > 1 ? " entreprises" : " entreprise"), verre.Police("normal", 13.5f), Teintes.Tiers, new RectangleF(x, r.Y + 30, w, 24), 1);
-                    verre.Texte(g, "Le PC sera rangé dans cette entreprise dans GLPI.", verre.Police("normal", 14), Teintes.Second, new RectangleF(x, r.Y + 56, w, 22));
+                    verre.Texte(g, "La clé coche ensuite Contrat ou Sans contrat toute seule.", verre.Police("normal", 14), Teintes.Second, new RectangleF(x, r.Y + 56, w, 22));
                     Champ(g, "tag", new RectangleF(x, r.Y + 88, w, 46)); float y = r.Y + 144;
-                    if (t.Count == 0) verre.Texte(g, "Aucune entreprise ne correspond.", verre.Police("normal", 15), Teintes.Second, new RectangleF(x, y + 20, w, 30), 0);
+                    if (t.Count == 0) { verre.Texte(g, "Aucune entreprise à ce nom.", verre.Police("gras", 16), Teintes.Texte, new RectangleF(x, y + 70, w, 30), 0); verre.Texte(g, "Vérifiez l'orthographe, et que la clé est à jour.", verre.Police("normal", 14), Teintes.Second, new RectangleF(x, y + 100, w, 26), 0); }
                     defil = Math.Max(0, Math.Min(defil, t.Count - lignes)); vise = Math.Max(0, Math.Min(vise, t.Count - 1));
                     for (int i = 0; i < lignes && i + defil < t.Count; i++)
                     {
                         int n = i + defil; var id = "ent" + i; var c = new RectangleF(x, y + i * 44, w - 14, 40);
                         zones.Add(new Zone { Id = id, R = c, Clic = () => { if (vise == n) valider(); else { vise = n; Invalidate(); } } });
                         using (var p = Verre.Forme(c, 12)) using (var b = new SolidBrush(n == vise ? Color.FromArgb(210, 40, 120, 245) : Color.FromArgb(survol == id ? 40 : 16, 255, 255, 255))) g.FillPath(b, p);
-                        verre.Texte(g, t[n][1], verre.Police(n == vise ? "gras" : "normal", 14.5f), Teintes.Texte, new RectangleF(c.X + 14, c.Y - 1, c.Width - 130, c.Height), -1, 0);
-                        if (t[n][0] != t[n][1]) verre.Texte(g, t[n][0], verre.Police("normal", 12.5f), n == vise ? Teintes.Texte : Teintes.Tiers, new RectangleF(c.Right - 124, c.Y - 1, 112, c.Height), 1, 0);
+                        // Le nom prend toute la place que laissent le TAG et la mention
+                        var petit = verre.Police("normal", 12.5f); bool deux = t[n].Tag != t[n].Nom; float l = c.Width - Pastille(g, c.Right - 12, c.Y + 20, 10.5f, t[n].Contrat) - 24, lt = deux ? Math.Min(verre.Mesure(g, t[n].Tag, petit, 400).Width + 12, l * .4f) : 0;
+                        verre.Texte(g, t[n].Nom, verre.Police(n == vise ? "gras" : "normal", 14.5f), Teintes.Texte, new RectangleF(c.X + 14, c.Y - 1, l - lt - 18, c.Height), -1, 0);
+                        if (deux) verre.Texte(g, t[n].Tag, petit, n == vise ? Teintes.Texte : Teintes.Tiers, new RectangleF(c.X + l - lt, c.Y - 1, lt, c.Height), 1, 0);
                     }
                     if (t.Count > lignes)
                     {
@@ -218,7 +254,8 @@ namespace Mcie
                         using (var p = Verre.Forme(new RectangleF(r.Right - 36, y + d, 6, k), 3)) using (var b = new SolidBrush(Color.FromArgb(130, 255, 255, 255))) g.FillPath(b, p);
                     }
                     Bouton(g, "ent-non", new RectangleF(x, r.Bottom - 70, 160, 44), "Annuler", "verre", Echapper, true, 15);
-                    Bouton(g, "ent-oui", new RectangleF(x + 172, r.Bottom - 70, w - 172, 44), "Choisir cette entreprise", "accent", valider, t.Count > 0, 15);
+                    if (t.Count > 0) Bouton(g, "ent-oui", new RectangleF(x + 172, r.Bottom - 70, w - 172, 44), "Choisir cette entreprise", "accent", valider, true, 15);
+                    else Bouton(g, "ent-sans", new RectangleF(x + 172, r.Bottom - 70, w - 172, 44), "Continuer sans contrat", "accent", () => { Client("PRO", null); Fermer(); }, true, 15);
                 }
             });
             ChampActif("tag");
@@ -267,16 +304,16 @@ namespace Mcie
             // Coche mais impossible pour ce profil : retire, pour que le rapport ne le reclame pas
             foreach (var l in cle.Logiciels) if (!l.Present && !ajout.Contains(l.Nom)) rep.Apps.Remove(l.Num);
             if (rep.Office != "AUCUNE") ajout.Insert(0, (rep.Office == "365" ? "Microsoft 365" : rep.Office == "2021" ? "Office 2021" : "LibreOffice"));
-            if (!poste.AnyDesk) ajout.Add("AnyDesk"); if (!rep.Particulier) ajout.Add("Aide MCIE");
+            if (!poste.AnyDesk) ajout.Add("AnyDesk"); if (!rep.Particulier) ajout.Add("Aide MCIE"); if (rep.Glpi) ajout.Add("GLPI");
             double besoin = Copie.Lister(cle, rep).Sum(f => (double)f.Octets) / 1e9 + Poste.Place;
             if (poste.Libre < besoin) { Message("Pas assez de place", string.Format("Avec ces choix, il faut {0:0} Go libres sur C:, il y en a {1:0}. Choisissez « Aucune » en bureautique, ou libérez de la place.", Math.Ceiling(besoin), poste.Libre), "Retour", null); return; }
             var lignes = new List<string[]>
             {
-                new[] { "PC", poste.Nom + "   ·   " + (rep.Particulier ? "Particulier" : rep.Profil == "CONTRAT" ? "Contrat" : "Pro") + (!rep.Particulier && rep.Secours && !poste.SessionSecours && cle.MotSecours != "" ? "   ·   avec la session " + cle.CompteSecours : "") },
+                new[] { "Client", choisie != null ? choisie.Nom : rep.Particulier ? "Particulier" : rep.Profil == "PRO" ? "Pro" : poste.Glpi ? "Entreprise non choisie" : "Sans entreprise ni GLPI", rep.Particulier ? "" : rep.Profil },
+                new[] { "PC", poste.Nom + (!rep.Particulier && rep.Secours && !poste.SessionSecours && cle.MotSecours != "" ? "   ·   avec la session " + cle.CompteSecours : "") },
                 new[] { "Windows", poste.Windows + "  →  Windows 11 " + poste.NomEdition },
                 new[] { "À installer", string.Join(", ", ajout) }
             };
-            if (rep.Glpi) lignes.Add(new[] { "GLPI", rep.NomEntreprise });
             lignes.Add(new[] { "Fond d'écran", poste.FondClient ? "Gardé (" + poste.Fond + ")" : poste.Fond == "MCIE" ? "Celui de MCIE, déjà en place" : "Fond de Windows, remplacé par celui de MCIE" });
             lignes.Add(new[] { "Gardé", "Fichiers, logiciels, comptes, réseau et lecteurs réseau" });
             var notes = new List<string>(poste.ASavoir); notes.Add("Vérifiez que le client a une sauvegarde, et fermez ses documents : le PC redémarrera tout seul.");
@@ -290,7 +327,7 @@ namespace Mcie
                 {
                     float x = r.X + 30, w = r.Width - 60, y = r.Y + 74;
                     verre.Texte(g, "Tout est bon ?", verre.Police("gras", 21), Teintes.Texte, new RectangleF(x, r.Y + 24, w, 30));
-                    foreach (var l in lignes) { verre.Texte(g, l[0], verre.Police("normal", 14), Teintes.Tiers, new RectangleF(x, y, 120, 26), -1, 0); float h = hauteur(g, l[1]); verre.Texte(g, l[1], forte, Teintes.Texte, new RectangleF(x + 124, h > 34 ? y + 2 : y, w - 124, h - 8), -1, h > 34 ? -1 : 0, h > 34); y += h; }
+                    foreach (var l in lignes) { if (l.Length > 2 && l[2] != "") Pastille(g, x + w, y + 13, 11, l[2] == "CONTRAT"); verre.Texte(g, l[0], verre.Police("normal", 14), Teintes.Tiers, new RectangleF(x, y, 120, 26), -1, 0); float h = hauteur(g, l[1]); verre.Texte(g, l[1], forte, Teintes.Texte, new RectangleF(x + 124, h > 34 ? y + 2 : y, w - 124, h - 8), -1, h > 34 ? -1 : 0, h > 34); y += h; }
                     y += 6;
                     foreach (var n in notes) { float h = verre.Mesure(g, n, police, 566).Height; using (var b = new SolidBrush(Teintes.Orange)) g.FillEllipse(b, x + 1, y + 6, 5, 5); verre.Texte(g, n, police, Teintes.Orange, new RectangleF(x + 14, y, 566, h + 3), -1, -1, true); y += h + 8; }
                     Bouton(g, "rec-non", new RectangleF(x, r.Bottom - 72, 160, 46), "Retour", "verre", Echapper, true, 15);
