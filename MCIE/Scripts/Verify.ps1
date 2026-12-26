@@ -324,6 +324,14 @@ if ($usb) {
     Copy-Item $file (Join-Path $usb 'Rapports') -Force -ErrorAction SilentlyContinue
 }
 Write-McieLog "Rapport : $file ($verdict)" ($(if ($err -eq 0) { 'OK' } else { 'ERREUR' }))
+# Le meme dans GLPI, si l'agent est sur ce PC. Listes sans noms de colonnes, dans l'ordre lu par le plugin (src/Installations.php)
+Send-McieRapportGlpi ([ordered]@{
+    v = 1; mode = $(if ($surPlace) { 'miseaniveau' } else { 'installation' }); date = $date.ToString('yyyy-MM-ddTHH:mm:sszzz'); provisoire = -not $majOk
+    nom = "$env:COMPUTERNAME"; utilisateur = "$($a.UTILISATEUR)"; windows = "$($os.Caption) $($os.Version)"; avant = $(if ($surPlace) { "$($a.WINDOWS_AVANT)" } else { '' })
+    controles = @($checks | ForEach-Object { , @("$($_.Categorie)", "$($_.Nom)", "$($_.Etat)", "$($_.Attendu)", "$($_.Constate)") })
+    durees = @($durees | ForEach-Object { , @("$($_.Nom)", [int]$_.Duree.TotalSeconds) })
+    actions = @($actions | ForEach-Object { , @("$($_.Etape)", [int]($_.Ok -eq 'True'), "$($_.Detail)") })
+})
 if ($repris) {
     if ($cfg.EDITION -eq 'Famille') { Remove-McieWifi $cfg.WIFI_SSID }
     Unregister-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Confirm:$false -ErrorAction SilentlyContinue

@@ -10,7 +10,7 @@ Les clés Pro et Famille ne contiennent rien de la mise à niveau : elles serven
 2. Il copie ce qu'il faut sur le PC, demande de retirer la clé, puis lance l'installateur de Microsoft en mise à niveau, sans mise à jour en ligne (`/dynamicupdate disable`). Fichiers, logiciels et réglages sont gardés.
 3. À la première ouverture de session sous Windows 11 : écran de progression, réglages MCIE, logiciels cochés, mises à jour et pilotes, puis rapport.
 
-Jamais touchés : le réseau (adresse IP, DNS, lecteurs), les comptes, les logiciels présents, le nom du PC, un fond d'écran ou un écran de verrouillage personnalisé, les programmes par défaut. Le rapport compare le réseau, les lecteurs et les logiciels avant et après. Pendant 10 jours, Windows peut revenir à Windows 10 (Paramètres > Système > Récupération).
+Jamais touchés : le réseau (adresse IP, DNS, lecteurs), les comptes, les logiciels présents, le nom du PC, un fond d'écran ou un écran de verrouillage personnalisé, les programmes par défaut. Le rapport compare le réseau, les lecteurs et les logiciels avant et après. Si le PC a l'agent GLPI, posé par la clé ou déjà là, ce rapport apparaît aussi sur sa fiche dans GLPI. Pendant 10 jours, Windows peut revenir à Windows 10 (Paramètres > Système > Récupération).
 
 Les réglages ajoutés aux clés servent aussi ici : UAC sur « Ne jamais m'avertir », messages de sécurité décochés, veille désactivée, écran de verrouillage, clé Office 2021. Restent ceux du client : fond d'écran et écran de verrouillage personnalisés, programmes par défaut, rangement du bureau, chiffrement du disque, pilotes (graphiques compris, donc la résolution), applications Windows.
 

@@ -97,6 +97,15 @@ try {
     Dire "Recuperation : $($recup.Taille) Mo, $($recup.Libre) Mo libres, active : $($recup.Active). Windows installe : $($recup.Windows)"
     if (-not $recup.Active) { $erreurs += 'environnement de recuperation inactif' }
     elseif ($recup.Libre -lt 250) { $erreurs += "partition de recuperation presque pleine ($($recup.Libre) Mo libres, Windows en demande 250)" }
+    # Le meme rapport, laisse a l'agent GLPI : tous les controles y sont. Rapport.ps1 essaie l'envoi lui-meme
+    $confie = Dans-Vm { $f = (Get-ItemProperty 'HKLM:\SOFTWARE\GLPI-Agent' -ErrorAction SilentlyContinue).'additional-content'; if ($f -and (Test-Path $f)) { [IO.File]::ReadAllText($f) } }
+    $lu = if ($confie) {
+        $gz = New-Object IO.Compression.GZipStream (New-Object IO.MemoryStream (, [Convert]::FromBase64String(($confie | ConvertFrom-Json).content.envs[0].val))), ([IO.Compression.CompressionMode]::Decompress)
+        (New-Object IO.StreamReader $gz, ([Text.Encoding]::UTF8)).ReadToEnd() | ConvertFrom-Json
+    }
+    $attendus = [regex]::Matches($texte, "<tr class='(OK|ATTENTION|ERREUR)'>").Count
+    Dire "Rapport pour GLPI : $(@($lu.controles).Count) controles sur $attendus, $(@($lu.durees).Count) etapes, $(@($lu.actions).Count) actions, $("$confie".Length) caracteres"
+    if (-not $lu -or @($lu.controles).Count -ne $attendus) { $erreurs += 'rapport pour GLPI absent ou incomplet' }
     # Sans vraie licence, une machine virtuelle n'est jamais activee : ce seul point est normal
     $autres = @($attentions | Where-Object { $_ -notmatch 'Activation Windows' })
     $detail = "cle en $([int]$debutPc.TotalMinutes) min, PC en $dureePc min, $($erreurs.Count) erreur(s)$(if ($erreurs) { ' : ' + ($erreurs -join ' ; ') })$(if ($autres) { ", a voir : $($autres -join ' ; ')" })"
