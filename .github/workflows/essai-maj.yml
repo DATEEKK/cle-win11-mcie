@@ -7,11 +7,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        machine: [windows-11-arm, windows-latest]
-    runs-on: ${{ matrix.machine }}
+        sorte: [entier, extrait]
+    runs-on: windows-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: Criteres de recherche
         shell: powershell
-        run: .\tests\maj\Criteres.ps1
+        run: .\tests\maj\Criteres.ps1 -Sorte ${{ matrix.sorte }}
