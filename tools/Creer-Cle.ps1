@@ -1239,8 +1239,8 @@ if (-not $Preparer) { try {
 # Elle contient des noms de clients : jamais dans ce depot public, et Ask.cmd ne la copie pas sur les PC.
 # acces.ini sert au bouton « Rafraîchir » de l'ecran de la cle, pour relire cette liste par Internet : jamais copie sur les PC non plus.
 # Agent officiel, version fixe et empreinte verifiee (pour changer de version : adresse et empreinte ci-dessous).
-$glpiVersion = '1.20'
-$glpiEmpreinte = '3767A04DE4267B7F67C2CDD6EF9AD383187143BCBD030CB4683D7D678E4970B4'
+$glpiVersion = '1.22'
+$glpiEmpreinte = 'D8C6DFDD2A6A7A59DF0B84AE848300E7602C4BDF8C6CDC30EDCEEFBC6844BA85'
 # "TAG;Description" par ligne ; ecarte les lignes "Non utilise", les doublons et les tags avec un guillemet
 function Read-TagsGlpi([string]$Fichier) {
     $octets = [IO.File]::ReadAllBytes($Fichier)
