@@ -102,7 +102,10 @@ try {
         $a = New-ScheduledTaskAction -Execute "${l}:\MISE-A-NIVEAU-WIN11.exe"; $p = New-ScheduledTaskPrincipal -UserId Client -LogonType Interactive -RunLevel Highest
         Register-ScheduledTask essai -Action $a -Principal $p -Force | Out-Null; Start-ScheduledTask essai
     }
-    Start-Sleep 40; Save-Ecran "$etat\etape-1.jpg"
+    # Premiere ouverture de session parfois longue : attend le bureau, puis la fenetre du logiciel
+    $limite = (Get-Date).AddMinutes(8); $la = $false
+    while (-not $la -and (Get-Date) -lt $limite) { Start-Sleep 6; $la = try { Dans-Vm { [bool](Get-Process MISE* -EA 0) -and [bool](Get-Process ShellExperienceHost, StartMenuExperienceHost -EA 0) } } catch { $false } }
+    Start-Sleep 60; Save-Ecran "$etat\etape-1.jpg"
     Souris 1197 392; Start-Sleep 2
     Souris 304 230; Souris 407 316; Texte 'menuiserie'; Start-Sleep 1; Save-Ecran "$etat\etape-2.jpg"
     Souris 706 587; Start-Sleep 12; Save-Ecran "$etat\etape-3.jpg"; Souris 800 587
