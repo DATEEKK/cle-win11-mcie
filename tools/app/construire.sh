@@ -11,6 +11,10 @@ mcs -target:winexe -sdk:4.5 -optimize -out:MCIE/Aide/MCIE-Aide.exe -win32icon:to
 # Mise a niveau de Windows 10 vers 11, copiee par CREER-CLE a la racine de la cle. Pas de mot comme « setup » ou « update » dans le nom : Windows demanderait les droits d'office
 mcs -target:winexe -sdk:4.5 -optimize -out:appli/MISE-A-NIVEAU-WIN11.exe -win32icon:tools/app/mcie.ico \
   -resource:MCIE/Assets/logo.png,logo.png -r:System.Windows.Forms.dll -r:System.Drawing.dll -r:System.Management.dll -r:System.Xml.dll -r:System.Security.dll -langversion:5 tools/miseaniveau/*.cs tools/app/Socle.cs MCIE/Scripts/Verre.cs
+# Transfert de donnees d'un ancien disque : lance a la fin de l'installation si la case est cochee (PostInstall.ps1), et portable a la racine de la cle
+mkdir -p MCIE/Transfert
+mcs -target:winexe -sdk:4.5 -optimize -out:MCIE/Transfert/MCIE-Transfert.exe -win32icon:tools/transfert/transfert.ico \
+  -resource:MCIE/Assets/logo.png,logo.png -r:System.Windows.Forms.dll -r:System.Drawing.dll -r:System.Management.dll -r:System.Web.Extensions.dll -langversion:5 tools/transfert/*.cs tools/app/Socle.cs MCIE/Scripts/Verre.cs
 # Installateur de l'outil d'aide : utilise par la cle, et a donner aux clients deja installes
 VAIDE=$(grep -o 'AssemblyVersion("[0-9.]*' tools/aide/Programme.cs | grep -o '[0-9]*\.[0-9]*\.[0-9]*' | head -1)
 (cd installer && makensis -V2 -DVERSION="$VAIDE" MCIE-Aide.nsi)
