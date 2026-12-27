@@ -188,7 +188,7 @@ if (-not $Reprise) {   # ===== Premiere ouverture de session (pas apres un redem
 # Telechargement des mises a jour en arriere-plan pendant les installations depuis la cle. Leur installation commence pendant celle d'Office ou de
 # LibreOffice, si le PC peut faire les deux a la fois (4 processeurs, 8 Go de memoire, pas de disque dur).
 Remove-Item (Join-Path $McieLogs 'feu-vert.txt'), (Join-Path $McieLogs 'precharge-fait.txt'), (Join-Path $McieLogs 'precharge.txt') -Force -ErrorAction SilentlyContinue
-$precharge = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSScriptRoot\Precharger-Maj.ps1`" -Parent $PID"
+$precharge = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList "-MTA -NoProfile -ExecutionPolicy Bypass -File `"$PSScriptRoot\Precharger-Maj.ps1`" -Parent $PID"
 $enMemeTemps = $false
 try {
     $m = Get-CimInstance Win32_ComputerSystem -ErrorAction Stop
