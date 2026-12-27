@@ -1,0 +1,88 @@
+19:12:43.1 Systeme : Edition
+19:12:43.1 Systeme : Version
+19:12:43.6 Systeme : Activation Windows
+19:12:43.6 Systeme : Nom NetBIOS
+19:12:43.6 Systeme : Compte utilisateur
+19:12:43.7 Systeme : Compte administrateur
+19:12:43.7 Systeme : Compte admin de secours (MCIE07)
+19:12:44.4 Systeme : Clavier
+19:12:44.4 Systeme : Fuseau horaire
+19:12:44.4 Systeme : Mot de passe auto-logon efface
+19:12:44.4 Apparence : Fond d'ecran
+19:12:44.4 Apparence : Fond d'ecran centre
+19:12:44.4 Apparence : Mode Windows sombre
+19:12:44.4 Apparence : Mode applications clair
+19:12:44.4 Apparence : Ecran de verrouillage
+19:12:44.4 Apparence : Ecran de verrouillage actif
+19:12:44.4 Effets visuels : Mode Parametres personnalises
+19:12:44.5 Effets visuels : Animations generales (UIEffects)
+19:12:44.5 Effets visuels : Faire disparaitre ou apparaitre les menus
+19:12:44.5 Effets visuels : Fondu des menus
+19:12:44.5 Effets visuels : Afficher les listes modifiables (animation)
+19:12:44.5 Effets visuels : Faire defiler regulierement la zone de liste
+19:12:44.5 Effets visuels : Faire disparaitre les elements du menu apres un clic
+19:12:44.5 Effets visuels : Faire disparaitre ou apparaitre les infobulles
+19:12:44.5 Effets visuels : Fondu des infobulles
+19:12:44.5 Effets visuels : Ombres sous le pointeur de la souris
+19:12:44.5 Effets visuels : Ombre sous les fenetres
+19:12:44.5 Effets visuels : Animer les controles a l'interieur des fenetres
+19:12:44.5 Effets visuels : Activer Peek
+19:12:44.5 Effets visuels : Miniatures au lieu d'icones
+19:12:44.5 Effets visuels : Contenu des fenetres pendant deplacement (non)
+19:12:44.5 Effets visuels : Rectangle de selection translucide (non)
+19:12:44.5 Effets visuels : Animations barre des taches (non)
+19:12:44.5 Effets visuels : Animer reduction/agrandissement (non)
+19:12:44.5 Effets visuels : Enregistrer miniatures barre des taches (non)
+19:12:44.5 Effets visuels : Lisser les polices ecran
+19:12:44.5 Effets visuels : Ombres nom des icones du bureau
+19:12:44.5 Securite : Assistance a distance desactivee
+19:12:44.5 Securite : Smart App Control desactive
+19:12:44.5 Securite : Chiffrement automatique du disque desactive
+19:12:44.6 Securite : Disque C: non chiffre
+19:12:44.6 Securite : SmartScreen Windows desactive
+19:12:44.6 Securite : Controle de compte (UAC) : ne jamais avertir
+19:12:44.6 Securite : SmartScreen Edge desactive
+19:12:44.6 Securite : Scripts PowerShell autorises
+19:12:44.7 Securite : Mots de passe sans expiration
+19:12:44.7 Windows : Edge : demarrage anticipe (non)
+19:12:44.7 Windows : Edge : arriere-plan (non)
+19:12:44.7 Windows : Applis suggerees desactivees
+19:12:44.7 Windows : Demarrage rapide desactive
+19:12:44.7 Windows : Widgets desactives
+19:12:44.7 Windows : Applis liees au materiel bloquees
+19:12:44.7 Windows : Recherche en grand dans la barre des taches
+19:12:44.7 Windows : Icone Ce PC
+19:12:44.7 Windows : Menu Demarrer ferme a l'arrivee sur le bureau
+19:12:44.7 Windows : Icone Corbeille
+19:12:44.9 Windows : Mise en veille
+19:12:44.9 Windows : Raccourci Documents sur le bureau
+19:12:44.9 Windows : Raccourci Téléchargements sur le bureau
+19:12:44.9 Windows : Barre des taches : programmes par defaut retires (fichier OEM)
+19:12:45.0 Windows : Edge epingle dans la barre des taches
+19:12:45.0 Windows : Evenement dans le journal apres une panne
+19:12:45.0 Windows : Redemarrage automatique apres un ecran bleu (non)
+19:12:45.0 Windows : Fichier de vidage (aucun)
+19:12:45.1 Windows : Liste des systemes au demarrage (non)
+19:12:45.1 Windows : Raccourci Edge sur le bureau
+19:12:45.2 Windows : Applications Windows retirees
+19:12:45.3 Sauvegarde : Protection du systeme sur C:
+19:12:45.4 Sauvegarde : Espace max points de restauration
+19:12:45.4 Sauvegarde : Point de restauration final
+19:12:45.6 Applications : Google Chrome
+19:12:45.6 Applications : VLC
+19:12:45.6 Applications : WinRAR
+19:12:45.6 Applications : Adobe Reader
+19:12:45.6 Applications : Microsoft 365
+19:12:45.6 Applications : AnyDesk
+19:12:46.4 Applications : Code AnyDesk
+19:12:46.4 Applications : Agent GLPI
+19:12:46.4 Applications : GLPI : TAG de l'entreprise
+19:12:46.5 Applications : GLPI : service de l'agent
+19:12:46.5 Applications : Chrome navigateur par defaut
+19:12:46.5 Applications : Chrome : barre de favoris toujours visible
+19:12:46.5 Applications : AdBlock dans Chrome
+19:12:46.5 Applications : Adobe lecteur PDF par defaut
+19:12:46.5 Mises a jour : Windows et pilotes
+19:12:46.5 Mises a jour : Pilotes facultatifs
+19:12:46.7 Mises a jour : Materiel sans pilote
+19:12:46.7 Mises a jour : Pilote graphique
