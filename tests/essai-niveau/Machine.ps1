@@ -14,7 +14,7 @@ function New-Reseau {
 }
 function New-Machine([string]$Cle, [string]$Disque) {
     $d = if ($Disque) { @{ VHDPath = $Disque } } else { @{ NewVHDPath = 'D:\vm\disque.vhdx'; NewVHDSizeBytes = 100GB } }
-    New-VM -Name $vm -Generation 2 -MemoryStartupBytes 6GB -Path D:\vm -SwitchName MCIE-NAT @d | Out-Null
+    New-VM -Name $vm -Generation 2 -MemoryStartupBytes 8GB -Path D:\vm -SwitchName MCIE-NAT @d | Out-Null
     Set-VMMemory $vm -DynamicMemoryEnabled $false; Set-VMProcessor $vm -Count 4
     Set-VM $vm -CheckpointType Disabled -AutomaticCheckpointsEnabled $false
     try { Set-VMKeyProtector -VMName $vm -NewLocalKeyProtector; Enable-VMTPM -VMName $vm } catch { Dire "TPM : $_" }
