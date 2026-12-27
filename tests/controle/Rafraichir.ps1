@@ -37,7 +37,7 @@ Dismount-VHD $cle; Dire 'Cle reduite prete'
 [void](Wait-Job $tache); New-Reseau
 $n = 0
 foreach ($c in $Cas) {
-    $n++; Dire "===== Cas $c"
+    $n++; Dire "===== Cas $c (jeton de $("$env:JETON".Length) caracteres)"
     $l = (Mount-VHD $cle -Passthru | Get-Disk | Get-Partition | Where-Object DriveLetter | Select-Object -First 1).DriveLetter
     Set-Content "${l}:\MCIE\GLPI\tags.txt" "ESSAI1;Entreprise Essai Un`r`nESSAI2;Entreprise Essai Deux; SANS CONTRAT" -Encoding ASCII
     Set-Content "${l}:\MCIE\GLPI\acces.ini" "LISTE=https://api.github.com/repos/$env:GITHUB_REPOSITORY/contents/tests/controle/entreprises-essai.txt?ref=$env:GITHUB_SHA", "TOKEN=$env:JETON" -Encoding ASCII
@@ -48,11 +48,9 @@ foreach ($c in $Cas) {
     [IO.File]::WriteAllText("${l}:\MCIE\WinPE\Ask.cmd", $ask.Replace($repere, "$repere`r`nstart `"`" /b cmd /c `"%SRC%\MCIE\WinPE\essai.cmd`" %SRC%"))
     Set-Content "${l}:\MCIE\WinPE\essai.cmd" @'
 @echo off
-for /l %%i in (1,1,24) do (
+for /l %%i in (1,1,12) do (
   echo ----- %%i !time! %time%>> X:\essai-reseau.txt
-  if %%i lss 4 ipconfig /all >> X:\essai-reseau.txt 2>&1
-  if %%i gtr 3 ipconfig >> X:\essai-reseau.txt 2>&1
-  if %%i equ 2 (sc query dhcp & sc query dnscache & sc query nlasvc & net start) >> X:\essai-reseau.txt 2>&1
+  if %%i equ 1 ipconfig /all >> X:\essai-reseau.txt 2>&1
   copy /y X:\essai-reseau.txt %1\essai-reseau.txt >nul 2>&1
   copy /y X:\mcie-winpe.log %1\essai-journal.txt >nul 2>&1
   copy /y X:\mcie-liste.txt %1\essai-liste.txt >nul 2>&1
@@ -65,7 +63,7 @@ wpeutil shutdown
     $pret = 0; while ($pret -lt 2 -and ((Get-Date) - $debut).TotalSeconds -lt 150) { Start-Sleep 4; if ((Save-Ecran "$etat\ecran.jpg") -gt 0.5) { $pret++ } else { $pret = 0 } }
     Dire "Ecran affiche apres $([int]((Get-Date) - $debut).TotalSeconds) s"; Start-Sleep 25
     Souris 250 211; Start-Sleep 1; Texte 'menuiserie'; Start-Sleep 1; [void](Save-Ecran "$etat\$c-absente.jpg"); Souris 627 664; Dire 'Clic sur Rafraichir'
-    for ($i = 1; $i -le 12; $i++) { Start-Sleep 5; [void](Save-Ecran "$etat\$c-$i.jpg") }
+    for ($i = 1; $i -le 6; $i++) { Start-Sleep 5; [void](Save-Ecran "$etat\$c-$i.jpg") }
     $limite = (Get-Date).AddMinutes(4); while ((Get-VM $vm).State -ne 'Off' -and (Get-Date) -lt $limite) { Start-Sleep 3 }
     if ((Get-VM $vm).State -ne 'Off') { Dire 'Arret force'; Stop-VM $vm -TurnOff -Force }
     Get-VMHardDiskDrive $vm | Remove-VMHardDiskDrive; Remove-VM $vm -Force
