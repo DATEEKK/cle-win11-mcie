@@ -169,17 +169,6 @@ function Set-McieChromePret([switch]$Dernier) {
     if ($r.Ok -or $Dernier) { Add-Action 'Google Chrome' $r.Ok $r.Detail } else { Write-McieLog "Google Chrome : $($r.Detail)" }
 }
 
-# Protection du systeme sur C:. Une fois active, Windows Update fait un point de restauration avant ce qu'il installe et Windows garde une copie de tout
-# ce qui est remplace : pendant l'installation d'un PC neuf, du temps perdu. Elle est donc activee a l'etape 9, juste avant le point de restauration.
-function Enable-McieProtection {
-    try {
-        Enable-ComputerRestore -Drive 'C:\' -ErrorAction Stop
-        # Mise a niveau : une reserve deja reglee reste (la reduire effacerait des points de restauration ou des sauvegardes)
-        if (-not $surPlace -or -not (Get-CimInstance Win32_ShadowStorage -ErrorAction SilentlyContinue)) { vssadmin Resize ShadowStorage /For=C: /On=C: /MaxSize=$($cfg.PROTECTION_MAX) | Out-Null }
-        Add-Action 'Protection du systeme' $true "Activee sur C: (max $($cfg.PROTECTION_MAX))"
-    } catch { Add-Action 'Protection du systeme' $false "$_" }
-}
-
 # Le menu Demarrer ne s'ouvre plus tout seul a l'arrivee sur le bureau (voir Specialize.ps1)
 Set-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'StartShownOnUpgrade' 1
 
@@ -304,12 +293,15 @@ try {
 } catch { Add-Action 'Raccourcis du bureau' $false "$_" }
 
 # ---------------------------------------------------------------- 2. Protection du systeme
-# Mise a niveau : des maintenant, Windows garde ainsi un point de restauration d'avant les mises a jour. Installation neuve : juste avant le point final.
-if ($surPlace) {
-    Set-McieProgression 2 4 'Protection du système'
-    Write-McieLog 'Protection du systeme' ETAPE
-    Enable-McieProtection
-}
+Set-McieProgression 2 4 'Protection du système'
+Write-McieLog 'Protection du systeme' ETAPE
+try {
+    Enable-ComputerRestore -Drive 'C:\' -ErrorAction Stop
+    # Mise a niveau : une reserve deja reglee reste (la reduire effacerait des points de restauration ou des sauvegardes)
+    if (-not $surPlace -or -not (Get-CimInstance Win32_ShadowStorage -ErrorAction SilentlyContinue)) { vssadmin Resize ShadowStorage /For=C: /On=C: /MaxSize=$($cfg.PROTECTION_MAX) | Out-Null }
+    Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore' 'SystemRestorePointCreationFrequency' 0
+    Add-Action 'Protection du systeme' $true "Activee sur C: (max $($cfg.PROTECTION_MAX))"
+} catch { Add-Action 'Protection du systeme' $false "$_" }
 
 # ---------------------------------------------------------------- 3. Activation Windows
 if ($cfg.CLE_WINDOWS) {
@@ -804,8 +796,6 @@ if ($tagGlpi -and $a.CLIENT -ne 'CONTRAT' -and @(Get-Content -LiteralPath $McieE
 Write-McieLog 'Point de restauration' ETAPE
 Set-McieProgression 93 96 'Création du point de restauration'
 Start-McieEtape 'Point de restauration'
-if (-not ($results | Where-Object { $_.Etape -eq 'Protection du systeme' -and $_.Ok })) { Enable-McieProtection }
-Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore' 'SystemRestorePointCreationFrequency' 0   # sans cela, un seul point par jour
 # Il se fait pendant la derniere recherche de mises a jour, qui ne change rien au PC. S'il y a encore quelque chose a installer, il est attendu d'abord.
 $point = Start-Job { param($nom) Checkpoint-Computer -Description $nom -RestorePointType MODIFY_SETTINGS -ErrorAction Stop } -ArgumentList $cfg.POINT_RESTAURATION
 function Wait-MciePoint {
