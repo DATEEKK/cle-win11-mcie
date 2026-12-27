@@ -1,0 +1,17 @@
+name: Essai Windows Update
+on:
+  push:
+    branches: [essai-maj]
+permissions:
+  contents: read
+concurrency:
+  group: essai-maj
+  cancel-in-progress: true
+jobs:
+  essai:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - shell: powershell
+        run: .\tests\essai-maj\Mesure-Maj.ps1
