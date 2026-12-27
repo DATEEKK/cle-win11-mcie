@@ -128,6 +128,11 @@ try {
     if (-not $env:JETON -or -not (Test-Path "${l}:\MCIE\GLPI\tags.txt")) { throw 'liste des entreprises absente de la cle, ou pas de jeton pour la relire' }
     Set-Content "${l}:\MCIE\GLPI\acces.ini" "LISTE=https://api.github.com/repos/$env:GITHUB_REPOSITORY/contents/tests/controle/entreprises-essai.txt?ref=$env:GITHUB_SHA", "TOKEN=$env:JETON" -Encoding ASCII
     Copy-Item "${l}:\MCIE\GLPI" D:\glpi-cle -Recurse   # liste d'origine, remise avant chaque installation (« Rafraîchir » la complete)
+    # La machine virtuelle n'a aucune puce connue : quelques pilotes de la cle lui sont donnes comme si c'etait les siens (une carte graphique et dix autres)
+    $index = "${l}:\Pilotes\index.txt"; $li = @(Get-Content $index -Encoding ASCII); $vus = @{}
+    $choix = @(@($li | Where-Object { $_ -match ';Video[^;]*\.wim' } | Select-Object -First 1) + @($li | Where-Object { $_ -match '\.cab(;|$)' -and -not $vus["$(($_ -split ';')[1])"] -and ($vus["$(($_ -split ';')[1])"] = 1) } | Select-Object -First 10))
+    Add-Content $index @($choix | ForEach-Object { $q = $_ -split ';', 2; "MSFT1000;$($q[1])" }) -Encoding ASCII
+    foreach ($c in $choix) { $f = ($c -split ';')[1]; Dire "   pilote donne a la machine : $f ($([int]((Get-Item "${l}:\Pilotes\$f").Length / 1MB)) Mo)" }
     Dismount-VHD $cle
     New-Reseau
     foreach ($ligne0 in $lignes) {
