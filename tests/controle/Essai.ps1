@@ -5,7 +5,7 @@
 # Une cle Pro : c'est la seule qui a le compte de secours, dont l'essai a besoin pour lire le resultat.
 # Un mois sur deux, le client est sans contrat : son entreprise manque sur la cle et s'ajoute avec « Rafraîchir », et la cle envoie elle-meme son
 # rapport a GLPI. L'autre mois, il est sous contrat : l'agent GLPI est installe. -Client PRO ou CONTRAT pour choisir.
-param([string]$Nom, [int]$Numero, [ValidateSet('', 'PRO', 'CONTRAT')][string]$Client, [switch]$Publier, [switch]$SansAlerte, [string]$Branche = 'veille', [int]$Minutes = 300)
+param([string]$Nom, [int]$Numero, [ValidateSet('', 'PRO', 'CONTRAT')][string]$Client, [ValidateSet('', 'OUI', 'PASSER')][string]$Transfert, [switch]$Publier, [switch]$SansAlerte, [string]$Branche = 'veille', [int]$Minutes = 300)
 $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
 $repo = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $etat = 'D:\etat'; $vm = 'MCIE-ESSAI'; $fin = (Get-Date).AddMinutes($Minutes); $chrono = [Diagnostics.Stopwatch]::StartNew()
@@ -68,6 +68,20 @@ try {
     # seconde de la liste ; sans contrat, celle qui manque, cherchee puis trouvee apres « Rafraîchir »), nom, nom du PC, continuer, confirmer.
     # Refait si le disque ne se remplit pas : l'ecran a pu tarder a s'afficher.
     New-Reseau
+    if ($Transfert -eq 'OUI') {
+        # Ancien disque invente : un profil Jean avec bureau, documents, PST, Chrome et Firefox
+        $ancienDisque = 'D:\vm\ancien.vhdx'; New-VHD -Path $ancienDisque -SizeBytes 2GB -Dynamic | Out-Null
+        $da = Mount-VHD $ancienDisque -Passthru | Get-Disk; Initialize-Disk -Number $da.Number -PartitionStyle GPT
+        $pa = New-Partition -DiskNumber $da.Number -UseMaximumSize -AssignDriveLetter; Format-Volume -Partition $pa -FileSystem NTFS -NewFileSystemLabel 'Ancien' -Confirm:$false | Out-Null
+        $J = "$($pa.DriveLetter):\Users\Jean"
+        $f = @{ 'NTUSER.DAT' = 'registre'; 'Desktop\note.txt' = 'note du bureau'; 'Documents\rapport.docx' = ('r' * 50000); 'Documents\Compta\bilan.xlsx' = ('b' * 200000)
+            'Pictures\photo.jpg' = ('j' * 300000); 'Documents\Fichiers Outlook\archive.pst' = ('p' * 100000); 'AppData\Roaming\Microsoft\Signatures\Jean.htm' = '<p>Jean</p>'
+            'AppData\Local\Google\Chrome\User Data\Local State' = '{"os_crypt":{"encrypted_key":"ANCIEN"},"profile":{"info_cache":{"Default":{"name":"Jean"}}}}'
+            'AppData\Local\Google\Chrome\User Data\Default\Preferences' = '{}'; 'AppData\Local\Google\Chrome\User Data\Default\Bookmarks' = '{"favoris":1}'
+            'AppData\Roaming\Mozilla\Firefox\profiles.ini' = '[Profile0]'; 'AppData\Roaming\Mozilla\Firefox\Profiles\abc.default\logins.json' = '{}' }
+        foreach ($k in $f.Keys) { $c = Join-Path $J $k; New-Item -ItemType Directory -Force (Split-Path $c) | Out-Null; [IO.File]::WriteAllText($c, $f[$k]) }
+        Dismount-VHD $ancienDisque; Dire "Ancien disque prepare : $($f.Count) fichiers dans Users\Jean"
+    }
     $disquePc = 'D:\vm\disque.vhdx'; New-Machine $cle $disquePc
     Dire 'Machine virtuelle demarree'
     $lance = $false
@@ -83,6 +97,8 @@ try {
         }
         if ($essai -gt 1) { Souris 360 380; Vider; Souris 360 482; Vider }
         Souris 360 380; Texte 'Client Essai'; Souris 360 482; Texte 'PC-ESSAI'; Start-Sleep 1
+        # Case « Transfert » des options (3e tuile, la cle a le compte de secours) : cochee une fois seulement, meme si l'ecran est refait
+        if ($Transfert -and -not $transfertCoche) { Souris 526 585; $transfertCoche = $true; Start-Sleep 1 }
         [void](Save-Ecran "$etat\questions-$essai.jpg"); Souris 919 706; Start-Sleep 2; [void](Save-Ecran "$etat\confirmation-$essai.jpg"); Souris 742 571
         $limite = (Get-Date).AddMinutes(4)
         while (-not $lance -and (Get-Date) -lt $limite) { Start-Sleep 5; [void](Save-Ecran "$etat\ecran.jpg"); $lance = (Get-Item $disquePc).Length -gt 1GB }
@@ -98,6 +114,25 @@ try {
         if ($ligne -and $ligne -ne $avant) { $avant = $ligne; Dire "   $ligne"; $n++; if ($n % 5 -eq 0) { Copy-Item "$etat\ecran.jpg" ("$etat\etape-{0:000}.jpg" -f $n) -Force } }
         if ($ligne -match '^[1-9]') { break }
         # La fenetre PowerShell de la fin, cochee au depart, attend le technicien : refermee ici (la seule lancee sans rien apres son nom)
+        # Transfert de donnees : l'ancien disque est branche a chaud (disque virtuel prepare sur l'hote), puis l'utilitaire est pilote a la souris
+        # comme par un technicien. Fenetre de 980 x 680 au centre de l'ecran (1280 x 800, barre des taches de 48) : origine 150, 36.
+        if ($Transfert -and $ligne -match 'Transfert de donnees : attente' -and -not $transfertFait) {
+            $transfertFait = $true; Start-Sleep 15; [void](Save-Ecran "$etat\transfert-0.jpg")
+            if ($Transfert -eq 'OUI') {
+                Add-VMHardDiskDrive -VMName $vm -ControllerType SCSI -ControllerNumber 0 -ControllerLocation 2 -Path $ancienDisque
+                Start-Sleep 10; Dans-Vm { Get-Disk | Where-Object IsOffline | Set-Disk -IsOffline $false; Get-Disk | Where-Object IsReadOnly | Set-Disk -IsReadOnly $false; Get-Volume | Select-Object DriveLetter, FileSystemLabel | Out-String } | ForEach-Object { Dire "   volumes : $(($_ -replace '\s+', ' ').Trim())" }
+                Start-Sleep 5; Souris 650 193; Start-Sleep 5; [void](Save-Ecran "$etat\transfert-1-profils.jpg")
+                Souris 450 259; Start-Sleep 2; Souris 928 667; Start-Sleep 6; [void](Save-Ecran "$etat\transfert-2-choix.jpg")
+                Souris 928 667; Start-Sleep 3; [void](Save-Ecran "$etat\transfert-3-lance.jpg")
+                $limite = (Get-Date).AddMinutes(5)
+                while ((Get-Date) -lt $limite -and -not (Dans-Vm { Test-Path C:\MCIE\Logs\transfert.ini })) { Start-Sleep 5 }
+                Start-Sleep 3; [void](Save-Ecran "$etat\transfert-4-fin.jpg"); Souris 928 667
+            } else {
+                Souris 318 667; Start-Sleep 2; [void](Save-Ecran "$etat\transfert-1-passer.jpg")
+                Invoke-CimMethod (Clavier) -MethodName TypeKey -Arguments @{ keyCode = [uint32]0x0D } | Out-Null
+            }
+            Start-Sleep 5; [void](Save-Ecran "$etat\transfert-5-apres.jpg")
+        }
         if ($ligne -match 'attente de sa fermeture') { [void](Save-Ecran "$etat\powershell.jpg"); Dans-Vm { Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -match 'powershell\.exe"?\s*$' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force } } }
     }
     Start-Sleep 60; [void](Save-Ecran "$etat\fin.jpg")
@@ -140,6 +175,20 @@ try {
     elseif ($pc.Tag -or $envois.Count -ne 1 -or $envois[0].tag -ne 'ESSAI3' -or $envois[0].content.hardware.name -ne $pc.Nom -or $envois[0].content.bios.ssn -ne "MCIE-$($envois[0].content.hardware.uuid)" -or -not $envois[0].content.remote_mgmt.id) { $erreurs += 'envoi a GLPI d''un client sans contrat incorrect' }
     if ($reglages -notmatch '(?m)^AIDE_MCIE=OUI' -and $pc.Aide) { $erreurs += "Aide MCIE devait rester de cote : $($pc.Aide -join ', ')" }
     if ($pc.Restes) { $erreurs += "reste sur le PC : $($pc.Restes -join ', ')" }
+    if ($Transfert) {
+        $ti = @{}; Get-Content "$etat\pc-transfert.ini" -Encoding UTF8 -ErrorAction SilentlyContinue | ForEach-Object { if ($_ -match '^\uFEFF?([A-Z_]+)=(.*)$') { $ti[$Matches[1]] = $Matches[2] } }
+        $ligneRapport = @(& $lignes 'OK') + $erreurs + $attentions | Where-Object { $_ -match 'Transfert de donn' }
+        $glpiTransfert = @($lu.controles | Where-Object { "$($_ | ConvertTo-Json -Compress)" -match 'Transfert de donn' } | ForEach-Object { $_ | ConvertTo-Json -Compress })
+        Dire "Transfert : STATUT=$($ti.STATUT), $($ti.FICHIERS), $($ti.TAILLE), erreurs $($ti.ERREURS) ; rapport : $($ligneRapport -join ' / ') ; GLPI : $($glpiTransfert -join ' / ')"
+        $dest = if ($ti.DESTINATION) { $ti.DESTINATION } else { 'C:\Users\Client Essai' }
+        $copies = Dans-Vm { @('Desktop\note.txt', 'Documents\Compta\bilan.xlsx', 'Documents\Fichiers Outlook\archive.pst', 'AppData\Local\Google\Chrome\User Data\Default\Bookmarks') | Where-Object { Test-Path (Join-Path $using:dest $_) } }
+        $attendu = if ($Transfert -eq 'OUI') { 'FAIT' } else { 'IGNORE' }
+        if ($ti.STATUT -ne $attendu) { $erreurs += "transfert : $attendu attendu, $($ti.STATUT) lu" }
+        if (-not $ligneRapport) { $erreurs += 'transfert absent du rapport' }
+        if (-not $glpiTransfert) { $erreurs += 'transfert absent du rapport pour GLPI' }
+        if ($Transfert -eq 'OUI' -and @($copies).Count -ne 4) { $erreurs += "fichiers transferes : $(@($copies).Count) sur 4 dans le profil du client" }
+        if ($Transfert -eq 'PASSER' -and @($copies).Count) { $erreurs += 'des fichiers ont ete copies sans transfert' }
+    }
     # Sans vraie licence, une machine virtuelle n'est jamais activee : ce seul point est normal
     $autres = @($attentions | Where-Object { $_ -notmatch 'Activation Windows' })
     $detail = "cle en $([int]$debutPc.TotalMinutes) min, PC en $dureePc min, $($erreurs.Count) erreur(s)$(if ($erreurs) { ' : ' + ($erreurs -join ' ; ') })$(if ($autres) { ", a voir : $($autres -join ' ; ')" })"
