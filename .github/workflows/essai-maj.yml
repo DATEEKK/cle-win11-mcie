@@ -2,16 +2,16 @@ name: Essai Windows Update
 on:
   push:
     branches: [essai-maj]
-permissions:
-  contents: read
-concurrency:
-  group: essai-maj
-  cancel-in-progress: true
 jobs:
   essai:
-    runs-on: windows-latest
-    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [windows-11-arm, windows-latest]
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v5
-      - shell: powershell
-        run: .\tests\essai-maj\Mesure-Maj.ps1
+      - uses: actions/checkout@v4
+      - name: Criteres de recherche
+        shell: powershell
+        run: .\tests\maj\Criteres.ps1
