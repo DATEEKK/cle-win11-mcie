@@ -26,10 +26,10 @@ function Read-Rapport([int]$Secondes) {
         if ($c.Request.ContentType -match 'zlib') { [void]$m.ReadByte(); [void]$m.ReadByte(); $flux = New-Object IO.Compression.DeflateStream $m, ([IO.Compression.CompressionMode]::Decompress) }
         elseif ($c.Request.ContentType -match 'gzip') { $flux = New-Object IO.Compression.GZipStream $m, ([IO.Compression.CompressionMode]::Decompress) } else { $flux = $m }
         $texte = (New-Object IO.StreamReader $flux, ([Text.Encoding]::UTF8)).ReadToEnd()
+        $script:recu = @{ Texte = $texte; Agent = $c.Request.Headers['GLPI-Agent-ID']; Type = $c.Request.ContentType }   # avant Close, qui les vide
         $r = [Text.Encoding]::UTF8.GetBytes('{"status":"ok","expiration":24,"tasks":{"inventory":{"server":"glpi","version":"11.0.8"}}}')
         $c.Response.ContentType = 'application/json'; $c.Response.OutputStream.Write($r, 0, $r.Length); $c.Response.Close()
-        Write-Host "   recu : $($c.Request.ContentType), $($texte.Length) caracteres"
-        $script:recu = @{ Texte = $texte; Agent = $c.Request.Headers['GLPI-Agent-ID']; Type = $c.Request.ContentType }
+        Write-Host "   recu : $($script:recu.Type), $($texte.Length) caracteres"
         if ($texte -match '"MCIE_RAPPORT",\s*"val"\s*:\s*"([^"]+)"' -or $texte -match '"val"\s*:\s*"([^"]+)",\s*"key"\s*:\s*"MCIE_RAPPORT"') {
             $gz = New-Object IO.Compression.GZipStream (New-Object IO.MemoryStream (, [Convert]::FromBase64String($Matches[1]))), ([IO.Compression.CompressionMode]::Decompress)
             return (New-Object IO.StreamReader $gz, ([Text.Encoding]::UTF8)).ReadToEnd() | ConvertFrom-Json
