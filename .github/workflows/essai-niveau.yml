@@ -1,11 +1,11 @@
 name: Essai reel mise a niveau
 on:
   push:
-    branches: [essai-niveau-2-9-0]
+    branches: [essai-niveau-avant]
 permissions:
   contents: write
 concurrency:
-  group: essai-niveau-2-9-0
+  group: essai-niveau-avant
   cancel-in-progress: true
 jobs:
   essai:
