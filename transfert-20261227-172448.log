@@ -1,0 +1,10 @@
+﻿17:24:48  === Transfert de données MCIE 1.0.3 sur runnervm8z2it
+17:24:48  Ancien profil : D:\Users\Jean   ->   nouveau profil : C:\Users\runneradmin
+17:24:48  Éléments : Bureau, Documents, Images, Téléchargements, Musique, Vidéos, Favoris, Outlook, Google Chrome, Mozilla Firefox   ·   fichier déjà présent et différent : garder les deux
+17:24:48  Inventaire : 28 fichiers, 1,2 Mo
+17:24:48  ERREUR    C:\Users\runneradmin\AppData\Local\Google\Chrome\User Data\Default : accès refusé (code 5)
+17:24:48  LAISSÉ    C:\Users\runneradmin\AppData\Local\Google\Chrome\User Data\Default : impossible à mettre de côté, ses données restent celles de ce PC
+17:24:48  RENOMMÉ   C:\Users\runneradmin\Documents\rapport.docx existe déjà : copié en rapport (ancien PC).docx
+17:24:48  RENOMMÉ   C:\Users\runneradmin\Documents\jumeau.txt existe déjà : copié en jumeau (ancien PC).txt
+17:24:48  CHROME    profils ajoutés à Local State : Profile 1
+17:24:48  === Fin : ERREURS. 24 copiés (1,2 Mo), 1 déjà présents, 2 renommés « (ancien PC) », 0 remplacés, 0 gardés tels quels sur ce PC, 0 restés dans le nuage, 1 erreurs

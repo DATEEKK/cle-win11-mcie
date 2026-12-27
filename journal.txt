@@ -1,0 +1,7 @@
+﻿17:25:21  === Transfert de données MCIE 1.0.3 sur runnervm8z2it
+17:25:21  Ancien profil : D:\Users\Jean   ->   nouveau profil : C:\Users\runneradmin
+17:25:21  Éléments : Bureau, Documents, Images, Téléchargements, Musique, Vidéos, Favoris, Outlook, Google Chrome, Mozilla Firefox   ·   fichier déjà présent et différent : garder les deux
+17:25:21  Inventaire : 28 fichiers, 1,2 Mo
+17:25:21  MIS DE CÔTÉ C:\Users\runneradmin\AppData\Local\Google\Chrome\User Data\Default -> C:\Users\runneradmin\AppData\Local\Google\Chrome\User Data\Default avant-transfert 2
+17:25:21  CHROME    profils ajoutés à Local State : Default, Profile 1
+17:25:21  === Fin : FAIT. 3 copiés (30 o), 25 déjà présents, 0 renommés « (ancien PC) », 0 remplacés, 0 gardés tels quels sur ce PC, 0 restés dans le nuage, 0 erreurs
