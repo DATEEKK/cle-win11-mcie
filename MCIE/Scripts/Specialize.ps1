@@ -42,8 +42,7 @@ if ($LASTEXITCODE -eq 0) {
 # --- Chrome et Adobe Reader : installes avant la creation du compte pour devenir le navigateur et le lecteur PDF par defaut ---
 # Windows protege ces choix : la seule methode officielle est un fichier d'associations, applique a chaque NOUVEAU compte.
 # Les logiciels doivent donc etre deja la a la premiere ouverture de session (PostInstall.ps1 les installe s'ils ont manque ici).
-# Chrome est lance maintenant et s'installe pendant le retrait des applications Windows. Windows n'installe qu'un .msi a la fois : Adobe part des que
-# Chrome a fini, sans attendre la fin des retraits (Step-McieAvantCompte, entre deux retraits).
+# Chrome est lance maintenant et s'installe pendant le retrait des applications Windows ; Adobe ensuite (Windows n'installe qu'un .msi a la fois).
 function Start-McieAvantCompte([string]$Motif) {
     $app = Get-McieApps | Where-Object { $_.Nom -match $Motif -and @("$($a.APPS)" -split '\s+') -contains $_.Num } | Select-Object -First 1
     if (-not $app) { return $null }
@@ -64,30 +63,23 @@ function Wait-McieAvantCompte($Suivi) {
     }
     return $true
 }
-$chromeLance = Start-McieAvantCompte 'Chrome'; $adobeLance = $null; $adobeParti = $false
-function Step-McieAvantCompte {
-    if ($script:adobeParti -or ($chromeLance -and $chromeLance.Lance -and -not $chromeLance.Lance.P.HasExited)) { return }
-    $script:adobeParti = $true; $script:adobeLance = Start-McieAvantCompte 'Adobe'
-}
+$chromeLance = Start-McieAvantCompte 'Chrome'
 
 # --- Applications Windows retirees ---
 Get-AppxProvisionedPackage -Online | Where-Object { $McieAppsRetirees -contains $_.DisplayName } | ForEach-Object {
     $p = $_
     try { Remove-AppxProvisionedPackage -Online -PackageName $p.PackageName -ErrorAction Stop | Out-Null; Write-McieLog "Retire : $($p.DisplayName)" }
     catch { Write-McieLog "Retrait $($p.DisplayName) : $_" ERREUR }
-    Step-McieAvantCompte
 }
 # Internet Explorer, Enregistreur d'actions, Quick Assist (ancien) : fonctionnalites a la demande
 Get-WindowsCapability -Online | Where-Object { $_.State -eq 'Installed' -and $_.Name -match '^(Browser\.InternetExplorer|App\.StepsRecorder|App\.Support\.QuickAssist)~' } | ForEach-Object {
     $c = $_
     try { Remove-WindowsCapability -Online -Name $c.Name -ErrorAction Stop | Out-Null; Write-McieLog "Retire : $($c.Name)" }
     catch { Write-McieLog "Retrait $($c.Name) : $_" ERREUR }
-    Step-McieAvantCompte
 }
 # Fonctionnalites multimedia (ancien Lecteur Windows Media)
 try { Disable-WindowsOptionalFeature -Online -FeatureName MediaPlayback -NoRestart -ErrorAction Stop | Out-Null; Write-McieLog 'Retire : MediaPlayback' }
 catch { Write-McieLog "Retrait MediaPlayback : $_" ERREUR }
-Step-McieAvantCompte
 
 # --- Outil "Aide MCIE" : avant la premiere ouverture de session, sinon Windows ne peut pas l'epingler ---
 # Pas sur les cles Famille, ni quand il est mis de cote (AIDE_MCIE dans config.ini)
@@ -120,8 +112,7 @@ Write-McieLog "Barre des taches : Explorateur$(if ($avecAide) { ' et Aide MCIE' 
 
 # --- Fin de Chrome, puis Adobe Reader : programmes par defaut des comptes crees ensuite ---
 $chrome = Wait-McieAvantCompte $chromeLance
-if (-not $adobeParti) { $adobeLance = Start-McieAvantCompte 'Adobe' }
-$adobe = Wait-McieAvantCompte $adobeLance
+$adobe = Wait-McieAvantCompte (Start-McieAvantCompte 'Adobe')
 $lignes = @()
 if ($chrome) { $lignes += '.htm', '.html', 'http', 'https' | ForEach-Object { "  <Association Identifier=`"$_`" ProgId=`"ChromeHTML`" ApplicationName=`"Google Chrome`" />" } }
 if ($adobe) {

@@ -169,17 +169,6 @@ function Set-McieChromePret([switch]$Dernier) {
     if ($r.Ok -or $Dernier) { Add-Action 'Google Chrome' $r.Ok $r.Detail } else { Write-McieLog "Google Chrome : $($r.Detail)" }
 }
 
-# Protection du systeme sur C:. Une fois active, Windows Update fait un point de restauration avant ce qu'il installe et Windows garde une copie de tout
-# ce qui est remplace : pendant l'installation d'un PC neuf, du temps perdu. Elle est donc activee a l'etape 9, juste avant le point de restauration.
-function Enable-McieProtection {
-    try {
-        Enable-ComputerRestore -Drive 'C:\' -ErrorAction Stop
-        # Mise a niveau : une reserve deja reglee reste (la reduire effacerait des points de restauration ou des sauvegardes)
-        if (-not $surPlace -or -not (Get-CimInstance Win32_ShadowStorage -ErrorAction SilentlyContinue)) { vssadmin Resize ShadowStorage /For=C: /On=C: /MaxSize=$($cfg.PROTECTION_MAX) | Out-Null }
-        Add-Action 'Protection du systeme' $true "Activee sur C: (max $($cfg.PROTECTION_MAX))"
-    } catch { Add-Action 'Protection du systeme' $false "$_" }
-}
-
 # Le menu Demarrer ne s'ouvre plus tout seul a l'arrivee sur le bureau (voir Specialize.ps1)
 Set-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'StartShownOnUpgrade' 1
 
@@ -188,7 +177,7 @@ if (-not $Reprise) {   # ===== Premiere ouverture de session (pas apres un redem
 # Telechargement des mises a jour en arriere-plan pendant les installations depuis la cle. Leur installation commence pendant celle d'Office ou de
 # LibreOffice, si le PC peut faire les deux a la fois (4 processeurs, 8 Go de memoire, pas de disque dur).
 Remove-Item (Join-Path $McieLogs 'feu-vert.txt'), (Join-Path $McieLogs 'precharge-fait.txt'), (Join-Path $McieLogs 'precharge.txt') -Force -ErrorAction SilentlyContinue
-$precharge = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSScriptRoot\Precharger-Maj.ps1`" -Parent $PID"
+$precharge = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList "-MTA -NoProfile -ExecutionPolicy Bypass -File `"$PSScriptRoot\Precharger-Maj.ps1`" -Parent $PID"
 $enMemeTemps = $false
 try {
     $m = Get-CimInstance Win32_ComputerSystem -ErrorAction Stop
@@ -304,12 +293,15 @@ try {
 } catch { Add-Action 'Raccourcis du bureau' $false "$_" }
 
 # ---------------------------------------------------------------- 2. Protection du systeme
-# Mise a niveau : des maintenant, Windows garde ainsi un point de restauration d'avant les mises a jour. Installation neuve : juste avant le point final.
-if ($surPlace) {
-    Set-McieProgression 2 4 'Protection du système'
-    Write-McieLog 'Protection du systeme' ETAPE
-    Enable-McieProtection
-}
+Set-McieProgression 2 4 'Protection du système'
+Write-McieLog 'Protection du systeme' ETAPE
+try {
+    Enable-ComputerRestore -Drive 'C:\' -ErrorAction Stop
+    # Mise a niveau : une reserve deja reglee reste (la reduire effacerait des points de restauration ou des sauvegardes)
+    if (-not $surPlace -or -not (Get-CimInstance Win32_ShadowStorage -ErrorAction SilentlyContinue)) { vssadmin Resize ShadowStorage /For=C: /On=C: /MaxSize=$($cfg.PROTECTION_MAX) | Out-Null }
+    Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore' 'SystemRestorePointCreationFrequency' 0
+    Add-Action 'Protection du systeme' $true "Activee sur C: (max $($cfg.PROTECTION_MAX))"
+} catch { Add-Action 'Protection du systeme' $false "$_" }
 
 # ---------------------------------------------------------------- 3. Activation Windows
 if ($cfg.CLE_WINDOWS) {
@@ -450,7 +442,8 @@ elseif ($a.OFFICE -in '365', '2021' -and -not (Test-McieALaMain "Office $($a.OFF
             $pret = $null
             # Office n'affiche rien : le bureau et Chrome sont regles pendant ce temps, puis les mises a jour s'installent en meme temps que lui
             if (-not $bureauFait) {
-                try { Set-McieBureau; if (Test-McieInternet) { Set-McieChromePret } } catch { Write-McieLog "Reglages pendant Office : $_" ERREUR }
+                # Mise a niveau d'un petit PC (moins de 8 Go, disque dur) : Chrome n'a pas le temps de s'ouvrir pendant Office, il est regle a la fin
+                try { Set-McieBureau; if ((-not $surPlace -or $enMemeTemps) -and (Test-McieInternet)) { Set-McieChromePret } } catch { Write-McieLog "Reglages pendant Office : $_" ERREUR }
                 if ($enMemeTemps) { Set-McieFeuVert 'oui' }
             }
             while (-not $p.HasExited) {
@@ -804,19 +797,10 @@ if ($tagGlpi -and $a.CLIENT -ne 'CONTRAT' -and @(Get-Content -LiteralPath $McieE
 Write-McieLog 'Point de restauration' ETAPE
 Set-McieProgression 93 96 'Création du point de restauration'
 Start-McieEtape 'Point de restauration'
-if (-not ($results | Where-Object { $_.Etape -eq 'Protection du systeme' -and $_.Ok })) { Enable-McieProtection }
-Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore' 'SystemRestorePointCreationFrequency' 0   # sans cela, un seul point par jour
-# Il se fait pendant la derniere recherche de mises a jour, qui ne change rien au PC. S'il y a encore quelque chose a installer, il est attendu d'abord.
-$point = Start-Job { param($nom) Checkpoint-Computer -Description $nom -RestorePointType MODIFY_SETTINGS -ErrorAction Stop } -ArgumentList $cfg.POINT_RESTAURATION
-function Wait-MciePoint {
-    if (-not $script:point) { return }
-    try {
-        if (-not (Wait-Job $script:point -Timeout 900)) { throw 'pas fini au bout de 15 min' }
-        Receive-Job $script:point -ErrorAction Stop | Out-Null
-        Add-Action 'Point de restauration' $true $cfg.POINT_RESTAURATION
-    } catch { Add-Action 'Point de restauration' $false "$_" }
-    Remove-Job $script:point -Force -ErrorAction SilentlyContinue; $script:point = $null
-}
+try {
+    Checkpoint-Computer -Description $cfg.POINT_RESTAURATION -RestorePointType MODIFY_SETTINGS -ErrorAction Stop
+    Add-Action 'Point de restauration' $true $cfg.POINT_RESTAURATION
+} catch { Add-Action 'Point de restauration' $false "$_" }
 
 # ---------------------------------------------------------------- 9 bis. Derniere recherche de mises a jour, juste avant la fin
 # Un pilote peut n'etre propose qu'une fois celui d'un autre composant en place, ou quelques minutes apres le reste.
@@ -828,7 +812,6 @@ if ($majVerifiees) {
             $toutes = @(Find-McieMaj)
             $aFaire = @($toutes | Where-Object { -not $_.Bloquee -and ($_.Importante -or $_.Essais -lt 2) })
             if (-not $aFaire) { break }
-            Wait-MciePoint
             $r = Install-McieListe $aFaire 96 96
             Add-Action 'Mises a jour Windows et pilotes (derniere recherche)' ($r.Echecs.Count -eq 0) ("{0} installee(s) sur {1} : {2}" -f $r.Installees, $aFaire.Count, (@($aFaire | ForEach-Object Titre) -join ' / '))
             if ($r.Redemarrage) { Restart-McieInstallation }
@@ -839,7 +822,6 @@ if ($majVerifiees) {
         Save-McieEtatMaj
     } catch { Write-McieLog "Derniere recherche de mises a jour : $_" ERREUR }
 }
-Wait-MciePoint
 
 # ---------------------------------------------------------------- 10. Fenetre PowerShell administrateur pour le technicien
 # Seulement si la case a ete cochee au debut. Vide, sur toutes les editions. L'installation attend qu'elle soit fermee, puis fait la verification et le rapport.

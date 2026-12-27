@@ -714,26 +714,15 @@ function Get-McieMisesAJour($Session) {
     if ($nomMax -and $nomPc -match '^\d\dH\d$' -and $nomPc -gt $nomMax) { $nomMax = $nomPc }
     $essais = Read-McieIni $McieEssaisMaj
     $chercheur = $Session.CreateUpdateSearcher()
-    # Sans precision, Windows Update ne rend que ce qui est "a installer" : les pilotes proposes en option se demandent en plus.
-    # Les deux d'abord en une seule recherche, deux fois plus rapide ; si elle echoue, l'une apres l'autre.
-    $normales = 'IsInstalled=0 and IsHidden=0'; $enOption = "IsInstalled=0 and IsHidden=0 and DeploymentAction='OptionalInstallation'"
-    $Global:McieFacultatifs = 'non'; $trouvees = @()
-    try {
-        $resultat = $chercheur.Search("$normales or $enOption")
-        if ($resultat.ResultCode -eq 2) {
-            $trouvees = @(foreach ($u in $resultat.Updates) { if ($u.Type -eq 2 -or -not $u.BrowseOnly) { $u } })
-            $Global:McieFacultatifs = 'oui'
-        }
-    } catch { Write-McieLog "Recherche groupee : $_" }
-    if ($McieFacultatifs -eq 'non') {
-        $resultat = $chercheur.Search($normales)
-        if ($resultat.ResultCode -notin 2, 3) { throw "recherche Windows Update incomplete (code $($resultat.ResultCode))" }
-        $trouvees = @(foreach ($u in $resultat.Updates) { if ($u.Type -eq 2 -or -not $u.BrowseOnly) { $u } })
-    }
+    $resultat = $chercheur.Search('IsInstalled=0 and IsHidden=0')
+    if ($resultat.ResultCode -notin 2, 3) { throw "recherche Windows Update incomplete (code $($resultat.ResultCode))" }
+    $trouvees = @(foreach ($u in $resultat.Updates) { if ($u.Type -eq 2 -or -not $u.BrowseOnly) { $u } })
+    # Sans precision, Windows Update ne rend que ce qui est "a installer" : les pilotes proposes en option se demandent a part
     # Un echec ici n'arrete pas les autres mises a jour : il est signale dans le rapport.
+    $Global:McieFacultatifs = 'non'
     for ($i = 1; $i -le 3 -and $McieFacultatifs -eq 'non'; $i++) {
         try {
-            $option = $chercheur.Search($enOption)
+            $option = $chercheur.Search("IsInstalled=0 and IsHidden=0 and DeploymentAction='OptionalInstallation'")
             if ($option.ResultCode -notin 2, 3) { throw "code $($option.ResultCode)" }
             $trouvees += @(foreach ($u in $option.Updates) { if ($u.Type -eq 2) { $u } })
             $Global:McieFacultatifs = 'oui'
