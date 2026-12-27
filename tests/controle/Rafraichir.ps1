@@ -12,7 +12,9 @@ $tache = Start-Job { Install-WindowsFeature DHCP -IncludeManagementTools | Out-N
 Save-Catalogue "$cache\products.cab" 60 26300; & "$sys32\expand.exe" "$cache\products.cab" "$cache\products.xml" | Out-Null
 [xml]$x = Get-Content "$cache\products.xml" -Raw
 $f = $x.SelectNodes('//File') | Where-Object { $_.LanguageCode -eq 'fr-fr' -and $_.Architecture -eq 'x64' -and $_.FileName -match 'CLIENTCONSUMER' -and (Get-VersionFichier $_.FileName).Version.Major -le 26300 } | Sort-Object { (Get-VersionFichier $_.FileName).Version } | Select-Object -Last 1
-Dire $f.FileName; & $curl --silent --fail --location --output D:\vm\win.esd $f.FilePath; if ($LASTEXITCODE) { throw "curl $LASTEXITCODE" }
+Dire $f.FileName; $taille = [long]$f.Size; $pas = [long][Math]::Ceiling($taille / 8)
+$pr = 0..7 | ForEach-Object { Start-Process $curl "--silent --fail --location --retry 3 --range $($_ * $pas)-$([Math]::Min($taille, ($_ + 1) * $pas) - 1) --output D:\vm\part$_ $($f.FilePath)" -PassThru -WindowStyle Hidden }; $pr | Wait-Process
+$sortieEsd = [IO.File]::Create('D:\vm\win.esd'); 0..7 | ForEach-Object { $e = [IO.File]::OpenRead("D:\vm\part$_"); $e.CopyTo($sortieEsd, 4MB); $e.Close(); Remove-Item "D:\vm\part$_" }; $sortieEsd.Close(); if ((Get-Item D:\vm\win.esd).Length -ne $taille) { throw 'telechargement incomplet' }
 Dire 'Telecharge'
 $images = Get-WindowsImage -ImagePath D:\vm\win.esd; $images | ForEach-Object { Dire "$($_.ImageIndex) $($_.ImageName)" }
 $cle = 'D:\vm\cle.vhdx'; New-VHD -Path $cle -SizeBytes 12GB -Dynamic | Out-Null
@@ -61,14 +63,14 @@ wpeutil shutdown
     Dismount-VHD $cle
     $disquePc = "D:\vm\disque-$n.vhdx"; New-Machine $cle $disquePc; $debut = Get-Date
     $pret = 0; while ($pret -lt 2 -and ((Get-Date) - $debut).TotalSeconds -lt 150) { Start-Sleep 4; if ((Save-Ecran "$etat\ecran.jpg") -gt 0.5) { $pret++ } else { $pret = 0 } }
-    Dire "Ecran affiche apres $([int]((Get-Date) - $debut).TotalSeconds) s"; Start-Sleep 5
+    Dire "Ecran affiche apres $([int]((Get-Date) - $debut).TotalSeconds) s"; Start-Sleep 25
     Souris 250 211; Start-Sleep 1; Texte 'menuiserie'; Start-Sleep 1; [void](Save-Ecran "$etat\$c-absente.jpg"); Souris 627 664; Dire 'Clic sur Rafraichir'
     for ($i = 1; $i -le 12; $i++) { Start-Sleep 5; [void](Save-Ecran "$etat\$c-$i.jpg") }
     $limite = (Get-Date).AddMinutes(4); while ((Get-VM $vm).State -ne 'Off' -and (Get-Date) -lt $limite) { Start-Sleep 3 }
     if ((Get-VM $vm).State -ne 'Off') { Dire 'Arret force'; Stop-VM $vm -TurnOff -Force }
     Get-VMHardDiskDrive $vm | Remove-VMHardDiskDrive; Remove-VM $vm -Force
     $l = (Mount-VHD $cle -Passthru | Get-Disk | Get-Partition | Where-Object DriveLetter | Select-Object -First 1).DriveLetter
-    foreach ($x in 'essai-journal.txt', 'essai-liste.txt', 'essai-reseau.txt') { Write-Host "--- $x"; if (Test-Path "${l}:\$x") { Get-Content "${l}:\$x" -Encoding Oem | Where-Object { $_.Trim() } | Write-Host } else { Write-Host '(absent)' } }
+    foreach ($j in 'essai-journal.txt', 'essai-liste.txt', 'essai-reseau.txt') { Write-Host "--- $j"; if (Test-Path "${l}:\$j") { Get-Content "${l}:\$j" -Encoding Oem | Where-Object { $_.Trim() } | Write-Host } else { Write-Host '(absent)' } }
     Write-Host '--- tags.txt de la cle'; Get-Content "${l}:\MCIE\GLPI\tags.txt" -Encoding UTF8 | Write-Host
     Dismount-VHD $cle
 }
