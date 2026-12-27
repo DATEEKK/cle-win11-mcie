@@ -1,5 +1,3 @@
 BASE=9c990bb
-apres PRO
 avant PRO
-apres2 CONTRAT
-avant2 CONTRAT
+apres PRO

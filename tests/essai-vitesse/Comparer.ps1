@@ -96,6 +96,19 @@ function Install-Pc([string]$Quoi, [string]$Client) {
     $pc = Dans-Vm { [pscustomobject]@{ Tag = "$((Get-ItemProperty 'HKLM:\SOFTWARE\GLPI-Agent' -ErrorAction SilentlyContinue).tag)"; Envois = 0 } }
     $envois = @(Get-Content D:\suivi\glpi.txt -Encoding UTF8 -ErrorAction SilentlyContinue)
     Dire "$Quoi : $([regex]::Matches($texte, "<tr class='(OK|ATTENTION|ERREUR)'>").Count) controles, agent GLPI $(if ($pc.Tag) { "TAG $($pc.Tag)" } else { 'absent' }), $($envois.Count) envoi(s) de la cle"
+    # OneDrive : pose par Windows a un moment variable. Ce qui le lance, puis ce que donne un simple redemarrage du PC
+    $lire = {
+        $s = (Get-LocalUser | Where-Object { $_.Enabled -and $_.Name -notin 'MCIE07', 'Administrateur' } | Select-Object -First 1).SID.Value
+        "OneDrive present : $(@(Get-Item 'C:\Users\*\AppData\Local\Microsoft\OneDrive\OneDrive.exe', 'C:\Program Files\Microsoft OneDrive\OneDrive.exe' -Force -ErrorAction SilentlyContinue | ForEach-Object { "$($_.FullName) $($_.VersionInfo.ProductVersion)" }) -join ' ; ')"
+        "OneDriveSetup.exe de Windows : $((Get-Item C:\Windows\System32\OneDriveSetup.exe, C:\Windows\SysWOW64\OneDriveSetup.exe -ErrorAction SilentlyContinue | ForEach-Object { "$($_.FullName) $($_.VersionInfo.ProductVersion)" }) -join ' ; ')"
+        foreach ($c in "HKEY_USERS\$s\Software\Microsoft\Windows\CurrentVersion\Run", "HKEY_USERS\$s\Software\Microsoft\Windows\CurrentVersion\RunOnce", "HKEY_USERS\$s\Software\Microsoft\Windows\CurrentVersion\RunNotification", 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Run') { $k = Get-Item "Registry::$c" -ErrorAction SilentlyContinue; if ($k) { foreach ($n in $k.GetValueNames()) { "$($c -replace '^.*\\') : $n = $($k.GetValue($n))" } } }
+        Get-CimInstance Win32_Process -Filter "Name='OneDriveSetup.exe'" | ForEach-Object { "en cours : $($_.CommandLine), depuis $($_.CreationDate)" }
+        Get-ChildItem 'C:\Users\*\AppData\Local\Microsoft\OneDrive\setup\logs\*', 'C:\Windows\Temp\OneDrive*', 'C:\Windows\Logs\OneDrive*' -Force -ErrorAction SilentlyContinue | ForEach-Object { "journal : $($_.FullName) $($_.LastWriteTime)" }
+        Get-ChildItem C:\Windows\Prefetch\ONEDRIVE* -Force -ErrorAction SilentlyContinue | ForEach-Object { "deja lance : $($_.Name) $($_.CreationTime)" }
+    }
+    try { Dans-Vm $lire | ForEach-Object { Dire "   fin : $_" } } catch { Dire "   OneDrive non lu : $_" }
+    Dans-Vm { Restart-Computer -Force }; Start-Sleep 60
+    foreach ($m in 1, 3, 6, 10) { Start-Sleep $(if ($m -eq 1) { 60 } else { 150 }); try { [void](Save-Ecran "$etat\$Quoi-redemarre-$m.jpg"); Dans-Vm $lire | ForEach-Object { Dire "   redemarre, tour $m : $_" } } catch { Dire "   tour $m non lu : $_" } }
     # Tout ce qui a ete regle : registre, services, logiciels, pour comparer les deux versions
     try { $e = Dans-Vm ([scriptblock]::Create([IO.File]::ReadAllText("$listeEtat"))); [IO.File]::WriteAllLines("$etat\$Quoi-etat-pc.txt", [string[]]$e) } catch { Dire "   etat du PC non lu : $_" }
     Stop-VM $vm -TurnOff -Force; Remove-VM $vm -Force; Remove-Item $disquePc -Force
