@@ -6,6 +6,8 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 ## Pro
 
 ### 27 décembre 2026
+- Installation plus rapide : chaque mise à jour s'installe dès qu'elle est téléchargée, pendant qu'Office s'installe
+- Rapport de fin prêt plus vite : dernière recherche de mises à jour en arrière-plan, et contrôle de l'activation immédiat
 - Client sans contrat : le nom du PC, le code AnyDesk et le rapport de fin arrivent dans GLPI, sans installer d'agent sur le PC
 - Entreprise absente de la liste : la vérifier dans GLPI est obligatoire, et le bouton « Rafraîchir » relit la liste par Internet
 - Entreprise pas encore notée sans contrat dans GLPI : le technicien peut cocher « Pro, sans contrat » à la main
@@ -73,6 +75,10 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 
 ## Famille
 
+### 27 décembre 2026
+- Installation plus rapide : chaque mise à jour s'installe dès qu'elle est téléchargée, pendant qu'Office ou LibreOffice s'installe
+- Rapport de fin prêt plus vite : dernière recherche de mises à jour en arrière-plan, et contrôle de l'activation immédiat
+
 ### 23 décembre 2026
 - Le Wi-Fi de l'atelier est effacé du PC même après une coupure de courant à la toute fin de l'installation
 - Clé déjà faite : le logiciel la reconnaît et demande s'il faut la mettre à jour ou la refaire
@@ -123,6 +129,8 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 ## Mise à niveau
 
 ### 27 décembre 2026
+- Mise à niveau plus rapide : mises à jour et réglages du bureau faits pendant qu'Office s'installe
+- Rapport de fin prêt plus vite : dernière recherche de mises à jour en arrière-plan, et contrôle de l'activation immédiat
 - Client sans contrat : le nom du PC, le code AnyDesk et le rapport de fin arrivent dans GLPI, sans installer d'agent sur le PC
 - Entreprise absente de la liste : la vérifier dans GLPI est obligatoire, et le bouton « Rafraîchir » relit la liste par Internet
 - Entreprise pas encore notée sans contrat dans GLPI : le technicien peut cocher « Pro, sans contrat » à la main
