@@ -10,7 +10,7 @@ concurrency:
 jobs:
   essai:
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 4
     steps:
       - uses: actions/checkout@v5
       - shell: powershell

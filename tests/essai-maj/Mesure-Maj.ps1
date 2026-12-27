@@ -12,8 +12,8 @@ $pci = @(Get-ChildItem HKLM:\SYSTEM\CurrentControlSet\Enum\PCI -ErrorAction Sile
 $h = $acpi | Where-Object { $_ -notmatch ' ' } | Select-Object -First 1
 Set-Content D:\p\cle\Pilotes\index.txt "$h;Video\NVIDIA_1.wim;nv2.inf", "$h;Divers\un.cab", 'VEN_FFFF&DEV_0001;Divers\absent.cab', "$h;Divers\mauvais.cab", "$h;Divers\un.cab", 'TOUS;Divers\Dossier un' -Encoding ASCII
 $t = [IO.File]::ReadAllText("$env:GITHUB_WORKSPACE\MCIE\WinPE\Ask.cmd")
-$i = $t.IndexOf(':PILOTES' + "`r`n"); $j = $t.IndexOf('rem  :FIN_COPIE')
-$test = "@echo off`r`nsetlocal EnableExtensions EnableDelayedExpansion`r`nset ""SRC=D:\p\cle""`r`ncall :PILOTES`r`necho PRIS=[%PRIS%] VIDEO=[%VIDEO_CLE%] APRES=[%PIL_APRES%]`r`nmkdir W:\MCIE-Temp`r`n>X:\fond.cmd echo @echo off`r`n>>X:\fond.cmd echo call X:\pilotes.cmd`r`n>>X:\fond.cmd echo ^>X:\apres.txt echo suite`r`nstart """" /b cmd /c X:\fond.cmd`r`necho pendant`r`ncall :FIN_PILOTES`r`necho fini`r`nexit /b`r`n" + $t.Substring($i, $j - $i)
+$i = $t.IndexOf("`r`n:PILOTES`r`n") + 2; $j = $t.IndexOf('rem  :FIN_COPIE')
+$test = "@echo off`r`nsetlocal EnableExtensions EnableDelayedExpansion`r`nset ""SRC=D:\p\cle""`r`ncall :PILOTES`r`necho PRIS=[%PRIS%] VIDEO=[%VIDEO_CLE%] APRES=[%PIL_APRES%]`r`nmkdir W:\MCIE-Temp`r`n>X:\fond.cmd echo @echo off`r`n>>X:\fond.cmd echo cmd /c X:\pilotes.cmd`r`n>>X:\fond.cmd echo ^>X:\pilotes-finis.txt echo 1`r`n>>X:\fond.cmd echo ^>X:\apres.txt echo suite`r`nstart """" /b cmd /c X:\fond.cmd`r`necho pendant`r`ncall :FIN_PILOTES`r`necho fini`r`nexit /b`r`n" + $t.Substring($i, $j - $i)
 [IO.File]::WriteAllText('D:\p\test.cmd', $test); cmd /c D:\p\test.cmd; Start-Sleep 2
 '--- pilotes.cmd'; Get-Content X:\pilotes.cmd; '--- journal'; Get-Content X:\pilotes-journal.txt; "un-par-un : $(Test-Path X:\un-par-un.txt), suite : $(Test-Path X:\apres.txt)"
 '--- disque'; Get-ChildItem W:\ -Recurse -File | ForEach-Object FullName

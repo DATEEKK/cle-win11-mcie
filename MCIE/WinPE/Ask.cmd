@@ -394,8 +394,9 @@ if defined SECOND set "PIL_APRES=1"
 rem Dossier de travail de dism sur le disque : la memoire de l'installeur est trop petite pour les gros pilotes
 mkdir W:\MCIE-Temp 2>nul
 > X:\fond.cmd echo @echo off
-if not defined PIL_APRES >> X:\fond.cmd echo call X:\pilotes.cmd
->> X:\fond.cmd echo call X:\copie.cmd
+if not defined PIL_APRES >> X:\fond.cmd echo cmd /c X:\pilotes.cmd
+>> X:\fond.cmd echo ^>X:\pilotes-finis.txt echo 1
+>> X:\fond.cmd echo cmd /c X:\copie.cmd
 if not defined SECOND start "" /b cmd /c X:\fond.cmd
 
 rem ---------------- Installation de Windows ----------------
@@ -426,8 +427,7 @@ rem Pilotes de la cle ajoutes a Windows (non bloquant). Decompresses pendant la 
 rem une seule commande dism au lieu d'une par pilote.
 if defined PRIS (
   echo   Ajout des pilotes de ce PC ^(carte graphique, reseau, Wi-Fi...^)...
-  if defined PIL_APRES cmd /c X:\pilotes.cmd
-  call :FIN_PILOTES
+  if defined PIL_APRES (cmd /c X:\pilotes.cmd) else call :FIN_PILOTES
   type X:\pilotes-journal.txt >> "%LOG%" 2>nul
   if exist X:\un-par-un.txt set "UN_PAR_UN=1"
   if not defined UN_PAR_UN (
@@ -674,7 +674,7 @@ rem  milliers de petits fichiers sur la cle. PRIS : il y en a au moins un. PIL_A
 :PILOTES
 > X:\pilotes.cmd echo @echo off
 >> X:\pilotes.cmd echo ^>X:\pilotes-journal.txt echo Pilotes de ce PC :
-if not exist "%SRC%\Pilotes\index.txt" goto PILOTES_FIN
+if not exist "%SRC%\Pilotes\index.txt" exit /b 0
 set "EXPAND=%SystemRoot%\System32\expand.exe"
 if not exist "%EXPAND%" (
   set "EXPAND=W:\Windows\System32\expand.exe"
@@ -708,11 +708,9 @@ for /f "usebackq tokens=1-3 delims=;" %%a in ("%SRC%\Pilotes\index.txt") do if d
   rem 3e colonne : seul fichier .inf a garder, un pilote NVIDIA en a un par marque de PC
   if not "%%c"=="" >> X:\pilotes.cmd echo for /f "delims=" %%%%i in ^('dir /b /s "W:\MCIE-Pilotes\%%b\*.inf"'^) do if /i not "%%%%~nxi"=="%%c" del /f /q "%%%%i"
 )
-:PILOTES_FIN
->> X:\pilotes.cmd echo ^>X:\pilotes-finis.txt echo 1
 exit /b 0
 
-rem  :FIN_PILOTES -> attend la fin de X:\pilotes.cmd
+rem  :FIN_PILOTES -> attend la fin de X:\pilotes.cmd, lance pendant la copie de Windows
 :FIN_PILOTES
 if exist X:\pilotes-finis.txt exit /b 0
 ping -n 2 127.0.0.1 >nul
