@@ -12,6 +12,9 @@ on:
       numero:
         description: Son numero, par exemple 29500
         required: false
+      transfert:
+        description: OUI (transfert pilote) ou PASSER (Ne pas faire de transfert), vide = case decochee
+        required: false
       client:
         description: PRO (sans contrat) ou CONTRAT (vide = un mois sur deux)
         required: false
@@ -28,6 +31,7 @@ jobs:
       NOM: ${{ inputs.nom }}
       NUMERO: ${{ inputs.numero }}
       CLIENT: ${{ inputs.client }}
+      TRANSFERT: ${{ inputs.transfert }}
     steps:
       - uses: actions/checkout@v5
       - name: Cle, puis installation de Windows
@@ -35,6 +39,7 @@ jobs:
         run: |
           $version = @{}; if ($env:NOM) { $version = @{ Nom = $env:NOM; Numero = [int]$env:NUMERO } }
           if ($env:CLIENT) { $version.Client = $env:CLIENT }
+          if ($env:TRANSFERT) { $version.Transfert = $env:TRANSFERT }
           # Une autre branche essaie un changement pas encore publie : rien ne va dans l'etat affiche par MCIE-CLE
           if ($env:GITHUB_REF_NAME -eq 'main') { $version.Publier = $true }
           .\tests\controle\Essai.ps1 @version
