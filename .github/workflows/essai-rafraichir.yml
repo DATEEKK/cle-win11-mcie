@@ -1,0 +1,17 @@
+# Essai court du bouton « Rafraîchir » dans le vrai installeur de Windows. Seulement sur la branche d'essai, jamais sur main.
+name: Essai Rafraichir
+on:
+  push:
+    branches: [essai-rafraichir]
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      JETON: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - shell: powershell
+        run: .\tests\controle\Rafraichir.ps1 -Cas (Get-Content tests\controle\cas.txt)
