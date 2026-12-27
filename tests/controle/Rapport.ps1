@@ -70,8 +70,8 @@ try {
     Write-Host "   envoye : $($recu.Texte -replace '("val":")[^"]{40,}', '$1...')"
     $e = $recu.Texte | ConvertFrom-Json; $c = $e.content
     $noms = { param($o) (@($o.PSObject.Properties.Name) | Sort-Object) -join ',' }
-    $voulu = "MCIE-cle|$env:COMPUTERNAME|ESSAI2|123456789|anydesk|MCIE_RAPPORT|action,content,deviceid,itemtype,tag|envs,hardware,remote_mgmt,versionclient|name"
-    $lu = "$($c.versionclient)|$($c.hardware.name)|$($e.tag)|$($c.remote_mgmt.id)|$($c.remote_mgmt.type)|$($c.envs.key)|$(& $noms $e)|$(& $noms $c)|$(& $noms $c.hardware)"
+    $voulu = "MCIE-cle|$env:COMPUTERNAME|ESSAI2|123456789|anydesk|MCIE_RAPPORT|action,content,deviceid,itemtype,tag|bios,envs,hardware,remote_mgmt,versionclient|name,uuid|$($recu.Agent)|MCIE-$($recu.Agent)|ssn"
+    $lu = "$($c.versionclient)|$($c.hardware.name)|$($e.tag)|$($c.remote_mgmt.id)|$($c.remote_mgmt.type)|$($c.envs.key)|$(& $noms $e)|$(& $noms $c)|$(& $noms $c.hardware)|$($c.hardware.uuid)|$($c.bios.ssn)|$(& $noms $c.bios)"
     if ($lu -ne $voulu -or $recu.Agent -notmatch '^[0-9a-f-]{36}$' -or $recu.Type -notmatch '^application/json' -or $e.deviceid -notmatch '-\d{4}(-\d\d){5}$') { throw "envoi different de ce qui est prevu : $lu, $($recu.Type), $($e.deviceid)" }
     $limite = (Get-Date).AddSeconds(30)
     while ((Get-Date) -lt $limite -and ((Test-Path $McieEnvoi) -or (Get-ScheduledTask -TaskName $tache -ErrorAction SilentlyContinue))) { Start-Sleep 1 }

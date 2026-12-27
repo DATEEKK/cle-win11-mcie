@@ -180,7 +180,9 @@ namespace Mcie
                 // La liste de la cle dit si l'entreprise est sous contrat
                 Titre(g, "Client", x, y, w, erreurClient, !cle.GlpiLa || rep.Profil == "" ? "" : poste.Glpi ? "GLPI est déjà sur ce PC" : !rep.Glpi ? "Sans GLPI" : rep.Profil == "CONTRAT" ? "GLPI complet" : "GLPI : nom du PC, AnyDesk et rapport"); y += 24;
                 if (cle.GlpiLa) { EntrepriseChoisie(g, new RectangleF(x, y, w, 46)); y += 54; }
-                Action<string> client = p => { if (rep.Profil == p) return; if (cle.GlpiLa) FeuilleEntreprise(); else Client(p, null); };       // avec la liste, c'est l'entreprise qui coche la case
+                // Avec la liste, c'est l'entreprise qui coche la case. Une entreprise sous contrat peut etre passee « sans contrat » a la main (GLPI ne
+                // l'a pas encore notee ainsi), jamais l'inverse : un contrat se decide dans GLPI
+                Action<string> client = p => { if (rep.Profil == p) return; if (!cle.GlpiLa) Client(p, null); else if (choisie != null && choisie.Contrat) Client(p, choisie); else FeuilleEntreprise(); };
                 Tuile(g, "cl-pro", new RectangleF(x, y, m, 48), "Pro, sans contrat", rep.Profil == "PRO", true, () => client("PRO"));
                 Tuile(g, "cl-contrat", new RectangleF(x + m + 10, y, m, 48), "Contrat", rep.Profil == "CONTRAT", true, () => client("CONTRAT")); y += 64;
             }
@@ -238,7 +240,7 @@ namespace Mcie
                     {
                         var avant = new HashSet<string>(cle.Entreprises.Select(e1 => e1.Tag)); cle.LireEntreprises(l); majNeuves = cle.Entreprises.Count(e1 => !avant.Contains(e1.Tag));
                         // L'entreprise deja choisie le reste, avec son contrat d'aujourd'hui
-                        if (choisie != null && page == "questions") { var n = cle.Entreprises.FirstOrDefault(e1 => e1.Tag == choisie.Tag); if (n == null) Client("", null); else Client(n.Contrat ? "CONTRAT" : "PRO", n); }
+                        if (choisie != null && page == "questions") { var n = cle.Entreprises.FirstOrDefault(e1 => e1.Tag == choisie.Tag); if (n == null) Client("", null); else Client(n.Contrat == choisie.Contrat ? rep.Profil : n.Contrat ? "CONTRAT" : "PRO", n); }
                     }
                     vise = defil = 0; Invalidate();
                 });

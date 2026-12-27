@@ -20,8 +20,9 @@ if (-not $code) {
 }
 $attendre = -not $code -and $jours -lt 1 -and (Test-Path "${env:ProgramFiles(x86)}\AnyDesk*", "$env:ProgramFiles\AnyDesk*") -contains $true
 if (-not $attendre) {
-    # « MCIE-cle » : a ce nom, le plugin MCIE de GLPI reconnait un PC sans agent
-    $contenu = [ordered]@{ versionclient = 'MCIE-cle'; hardware = @{ name = $e.NOM } }
+    # « MCIE-cle » : a ce nom, le plugin MCIE de GLPI reconnait un PC sans agent. Le numero, tire au hasard une fois par PC, evite que GLPI
+    # confonde deux PC du meme nom ; ce n'est ni celui de la carte mere, ni le vrai numero de serie
+    $contenu = [ordered]@{ versionclient = 'MCIE-cle'; hardware = [ordered]@{ name = $e.NOM; uuid = $e.AGENT }; bios = @{ ssn = "MCIE-$($e.AGENT)" } }
     if ($code) { $contenu.remote_mgmt = @(@{ id = $code; type = 'anydesk' }) }
     $contenu.envs = @(@{ key = 'MCIE_RAPPORT'; val = $e.RAPPORT })
     $corps = ConvertTo-Json ([ordered]@{ action = 'inventory'; deviceid = $e.APPAREIL; itemtype = 'Computer'; tag = $e.TAG; content = $contenu }) -Depth 5 -Compress

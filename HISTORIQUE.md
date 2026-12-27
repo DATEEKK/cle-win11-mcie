@@ -8,6 +8,7 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 ### 27 décembre 2026
 - Client sans contrat : le nom du PC, le code AnyDesk et le rapport de fin arrivent dans GLPI, sans installer d'agent sur le PC
 - Entreprise absente de la liste : la vérifier dans GLPI est obligatoire, et le bouton « Rafraîchir » relit la liste par Internet
+- Entreprise pas encore notée sans contrat dans GLPI : le technicien peut cocher « Pro, sans contrat » à la main
 - Icônes du bureau rangées en colonnes et « Démarrage et récupération » réglé, comme sur les clés Famille
 
 ### 26 décembre 2026
@@ -123,6 +124,7 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 ### 27 décembre 2026
 - Client sans contrat : le nom du PC, le code AnyDesk et le rapport de fin arrivent dans GLPI, sans installer d'agent sur le PC
 - Entreprise absente de la liste : la vérifier dans GLPI est obligatoire, et le bouton « Rafraîchir » relit la liste par Internet
+- Entreprise pas encore notée sans contrat dans GLPI : le technicien peut cocher « Pro, sans contrat » à la main
 
 ### 26 décembre 2026
 - L'entreprise se cherche en premier : CONTRAT ou SANS CONTRAT est écrit à côté de chaque nom, et la bonne case se coche toute seule

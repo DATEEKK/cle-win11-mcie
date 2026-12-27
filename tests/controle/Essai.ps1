@@ -136,7 +136,7 @@ try {
     if (-not $lu -or @($lu.controles).Count -ne $attendus) { $erreurs += 'rapport pour GLPI absent ou incomplet' }
     Dire "GLPI : agent $(if ($pc.Tag) { "avec le TAG $($pc.Tag)" } else { 'absent' }), $($envois.Count) envoi(s) de la cle$(if ($envois) { " pour $($envois[0].content.hardware.name), TAG $($envois[0].tag), AnyDesk $(if ($envois[0].content.remote_mgmt.id) { 'oui' } else { 'non' })" })"
     if ($Client -eq 'CONTRAT') { if ($pc.Tag -ne 'ESSAI1' -or $envois) { $erreurs += 'agent GLPI absent, ou mauvaise entreprise' } }
-    elseif ($pc.Tag -or $envois.Count -ne 1 -or $envois[0].tag -ne 'ESSAI3' -or $envois[0].content.hardware.name -ne $pc.Nom -or -not $envois[0].content.remote_mgmt.id) { $erreurs += 'envoi a GLPI d''un client sans contrat incorrect' }
+    elseif ($pc.Tag -or $envois.Count -ne 1 -or $envois[0].tag -ne 'ESSAI3' -or $envois[0].content.hardware.name -ne $pc.Nom -or $envois[0].content.bios.ssn -ne "MCIE-$($envois[0].content.hardware.uuid)" -or -not $envois[0].content.remote_mgmt.id) { $erreurs += 'envoi a GLPI d''un client sans contrat incorrect' }
     if ($pc.Restes) { $erreurs += "reste sur le PC : $($pc.Restes -join ', ')" }
     # Sans vraie licence, une machine virtuelle n'est jamais activee : ce seul point est normal
     $autres = @($attentions | Where-Object { $_ -notmatch 'Activation Windows' })

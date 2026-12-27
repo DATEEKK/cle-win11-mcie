@@ -36,7 +36,8 @@ static WCHAR reserves[24]; static WCHAR dossier[MAX_PATH], sortie[MAX_PATH];
 enum { E_CLIENT = F_CLE + 1, NB_ERREURS };
 static WCHAR erreurs[NB_ERREURS][90];       // d'abord les champs, puis le client
 // Entreprises de GLPI : la liste de la cle (MCIE\GLPI\tags.txt, une ligne « TAG;Nom affiche » ou « TAG », avec « ;SANS CONTRAT » a la fin pour celles qui n'en ont pas).
-// En choisir une coche « Contrat » ou « Sans contrat » a la place du technicien. Sans contrat, GLPI ne recoit que le nom du PC, son code AnyDesk et le rapport.
+// En choisir une coche « Contrat » ou « Sans contrat » a la place du technicien. Il peut passer lui-meme une entreprise sous contrat en « Sans contrat » (GLPI ne
+// l'a pas encore notee ainsi), jamais l'inverse : un contrat se decide dans GLPI. Sans contrat, GLPI ne recoit que le nom du PC, son code AnyDesk et le rapport.
 // Entreprise absente de la liste : le technicien doit la relire par Internet (liste.h) avant de pouvoir continuer sans elle.
 typedef struct { WCHAR tag[128], nom[128], cle[260]; int sans; } Entreprise;      // cle : texte de recherche, en minuscules sans accents
 static Entreprise *tags; static int nbTags, *trouves, nbTrouves, entreprise = -1, vise, defil;
@@ -458,13 +459,13 @@ static void finMaj(int code)
     majCode = code;
     if (code == MAJ_OK)
     {
-        Entreprise *avant = tags; int nb = nbTags, *tr = trouves; WCHAR c[MAX_PATH], choisi[128] = L""; if (entreprise >= 0) lstrcpyW(choisi, avant[entreprise].tag);
+        Entreprise *avant = tags; int nb = nbTags, *tr = trouves, sans = 0; WCHAR c[MAX_PATH], choisi[128] = L""; if (entreprise >= 0) { lstrcpyW(choisi, avant[entreprise].tag); sans = avant[entreprise].sans; }
         tags = 0; trouves = 0; nbTags = 0; cheminListe(c); lireTags(c);
         if (!nbTags) { free(tags); tags = avant; nbTags = nb; trouves = tr; majCode = MAJ_INTERNET; }
         else
         {
             majNeuves = 0; for (int i = 0; i < nbTags; i++) { int j = 0; while (j < nb && lstrcmpW(avant[j].tag, tags[i].tag)) j++; majNeuves += j == nb; }
-            if (choisi[0]) { int j = 0; while (j < nbTags && lstrcmpW(tags[j].tag, choisi)) j++; if (j < nbTags) choisirClient(tags[j].sans ? 1 : 2, j); else choisirClient(0, -1); }
+            if (choisi[0]) { int j = 0; while (j < nbTags && lstrcmpW(tags[j].tag, choisi)) j++; if (j < nbTags) choisirClient(tags[j].sans == sans ? client : tags[j].sans ? 1 : 2, j); else choisirClient(0, -1); }
             free(avant); free(tr);
         }
         chercher();
@@ -487,7 +488,7 @@ static void agir(int id)
     if (id >= 1 && id <= F_CLE) { focus = id; champs[id].curseur = champs[id].n; dessiner(0); return; }
     if (id == B_SECOURS) secours ^= 1;
     else if (id == B_PS) ps ^= 1;
-    else if (id == B_PRO || id == B_CONTRAT) { int c = id == B_PRO ? 1 : 2; if (client != c) { if (listeClients()) { ouvrir(3); return; } choisirClient(c, -1); } }      // avec la liste, c'est l'entreprise qui coche la case
+    else if (id == B_PRO || id == B_CONTRAT) { int c = id == B_PRO ? 1 : 2; if (client != c) { int liste = listeClients(); if (liste && (entreprise < 0 || tags[entreprise].sans)) { ouvrir(3); return; } choisirClient(c, liste ? entreprise : -1); } }
     else if (id == B_RETIRER) { choisirClient(0, -1); focus = B_ENTREPRISE; }
     else if (id == B_ENTREPRISE) { ouvrir(3); return; }
     else if (id >= B_OFFICE && id < B_OFFICE + 4) office = id - B_OFFICE;
