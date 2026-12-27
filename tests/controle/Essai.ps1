@@ -106,10 +106,11 @@ try {
     # --- Le resultat : journaux, rapport, et ce que le rapport ne dit pas (partition de recuperation)
     $lus = Dans-Vm { Get-ChildItem C:\MCIE\Logs -File | Where-Object Length -lt 3MB | ForEach-Object { [pscustomobject]@{ Nom = $_.Name; Octets = [IO.File]::ReadAllBytes($_.FullName) } } }
     foreach ($x in $lus) { [IO.File]::WriteAllBytes("$etat\pc-$($x.Nom)", [byte[]]$x.Octets) }
+    Get-Content "$etat\pc-winpe.log" -ErrorAction SilentlyContinue | Where-Object { $_ -match 'Liste des entreprises|Pilote Ethernet|Horloge' } | ForEach-Object { Dire "   installeur : $_" }
     $rapport = Get-ChildItem "$etat\pc-Rapport-MCIE-*.html" | Sort-Object Name | Select-Object -Last 1
     $texte = [IO.File]::ReadAllText($rapport.FullName)
     $lignes = { param($classe) @([regex]::Matches($texte, "<tr class='$classe'>(.*?)</tr>", 'Singleline') | ForEach-Object { ([Net.WebUtility]::HtmlDecode(($_.Groups[1].Value -replace '</td>', ' | ' -replace '<[^>]+>', '')) -replace '\s+', ' ').Trim(' ', '|') }) }
-    $erreurs = & $lignes 'ERREUR'; $attentions = & $lignes 'ATTENTION'
+    $erreurs = @(& $lignes 'ERREUR'); $attentions = @(& $lignes 'ATTENTION')
     foreach ($e in $erreurs) { Dire "   ERREUR $e" }; foreach ($e in $attentions) { Dire "   ATTENTION $e" }
     $recup = Dans-Vm {
         $p = Get-Partition | Where-Object { $_.GptType -eq '{de94bba4-06d1-4d40-a16a-bfd50179d6ac}' } | Select-Object -First 1
@@ -122,8 +123,8 @@ try {
     # Le meme rapport pour GLPI, avec tous les controles : laisse a l'agent (Rapport.ps1 essaie son envoi), ou recu de la cle si le client est sans contrat
     $pc = Dans-Vm {
         $r = Get-ItemProperty 'HKLM:\SOFTWARE\GLPI-Agent' -ErrorAction SilentlyContinue; $f = $r.'additional-content'
-        [pscustomobject]@{ Tag = "$($r.tag)"; Aide = @('C:\Program Files\MCIE Aide', 'C:\MCIE\Aide', 'C:\Users\Public\Desktop\Aide MCIE.lnk' | Where-Object { Test-Path $_ }); Confie = $(if ($f -and (Test-Path $f)) { [IO.File]::ReadAllText($f) }); Nom = $env:COMPUTERNAME
-            Restes = @(Get-ChildItem C:\MCIE -Recurse -Include tags.*, acces.ini -ErrorAction SilentlyContinue) + @(Get-ChildItem 'C:\Program Files\MCIE' -ErrorAction SilentlyContinue | Where-Object Name -ne 'rapport-glpi.json') + @(Get-ScheduledTask 'MCIE-Envoi-GLPI' -ErrorAction SilentlyContinue) | ForEach-Object { "$_" } }
+        [pscustomobject]@{ Tag = "$($r.tag)"; Aide = @('C:\Program Files\MCIE Aide', 'C:\MCIE\Aide', 'C:\Users\Public\Desktop\Aide MCIE.lnk' | Where-Object { Test-Path $_ }); Confie = "$(if ($f -and (Test-Path $f)) { [IO.File]::ReadAllText($f) })"; Nom = $env:COMPUTERNAME
+            Restes = @(@(Get-ChildItem C:\MCIE -Recurse -Include tags.*, acces.ini -ErrorAction SilentlyContinue) + @(Get-ChildItem 'C:\Program Files\MCIE' -ErrorAction SilentlyContinue | Where-Object Name -ne 'rapport-glpi.json') + @(Get-ScheduledTask 'MCIE-Envoi-GLPI' -ErrorAction SilentlyContinue) | ForEach-Object { "$_" }) }
     }
     $envois = @(Get-Content D:\suivi\glpi.txt -Encoding UTF8 -ErrorAction SilentlyContinue | ForEach-Object { $_ | ConvertFrom-Json })
     $val = if ($Client -eq 'CONTRAT') { if ($pc.Confie) { ($pc.Confie | ConvertFrom-Json).content.envs[0].val } } elseif ($envois) { $envois[0].content.envs[0].val }

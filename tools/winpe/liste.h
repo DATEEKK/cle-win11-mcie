@@ -76,14 +76,14 @@ static int chargerWeb(void)
 // Rend le code de GitHub (200, 401...), ou l'erreur de Windows en negatif. heure : seulement la date donnee par le serveur, sans token ni chiffrement
 static int lireWeb(const WCHAR *url, const WCHAR *token, BYTE **donnees, DWORD *taille, SYSTEMTIME *heure)
 {
-    WCHAR hote[200] = L"", chemin[600] = L"", suite[200] = L"", entetes[600] = L""; URL_COMPONENTS u = { sizeof u }; int r = 0; DWORD n = sizeof(DWORD), v = 0;
+    WCHAR hote[200] = L"", chemin[600] = L"", suite[200] = L"", entetes[2200] = L""; URL_COMPONENTS u = { sizeof u }; int r = 0; DWORD n = sizeof(DWORD), v = 0;
     u.lpszHostName = hote; u.dwHostNameLength = 199; u.lpszUrlPath = chemin; u.dwUrlPathLength = 399; u.lpszExtraInfo = suite; u.dwExtraInfoLength = 199;
     if (!web.crack(url, 0, 0, &u)) return -(int)GetLastError();
     lstrcatW(chemin, suite);       // ce qui suit un « ? »
     HINTERNET s = web.open(L"MCIE-CLE", WINHTTP_ACCESS_TYPE_NO_PROXY, 0, 0, 0), c = 0, q = 0; if (!s) return -(int)GetLastError();
     DWORD tls = 0x800 | 0x2000; if (!web.option(s, WINHTTP_OPTION_SECURE_PROTOCOLS, &tls, sizeof tls)) { tls = 0x800; web.option(s, WINHTTP_OPTION_SECURE_PROTOCOLS, &tls, sizeof tls); }       // TLS 1.2 et 1.3
     web.timeouts(s, 8000, 8000, 10000, 15000); int sur = u.nScheme == INTERNET_SCHEME_HTTPS && !heure;
-    if (!heure) _snwprintf(entetes, 599, L"Authorization: Bearer %ls\r\nAccept: application/vnd.github.raw+json", token);
+    if (!heure) _snwprintf(entetes, 2199, L"Authorization: Bearer %ls\r\nAccept: application/vnd.github.raw+json", token);
     if ((c = web.connect(s, hote, heure ? 80 : u.nPort, 0)) && (q = web.request(c, L"GET", heure ? L"/" : chemin, 0, 0, 0, sur ? WINHTTP_FLAG_SECURE : 0)))
     {
         DWORD jamais = WINHTTP_OPTION_REDIRECT_POLICY_NEVER; web.option(q, WINHTTP_OPTION_REDIRECT_POLICY, &jamais, sizeof jamais);       // le token ne va qu'a GitHub
@@ -136,9 +136,9 @@ static int ecrireListe(const BYTE *d, DWORD taille, const WCHAR *cible)
 static void cheminListe(WCHAR *c) { _snwprintf(c, MAX_PATH, L"%ls\\mcie-liste.txt", sortie); }
 static int chercherListe(void)
 {
-    WCHAR c[MAX_PATH], sur[MAX_PATH], prov[MAX_PATH], l[1024], url[600] = L"", token[300] = L""; BYTE *d = 0; DWORD t = 0; FILE *f;
+    WCHAR c[MAX_PATH], sur[MAX_PATH], prov[MAX_PATH], l[2100], url[600] = L"", token[2000] = L""; BYTE *d = 0; DWORD t = 0; FILE *f;
     _snwprintf(c, MAX_PATH, L"%ls\\GLPI\\acces.ini", dossier); if (!(f = _wfopen(c, L"rb"))) return MAJ_ACCES;
-    while (lireLigne(f, l, 1024)) { if (!_wcsnicmp(l, L"LISTE=", 6)) wcsncpy(url, l + 6, 599); if (!_wcsnicmp(l, L"TOKEN=", 6)) wcsncpy(token, l + 6, 299); }
+    while (lireLigne(f, l, 2100)) { if (!_wcsnicmp(l, L"LISTE=", 6)) wcsncpy(url, l + 6, 599); if (!_wcsnicmp(l, L"TOKEN=", 6)) wcsncpy(token, l + 6, 1999); }
     fclose(f); if (!url[0] || !token[0] || !chargerWeb()) return MAJ_ACCES;
 
     int n = reseau(); if (!n) { pilotesReseau(); for (int i = 0; i < 16 && !(n = reseau()); i++) Sleep(500); }

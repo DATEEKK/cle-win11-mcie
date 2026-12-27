@@ -52,7 +52,7 @@ static const char *codesOffice[4] = { "365", "2021", "LIBRE", "AUCUN" };
 
 static int lireLigne(FILE *f, WCHAR *l, int n)
 {
-    char b[1024]; if (!fgets(b, sizeof b, f)) return 0;
+    char b[2100]; if (!fgets(b, sizeof b, f)) return 0;
     b[strcspn(b, "\r\n")] = 0; char *d = b; if ((BYTE)d[0] == 0xEF && (BYTE)d[1] == 0xBB) d += 3;
     MultiByteToWideChar(CP_UTF8, 0, d, -1, l, n); l[n - 1] = 0; return 1;
 }
