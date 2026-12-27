@@ -1,11 +1,11 @@
 name: Essai vitesse
 on:
   push:
-    branches: [essai-vitesse-3]
+    branches: [essai-vitesse-4]
 permissions:
   contents: write
 concurrency:
-  group: essai-vitesse-3
+  group: essai-vitesse-4
   cancel-in-progress: true
 jobs:
   essai:

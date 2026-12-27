@@ -39,6 +39,10 @@ function Set-VersionCle([string]$Quoi) {
     }
     $x = Mount-VHD $cle -Passthru | Get-Disk; $l = (Get-Partition -DiskNumber $x.Number | Where-Object DriveLetter | Select-Object -First 1).DriveLetter
     Copy-Item "$d\*" "${l}:\" -Recurse -Force; Copy-Item D:\glpi-cle\* "${l}:\MCIE\GLPI" -Force
+    # Heure de chaque controle de la verification finale (seulement pour l'essai)
+    $v = "${l}:\MCIE\Scripts\Verify.ps1"; $t = [IO.File]::ReadAllText($v); $debut = 'function Check($Categorie, $Nom, $Etat, $Attendu, $Constate) {'
+    if (-not $t.Contains($debut)) { throw 'fonction Check introuvable' }
+    [IO.File]::WriteAllText($v, $t.Replace($debut, $debut + "`r`n    [IO.File]::AppendAllText('C:\MCIE\Logs\chrono-verif.txt', (Get-Date -Format 'HH:mm:ss.f') + "" `$Categorie : `$Nom`n"")"), $utf8)
     Dire "Cle : scripts $Quoi ($((Get-FileHash "${l}:\MCIE\Scripts\PostInstall.ps1").Hash.Substring(0, 12)), Ask.cmd $((Get-FileHash "${l}:\MCIE\WinPE\Ask.cmd").Hash.Substring(0, 12)))"
     Dismount-VHD $cle
 }
