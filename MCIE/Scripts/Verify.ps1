@@ -173,8 +173,9 @@ Check 'Windows' 'Applications Windows retirees' ($(if ($restantes.Count -eq 0) {
 }
 
 # ------------------------------------------------------------ Sauvegarde
-$rp = Get-ComputerRestorePoint -ErrorAction SilentlyContinue | Where-Object Description -eq $cfg.POINT_RESTAURATION | Select-Object -Last 1
-Check 'Sauvegarde' 'Protection du systeme sur C:' ($(if (Get-ComputerRestorePoint -ErrorAction SilentlyContinue) { 'OK' } else { 'ERREUR' })) 'Activee' ($(if (Get-ComputerRestorePoint -ErrorAction SilentlyContinue) { 'Activee' } else { 'Aucun point / desactivee' }))
+$points = @(Get-ComputerRestorePoint -ErrorAction SilentlyContinue)
+$rp = $points | Where-Object Description -eq $cfg.POINT_RESTAURATION | Select-Object -Last 1
+Check 'Sauvegarde' 'Protection du systeme sur C:' ($(if ($points) { 'OK' } else { 'ERREUR' })) 'Activee' ($(if ($points) { 'Activee' } else { 'Aucun point / desactivee' }))
 $storage = (vssadmin list shadowstorage /for=C: 2>$null | Select-String 'Maximum|maximal') -join ' '
 Check 'Sauvegarde' 'Espace max points de restauration' ($(if ($storage) { 'OK' } else { 'ATTENTION' })) $cfg.PROTECTION_MAX ($storage.Trim())
 Check 'Sauvegarde' 'Point de restauration final' ($(if ($rp) { 'OK' } else { 'ERREUR' })) $cfg.POINT_RESTAURATION ($(if ($rp) { "Cree le $($rp.ConvertToDateTime($rp.CreationTime).ToString('dd/MM/yyyy HH:mm'))" } else { 'Absent' }))
