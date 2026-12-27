@@ -1,0 +1,4 @@
+﻿2026-12-27 17:43:37 Copie terminee : 1107 fichiers, 15,1 Go
+2026-12-27 17:43:59 setup.exe /auto upgrade /eula accept /quiet /noreboot /dynamicupdate disable /compat ignorewarning /migratedrivers all /showoobe none /bitlocker alwayssuspend /telemetry disable /installfrom "C:\MCIE-W11\sources\install.swm" /imageindex 1 /postoobe "C:\MCIE\MiseANiveau\setupcomplete.cmd"
+2026-12-27 18:01:19 setup.exe : code 0x00000000 en 17 min
+2026-12-27 18:02:21 Redemarrage vers Windows 11

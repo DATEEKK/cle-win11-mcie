@@ -1,0 +1,18 @@
+﻿{
+    "Reseau":  [
+                   {
+                       "Mac":  "00-15-5D-00-0A-01",
+                       "Nom":  "Ethernet",
+                       "Adresse":  "fixe 192.168.77.60 / 255.255.255.0, passerelle 192.168.77.1",
+                       "Dns":  "1.1.1.1, 8.8.4.4"
+                   }
+               ],
+    "Lecteurs":  [
+                     "Z: \\\\localhost\\Partage"
+                 ],
+    "Logiciels":  [
+                      "Copilot",
+                      "Logiciel Metier 5"
+                  ],
+    "Fond":  "C:\\Windows\\web\\wallpaper\\Windows\\img0.jpg"
+}
