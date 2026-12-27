@@ -29,8 +29,7 @@ Check 'Systeme' 'Edition' ($(if ($os.Caption -match $motif) { 'OK' } else { 'ERR
 $validee = [int]"0$($cfg.WINDOWS_MAX)"
 if ($validee -and [int]$os.BuildNumber -gt $validee) { Check 'Systeme' 'Version' 'ATTENTION' "$($cfg.WINDOWS_NOM) au plus (validee par MCIE)" "$($os.Version) (build $($os.BuildNumber)), plus recente" }
 else { Check 'Systeme' 'Version' 'OK' '' "$($os.Version) (build $($os.BuildNumber))" }
-# Seulement Windows et l'etat demande : lire toutes les licences en detail prenait plus de 20 secondes une fois Office installe
-$lic = Get-CimInstance -Query "SELECT ID, Name, LicenseStatus FROM SoftwareLicensingProduct WHERE ApplicationID='$McieLicenceWindows' AND PartialProductKey IS NOT NULL" | Where-Object Name -like 'Windows*' | Select-Object -First 1
+$lic = Get-CimInstance SoftwareLicensingProduct -Filter "PartialProductKey IS NOT NULL AND Name LIKE 'Windows%'" | Select-Object -First 1
 $licTxt = @{ 0 = 'Sans licence'; 1 = 'Active'; 2 = 'Periode de grace'; 3 = 'Grace supplementaire'; 4 = 'Non authentique'; 5 = 'Notification'; 6 = 'Grace etendue' }[[int]$lic.LicenseStatus]
 Check 'Systeme' 'Activation Windows' ($(if ($lic.LicenseStatus -eq 1) { 'OK' } else { 'ATTENTION' })) 'Active' $licTxt
 $expectedPc = "$($a.NOMPC)".ToUpper()
@@ -174,9 +173,8 @@ Check 'Windows' 'Applications Windows retirees' ($(if ($restantes.Count -eq 0) {
 }
 
 # ------------------------------------------------------------ Sauvegarde
-$points = @(Get-ComputerRestorePoint -ErrorAction SilentlyContinue)
-$rp = $points | Where-Object Description -eq $cfg.POINT_RESTAURATION | Select-Object -Last 1
-Check 'Sauvegarde' 'Protection du systeme sur C:' ($(if ($points) { 'OK' } else { 'ERREUR' })) 'Activee' ($(if ($points) { 'Activee' } else { 'Aucun point / desactivee' }))
+$rp = Get-ComputerRestorePoint -ErrorAction SilentlyContinue | Where-Object Description -eq $cfg.POINT_RESTAURATION | Select-Object -Last 1
+Check 'Sauvegarde' 'Protection du systeme sur C:' ($(if (Get-ComputerRestorePoint -ErrorAction SilentlyContinue) { 'OK' } else { 'ERREUR' })) 'Activee' ($(if (Get-ComputerRestorePoint -ErrorAction SilentlyContinue) { 'Activee' } else { 'Aucun point / desactivee' }))
 $storage = (vssadmin list shadowstorage /for=C: 2>$null | Select-String 'Maximum|maximal') -join ' '
 Check 'Sauvegarde' 'Espace max points de restauration' ($(if ($storage) { 'OK' } else { 'ATTENTION' })) $cfg.PROTECTION_MAX ($storage.Trim())
 Check 'Sauvegarde' 'Point de restauration final' ($(if ($rp) { 'OK' } else { 'ERREUR' })) $cfg.POINT_RESTAURATION ($(if ($rp) { "Cree le $($rp.ConvertToDateTime($rp.CreationTime).ToString('dd/MM/yyyy HH:mm'))" } else { 'Absent' }))
