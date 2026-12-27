@@ -84,11 +84,20 @@ Resultat 'Tri des mises a jour' @(
         (& $maj 'i' 1 'Windows 11, version 27H2' '5000001' $false), (& $maj 'j' 1 'Mise a jour de fonctionnalites vers Windows 11, version 27H2' '5000002' $false),
         (& $maj 'k' 1 'Windows 11, version 26H2' '5000003' $false), (& $maj 'l' 1 '2026-12 Mise a jour cumulative pour Windows 11, version 26H2 pour les systemes x64 (KB5000004)' '5000004' $false),
         (& $maj 'm' 1 '2026-12 .NET Framework 4.8.1 pour Windows 11, version 26H2 et Windows 11, version 27H2 (KB5000005)' '5000005' $false))
-    $chercheur = [pscustomobject]@{} | Add-Member ScriptMethod Search { param($c) [pscustomobject]@{ ResultCode = 2; Updates = $(if ($c -match 'Optional') { @() } else { $proposees }) } } -PassThru
+    # Le pilote « b » est en option. Une seule recherche pour tout, puis le secours : la recherche groupee refusee, les deux l'une apres l'autre
+    $chercheur = [pscustomobject]@{} | Add-Member ScriptMethod Search { param($c)
+        $etatR.N++; if ($c -match ' or ' -and $etatR.Refusee) { throw 'critere refuse' }
+        [pscustomobject]@{ ResultCode = 2; Updates = $(if ($c -match ' or ') { $proposees } elseif ($c -match 'Optional') { @($proposees | Where-Object { $_.Identity.UpdateID -eq 'b' }) } else { @($proposees | Where-Object { $_.Identity.UpdateID -ne 'b' }) }) }
+    } -PassThru
+    foreach ($refusee in $false, $true) {
+    $etatR = @{ N = 0; Refusee = $refusee }; $McieFacultatifs = $Global:McieFacultatifs = 'non'
     $r = Get-McieMisesAJour ([pscustomobject]@{} | Add-Member ScriptMethod CreateUpdateSearcher { $chercheur } -PassThru)
+    if ($Global:McieFacultatifs -ne 'oui') { 'pilotes facultatifs non cherches' }
+    if ($etatR.N -ne $(if ($refusee) { 3 } else { 1 })) { "$($etatR.N) recherches (recherche groupee refusee : $refusee)" }
     $lu = @{}; foreach ($x in $r) { $lu[$x.Id] = "$(if ($x.Bloquee) { 'laissee' } else { 'a installer' })$(if (-not $x.Importante) { ', du jour' })$(if ($x.DejaInstallee) { ', deja installee' })" }
     $voulu = @{ a = 'a installer'; b = 'a installer'; c = 'a installer'; d = 'a installer'; e = 'a installer, du jour'; f = 'laissee'; g = 'laissee, deja installee'; h = 'laissee'; i = $null; j = $null; k = 'a installer'; l = 'a installer'; m = 'a installer' }
     foreach ($k in $voulu.Keys | Sort-Object) { if ($lu[$k] -ne $voulu[$k]) { "$(($proposees | Where-Object { $_.Identity.UpdateID -eq $k }).Title) : $($lu[$k]) au lieu de $($voulu[$k])" } }
+    }
 )
 # Une seule version de Windows validee, dans config.ini : la creation des cles, les PC et le logiciel la lisent la
 Resultat 'Version de Windows validee' @(
