@@ -1,0 +1,378 @@
+﻿17:28:03 Comparaison (apres PRO, avant PRO, apres2 CONTRAT, avant2 CONTRAT) sur Microsoft Windows Server 2025 Datacenter, AMD EPYC 9V74 80-Core Processor                
+17:28:15    0.48 % Recherche de la dernière version de Windows 11
+17:28:20    2.94 % Téléchargement de Windows 11
+17:29:05    20.16 % Vérification du fichier téléchargé
+17:29:10    21.77 % Préparation des fichiers d'installation (1/2)
+17:29:15    23.71 % Préparation des fichiers d'installation (2/2)
+17:31:16    26.61 % Préparation de Windows 11 Pro, l'étape la plus longue
+17:37:26    41.61 % Ajout du démarrage MCIE
+17:37:56    44.03 % Découpage pour la clé USB
+17:39:09    45.97 % Google Chrome
+17:39:14    46.64 % VLC
+17:39:19    47.31 % WinRAR
+17:39:24    47.98 % Adobe Reader
+17:39:34    48.66 % LibreOffice
+17:39:44    49.33 % AnyDesk
+17:39:49    50.00 % Pilotes
+17:46:21    71.77 % Formatage de la clé
+17:46:31    72.67 % Copie de Windows sur la clé (E:)
+17:48:07    84.31 % Copie des logiciels et pilotes sur la clé (E:)
+17:50:02    99.44 % Vérification de la clé
+17:50:17    100.00 % Terminé
+17:50:17    message : Pas de token GitHub valable : réglages de l'entreprise pris dans le fichier config-prive.ini de ce PC, peut-être anciens.
+17:50:17    message : Bitdefender : pas de lien (LIEN_BITDEFENDER) lu sur GitHub, il ne sera pas proposé.
+17:50:17    message : AnyDesk : votre fichier est introuvable dans Téléchargements, version officielle du site utilisée (pour mettre la vôtre : prive\AnyDesk.exe).
+17:50:17    message : Pas de token GitHub limité au dépôt privé : le bouton « Rafraîchir » de la liste des entreprises ne marchera pas sur cette clé.
+17:50:18 Cle creee en 22 min : Cle creee le 27/12/2026 17:46 - Edition : Pro - Windows : 26300.10251.261209-2346.26h2_ge_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_fr-fr.esd - config : commit e962ac8
+17:50:19    pilote donne a la machine : Video\NVIDIA_GeForce_GTX_750_a_RTX_50.wim (1225 Mo)
+17:50:19    pilote donne a la machine : Wifi\Intel_AX200.cab (23 Mo)
+17:50:19    pilote donne a la machine : Wifi\Intel_AX210-AX211.cab (23 Mo)
+17:50:19    pilote donne a la machine : Wifi\Intel_BE200.cab (25 Mo)
+17:50:19    pilote donne a la machine : Wifi\MediaTek_MT7921__AMD_RZ608-RZ616_.cab (1 Mo)
+17:50:19    pilote donne a la machine : Wifi\MediaTek_MT7922__AMD_RZ616_.cab (7 Mo)
+17:50:19    pilote donne a la machine : Wifi\MediaTek_MT7925__AMD_RZ717_.cab (25 Mo)
+17:50:19    pilote donne a la machine : Wifi\Realtek_RTL8821CE.cab (3 Mo)
+17:50:19    pilote donne a la machine : Wifi\Realtek_RTL8822CE.cab (3 Mo)
+17:50:19    pilote donne a la machine : Wifi\Realtek_RTL8852AE.cab (2 Mo)
+17:50:19    pilote donne a la machine : Wifi\Realtek_RTL8852BE.cab (2 Mo)
+17:53:24 Cle : scripts apres (BF62A85C4372, Ask.cmd 63E6D6711FA9)
+17:53:36 apres-PRO : machine virtuelle demarree
+17:55:41 Installation de Windows commencee
+18:08:53    0|2026-12-27 19:08:47 [INFO] Installation de VLC
+18:09:07    0|2026-12-27 19:08:58 [OK] Adobe Reader : deja installe
+18:09:24    0|2026-12-27 19:09:09 [ETAPE] Office 365
+18:09:56    0|2026-12-27 19:09:40 [OK] Messages de securite et maintenance : Toutes les cases modifiables sont decochees (10)
+18:10:10    0|2026-12-27 19:10:08 [OK] Google Chrome : Google choisi comme moteur de recherche, AdBlock visible en haut
+18:11:20    0|2026-12-27 19:11:07 [INFO] Installation Microsoft Corporation AudioProcessingObject Driver Update (1.0.4.55794) : a attendu 10 s la fin d'une autre installation de Windows
+18:14:19    0|2026-12-27 19:14:06 [OK] Telechargement d'avance : 3 mise(s) a jour sur 4
+18:14:48    0|2026-12-27 19:14:40 [OK] Mises a jour Windows et pilotes (tour 1) : 4 installee(s) sur 4 pendant les logiciels
+18:15:32    0|2026-12-27 19:15:25 [OK] Mises a jour Windows et pilotes (tour 2) : 1 installee(s) sur 1
+18:15:48    0|2026-12-27 19:15:42 [ETAPE] Point de restauration
+18:16:04    0|2026-12-27 19:16:03 [ETAPE] Fenetre PowerShell administrateur : attente de sa fermeture
+18:16:23    0|2026-12-27 19:16:09 [OK] Fenetre PowerShell : Ouverte en administrateur, puis fermee
+18:17:02    0|2026-12-27 19:16:58 [ETAPE] Verification finale
+18:17:16    1|2026-12-27 19:17:15 [OK] Icones du bureau rangees : 12 icones, 4 lignes
+18:18:24    ATTENTION Système | Activation Windows | Active | Notification | ATTENTION
+18:18:27 apres-PRO : 86 controles, agent GLPI absent, 1 envoi(s) de la cle
+18:18:30    installeur de OneDrive : 
+18:18:48    installeur de OneDrive : 
+18:19:05    installeur de OneDrive : 
+18:19:23    installeur de OneDrive : 
+18:19:41    installeur de OneDrive : 
+18:19:58    installeur de OneDrive : 
+18:20:16    installeur de OneDrive : 
+18:20:34    installeur de OneDrive : 
+18:20:51    installeur de OneDrive : 
+18:21:09    installeur de OneDrive : 
+18:21:27    installeur de OneDrive : 
+18:21:45    installeur de OneDrive : 
+18:22:02    installeur de OneDrive : 
+18:22:20    installeur de OneDrive : 
+18:22:38    installeur de OneDrive : 
+18:22:55    installeur de OneDrive : 
+18:23:12    installeur de OneDrive : 
+18:23:29    installeur de OneDrive : 
+18:23:47    installeur de OneDrive : 
+18:24:04    installeur de OneDrive : 
+18:24:21    installeur de OneDrive : 
+18:24:38    installeur de OneDrive : 
+18:24:55    installeur de OneDrive : 
+18:25:12    installeur de OneDrive : 
+18:25:29    installeur de OneDrive : 
+18:25:46    installeur de OneDrive : 
+18:26:03    installeur de OneDrive : 
+18:26:19    installeur de OneDrive : 
+18:26:36    installeur de OneDrive : 
+18:26:53    installeur de OneDrive : 
+18:27:10    installeur de OneDrive : 
+18:27:26    installeur de OneDrive : 
+18:27:44    installeur de OneDrive : 
+18:28:00    installeur de OneDrive : 
+18:28:18    installeur de OneDrive : 
+18:28:35    installeur de OneDrive : 
+18:28:52    installeur de OneDrive : 
+18:29:09    installeur de OneDrive : 
+18:29:26    installeur de OneDrive : 
+18:29:42    installeur de OneDrive : 
+18:29:59    installeur de OneDrive : 
+18:30:16    installeur de OneDrive : 
+18:30:33    installeur de OneDrive : 
+18:30:49    installeur de OneDrive : 
+18:31:06    installeur de OneDrive : 
+18:31:23    installeur de OneDrive : 
+18:31:39    installeur de OneDrive : 
+18:31:57    installeur de OneDrive : 
+18:32:13    installeur de OneDrive : 
+18:32:30    installeur de OneDrive : 
+18:32:47    installeur de OneDrive : 
+18:33:04    installeur de OneDrive : 
+18:33:21    installeur de OneDrive : 
+18:33:36    OneDrive : absent 909 s apres la fin
+18:33:39    tache \Microsoft\Office\Office Actions Server ; derniere 11/30/1999 00:00:00 ; prochaine 12/27/2026 20:00:00
+18:33:39    tache \Microsoft\Office\Office Automatic Updates 2.0 ; derniere 12/27/2026 19:21:21 ; prochaine 12/28/2026 12:58:18
+18:33:39    tache \Microsoft\Office\Office Background Push Maintenance ; derniere 11/30/1999 00:00:00 ; prochaine 12/28/2026 03:18:23
+18:33:39    tache \Microsoft\Office\Office ClickToRun Service Monitor ; derniere 11/30/1999 00:00:00 ; prochaine 12/28/2026 04:03:29
+18:33:39    tache \Microsoft\Office\Office Feature Updates ; derniere 11/30/1999 00:00:00 ; prochaine 12/28/2026 01:39:31
+18:33:39    tache \Microsoft\Office\Office Feature Updates C2R Client ; derniere 11/30/1999 00:00:00 ; prochaine 12/27/2026 23:56:34
+18:33:39    tache \Microsoft\Office\Office Feature Updates C2R Client Logon ; derniere 11/30/1999 00:00:00 ; prochaine 
+18:33:39    tache \Microsoft\Office\Office Feature Updates Logon ; derniere 11/30/1999 00:00:00 ; prochaine 
+18:33:39    tache \Microsoft\Office\Office Performance Monitor ; derniere 11/30/1999 00:00:00 ; prochaine 
+18:33:39    tache \Microsoft\Office\Office Startup Maintenance ; derniere 11/30/1999 00:00:00 ; prochaine 12/28/2026 08:43:21
+18:34:25 apres PRO : 41 min
+18:34:26 Cle : scripts avant (23C3A61ED2C2, Ask.cmd 63E6D6711FA9)
+18:34:31 avant-PRO : machine virtuelle demarree
+18:36:35 Installation de Windows commencee
+18:49:22    0|2026-12-27 19:49:22 [OK] Bureau et barre des taches : Recherche en grand, icones Ce PC / Documents / Telechargements
+18:49:36    0|2026-12-27 19:49:34 [OK] Adobe Reader : deja installe
+18:49:53    0|2026-12-27 19:49:44 [ETAPE] Office 365
+18:50:27    0|2026-12-27 19:50:11 [OK] Messages de securite et maintenance : Toutes les cases modifiables sont decochees (8)
+18:50:41    0|2026-12-27 19:50:39 [OK] Google Chrome : Google choisi comme moteur de recherche, AdBlock visible en haut
+18:51:52    0|2026-12-27 19:51:47 [OK] Telechargement d'avance : 4 mise(s) a jour
+18:55:07    0|2026-12-27 19:54:55 [OK] Reseau : Rallume apres l'installation hors ligne
+18:55:20    0|2026-12-27 19:55:11 [OK] Mises a jour Windows et pilotes (tour 1) : 4 installee(s) sur 4 pendant les logiciels
+18:56:00    0|2026-12-27 19:55:50 [OK] Mises a jour Windows et pilotes (tour 2) : 1 installee(s) sur 1
+18:56:16    0|2026-12-27 19:56:15 [OK] Point de restauration : MCIE - Installation terminee
+18:56:29    0|2026-12-27 19:56:24 [ETAPE] Fenetre PowerShell administrateur : attente de sa fermeture
+18:56:48    0|2026-12-27 19:56:34 [OK] Fenetre PowerShell : Ouverte en administrateur, puis fermee
+18:57:01    0|2026-12-27 19:56:51 [ETAPE] Verification finale
+18:57:28    1|2026-12-27 19:57:27 [OK] Nom du PC, code AnyDesk et rapport recus par GLPI
+18:58:35    ATTENTION Système | Activation Windows | Active | Notification | ATTENTION
+18:58:37 avant-PRO : 86 controles, agent GLPI absent, 1 envoi(s) de la cle
+18:58:40    installeur de OneDrive : 
+18:58:58    installeur de OneDrive : 
+18:59:16    installeur de OneDrive : 
+18:59:33    installeur de OneDrive : 
+18:59:51    installeur de OneDrive : 
+19:00:09    installeur de OneDrive : 
+19:00:26    installeur de OneDrive : 
+19:00:44    installeur de OneDrive : 
+19:01:02    installeur de OneDrive : 
+19:01:20    installeur de OneDrive : 
+19:01:37    installeur de OneDrive : 
+19:01:55    installeur de OneDrive : 
+19:02:12    installeur de OneDrive : 
+19:02:30    installeur de OneDrive : 
+19:02:48    installeur de OneDrive : 
+19:03:05    installeur de OneDrive : 
+19:03:22    installeur de OneDrive : 
+19:03:39    installeur de OneDrive : 
+19:03:55    installeur de OneDrive : 
+19:04:13    installeur de OneDrive : 
+19:04:29    installeur de OneDrive : 
+19:04:46    installeur de OneDrive : 
+19:05:03    installeur de OneDrive : 
+19:05:20    installeur de OneDrive : 
+19:05:36    installeur de OneDrive : 
+19:05:53    installeur de OneDrive : 
+19:06:10    installeur de OneDrive : 
+19:06:27    installeur de OneDrive : 
+19:06:43    installeur de OneDrive : 
+19:07:00    installeur de OneDrive : 
+19:07:17    installeur de OneDrive : 
+19:07:34    installeur de OneDrive : 
+19:07:50    installeur de OneDrive : 
+19:08:07    installeur de OneDrive : 
+19:08:24    installeur de OneDrive : 
+19:08:41    installeur de OneDrive : 
+19:08:58    installeur de OneDrive : 
+19:09:14    installeur de OneDrive : 
+19:09:31    installeur de OneDrive : 
+19:09:48    installeur de OneDrive : 
+19:10:05    installeur de OneDrive : 
+19:10:21    installeur de OneDrive : 
+19:10:38    installeur de OneDrive : 
+19:10:55    installeur de OneDrive : 
+19:11:12    installeur de OneDrive : 
+19:11:28    installeur de OneDrive : 
+19:11:45    installeur de OneDrive : 
+19:12:02    installeur de OneDrive : 
+19:12:18    installeur de OneDrive : 
+19:12:35    installeur de OneDrive : 
+19:12:52    installeur de OneDrive : 
+19:13:09    installeur de OneDrive : 
+19:13:25    installeur de OneDrive : 
+19:13:40    OneDrive : absent 903 s apres la fin
+19:13:44    tache \Microsoft\Office\Office Actions Server ; derniere 11/30/1999 00:00:00 ; prochaine 12/27/2026 21:00:00
+19:13:44    tache \Microsoft\Office\Office Automatic Updates 2.0 ; derniere 12/27/2026 20:01:38 ; prochaine 12/28/2026 12:45:25
+19:13:44    tache \Microsoft\Office\Office Background Push Maintenance ; derniere 11/30/1999 00:00:00 ; prochaine 12/28/2026 00:18:09
+19:13:44    tache \Microsoft\Office\Office ClickToRun Service Monitor ; derniere 11/30/1999 00:00:00 ; prochaine 12/28/2026 07:46:55
+19:13:44    tache \Microsoft\Office\Office Feature Updates ; derniere 11/30/1999 00:00:00 ; prochaine 12/28/2026 01:05:22
+19:13:44    tache \Microsoft\Office\Office Feature Updates C2R Client ; derniere 11/30/1999 00:00:00 ; prochaine 12/28/2026 00:57:22
+19:13:44    tache \Microsoft\Office\Office Feature Updates C2R Client Logon ; derniere 11/30/1999 00:00:00 ; prochaine 
+19:13:44    tache \Microsoft\Office\Office Feature Updates Logon ; derniere 11/30/1999 00:00:00 ; prochaine 
+19:13:44    tache \Microsoft\Office\Office Performance Monitor ; derniere 11/30/1999 00:00:00 ; prochaine 
+19:13:44    tache \Microsoft\Office\Office Startup Maintenance ; derniere 11/30/1999 00:00:00 ; prochaine 12/28/2026 08:58:23
+19:14:31 avant PRO : 40 min
+19:14:32 Cle : scripts apres (BF62A85C4372, Ask.cmd 63E6D6711FA9)
+19:14:37 apres2-CONTRAT : machine virtuelle demarree
+19:16:03 Installation de Windows commencee
+19:29:40    0|2026-12-27 20:29:38 [INFO] Installation de VLC
+19:29:54    0|2026-12-27 20:29:48 [OK] Adobe Reader : deja installe
+19:30:11    0|2026-12-27 20:30:00 [ETAPE] Office 365
+19:30:42    0|2026-12-27 20:30:32 [OK] Messages de securite et maintenance : Toutes les cases modifiables sont decochees (10)
+19:31:13    0|2026-12-27 20:30:59 [OK] Google Chrome : Google choisi comme moteur de recherche, AdBlock visible en haut
+19:31:58    0|2026-12-27 20:31:55 [OK] Telechargement d'avance : 3 mise(s) a jour sur 4
+19:35:44    0|2026-12-27 20:35:36 [OK] Installation d'avance : 3 mise(s) a jour sur 4
+19:35:57    0|2026-12-27 20:35:51 [ERREUR] Mises a jour Windows et pilotes (tour 1) : 3 installee(s) sur 4 pendant les logiciels ; a reessayer : Microsoft Corporation AudioProcessingObject Driver Update (1.0.4.55794)
+19:36:52    0|2026-12-27 20:36:44 [OK] Mises a jour Windows et pilotes (tour 2) : 2 installee(s) sur 2
+19:37:07    0|2026-12-27 20:37:01 [ETAPE] Agent GLPI
+19:37:52    0|2026-12-27 20:37:47 [ETAPE] Point de restauration
+19:38:05    0|2026-12-27 20:38:02 [ETAPE] Fenetre PowerShell administrateur : attente de sa fermeture
+19:38:24    0|2026-12-27 20:38:10 [OK] Fenetre PowerShell : Ouverte en administrateur, puis fermee
+19:38:38    0|2026-12-27 20:38:33 [ETAPE] Verification finale
+19:38:52    1|2026-12-27 20:38:48 [OK] Icones du bureau rangees : 12 icones, 4 lignes
+19:39:58    ATTENTION Système | Activation Windows | Active | Notification | ATTENTION
+19:40:01 apres2-CONTRAT : 88 controles, agent GLPI TAG ESSAI1, 0 envoi(s) de la cle
+19:40:04    installeur de OneDrive : 
+19:40:22    installeur de OneDrive : 
+19:40:40    installeur de OneDrive : 
+19:40:58    installeur de OneDrive : 
+19:41:16    installeur de OneDrive : 
+19:41:34    installeur de OneDrive : 
+19:41:51    installeur de OneDrive : 
+19:42:09    installeur de OneDrive : 
+19:42:27    installeur de OneDrive : 
+19:42:44    installeur de OneDrive : 
+19:43:02    installeur de OneDrive : 
+19:43:20    installeur de OneDrive : 
+19:43:38    installeur de OneDrive : 
+19:43:56    installeur de OneDrive : 
+19:44:13    installeur de OneDrive : 
+19:44:31    installeur de OneDrive : 
+19:44:48    installeur de OneDrive : 
+19:45:05    installeur de OneDrive : 
+19:45:22    installeur de OneDrive : 
+19:45:38    installeur de OneDrive : 
+19:45:55    installeur de OneDrive : 
+19:46:12    installeur de OneDrive : 
+19:46:29    installeur de OneDrive : 
+19:46:46    installeur de OneDrive : 
+19:47:02    installeur de OneDrive : 
+19:47:19    installeur de OneDrive : 
+19:47:36    installeur de OneDrive : 
+19:47:53    installeur de OneDrive : 
+19:48:09    installeur de OneDrive : 
+19:48:26    installeur de OneDrive : 
+19:48:43    installeur de OneDrive : 
+19:49:00    installeur de OneDrive : 
+19:49:17    installeur de OneDrive : 
+19:49:33    installeur de OneDrive : 
+19:49:50    installeur de OneDrive : 
+19:50:07    installeur de OneDrive : 
+19:50:24    installeur de OneDrive : 
+19:50:41    installeur de OneDrive : 
+19:50:57    installeur de OneDrive : 
+19:51:14    installeur de OneDrive : 
+19:51:30    installeur de OneDrive : 
+19:51:47    installeur de OneDrive : 
+19:52:04    installeur de OneDrive : 
+19:52:21    installeur de OneDrive : 
+19:52:37    installeur de OneDrive : 
+19:52:54    installeur de OneDrive : 
+19:53:10    installeur de OneDrive : 
+19:53:27    installeur de OneDrive : 
+19:53:44    installeur de OneDrive : 
+19:54:01    installeur de OneDrive : 
+19:54:17    installeur de OneDrive : 
+19:54:34    installeur de OneDrive : 
+19:54:50    installeur de OneDrive : 
+19:55:05    OneDrive : absent 904 s apres la fin
+19:55:09    tache \Microsoft\Office\Office Actions Server ; derniere 11/30/1999 00:00:00 ; prochaine 12/27/2026 21:00:00
+19:55:09    tache \Microsoft\Office\Office Automatic Updates 2.0 ; derniere 12/27/2026 20:42:56 ; prochaine 12/28/2026 11:29:59
+19:55:09    tache \Microsoft\Office\Office Background Push Maintenance ; derniere 11/30/1999 00:00:00 ; prochaine 12/28/2026 07:39:52
+19:55:09    tache \Microsoft\Office\Office ClickToRun Service Monitor ; derniere 11/30/1999 00:00:00 ; prochaine 12/28/2026 06:52:28
+19:55:09    tache \Microsoft\Office\Office Feature Updates ; derniere 11/30/1999 00:00:00 ; prochaine 12/28/2026 00:31:48
+19:55:09    tache \Microsoft\Office\Office Feature Updates C2R Client ; derniere 11/30/1999 00:00:00 ; prochaine 12/27/2026 23:33:50
+19:55:09    tache \Microsoft\Office\Office Feature Updates C2R Client Logon ; derniere 11/30/1999 00:00:00 ; prochaine 
+19:55:09    tache \Microsoft\Office\Office Feature Updates Logon ; derniere 11/30/1999 00:00:00 ; prochaine 
+19:55:09    tache \Microsoft\Office\Office Performance Monitor ; derniere 11/30/1999 00:00:00 ; prochaine 
+19:55:09    tache \Microsoft\Office\Office Startup Maintenance ; derniere 11/30/1999 00:00:00 ; prochaine 12/28/2026 08:28:26
+19:55:48 apres2 CONTRAT : 41 min
+19:55:48 Cle : scripts avant (23C3A61ED2C2, Ask.cmd 63E6D6711FA9)
+19:55:53 avant2-CONTRAT : machine virtuelle demarree
+19:57:18 Installation de Windows commencee
+20:10:10    0|2026-12-27 21:10:01 [INFO] Installation de VLC
+20:10:23    0|2026-12-27 21:10:13 [OK] Adobe Reader : deja installe
+20:10:38    0|2026-12-27 21:10:25 [ETAPE] Office 365
+20:11:09    0|2026-12-27 21:10:56 [ERREUR] Messages de securite et maintenance : encore coches : Protection antivirus
+20:11:24    0|2026-12-27 21:11:23 [OK] Google Chrome : Google choisi comme moteur de recherche, AdBlock visible en haut
+20:12:10    0|2026-12-27 21:12:08 [OK] Telechargement d'avance : 4 mise(s) a jour
+20:15:41    0|2026-12-27 21:15:37 [OK] Installation d'avance : 4 mise(s) a jour sur 4
+20:16:08    0|2026-12-27 21:16:07 [OK] Reseau : Rallume apres l'installation hors ligne
+20:16:20    0|2026-12-27 21:16:08 [OK] Mises a jour Windows et pilotes (tour 1) : 4 installee(s) sur 4 pendant les logiciels
+20:17:02    0|2026-12-27 21:16:56 [OK] Mises a jour Windows et pilotes (tour 2) : 2 installee(s) sur 2
+20:17:16    0|2026-12-27 21:17:11 [ETAPE] Agent GLPI
+20:17:58    0|2026-12-27 21:17:50 [ETAPE] Point de restauration
+20:18:12    0|2026-12-27 21:18:07 [OK] Point de restauration : MCIE - Installation terminee
+20:18:26    0|2026-12-27 21:18:22 [ETAPE] Fenetre PowerShell administrateur : attente de sa fermeture
+20:18:46    0|2026-12-27 21:18:32 [OK] Fenetre PowerShell : Ouverte en administrateur, puis fermee
+20:19:00    0|2026-12-27 21:18:48 [ETAPE] Verification finale
+20:19:26    1|2026-12-27 21:19:20 [OK] Icones du bureau rangees : 12 icones, 4 lignes
+20:20:33    ATTENTION Système | Activation Windows | Active | Notification | ATTENTION
+20:20:36 avant2-CONTRAT : 88 controles, agent GLPI TAG ESSAI1, 0 envoi(s) de la cle
+20:20:39    installeur de OneDrive : 
+20:20:56    installeur de OneDrive : 
+20:21:14    installeur de OneDrive : 
+20:21:32    installeur de OneDrive : 
+20:21:49    installeur de OneDrive : 
+20:22:07    installeur de OneDrive : 
+20:22:25    installeur de OneDrive : 
+20:22:42    installeur de OneDrive : 
+20:23:00    installeur de OneDrive : 
+20:23:18    installeur de OneDrive : 
+20:23:35    installeur de OneDrive : 
+20:23:53    installeur de OneDrive : 
+20:24:11    installeur de OneDrive : 
+20:24:29    installeur de OneDrive : 
+20:24:46    installeur de OneDrive : 
+20:25:03    installeur de OneDrive : 
+20:25:20    installeur de OneDrive : 
+20:25:37    installeur de OneDrive : 
+20:25:53    installeur de OneDrive : 
+20:26:10    installeur de OneDrive : 
+20:26:27    installeur de OneDrive : 
+20:26:44    installeur de OneDrive : 
+20:27:01    installeur de OneDrive : 
+20:27:17    installeur de OneDrive : 
+20:27:34    installeur de OneDrive : 
+20:27:51    installeur de OneDrive : 
+20:28:07    installeur de OneDrive : 
+20:28:24    installeur de OneDrive : 
+20:28:41    installeur de OneDrive : 
+20:28:58    installeur de OneDrive : 
+20:29:14    installeur de OneDrive : 
+20:29:32    installeur de OneDrive : 
+20:29:48    installeur de OneDrive : 
+20:30:05    installeur de OneDrive : 
+20:30:22    installeur de OneDrive : 
+20:30:39    installeur de OneDrive : 
+20:30:55    installeur de OneDrive : 
+20:31:12    installeur de OneDrive : 
+20:31:29    installeur de OneDrive : 
+20:31:45    installeur de OneDrive : 
+20:32:02    installeur de OneDrive : 
+20:32:19    installeur de OneDrive : 
+20:32:35    installeur de OneDrive : 
+20:32:52    installeur de OneDrive : 
+20:33:09    installeur de OneDrive : 
+20:33:25    installeur de OneDrive : 
+20:33:42    installeur de OneDrive : 
+20:33:59    installeur de OneDrive : 
+20:34:15    installeur de OneDrive : 
+20:34:32    installeur de OneDrive : 
+20:34:49    installeur de OneDrive : 
+20:35:05    installeur de OneDrive : 
+20:35:22    installeur de OneDrive : 
+20:35:37    OneDrive : absent 901 s apres la fin
+20:35:41    tache \Microsoft\Office\Office Actions Server ; derniere 11/30/1999 00:00:00 ; prochaine 12/27/2026 22:00:00
+20:35:41    tache \Microsoft\Office\Office Automatic Updates 2.0 ; derniere 12/27/2026 21:23:27 ; prochaine 12/28/2026 10:15:42
+20:35:41    tache \Microsoft\Office\Office Background Push Maintenance ; derniere 11/30/1999 00:00:00 ; prochaine 12/28/2026 00:23:42
+20:35:41    tache \Microsoft\Office\Office ClickToRun Service Monitor ; derniere 11/30/1999 00:00:00 ; prochaine 12/28/2026 09:08:37
+20:35:41    tache \Microsoft\Office\Office Feature Updates ; derniere 11/30/1999 00:00:00 ; prochaine 12/27/2026 22:39:11
+20:35:41    tache \Microsoft\Office\Office Feature Updates C2R Client ; derniere 11/30/1999 00:00:00 ; prochaine 12/28/2026 01:41:53
+20:35:41    tache \Microsoft\Office\Office Feature Updates C2R Client Logon ; derniere 11/30/1999 00:00:00 ; prochaine 
+20:35:41    tache \Microsoft\Office\Office Feature Updates Logon ; derniere 11/30/1999 00:00:00 ; prochaine 
+20:35:41    tache \Microsoft\Office\Office Performance Monitor ; derniere 11/30/1999 00:00:00 ; prochaine 
+20:35:41    tache \Microsoft\Office\Office Startup Maintenance ; derniere 11/30/1999 00:00:00 ; prochaine 12/28/2026 08:09:23
+20:36:20 avant2 CONTRAT : 41 min
+20:36:20 Fini : 0 echec(s) 

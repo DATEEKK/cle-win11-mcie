@@ -1,0 +1,108 @@
+Demarrage 27/12/2026 17:53:42,93 
+DrvLoadÿ: chargement de C:\Pilotes\Stockage\AMD_RAID\rcbottom.inf r‚ussi.
+DrvLoadÿ: chargement de C:\Pilotes\Stockage\Intel_RST_VMD_11e_gen\iaStorVD.inf r‚ussi.
+DrvLoadÿ: chargement de C:\Pilotes\Stockage\Intel_RST_VMD_12e_gen\iaStorVD.inf r‚ussi.
+DrvLoadÿ: chargement de C:\Pilotes\Stockage\Intel_RST_VMD_13e-14e_gen\iaStorVD.inf r‚ussi.
+DrvLoadÿ: chargement de C:\Pilotes\Stockage\Intel_RST_VMD_Core_Ultra\iaStorVD.inf r‚ussi.
+DrvLoadÿ: chargement de C:\Pilotes\Stockage\Intel_RST_VMD_Core_Ultra_200\iaStorVD.inf r‚ussi.
+DrvLoadÿ: chargement de C:\Pilotes\Stockage\Intel_RST_VMD_Core_Ultra_300\iaStorVD21.inf r‚ussi.
+Cle USB sur le disque [1] 
+Demarrage en mode UEFI 
+Disques internes : 0 
+Liste des entreprises relue : 3
+Ecran des questions : code 0 
+
+Microsoft DiskPart version 10.0.26100.1150
+
+Copyright (C) Microsoft Corporation.
+Sur l'ordinateur : MININT-0LVEJSA
+
+Le disque 0 est maintenant le disque s‚lectionn‚.
+
+DiskPart a r‚ussi … nettoyer le disque.
+
+DiskPart a correctement converti le disque s‚lectionn‚ au format GPT.
+
+DiskPart a r‚ussi … cr‚er la partition sp‚cifi‚e.
+
+    0 pour cent effectu‚s  100 pour cent effectu‚s
+
+DiskPart a format‚ le volume.
+
+DiskPart a correctement assign‚ la lettre de lecteur ou le point de montage.
+
+DiskPart a r‚ussi … cr‚er la partition sp‚cifi‚e.
+
+DiskPart a r‚ussi … cr‚er la partition sp‚cifi‚e.
+
+DiskPart a r‚duit la taille du volume de : 1500 M octets
+
+    0 pour cent effectu‚s    0 pour cent effectu‚s    0 pour cent effectu‚s  100 pour cent effectu‚s
+
+DiskPart a format‚ le volume.
+
+DiskPart a correctement assign‚ la lettre de lecteur ou le point de montage.
+
+DiskPart a r‚ussi … cr‚er la partition sp‚cifi‚e.
+
+    0 pour cent effectu‚s  100 pour cent effectu‚s
+
+DiskPart a format‚ le volume.
+
+DiskPart a correctement assign‚ la lettre de lecteur ou le point de montage.
+
+DiskPart a d‚fini l'ID de partition.
+
+DiskPart a assign‚ avec succŠs les attributs … la partition GPT s‚lectionn‚e.
+dism OK 
+6 fichier(s) copié(s)
+6 fichier(s) copié(s)
+6 fichier(s) copié(s)
+6 fichier(s) copié(s)
+6 fichier(s) copié(s)
+5 fichier(s) copié(s)
+4 fichier(s) copié(s)
+
+Outil Gestion et maintenance des images de d‚ploiement
+Version : 10.0.26100.10068
+
+Version de l'imageÿ: 10.0.26300.10251
+
+Recherche des packages de pilotes … installer...
+22 package(s) de pilotes … installer.
+Installation de 1 sur 22 - W:\MCIE-Pilotes\Reseau\Realtek_USB_RTL8153__adaptateurs_USB-Ethernet_.cab\rtu53cx22x64.infÿ: Le package de pilotes a ‚t‚ install‚ avec succŠs.
+Installation de 2 sur 22 - W:\MCIE-Pilotes\Stockage\AMD_RAID\rcbottom.infÿ: Le package de pilotes a ‚t‚ install‚ avec succŠs.
+Installation de 3 sur 22 - W:\MCIE-Pilotes\Stockage\Intel_RST_VMD_11e_gen\iaStorVD.infÿ: Le package de pilotes a ‚t‚ install‚ avec succŠs.
+Installation de 4 sur 22 - W:\MCIE-Pilotes\Stockage\Intel_RST_VMD_12e_gen\iaStorVD.infÿ: Le package de pilotes a ‚t‚ install‚ avec succŠs.
+Installation de 5 sur 22 - W:\MCIE-Pilotes\Stockage\Intel_RST_VMD_13e-14e_gen\iaStorVD.infÿ: Le package de pilotes a ‚t‚ install‚ avec succŠs.
+Installation de 6 sur 22 - W:\MCIE-Pilotes\Stockage\Intel_RST_VMD_Core_Ultra\iaStorVD.infÿ: Le package de pilotes a ‚t‚ install‚ avec succŠs.
+Installation de 7 sur 22 - W:\MCIE-Pilotes\Stockage\Intel_RST_VMD_Core_Ultra_200\iaStorVD.infÿ: Le package de pilotes a ‚t‚ install‚ avec succŠs.
+Installation de 8 sur 22 - W:\MCIE-Pilotes\Stockage\Intel_RST_VMD_Core_Ultra_300\iaStorVD21.infÿ: Le package de pilotes a ‚t‚ install‚ avec succŠs.
+Installation de 9 sur 22 - W:\MCIE-Pilotes\Video\NVIDIA_GeForce_GTX_750_a_RTX_50.wim\nvdmi.infÿ: Le package de pilotes a ‚t‚ install‚ avec succŠs.
+Installation de 10 sur 22 - W:\MCIE-Pilotes\Wifi\Intel_AX200.cab\Netwtw08.INFÿ: Le package de pilotes a ‚t‚ install‚ avec succŠs.
+Installation de 11 sur 22 - W:\MCIE-Pilotes\Wifi\Intel_AX200.cab\Netwtw6e.INFÿ: Le package de pilotes a ‚t‚ install‚ avec succŠs.
+Installation de 12 sur 22 - W:\MCIE-Pilotes\Wifi\Intel_AX210-AX211.cab\Netwtw08.INFÿ: Le package de pilotes a ‚t‚ install‚ avec succŠs.
+Installation de 13 sur 22 - W:\MCIE-Pilotes\Wifi\Intel_AX210-AX211.cab\Netwtw6e.INFÿ: Le package de pilotes a ‚t‚ install‚ avec succŠs.
+Installation de 14 sur 22 - W:\MCIE-Pilotes\Wifi\Intel_BE200.cab\Netwtw08.INFÿ: Le package de pilotes a ‚t‚ install‚ avec succŠs.
+Installation de 15 sur 22 - W:\MCIE-Pilotes\Wifi\Intel_BE200.cab\Netwtw6e.INFÿ: Le package de pilotes a ‚t‚ install‚ avec succŠs.
+Installation de 16 sur 22 - W:\MCIE-Pilotes\Wifi\MediaTek_MT7921__AMD_RZ608-RZ616_.cab\mtkwl6ex.infÿ: Le package de pilotes a ‚t‚ install‚ avec succŠs.
+Installation de 17 sur 22 - W:\MCIE-Pilotes\Wifi\MediaTek_MT7922__AMD_RZ616_.cab\mtkwl6ex.infÿ: Le package de pilotes a ‚t‚ install‚ avec succŠs.
+Installation de 18 sur 22 - W:\MCIE-Pilotes\Wifi\MediaTek_MT7925__AMD_RZ717_.cab\mtkwecx.infÿ: Le package de pilotes a ‚t‚ install‚ avec succŠs.
+Installation de 19 sur 22 - W:\MCIE-Pilotes\Wifi\Realtek_RTL8821CE.cab\netrtwlane.infÿ: Le package de pilotes a ‚t‚ install‚ avec succŠs.
+Installation de 20 sur 22 - W:\MCIE-Pilotes\Wifi\Realtek_RTL8822CE.cab\netrtwlane.infÿ: Le package de pilotes a ‚t‚ install‚ avec succŠs.
+Installation de 21 sur 22 - W:\MCIE-Pilotes\Wifi\Realtek_RTL8852AE.cab\netrtwlane6.infÿ: Le package de pilotes a ‚t‚ install‚ avec succŠs.
+Installation de 22 sur 22 - W:\MCIE-Pilotes\Wifi\Realtek_RTL8852BE.cab\netrtwlane601.infÿ: Le package de pilotes a ‚t‚ install‚ avec succŠs.
+L'op‚ration a r‚ussi.
+Les fichiers de d‚marrage ont bien ‚t‚ cr‚‚s.
+Pilote graphique de la cle ajoute 
+W:\Windows\System32\Recovery\Winre.wim
+1 fichier(s) copié(s)
+R‚pertoire d‚finiÿ: \\?\GLOBALROOT\device\harddisk0\partition4\Recovery\WindowsRE
+
+REAGENTC.EXEÿ: op‚ration r‚ussie.
+    
+unattend.xml ecrit pour le compte Client Essai et le PC PC-ESSAI 
+45 fichier(s) copié(s)
+Fin 27/12/2026 18:02:41,39 
+L'op‚ration a r‚ussi.
+L'op‚ration a r‚ussi.

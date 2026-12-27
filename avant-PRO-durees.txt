@@ -1,0 +1,17 @@
+﻿639339939267591410|Préparation de Windows
+639339941446053837|Réglages de Windows
+639339941626947246|Applications
+639339941848398884|Office 365
+639339944951038275|Bureau
+639339944951275647|Connexion à Internet (attente du câble comprise)
+639339944964518539|Mises à jour : téléchargement
+639339944964576543|Mises à jour : installation
+639339945115078712|Mises à jour : recherche
+639339945229968686|Mises à jour : téléchargement
+639339945257465394|Mises à jour : installation
+639339945503507904|Mises à jour : recherche
+639339945614242457|Point de restauration
+639339945752199757|Mises à jour : dernière recherche
+639339945841215336|Fenêtre PowerShell (attente du technicien)
+639339945940994912|Finalisation
+639339946163520394|#FIN

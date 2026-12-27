@@ -1,0 +1,474 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261227172811
+Username: runnervm8z2it\runneradmin
+RunAs User: runnervm8z2it\runneradmin
+Configuration Name: 
+Machine: runnervm8z2it (Microsoft Windows NT 10.0.26100.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File D:\a\cle-win11-mcie\cle-win11-mcie\tools\Creer-Cle.ps1 -Edition Pro -Suivi D:\suivi -DiskNumber 2 -TailleDisque 62277025792
+Process ID: 8676
+PSVersion: 5.1.26100.34029
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.34029
+BuildVersion: 10.0.26100.34029
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+WARNING: Pas de token GitHub valable : réglages de l'entreprise pris dans le fichier config-prive.ini de ce PC, peut-être anciens.
+
+=== Vérification de la clé USB ===
+
+Number FriendlyName      Taille (Go)
+------ ------------      -----------
+     2 Msft Virtual Disk          58
+
+
+La cle 'Msft Virtual Disk' (58 Go) va etre effacee, sauf son dossier Rapports.
+
+=== Recherche de la dernière version de Windows 11 ===
+Version trouvee : 26300.10251.261209-2346.26h2_ge_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_fr-fr.esd (6.1 Go)
+
+=== Téléchargement de Windows 11 ===
+
+=== Vérification du fichier téléchargé ===
+Empreinte correcte.
+Office : telechargement commence pendant la preparation de Windows
+
+=== Préparation des fichiers d'installation (1/2) ===
+Contenu du fichier : 1 Windows Setup Media, 2 Microsoft Windows PE (amd64), 3 Microsoft Windows Setup (amd64), 4 Windows 11 Famille, 5 Windows 11 Famille N, 6 Windows 11 Famille Unilingue, 7 Windows 11 Éducation, 8 Windows 11 Éducation N, 9 Windows 11 Professionnel, 10 Windows 11 Professionnel N ; utilises : 1, 2, 3
+
+=== Préparation des fichiers d'installation (2/2) ===
+Edition : Windows 11 Professionnel - version 10.0.26300.10251
+
+=== Préparation de Windows 11 Pro, l'étape la plus longue ===
+
+=== Ajout du démarrage MCIE ===
+Demarrage Secure Boot 2011 garde.
+Demarrage Secure Boot 2023 garde.
+
+=== Découpage pour la clé USB ===
+
+=== Ajout de la configuration MCIE ===
+Compte de secours : MCIE07 sera cree sur les PC.
+WARNING: Bitdefender : pas de lien (LIEN_BITDEFENDER) lu sur GitHub, il ne sera pas proposé.
+
+=== Google Chrome ===
+
+Google Chrome : 169 Mo, signe par Google LLC
+
+=== VLC ===
+
+VLC : 60 Mo, signe par VideoLAN
+
+=== WinRAR ===
+
+WinRAR : 4 Mo, signe par win.rar GmbH
+
+=== Adobe Reader ===
+
+Adobe Reader : 694 Mo, signe par Adobe Inc.
+
+=== LibreOffice ===
+
+LibreOffice : 359 Mo, signe par The Document Foundation
+
+=== AnyDesk ===
+WARNING: AnyDesk : votre fichier est introuvable dans Téléchargements, version officielle du site utilisée (pour mettre la vôtre : prive\AnyDesk.exe).
+
+AnyDesk : sur la cle
+
+WARNING: Pas de token GitHub limité au dépôt privé : le bouton « Rafraîchir » de la liste des entreprises ne marchera pas sur cette clé.
+GLPI Agent 1.20 : sur la cle, 2 entreprises
+
+=== Pilotes ===
+Recherche des pilotes : 8 page(s) sans reponse utilisable, nouvel essai dans 5 s
+Adresses des pilotes : 3 page(s) sans reponse utilisable, nouvel essai dans 5 s
+Pilotes a telecharger : 110
+17:40:26 AMD Radeon RX 5000 a 9000 et Ryzen recents : telecharge (curl)
+17:40:26 NVIDIA GeForce GTX 750 a RTX 50 : telecharge (curl)
+17:40:26 AMD Radeon Vega, RX 400-500 et Ryzen 2000-5000 : telecharge (curl)
+17:40:26 Intel Arc Core Ultra : telecharge (curl)
+17:40:26 Intel Iris Xe 12e-13e gen : telecharge (curl)
+17:40:26 Intel UHD N95-N100-N305 : telecharge (curl)
+17:43:22 Intel Iris Xe 12e-13e gen : lit ()
+Intel Iris Xe 12e-13e gen : Intel Corporation Display Driver Update (32.0.101.7092)
+17:43:22 Intel UHD N95-N100-N305 : lit ()
+Intel UHD N95-N100-N305 : Intel Corporation Display Driver Update (32.0.101.7092)
+17:43:22 Intel UHD 12e-14e gen bureau : telecharge ()
+17:43:42 Intel UHD Celeron J4125-N4020 : telecharge ()
+17:43:53 AMD Radeon RX 5000 a 9000 et Ryzen recents : extrait (tar)
+17:43:53 NVIDIA GeForce GTX 750 a RTX 50 : extrait ()
+17:43:53 AMD Radeon Vega, RX 400-500 et Ryzen 2000-5000 : extrait ()
+17:43:53 Intel Arc Core Ultra : lit (expand)
+17:43:53 Intel UHD 12e-14e gen bureau : lit ()
+Intel UHD 12e-14e gen bureau : Intel Corporation Display Driver Update (32.0.101.7092)
+17:43:54 Intel UHD Celeron J4125-N4020 : lit (expand)
+17:43:54 Intel UHD 8e gen portables : telecharge (curl)
+17:43:54 Intel UHD 10e gen : telecharge (curl)
+17:43:54 Intel UHD 8e-9e gen : telecharge (curl)
+17:43:54 Intel UHD Celeron N5095-N5105 : telecharge (curl)
+17:43:54 Intel NPU Core Ultra : telecharge ()
+17:43:55 MediaTek MT7925 (AMD RZ717) : telecharge ()
+17:43:57 NVIDIA GeForce GTX 750 a RTX 50 : compresse (Dism)
+17:43:59 AMD Radeon Vega, RX 400-500 et Ryzen 2000-5000 : compresse (Dism)
+17:45:01 Intel NPU Core Ultra : lit ()
+Intel NPU Core Ultra : Intel Corporation ComputeAccelerator Driver Update (32.0.100.5540)
+17:45:01 MediaTek MT7925 (AMD RZ717) : lit ()
+MediaTek MT7925 (AMD RZ717) : MediaTek, Inc. Net Driver Update (26.40.3.71)
+17:45:02 Intel BE200 : telecharge ()
+17:45:02 Intel BE201 Core Ultra 200 : telecharge ()
+NVIDIA GeForce GTX 750 a RTX 50 : 581.80-desktop-win10-win11-64bit-international-dch-whql.exe
+AMD Radeon Vega, RX 400-500 et Ryzen 2000-5000 : whql-amd-software-adrenalin-edition-26.12.1-win11-dec-vega-polaris.exe
+Intel Arc Core Ultra : Intel Corporation Display Driver Update (32.0.101.9028)
+Intel UHD Celeron J4125-N4020 : Intel Corporation Display Driver Update (31.0.101.2141)
+17:45:05 Intel UHD 8e gen portables : lit ()
+Intel UHD 8e gen portables : Intel Corporation Display Driver Update (31.0.101.2145)
+17:45:05 Intel UHD 10e gen : lit ()
+Intel UHD 10e gen : Intel Corporation Display Driver Update (31.0.101.2145)
+17:45:05 Intel UHD 8e-9e gen : lit ()
+Intel UHD 8e-9e gen : Intel Corporation Display Driver Update (31.0.101.2141)
+17:45:05 Intel UHD Celeron N5095-N5105 : lit (expand)
+17:45:05 Intel BE200 : lit ()
+Intel BE200 : Intel net Driver Update (24.70.0.3)
+17:45:05 Intel BE201 Core Ultra 200 : lit ()
+Intel BE201 Core Ultra 200 : Intel net Driver Update (24.70.0.3)
+17:45:05 Intel AX211 12e gen : telecharge ()
+17:45:06 Intel AX201 11e gen : telecharge ()
+17:45:06 Intel AX210-AX211 : telecharge ()
+17:45:07 Intel Core Ultra : telecharge ()
+17:45:07 Intel AX200 : telecharge ()
+17:45:07 AMD audio Ryzen AI : telecharge ()
+17:45:08 AMD Radeon RX 5000 a 9000 et Ryzen recents : compresse (Dism)
+17:45:08 Intel AX211 12e gen : lit ()
+Intel AX211 12e gen : Intel net Driver Update (24.40.0.4)
+17:45:08 Intel AX201 11e gen : lit ()
+Intel AX201 11e gen : Intel net Driver Update (24.40.0.4)
+17:45:08 Intel AX210-AX211 : lit (expand)
+Intel AX210-AX211 : Intel net Driver Update (24.40.0.4)
+17:45:08 Intel Core Ultra : lit (expand)
+Intel Core Ultra : Intel net Driver Update (24.40.0.4)
+17:45:08 Intel AX200 : lit (expand)
+Intel AX200 : Intel net Driver Update (24.20.0.4)
+17:45:08 AMD audio Ryzen AI : lit (expand)
+AMD audio Ryzen AI : AMD System Driver Update (7.2610.1.7)
+17:45:08 AMD NPU Ryzen AI : telecharge (curl)
+17:45:08 AMD NPU Ryzen 7040-8040 : telecharge ()
+17:45:08 AMD audio Ryzen 7040-8040 : telecharge (curl)
+17:45:08 AMD audio Ryzen 6000-7035 : telecharge (curl)
+17:45:08 AMD audio Ryzen 4000-5000 : telecharge (curl)
+17:45:08 AMD audio Ryzen 2000-3000 : telecharge (curl)
+Intel UHD Celeron N5095-N5105 : Intel Corporation Display Driver Update (31.0.101.2141)
+17:45:11 AMD NPU Ryzen 7040-8040 : lit ()
+AMD NPU Ryzen 7040-8040 : AMD ComputeAccelerator Driver Update (32.0.20102.4480)
+17:45:12 MediaTek MT7922 (AMD RZ616) : telecharge ()
+17:45:12 AMD NPU Ryzen AI : lit ()
+AMD NPU Ryzen AI : AMD ComputeAccelerator Driver Update (32.0.20102.4480)
+17:45:12 AMD audio Ryzen 7040-8040 : lit ()
+AMD audio Ryzen 7040-8040 : AMD System Driver Update (6.0.2.118)
+17:45:12 AMD audio Ryzen 6000-7035 : lit ()
+AMD audio Ryzen 6000-7035 : AMD System Driver Update (6.0.2.118)
+17:45:12 AMD audio Ryzen 4000-5000 : lit ()
+AMD audio Ryzen 4000-5000 : AMD System Driver Update (6.0.0.79)
+17:45:12 AMD audio Ryzen 2000-3000 : lit ()
+AMD audio Ryzen 2000-3000 : AMD System Driver Update (6.0.0.79)
+17:45:13 MediaTek MT7922 (AMD RZ616) : lit ()
+MediaTek MT7922 (AMD RZ616) : MediaTek, Inc. Net Driver Update (3.6.0.1441)
+17:45:13 Intel thermique 8e-9e gen : telecharge ()
+17:45:13 Intel thermique 11e gen : telecharge ()
+17:45:13 Intel thermique 12e gen et plus : telecharge ()
+17:45:13 Qualcomm WCN685x : telecharge ()
+17:45:13 Realtek RTL8821CE : telecharge ()
+17:45:13 Realtek RTL8822CE : telecharge ()
+17:45:13 Intel thermique 8e-9e gen : lit ()
+Intel thermique 8e-9e gen : Intel - System - 8.7.10802.26924
+17:45:13 Intel thermique 11e gen : lit ()
+Intel thermique 11e gen : Intel - System - 8.7.10802.26924
+17:45:13 Intel thermique 12e gen et plus : lit ()
+Intel thermique 12e gen et plus : Intel System Driver Update (2.3.20201.4882)
+17:45:13 Qualcomm WCN685x : lit ()
+Qualcomm WCN685x : Qualcomm Communications Inc. Net Driver Update (2.0.0.1400)
+17:45:13 Realtek RTL8821CE : lit ()
+Realtek RTL8821CE : Realtek Semiconductor Corp. Net Driver Update (2024.10.145.0)
+17:45:13 Realtek RTL8822CE : lit ()
+Realtek RTL8822CE : Realtek Semiconductor Corp. - Net - 2024.10.143.0
+17:45:13 Realtek RTL8852BE : telecharge ()
+17:45:13 Realtek RTL8852AE : telecharge ()
+17:45:14 Intel RST VMD 13e-14e gen : telecharge ()
+17:45:14 Intel RST VMD Core Ultra : telecharge ()
+17:45:14 Intel RST VMD Core Ultra 200 : telecharge ()
+17:45:14 Intel RST VMD 11e gen : telecharge ()
+17:45:14 Realtek RTL8852BE : lit ()
+Realtek RTL8852BE : Realtek Semiconductor Corp. Net Driver Update (6001.15.123.362)
+17:45:14 Realtek RTL8852AE : lit ()
+Realtek RTL8852AE : Realtek Semiconductor Corp. Net Driver Update (6001.10.357.0)
+17:45:14 Intel RST VMD 13e-14e gen : ouvre ()
+Intel RST VMD 13e-14e gen : Intel Corporation SCSIAdapter Driver Update (20.3.0.1004)
+17:45:14 Intel RST VMD Core Ultra : ouvre ()
+Intel RST VMD Core Ultra : Intel Corporation SCSIAdapter Driver Update (20.3.2.1007)
+17:45:14 Intel RST VMD Core Ultra 200 : ouvre ()
+Intel RST VMD Core Ultra 200 : Intel Corporation SCSIAdapter Driver Update (20.3.2.1007)
+17:45:14 Intel RST VMD 11e gen : ouvre ()
+Intel RST VMD 11e gen : Intel Corporation - SCSIAdapter - 20.2.4.1019
+17:45:16 Intel RST VMD 12e gen : telecharge ()
+17:45:16 Intel RST VMD Core Ultra 300 : telecharge ()
+17:45:16 MediaTek MT7921 (AMD RZ608-RZ616) : telecharge ()
+17:45:16 Intel PMT 12e gen : telecharge ()
+17:45:16 Realtek RTL8111 (variante 8161) : telecharge ()
+17:45:16 Intel I219 Core Ultra : telecharge ()
+17:45:17 Intel RST VMD 12e gen : ouvre ()
+Intel RST VMD 12e gen : Intel Corporation SCSIAdapter Driver Update (20.2.13.1038)
+17:45:17 Intel RST VMD Core Ultra 300 : ouvre ()
+Intel RST VMD Core Ultra 300 : Intel Corporation SCSIAdapter Driver Update (21.1.0.1006)
+17:45:17 MediaTek MT7921 (AMD RZ608-RZ616) : lit ()
+MediaTek MT7921 (AMD RZ608-RZ616) : MediaTek, Inc. Net Driver Update (3.0.1.1338)
+17:45:17 Intel PMT 12e gen : lit ()
+Intel PMT 12e gen : Intel(R) Corporation - System - 1.41.1134.0
+17:45:17 Realtek RTL8111 (variante 8161) : lit ()
+Realtek RTL8111 (variante 8161) : Realtek Net Driver Update (10.79.50.1003)
+17:45:17 Intel I219 Core Ultra : lit ()
+Intel I219 Core Ultra : Intel Net Driver Update (20.0.3.35)
+17:45:17 Realtek USB RTL8153 (adaptateurs USB-Ethernet) : telecharge ()
+17:45:17 Intel I211 : telecharge ()
+17:45:17 Intel I225-V 2.5G : telecharge ()
+17:45:17 Realtek RTL8168-8111 : telecharge ()
+17:45:17 AMD PSP : telecharge ()
+17:45:17 Realtek RTL8125 2.5G : telecharge ()
+17:45:18 Realtek USB RTL8153 (adaptateurs USB-Ethernet) : lit ()
+Realtek USB RTL8153 (adaptateurs USB-Ethernet) : Realtek Net Driver Update (1153.22.113.2026)
+17:45:18 Intel I211 : lit ()
+Intel I211 : Intel - Net - 13.0.14.0
+17:45:18 Intel I225-V 2.5G : lit ()
+Intel I225-V 2.5G : Intel Net Driver Update (2.1.5.15)
+17:45:18 Realtek RTL8168-8111 : lit ()
+Realtek RTL8168-8111 : Realtek Net Driver Update (1168.30.508.2026)
+17:45:18 AMD PSP : lit ()
+AMD PSP : Advanced Micro Devices Inc. SecurityDevices Driver Update (5.46.0.0)
+17:45:18 Realtek RTL8125 2.5G : lit ()
+Realtek RTL8125 2.5G : Realtek Net Driver Update (1125.31.603.2026)
+17:45:18 Realtek RTL8126 5G : telecharge ()
+17:45:18 Intel Serial IO I2C Core Ultra 200V (pave tactile) : telecharge ()
+17:45:18 Intel Serial IO I2C Core Ultra 200 bureau : telecharge ()
+17:45:19 Intel Serial IO I2C Core Ultra 300 (pave tactile) : telecharge ()
+17:45:19 Intel Serial IO I2C Core Ultra (pave tactile) : telecharge ()
+17:45:19 AMD chipset gestion de l'energie (PPM) : telecharge ()
+17:45:19 Realtek RTL8126 5G : lit ()
+Realtek RTL8126 5G : Realtek Net Driver Update (1126.31.603.2026)
+17:45:19 Intel Serial IO I2C Core Ultra 200V (pave tactile) : lit ()
+Intel Serial IO I2C Core Ultra 200V (pave tactile) : Intel Corporation System Driver Update (30.100.2627.27)
+17:45:19 Intel Serial IO I2C Core Ultra 200 bureau : lit ()
+Intel Serial IO I2C Core Ultra 200 bureau : Intel Corporation System Driver Update (30.100.2627.34)
+17:45:19 Intel Serial IO I2C Core Ultra 300 (pave tactile) : lit ()
+Intel Serial IO I2C Core Ultra 300 (pave tactile) : Intel Corporation System Driver Update (30.100.2626.44)
+17:45:19 Intel Serial IO I2C Core Ultra (pave tactile) : lit ()
+Intel Serial IO I2C Core Ultra (pave tactile) : Intel Corporation System Driver Update (30.100.2627.28)
+17:45:19 AMD chipset gestion de l'energie (PPM) : lit ()
+AMD chipset gestion de l'energie (PPM) : Advanced Micro Devices, Inc. System Driver Update (8.0.0.65)
+17:45:19 Intel Serial IO I2C N95-N305 (pave tactile) : telecharge ()
+17:45:19 Intel MEI : telecharge ()
+17:45:19 Intel Serial IO I2C 8e gen portables (pave tactile) : telecharge ()
+17:45:19 Intel Serial IO I2C 12e-13e gen (pave tactile) : telecharge ()
+17:45:19 Intel Serial IO I2C 12e-14e gen bureau : telecharge ()
+17:45:19 Intel Serial IO I2C 10e gen i5-1035G1 (pave tactile) : telecharge ()
+17:45:20 Intel Serial IO I2C N95-N305 (pave tactile) : lit ()
+Intel Serial IO I2C N95-N305 (pave tactile) : Intel Corporation System Driver Update (30.100.2629.27)
+17:45:20 Intel MEI : lit ()
+Intel MEI : Intel System Driver Update (2603.9.4.0)
+17:45:20 Intel Serial IO I2C 8e gen portables (pave tactile) : lit ()
+Intel Serial IO I2C 8e gen portables (pave tactile) : Intel Corporation - System - 30.100.2351.81
+17:45:20 Intel Serial IO I2C 12e-13e gen (pave tactile) : lit ()
+Intel Serial IO I2C 12e-13e gen (pave tactile) : Intel Corporation System Driver Update (30.100.2629.16)
+17:45:20 Intel Serial IO I2C 12e-14e gen bureau : lit ()
+Intel Serial IO I2C 12e-14e gen bureau : Intel Corporation System Driver Update (30.100.2629.16)
+17:45:20 Intel Serial IO I2C 10e gen i5-1035G1 (pave tactile) : lit ()
+Intel Serial IO I2C 10e gen i5-1035G1 (pave tactile) : Intel Corporation - System - 30.100.2010.1
+17:45:20 Intel Serial IO I2C N4500-N6005 (pave tactile) : telecharge ()
+17:45:20 Intel Serial IO I2C 11e gen (pave tactile) : telecharge ()
+17:45:20 Intel Serial IO I2C 8e-10e gen (pave tactile) : telecharge ()
+17:45:20 Intel Serial IO I2C J4125-N4020 (pave tactile) : telecharge ()
+17:45:20 Intel TXE Celeron-Pentium J4000-N4000 : telecharge ()
+17:45:20 AMD capteurs (portables Ryzen) : telecharge ()
+17:45:21 Intel Serial IO I2C N4500-N6005 (pave tactile) : lit ()
+Intel Serial IO I2C N4500-N6005 (pave tactile) : Intel Corporation System Driver Update (30.100.2133.4)
+17:45:21 Intel Serial IO I2C 11e gen (pave tactile) : lit ()
+Intel Serial IO I2C 11e gen (pave tactile) : Intel Corporation - System - 30.100.2129.8
+17:45:21 Intel Serial IO I2C 8e-10e gen (pave tactile) : lit ()
+Intel Serial IO I2C 8e-10e gen (pave tactile) : Intel Corporation - System - 30.100.2132.2
+17:45:21 Intel Serial IO I2C J4125-N4020 (pave tactile) : lit ()
+Intel Serial IO I2C J4125-N4020 (pave tactile) : Intel Corporation - System - 30.100.1915.2
+17:45:21 Intel TXE Celeron-Pentium J4000-N4000 : lit ()
+Intel TXE Celeron-Pentium J4000-N4000 : Intel System Driver Update (2549.9.1.0)
+17:45:21 AMD capteurs (portables Ryzen) : lit ()
+AMD capteurs (portables Ryzen) : Advanced Micro Devices, Inc. Driver Update (1.0.0.341)
+17:45:21 AMD chipset 3D V-Cache : telecharge ()
+17:45:21 Motorcomm YT6801 (mini PC) : telecharge ()
+17:45:21 AMD chipset veille (Micro PEP) : telecharge ()
+17:45:21 AMD RAID : telecharge ()
+17:45:21 Intel GNA : telecharge ()
+17:45:21 AMD chipset UART : telecharge ()
+17:45:22 AMD chipset 3D V-Cache : lit ()
+AMD chipset 3D V-Cache : Advanced Micro Devices, Inc. System Driver Update (1.0.0.12)
+17:45:23 Motorcomm YT6801 (mini PC) : lit ()
+Motorcomm YT6801 (mini PC) : Motorcomm Net Driver Update (1.0.1.57)
+17:45:23 AMD chipset veille (Micro PEP) : lit ()
+AMD chipset veille (Micro PEP) : Advanced Micro Devices, Inc. System Driver Update (1.0.47.1)
+17:45:23 AMD RAID : ouvre ()
+AMD RAID : Advanced Micro Devices, Inc. SCSIAdapter Driver Update (9.5.0.201)
+17:45:23 Intel GNA : lit ()
+Intel GNA : Intel Corporation System Driver Update (3.5.0.1611)
+17:45:23 AMD chipset UART : lit ()
+AMD chipset UART : AMD System Driver Update (1.2.0.121)
+17:45:23 AMD chipset I2C (pave tactile) : telecharge ()
+17:45:23 Intel PMT Core Ultra : telecharge ()
+17:45:23 Intel touches de fonction (HID Event Filter) : telecharge ()
+17:45:23 AMD chipset GPIO : telecharge ()
+17:45:23 AMD chipset I2C capteurs : telecharge ()
+17:45:23 Intel chien de garde : telecharge ()
+17:45:24 AMD chipset I2C (pave tactile) : lit ()
+AMD chipset I2C (pave tactile) : Advanced Micro Devices, Inc. System Driver Update (1.2.0.133)
+17:45:24 Intel PMT Core Ultra : lit ()
+Intel PMT Core Ultra : Intel(R) Platform Monitoring Technology (PMT) Device System Driver Update (3.2.0.22)
+17:45:24 Intel touches de fonction (HID Event Filter) : lit ()
+Intel touches de fonction (HID Event Filter) : Intel(R) Corporation HIDClass Driver Update (2.2.2.20)
+17:45:24 AMD chipset GPIO : lit ()
+AMD chipset GPIO : Advanced Micro Devices, Inc System Driver Update (2.2.0.137)
+17:45:24 AMD chipset I2C capteurs : lit ()
+AMD chipset I2C capteurs : Advanced Micro Devices System Driver Update (1.0.0.87)
+17:45:24 Intel chien de garde : lit ()
+Intel chien de garde : Intel System Driver Update (11.7.0.1021)
+17:45:24 AMD chipset GPIO cartes meres : telecharge ()
+17:45:24 Intel chipset 8e gen portables : telecharge ()
+17:45:24 Intel SMBus 8e-9e gen bureau : telecharge ()
+17:45:24 Intel chipset 10e gen portables (i5-1035G1) : telecharge ()
+17:45:24 Intel processeur 8e-9e gen : telecharge ()
+17:45:24 Intel SMBus 10e gen bureau : telecharge ()
+17:45:25 AMD chipset GPIO cartes meres : lit ()
+AMD chipset GPIO cartes meres : Advanced Micro Devices, Inc. System Driver Update (3.0.5.0)
+17:45:25 Intel chipset 8e gen portables : lit ()
+Intel chipset 8e gen portables : INTEL - System - 10.1.5.1
+17:45:25 Intel SMBus 8e-9e gen bureau : lit ()
+Intel SMBus 8e-9e gen bureau : INTEL - System - 7/18/1968 12:00:00 AM - 10.1.16.5
+17:45:25 Intel chipset 10e gen portables (i5-1035G1) : lit ()
+Intel chipset 10e gen portables (i5-1035G1) : INTEL - System - 10.1.12.2
+17:45:25 Intel processeur 8e-9e gen : lit ()
+Intel processeur 8e-9e gen : INTEL - System - 10.1.14.7
+17:45:25 Intel SMBus 10e gen bureau : lit ()
+Intel SMBus 10e gen bureau : INTEL System Driver Update (10.1.31.3)
+17:45:25 Intel SMBus 12e-13e gen bureau : telecharge ()
+17:45:25 Intel chipset Core Ultra 300 : telecharge ()
+17:45:25 Intel SMBus N4500-N6005 : telecharge ()
+17:45:27 Intel SMBus 10e gen : telecharge ()
+17:45:27 Intel SMBus 13e-14e gen bureau : telecharge ()
+17:45:27 Intel SMBus 12e-13e gen : telecharge ()
+17:45:28 Intel SMBus 12e-13e gen bureau : lit ()
+Intel SMBus 12e-13e gen bureau : INTEL - System - 10.1.37.7
+17:45:28 Intel chipset Core Ultra 300 : lit ()
+Intel chipset Core Ultra 300 : INTEL System Driver Update (10.1.56.28)
+17:45:28 Intel SMBus N4500-N6005 : lit ()
+Intel SMBus N4500-N6005 : INTEL System Driver Update (10.1.32.3)
+17:45:28 Intel SMBus 10e gen : lit ()
+Intel SMBus 10e gen : INTEL - System - 10.1.27.3
+17:45:28 Intel SMBus 13e-14e gen bureau : lit ()
+Intel SMBus 13e-14e gen bureau : INTEL Driver Update (10.1.46.5)
+17:45:28 Intel SMBus 12e-13e gen : lit ()
+Intel SMBus 12e-13e gen : INTEL - System - 10.1.36.7
+17:45:29 Intel chipset J4125-N4020 : telecharge ()
+17:45:29 Intel SMBus N95-N305 : telecharge ()
+17:45:29 Intel processeur 12e-14e gen : telecharge ()
+17:45:29 Intel chipset Core Ultra 200 bureau : telecharge ()
+17:45:29 Intel chipset Core Ultra 200H : telecharge ()
+17:45:29 Intel SMBus Core Ultra : telecharge ()
+17:45:29 Intel chipset J4125-N4020 : lit ()
+Intel chipset J4125-N4020 : INTEL - System - 10.1.13.3
+17:45:29 Intel SMBus N95-N305 : lit ()
+Intel SMBus N95-N305 : INTEL System Driver Update (10.1.50.8)
+17:45:29 Intel processeur 12e-14e gen : lit ()
+Intel processeur 12e-14e gen : INTEL System Driver Update (10.1.45.10)
+17:45:29 Intel chipset Core Ultra 200 bureau : lit ()
+Intel chipset Core Ultra 200 bureau : INTEL System Driver Update (10.1.51.10)
+17:45:29 Intel chipset Core Ultra 200H : lit ()
+Intel chipset Core Ultra 200H : INTEL Driver Update (10.1.57.6)
+17:45:29 Intel SMBus Core Ultra : lit ()
+Intel SMBus Core Ultra : INTEL System Driver Update (10.1.47.12)
+17:45:29 Intel processeur 11e gen bureau : telecharge ()
+17:45:29 Intel processeur 10e gen : telecharge ()
+17:45:29 AMD SMBus : telecharge ()
+17:45:29 Intel chipset 11e gen bureau : telecharge ()
+17:45:29 Intel chipset 8e gen portables (i5-8265U) : telecharge ()
+17:45:29 Intel chipset 10e gen bureau H410 : telecharge ()
+17:45:30 Intel processeur 11e gen bureau : lit ()
+Intel processeur 11e gen bureau : INTEL - System - 10.1.41.5
+17:45:30 Intel processeur 10e gen : lit ()
+Intel processeur 10e gen : INTEL System Driver Update (10.1.30.4)
+17:45:30 AMD SMBus : lit ()
+AMD SMBus : Advanced Micro Devices, Inc System Driver Update (2.0.0.29)
+17:45:30 Intel chipset 11e gen bureau : lit ()
+Intel chipset 11e gen bureau : INTEL - System - 10.1.34.10
+17:45:30 Intel chipset 8e gen portables (i5-8265U) : lit ()
+Intel chipset 8e gen portables (i5-8265U) : INTEL - System - 10.1.15.7
+17:45:30 Intel chipset 10e gen bureau H410 : lit ()
+Intel chipset 10e gen bureau H410 : INTEL - System - 10.1.33.5
+17:45:30 Intel SMBus 11e gen : telecharge ()
+17:45:30 Intel processeur 11e gen portables : telecharge ()
+17:45:30 Intel processeur N4500-N6005 : telecharge ()
+17:45:30 Intel SMBus 11e gen : lit ()
+Intel SMBus 11e gen : INTEL - System - 10.1.24.6
+17:45:30 Intel processeur 11e gen portables : lit ()
+Intel processeur 11e gen portables : INTEL - System - 10.1.43.5
+17:45:30 Intel processeur N4500-N6005 : lit ()
+Intel processeur N4500-N6005 : INTEL - System - 10.1.29.4
+AMD Radeon RX 5000 a 9000 et Ryzen recents : whql-amd-software-adrenalin-edition-26.12.1-win11-c.exe
+Pilotes a telecharger : 1
+17:45:56 Intel UHD 12e-14e gen bureau : telecharge (curl)
+17:46:03 Intel UHD 12e-14e gen bureau : lit (expand)
+Intel UHD 12e-14e gen bureau : Intel Corporation Display Driver Update (32.0.101.7092)
+Pilotes : a jour en 6 min 21 s
+Intel AX201 11e gen : meme fichier que Intel AX210-AX211, une seule copie sur la cle
+Intel AX211 12e gen : meme fichier que Intel AX210-AX211, une seule copie sur la cle
+Intel AX211 13e gen : pris en charge par un autre pilote de la cle
+Intel Core Ultra : meme fichier que Intel AX210-AX211, une seule copie sur la cle
+Intel BE201 Core Ultra 200 : meme fichier que Intel BE200, une seule copie sur la cle
+Intel I226-V 2.5G : pris en charge par un autre pilote de la cle
+Intel Serial IO I2C 12e-14e gen bureau : meme fichier que Intel Serial IO I2C 12e-13e gen (pave tactile), une seule copie sur la cle
+AMD audio Ryzen 7040-8040 : meme fichier que AMD audio Ryzen 6000-7035, une seule copie sur la cle
+AMD NPU Ryzen AI : meme fichier que AMD NPU Ryzen 7040-8040, une seule copie sur la cle
+Intel thermique 11e gen : meme fichier que Intel thermique 8e-9e gen, une seule copie sur la cle
+Intel UHD 12e-14e gen bureau : deja pris en charge par un autre pilote de la cle
+Intel UHD N95-N100-N305 : deja pris en charge par un autre pilote de la cle
+Intel Iris Xe 11e gen : pris en charge par un autre pilote de la cle
+Intel UHD 13e-14e gen bureau : pris en charge par un autre pilote de la cle
+Intel Arc Core Ultra 200 : pris en charge par un autre pilote de la cle
+Intel UHD 10e gen : deja pris en charge par un autre pilote de la cle
+Intel UHD 8e-9e gen : deja pris en charge par un autre pilote de la cle
+Intel UHD 8e gen portables : deja pris en charge par un autre pilote de la cle
+NVIDIA GeForce GTX 750 a RTX 50 : 417 puces prises en charge
+AMD Radeon RX 5000 a 9000 et Ryzen recents : 303 puces prises en charge
+AMD Radeon Vega, RX 400-500 et Ryzen 2000-5000 : 293 puces prises en charge
+
+=== Office ===
+
+=== Téléchargement d'Office ===
+
+=== Ajout d'Office ===
+Office 16.0.20729.20116 : 4.7 Go
+Demarrage de la cle : signature Secure Boot 2011.
+
+=== Formatage de la clé ===
+Cle formatee en FAT32 sur toute sa capacite : 58 Go
+
+=== Copie de Windows sur la clé (E:) ===
+8.99 Go copies en 1 min 34 s
+
+=== Copie des logiciels et pilotes sur la clé (E:) ===
+12.18 Go copies en 1 min 58 s
+
+=== Vérification de la clé ===
+1241 fichier(s) relu(s) sur la cle : identiques
+
+Cle Windows 11 Pro prete (E:). Version : 26300.10251.261209-2346.26h2_ge_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_fr-fr.esd
+Termine en 22 min 01 s.
+**********************
+Windows PowerShell transcript end
+End time: 20261227175012
+**********************
