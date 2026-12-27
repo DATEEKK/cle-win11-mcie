@@ -782,7 +782,7 @@ if ($tagGlpi -and $a.CLIENT -eq 'CONTRAT' -and -not (Test-McieInstalle '^GLPI Ag
     } catch { Add-Action 'Agent GLPI' $false "$_" }
 }
 # Client sans contrat : pas d'agent. Verify.ps1 enverra une seule fois le nom du PC, le code AnyDesk et le rapport.
-if ($tagGlpi -and $a.CLIENT -ne 'CONTRAT') {
+if ($tagGlpi -and $a.CLIENT -ne 'CONTRAT' -and @(Get-Content -LiteralPath $McieEnvoi -Encoding UTF8 -ErrorAction SilentlyContinue) -notcontains "TAG=$tagGlpi") {   # deja pret : reprise apres un redemarrage
     try {
         if ($cfg.GLPI_SERVEUR -notmatch '^https?://[^\s"]+$') { throw 'adresse du serveur GLPI invalide' }
         Save-McieEnvoiGlpi $cfg.GLPI_SERVEUR $tagGlpi
