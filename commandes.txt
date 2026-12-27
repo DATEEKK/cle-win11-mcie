@@ -1,0 +1,5 @@
+1|Souris 360 222; Texte 'Client Un'; Souris 360 328; Texte 'PC-FAMILLE'; Souris 800 289; Souris 240 432; Start-Sleep 1; Save-Ecran $etat\q1.jpg
+2|Souris 919 706; Start-Sleep 3; Save-Ecran $etat\q2.jpg
+3|Souris 742 558; Start-Sleep 4; Save-Ecran $etat\q3.jpg
+4|Stop-VM $vm -Force; $dv = Mount-VHD D:\vm\disque.vhdx -Passthru | Get-Disk; $lp = (Get-Partition -DiskNumber $dv.Number | Where-Object { $_.Size -gt 20GB }).DriveLetter; Get-ChildItem "${lp}:\MCIE\Logs" -File | ForEach-Object { Copy-Item $_.FullName "$etat\fam-$($_.Name)" }; Get-ChildItem "${lp}:\MCIE" -Recurse -Force | ForEach-Object FullName; Get-ChildItem "${lp}:\Users\Public\Desktop","${lp}:\" -Force | ForEach-Object FullName
+5|FIN
