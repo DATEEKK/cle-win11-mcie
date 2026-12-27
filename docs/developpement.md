@@ -20,8 +20,8 @@ Retour au [sommaire](../README.md)
 | `MCIE\Scripts\Verify.ps1` | Vérification et rapport (peut être relancé à tout moment). Le rapport est aussi confié à l'agent GLPI du PC, dans `C:\Program Files\MCIE\rapport-glpi.json` (`Send-McieRapportGlpi`) ; le plugin MCIE de GLPI le lit dans `src/Installations.php` |
 | `MCIE\Scripts\Envoi-GLPI.ps1` | Client sans contrat : envoie à GLPI le nom du PC, le code AnyDesk et le rapport, sans agent. Lancé depuis `C:\Program Files\MCIE` (dossier réservé aux administrateurs), s'efface du PC une fois l'envoi reçu. `versionclient` vaut `MCIE-cle` : le plugin reconnaît ainsi ces PC, ne pas le changer sans lui. `hardware.uuid` et `bios.ssn` (`MCIE-…`) portent un numéro tiré au hasard une fois par PC : sans lui, un GLPI sans le plugin confond deux PC du même nom |
 | `MCIE\apps.txt` | Liste des applications proposées (à modifier ici) |
-| `MCIE\config.ini` | Version de Windows validée pour les clés, clés de licence, taille des points de restauration, adresses de l'outil d'aide |
-| `MCIE\Aide\MCIE-Aide-Setup.exe` | Installateur de l'outil de demande d'aide : utilisé par la clé, et à lancer à la main sur un PC client déjà installé, où il demande Pro ou Contrat (source : `installer\MCIE-Aide.nsi`) |
+| `MCIE\config.ini` | Version de Windows validée pour les clés, clés de licence, taille des points de restauration, outil d'aide (installé ou mis de côté, adresses) |
+| `MCIE\Aide\MCIE-Aide-Setup.exe` | Installateur de l'outil de demande d'aide : utilisé par la clé si `AIDE_MCIE=OUI` (mis de côté pour l'instant), et à lancer à la main sur un PC client déjà installé, où il demande Pro ou Contrat (source : `installer\MCIE-Aide.nsi`) |
 | `MCIE\Aide\MCIE-Aide.exe` | L'outil de demande d'aide lui-même. Source : `tools\aide\` (`Accueil.cs` : accueil et contact, `Guide.cs` : textes du guide, `Illustrations.cs` : images du guide, `Aide.cs` : formulaire, `Messagerie.cs` : mail, `icone.py` : dessin du logo) |
 | `MCIE\Assets\devanture.jpg` | Photo du magasin affichée dans la fiche de contact |
 | `MCIE\Office\*.xml` | Configuration d'Office 365 / 2021 |

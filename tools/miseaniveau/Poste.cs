@@ -212,7 +212,7 @@ namespace Mcie
         public readonly List<Logiciel> Logiciels = new List<Logiciel>();
         public readonly List<Entreprise> Entreprises = new List<Entreprise>();
         public double Octets;                                                  // Windows et logiciels courants, sans bureautique
-        public bool OfficeLa, LibreLa, GlpiLa;
+        public bool OfficeLa, LibreLa, GlpiLa, AideLa;
         readonly Dictionary<string, int> editions = new Dictionary<string, int>();
         public int Index(string edition) { int i; return editions.TryGetValue(edition ?? "", out i) ? i : 0; }
         public string ImageWindows { get { return new[] { "install.swm", "install.wim" }.Select(x => Path.Combine(Windows, "sources", x)).FirstOrDefault(File.Exists); } }
@@ -232,6 +232,7 @@ namespace Mcie
                 foreach (var f in File.ReadAllLines(Path.Combine(Mcie, "apps.txt")).Where(l => l.Trim() != "" && !l.TrimStart().StartsWith("#")).Select(l => l.Split(';')).Where(f => f.Length > 5))
                     Logiciels.Add(new Logiciel { Num = f[0].Trim(), Nom = f[1], Type = f[2], Fichier = f[3], Detection = new Regex(f[5], RegexOptions.IgnoreCase), SurCle = f[2] == "bitdefender" || File.Exists(Path.Combine(Mcie, f[3].Replace('\\', Path.DirectorySeparatorChar))) });
             OfficeLa = Directory.Exists(Path.Combine(Mcie, "Office", "Office", "Data")); LibreLa = File.Exists(Path.Combine(Mcie, "LibreOffice", "LibreOffice.msi"));
+            AideLa = File.Exists(Path.Combine(Mcie, "Aide", "MCIE-Aide.exe"));      // absent quand Aide MCIE est mis de cote (AIDE_MCIE dans config.ini)
             var tags = Path.Combine(Mcie, "GLPI", "tags.txt");
             if (File.Exists(tags) && ServeurGlpi != "" && File.Exists(Path.Combine(Mcie, "GLPI", "GLPI-Agent.msi"))) LireEntreprises(File.ReadAllLines(tags));
             GlpiLa = Entreprises.Count > 0;

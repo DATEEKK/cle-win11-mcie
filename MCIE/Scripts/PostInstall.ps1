@@ -275,7 +275,7 @@ $icones = @{
 foreach ($k in $icones.Keys) { if ($surPlace -and $icones[$k]) { continue }; Set-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel' $k $icones[$k] }
 Add-Action 'Bureau et barre des taches' $true 'Recherche en grand, icones Ce PC / Documents / Telechargements'
 
-# Barre des taches : seulement l'Explorateur, et Aide MCIE sur Pro (epingles par defaut retirees, Taskview / Copilot / Chat masques)
+# Barre des taches : seulement l'Explorateur, et Aide MCIE s'il est installe (epingles par defaut retirees, Taskview / Copilot / Chat masques)
 $adv = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
 Set-McieReg $adv 'ShowTaskViewButton' 0
 Set-McieReg $adv 'ShowCopilotButton' 0
@@ -324,7 +324,7 @@ function Set-McieBureau {
     Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
     Start-Sleep 10
     Set-McieWallpaper
-    # Epingles appliquees (Explorateur, et Aide MCIE sur Pro) : verrou de la barre des taches leve, l'utilisateur peut epingler ensuite.
+    # Epingles appliquees (Explorateur, et Aide MCIE s'il est installe) : verrou de la barre des taches leve, l'utilisateur peut epingler ensuite.
     # Les nouveaux comptes gardent la disposition OEM (LayoutXMLPath).
     if (-not $surPlace) { Remove-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Explorer' -Name 'LockedStartLayout', 'StartLayoutFile' -ErrorAction SilentlyContinue }
     # Messages de « Sécurité et maintenance » decoches des maintenant, puis verifies a la fin (un antivirus ou une mise a jour peut en remettre)
@@ -374,8 +374,8 @@ if ((Get-Service 'AnyDesk*' -ErrorAction SilentlyContinue) -or (Test-McieInstall
     Set-McieEnCours 'AnyDesk' -Fini
 } else { Add-Action 'AnyDesk' $false 'Installeur absent de la cle (voir les avertissements de CREER-CLE)' }
 
-# Outil "Aide MCIE" : deja mis en place par Specialize.ps1 (pour etre epingle), refait ici s'il a manque. Pas sur les cles Famille.
-if ($cfg.EDITION -ne 'Famille') { try { Add-Action 'Aide MCIE' $true (Install-McieAide) } catch { Add-Action 'Aide MCIE' $false "$_" } }
+# Outil "Aide MCIE" : deja mis en place par Specialize.ps1 (pour etre epingle), refait ici s'il a manque. Pas sur les cles Famille, ni mis de cote.
+if (Test-McieAide) { try { Add-Action 'Aide MCIE' $true (Install-McieAide) } catch { Add-Action 'Aide MCIE' $false "$_" } }
 
 # ---------------------------------------------------------------- 5. Office ou LibreOffice (depuis la cle, sans Internet)
 # Mise a niveau : une suite bureautique deja presente n'est jamais remplacee
@@ -895,7 +895,7 @@ $exeAide = Join-Path $env:ProgramFiles 'MCIE Aide\MCIE-Aide.exe'
 if (($heure | Where-Object Nom -eq 'Aide MCIE') -and (Test-Path $exeAide) -and -not (Get-Process MCIE-Aide -ErrorAction SilentlyContinue)) { Start-McieCommeClient $exeAide '/barre' }
 $vues = @(Show-McieIconesHeure $heure)
 $absentes = @($heure | Where-Object { $vues -notcontains $_.Nom } | ForEach-Object Nom)
-Add-Action "Icones a cote de l'heure" ($absentes.Count -eq 0) ($(if ($absentes) { "Pas encore apparues : $($absentes -join ', ') (Parametres > Personnalisation > Barre des taches)" } else { $vues -join ', ' }))
+if ($heure) { Add-Action "Icones a cote de l'heure" ($absentes.Count -eq 0) ($(if ($absentes) { "Pas encore apparues : $($absentes -join ', ') (Parametres > Personnalisation > Barre des taches)" } else { $vues -join ', ' })) }
 $results | Export-Csv $actionsCsv -NoTypeInformation -Encoding UTF8
 
 # ---------------------------------------------------------------- 12. Verification + rapport (a la toute fin)

@@ -153,7 +153,7 @@ $epingles = @(Get-ChildItem (Join-Path $env:APPDATA 'Microsoft\Internet Explorer
 $epEdge = @($epingles | Where-Object { $_ -match 'Edge' })
 Check 'Windows' 'Edge epingle dans la barre des taches' ($(if ($epEdge) { 'ATTENTION' } else { 'OK' })) 'Non' ($(if ($epEdge) { 'Oui' } else { 'Non' }))
 $epAide = $epingles -contains 'Aide MCIE'
-if ($edition -eq 'Pro') { Check 'Windows' 'Aide MCIE epingle dans la barre des taches' ($(if ($epAide) { 'OK' } else { 'ATTENTION' })) 'Oui' ($(if ($epAide) { 'Oui' } else { 'Non' })) }
+if (Test-McieAide) { Check 'Windows' 'Aide MCIE epingle dans la barre des taches' ($(if ($epAide) { 'OK' } else { 'ATTENTION' })) 'Oui' ($(if ($epAide) { 'Oui' } else { 'Non' })) }
 }
 $heure = @(Get-McieIconesHeure); $vues = @(Show-McieIconesHeure $heure -Lire)
 foreach ($i in $heure) { $ok = $vues -contains $i.Nom; Check 'Windows' "Icone $($i.Nom) a cote de l'heure" ($(if ($ok) { 'OK' } else { 'ATTENTION' })) 'Toujours visible' ($(if ($ok) { 'Toujours visible' } else { 'Derriere la fleche' })) }
@@ -198,8 +198,8 @@ Check-App 'AnyDesk' '^AnyDesk'
 $codeAnyDesk = Get-McieAnyDesk
 $ligneAnyDesk = "$env:COMPUTERNAME : $(if ($codeAnyDesk) { $codeAnyDesk } else { 'code AnyDesk non attribue' })"
 Check 'Applications' 'Code AnyDesk' ($(if ($codeAnyDesk) { 'OK' } else { 'ERREUR' })) 'Nom NetBIOS : Code AnyDesk' $ligneAnyDesk
-# Outil d'aide (cles Pro seulement) : present, et relie a l'adresse du type de client choisi au debut
-if ($edition -eq 'Pro') {
+# Outil d'aide (cles Pro seulement, sauf mis de cote) : present, et relie a l'adresse du type de client choisi au debut
+if (Test-McieAide) {
     $aide = Read-McieIni (Join-Path $env:ProgramFiles 'MCIE Aide\aide.ini')
     $aideLa = (Test-Path (Join-Path $env:ProgramFiles 'MCIE Aide\MCIE-Aide.exe')) -and (Test-Path 'C:\Users\Public\Desktop\Aide MCIE.lnk')
     $clientVoulu = if ($a.CLIENT -eq 'CONTRAT') { 'CONTRAT' } else { 'PRO' }

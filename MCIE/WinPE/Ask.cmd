@@ -199,10 +199,10 @@ call :VALIDE PC_MCIE "0123456789"
 if not errorlevel 1 ( echo   Le nom ne peut pas etre uniquement des chiffres. & goto PCNAME )
 if /i "!PC_MCIE!"=="!USERNAME_MCIE!" ( echo   Le nom NetBIOS doit etre different du nom d'utilisateur. & goto PCNAME )
 
-rem ---------------- Type de client (adresse qui recoit les demandes d'aide de ce PC) ----------------
-rem Seulement sur les cles Pro : l'outil d'aide n'est pas sur les cles Famille
+rem ---------------- Type de client (sous contrat ou non : GLPI, et l'adresse d'Aide MCIE) ----------------
+rem Seulement sur les cles Pro
 set "CLIENT="
-if not exist "%MCIE%\Aide\MCIE-Aide.exe" goto FINCLIENT
+for /f "usebackq tokens=1,* delims==" %%a in ("%MCIE%\config.ini") do if /i "%%a"=="EDITION" if /i "%%b"=="Famille" goto FINCLIENT
 echo.
 echo   Client :  1 = Pro    2 = Contrat
 :CLIENT

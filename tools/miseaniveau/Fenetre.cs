@@ -348,7 +348,7 @@ namespace Mcie
             // Coche mais impossible pour ce profil : retire, pour que le rapport ne le reclame pas
             foreach (var l in cle.Logiciels) if (!l.Present && !ajout.Contains(l.Nom)) rep.Apps.Remove(l.Num);
             if (rep.Office != "AUCUNE") ajout.Insert(0, (rep.Office == "365" ? "Microsoft 365" : rep.Office == "2021" ? "Office 2021" : "LibreOffice"));
-            if (!poste.AnyDesk) ajout.Add("AnyDesk"); if (!rep.Particulier) ajout.Add("Aide MCIE"); if (rep.Glpi && rep.Profil == "CONTRAT") ajout.Add("GLPI");
+            if (!poste.AnyDesk) ajout.Add("AnyDesk"); if (cle.AideLa && !rep.Particulier) ajout.Add("Aide MCIE"); if (rep.Glpi && rep.Profil == "CONTRAT") ajout.Add("GLPI");
             double besoin = Copie.Lister(cle, rep).Sum(f => (double)f.Octets) / 1e9 + Poste.Place;
             if (poste.Libre < besoin) { Message("Pas assez de place", string.Format("Avec ces choix, il faut {0:0} Go libres sur C:, il y en a {1:0}. Choisissez « Aucune » en bureautique, ou libérez de la place.", Math.Ceiling(besoin), poste.Libre), "Retour", null); return; }
             var lignes = new List<string[]>

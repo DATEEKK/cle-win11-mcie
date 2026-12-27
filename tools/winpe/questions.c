@@ -26,7 +26,7 @@ static double secondes(void) { static LARGE_INTEGER f, d; LARGE_INTEGER n; if (!
 enum { F_USER = 1, F_PC, F_TAG, F_CLE, B_SECOURS, B_PRO, B_CONTRAT, B_OFFICE = 10, B_APP = 20, B_DISQUE = 40, B_INSTALLER = 60, B_ANNULER, B_EFFACER, B_ETEINDRE, B_TEXTE, B_OUI, B_ENTREPRISE, B_PS, B_IGNORER, B_RETIRER, B_CLIENT_PRO, B_RAFRAICHIR, B_TAG = 100 };       // les champs de texte d'abord : 1 a F_CLE
 typedef struct { WCHAR t[72]; int n, curseur, max; } Champ;
 static Champ champs[5] = { { {0}, 0, 0, 0 }, { {0}, 0, 0, 20 }, { {0}, 0, 0, 15 }, { {0}, 0, 0, 40 }, { {0}, 0, 0, 29 } };
-static int client, office = 0, famille, aide, bios, feuille;      // feuille : 0 page, 1 disque a effacer, 2 eteindre, 3 entreprise (TAG GLPI), 4 cle Office 2021
+static int client, office = 0, famille, bios, feuille;      // feuille : 0 page, 1 disque a effacer, 2 eteindre, 3 entreprise (TAG GLPI), 4 cle Office 2021
 static int secoursPossible, secours = 1;     // compte administrateur de secours : propose si la cle a son nom et son mot de passe, coche au depart
 static int ps = 1;                           // fenetre PowerShell vide a la fin de l'installation : seulement si la case est cochee, cochee au depart
 static int cleOffice;                        // la cle USB a deja une cle Office 2021 (CLE_OFFICE2021) : rien a demander
@@ -44,7 +44,7 @@ static Entreprise *tags; static int nbTags, *trouves, nbTrouves, entreprise = -1
 static int horsListe;                        // sans entreprise de la liste : 1 absente de la liste a jour, 2 liste pas relue faute de reseau
 static int majEnCours, majCode = -1, majNeuves;      // « Rafraîchir » : dernier resultat (MAJ_..., -1 pas encore demande), entreprises ajoutees
 #define LIGNES_TAG 7
-static int listeClients(void) { return aide && nbTags; }
+static int listeClients(void) { return !famille && nbTags; }
 static int avecGlpi(void) { return client && entreprise >= 0; }
 static void choisirClient(int c, int e1) { client = c; entreprise = e1; horsListe = 0; erreurs[E_CLIENT][0] = 0; }      // la case et l'entreprise vont toujours ensemble
 static const WCHAR *offices[4] = { L"Microsoft 365", L"Office 2021", L"LibreOffice", L"Aucune" };
@@ -114,7 +114,6 @@ static void lireDonnees(WCHAR *listeDisques)
     _snwprintf(c, MAX_PATH, L"%ls\\config.ini", dossier);
     if ((f = _wfopen(c, L"rb"))) { while (lireLigne(f, l, 1024)) { if (!_wcsnicmp(l, L"EDITION=Famille", 15)) famille = 1; if (!_wcsnicmp(l, L"COMPTE_ADMIN2=", 14)) wcsncpy(reserves, l + 14, 23); if (!_wcsnicmp(l, L"MDP_ADMIN2=", 11) && l[11] > 32) secoursPossible = 1; if (!_wcsnicmp(l, L"CLE_OFFICE2021=", 15) && l[15] > 32) cleOffice = 1; } fclose(f); }
     if (!reserves[0]) secoursPossible = 0;
-    _snwprintf(c, MAX_PATH, L"%ls\\Aide\\MCIE-Aide.exe", dossier); aide = GetFileAttributesW(c) != INVALID_FILE_ATTRIBUTES;
     _snwprintf(c, MAX_PATH, L"%ls\\apps.txt", dossier);
     if ((f = _wfopen(c, L"rb")))
     {
@@ -164,7 +163,7 @@ static int verifier(void)
     if (!p->n) lstrcpyW(erreurs[2], L"Indiquez un nom NetBIOS.");
     else if (ch) lstrcpyW(erreurs[2], L"Ajoutez au moins une lettre.");
     else if (!_wcsicmp(p->t, u->t)) lstrcpyW(erreurs[2], L"Il doit être différent du nom d'utilisateur.");
-    if (aide && !client) lstrcpyW(erreurs[E_CLIENT], nbTags ? L"Cherchez l'entreprise." : L"Choisissez Pro ou Contrat.");
+    if (!famille && !client) lstrcpyW(erreurs[E_CLIENT], nbTags ? L"Cherchez l'entreprise." : L"Choisissez Pro ou Contrat.");
     for (int i = 1; i < NB_ERREURS; i++) if (erreurs[i][0]) return i;
     return 0;
 }
@@ -282,7 +281,7 @@ static void page(void)
     R4 g = r4(28, 100, 456, 430), d = r4(500, 100, 452, 430); float x = g.x + 26, w = g.w - 52;
     // Le client d'abord : la liste de la cle dit s'il est sous contrat. Avec elle, les lignes se resserrent un peu
     int liste = listeClients(); float y = 122, m2 = (w - 10) / 2, hc = liste ? 44 : 46, et = liste ? 22 : 24, ecart = liste ? 16 : 20;
-    if (aide)
+    if (!famille)
     {
         titre(L"Client", x, y, erreurs[E_CLIENT], w);
         if (liste && client && !erreurs[E_CLIENT][0]) texte(!avecGlpi() ? L"Sans GLPI" : client == 2 ? L"GLPI complet" : L"GLPI : nom du PC, AnyDesk et rapport", r4(x, y, w - 2, 20), 'n', 12.5f, SECOND, 1, 0);

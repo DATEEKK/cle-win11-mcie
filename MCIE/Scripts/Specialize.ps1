@@ -82,11 +82,11 @@ try { Disable-WindowsOptionalFeature -Online -FeatureName MediaPlayback -NoResta
 catch { Write-McieLog "Retrait MediaPlayback : $_" ERREUR }
 
 # --- Outil "Aide MCIE" : avant la premiere ouverture de session, sinon Windows ne peut pas l'epingler ---
-# Pas sur les cles Famille
-$avecAide = (Get-McieConfig).EDITION -ne 'Famille'
+# Pas sur les cles Famille, ni quand il est mis de cote (AIDE_MCIE dans config.ini)
+$avecAide = Test-McieAide
 if ($avecAide) { try { Write-McieLog "Aide MCIE : $(Install-McieAide)" OK } catch { Write-McieLog "Aide MCIE : $_" ERREUR } }
 
-# --- Barre des taches : seulement l'Explorateur et Aide MCIE (fichier OEM applique a la premiere ouverture de session) ---
+# --- Barre des taches : seulement l'Explorateur, et Aide MCIE s'il est installe (fichier OEM applique a la premiere ouverture de session) ---
 $oem = 'C:\Windows\OEM'
 New-Item -ItemType Directory -Force -Path $oem | Out-Null
 @'

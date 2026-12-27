@@ -122,7 +122,7 @@ try {
     # Le meme rapport pour GLPI, avec tous les controles : laisse a l'agent (Rapport.ps1 essaie son envoi), ou recu de la cle si le client est sans contrat
     $pc = Dans-Vm {
         $r = Get-ItemProperty 'HKLM:\SOFTWARE\GLPI-Agent' -ErrorAction SilentlyContinue; $f = $r.'additional-content'
-        [pscustomobject]@{ Tag = "$($r.tag)"; Confie = $(if ($f -and (Test-Path $f)) { [IO.File]::ReadAllText($f) }); Nom = $env:COMPUTERNAME
+        [pscustomobject]@{ Tag = "$($r.tag)"; Aide = @('C:\Program Files\MCIE Aide', 'C:\MCIE\Aide', 'C:\Users\Public\Desktop\Aide MCIE.lnk' | Where-Object { Test-Path $_ }); Confie = $(if ($f -and (Test-Path $f)) { [IO.File]::ReadAllText($f) }); Nom = $env:COMPUTERNAME
             Restes = @(Get-ChildItem C:\MCIE -Recurse -Include tags.*, acces.ini -ErrorAction SilentlyContinue) + @(Get-ChildItem 'C:\Program Files\MCIE' -ErrorAction SilentlyContinue | Where-Object Name -ne 'rapport-glpi.json') + @(Get-ScheduledTask 'MCIE-Envoi-GLPI' -ErrorAction SilentlyContinue) | ForEach-Object { "$_" } }
     }
     $envois = @(Get-Content D:\suivi\glpi.txt -Encoding UTF8 -ErrorAction SilentlyContinue | ForEach-Object { $_ | ConvertFrom-Json })
@@ -137,6 +137,7 @@ try {
     Dire "GLPI : agent $(if ($pc.Tag) { "avec le TAG $($pc.Tag)" } else { 'absent' }), $($envois.Count) envoi(s) de la cle$(if ($envois) { " pour $($envois[0].content.hardware.name), TAG $($envois[0].tag), AnyDesk $(if ($envois[0].content.remote_mgmt.id) { 'oui' } else { 'non' })" })"
     if ($Client -eq 'CONTRAT') { if ($pc.Tag -ne 'ESSAI1' -or $envois) { $erreurs += 'agent GLPI absent, ou mauvaise entreprise' } }
     elseif ($pc.Tag -or $envois.Count -ne 1 -or $envois[0].tag -ne 'ESSAI3' -or $envois[0].content.hardware.name -ne $pc.Nom -or $envois[0].content.bios.ssn -ne "MCIE-$($envois[0].content.hardware.uuid)" -or -not $envois[0].content.remote_mgmt.id) { $erreurs += 'envoi a GLPI d''un client sans contrat incorrect' }
+    if ($reglages -notmatch '(?m)^AIDE_MCIE=OUI' -and $pc.Aide) { $erreurs += "Aide MCIE devait rester de cote : $($pc.Aide -join ', ')" }
     if ($pc.Restes) { $erreurs += "reste sur le PC : $($pc.Restes -join ', ')" }
     # Sans vraie licence, une machine virtuelle n'est jamais activee : ce seul point est normal
     $autres = @($attentions | Where-Object { $_ -notmatch 'Activation Windows' })

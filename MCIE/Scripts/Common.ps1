@@ -388,7 +388,7 @@ function Get-McieIconesHeure {
     if ((Get-McieConfig).EDITION -eq 'Famille') {
         [pscustomobject]@{ Nom = 'AnyDesk'; Exe = 'AnyDesk[^\\]*\.exe$' }
         [pscustomobject]@{ Nom = 'Securite Windows'; Exe = '\\SecurityHealthSystray\.exe$' }
-    } else { [pscustomobject]@{ Nom = 'Aide MCIE'; Exe = '\\MCIE-Aide\.exe$' } }
+    } elseif (Test-McieAide) { [pscustomobject]@{ Nom = 'Aide MCIE'; Exe = '\\MCIE-Aide\.exe$' } }
 }
 # Windows 11 cree une fiche par programme a sa premiere icone : IsPromoted = 1 la sort de derriere la fleche.
 # Attend les fiches manquantes au plus $Secondes. Renvoie les noms trouves.
@@ -627,6 +627,8 @@ function Wait-McieInstalleur($Lance) {
 
 # Outil "Aide MCIE" : formulaire de demande d'aide, sur les PC des cles Pro (pas Famille), avec ses raccourcis (bureau et menu Demarrer).
 # L'adresse qui recoit les demandes depend du type de client choisi au debut (Ask.cmd). Renvoie le texte du journal.
+# Mis de cote avec AIDE_MCIE=NON dans config.ini : rien n'est alors installe, epingle ni verifie.
+function Test-McieAide { $c = Get-McieConfig; $c.EDITION -ne 'Famille' -and $c.AIDE_MCIE -eq 'OUI' }
 function Install-McieAide {
     $rep = Get-McieAnswers; $conf = Get-McieConfig
     $source = Join-Path $McieRoot 'Aide\MCIE-Aide.exe'
