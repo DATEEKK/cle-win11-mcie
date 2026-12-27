@@ -6,7 +6,7 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 ## Pro
 
 ### 27 décembre 2026
-- Installation plus rapide : chaque mise à jour s'installe dès qu'elle est téléchargée, pendant qu'Office s'installe
+- Mises à jour de Windows : chacune s'installe dès qu'elle est téléchargée, pendant qu'Office s'installe
 - Rapport de fin prêt plus vite : dernière recherche de mises à jour en arrière-plan, et contrôle de l'activation immédiat
 - Transfert de données : case « Transfert » au début, l'outil s'ouvre à la fin pour récupérer l'ancien disque du client (dossiers, Outlook, Chrome, Firefox), et son résultat est dans le rapport et dans GLPI
 - MCIE-TRANSFERT.exe à la racine de la clé : le même transfert, à lancer à la main sur n'importe quel PC
@@ -79,7 +79,7 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 ## Famille
 
 ### 27 décembre 2026
-- Installation plus rapide : chaque mise à jour s'installe dès qu'elle est téléchargée, pendant qu'Office ou LibreOffice s'installe
+- Mises à jour de Windows : chacune s'installe dès qu'elle est téléchargée, pendant qu'Office ou LibreOffice s'installe
 - Rapport de fin prêt plus vite : dernière recherche de mises à jour en arrière-plan, et contrôle de l'activation immédiat
 - Transfert de données : case « Transfert » au début, l'outil s'ouvre à la fin pour récupérer l'ancien disque du client (dossiers, Outlook, Chrome, Firefox)
 - MCIE-TRANSFERT.exe à la racine de la clé : le même transfert, à lancer à la main sur n'importe quel PC

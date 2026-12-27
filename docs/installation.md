@@ -1,4 +1,4 @@
-﻿# Clés Pro et Famille : fonctionnement
+# Clés Pro et Famille : fonctionnement
 
 Retour au [sommaire](../README.md)
 
