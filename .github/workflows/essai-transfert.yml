@@ -1,0 +1,23 @@
+name: Essai transfert
+on:
+  push:
+    branches: [essai-transfert]
+permissions:
+  contents: write
+jobs:
+  essai:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fabrique l'exe avec le compilateur de Windows
+        shell: cmd
+        run: C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /nologo /target:winexe /optimize+ /out:MCIE\Transfert\MCIE-Transfert.exe /win32icon:tools\transfert\transfert.ico /resource:MCIE\Assets\logo.png,logo.png /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Management.dll /r:System.Web.Extensions.dll tools\transfert\*.cs tools\app\Socle.cs MCIE\Scripts\Verre.cs
+      - name: Transfert pilote a la souris
+        shell: powershell
+        run: .\tests\controle\Essai-Transfert.ps1
+      - name: Renvoie ecrans et journal
+        if: always()
+        shell: bash
+        run: |
+          cd resultats && git init -q && git checkout -q -b essai-transfert-ecrans && git add -A && git -c user.name=essai -c user.email=essai@invalid commit -qm "Resultats $GITHUB_RUN_ID" && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" essai-transfert-ecrans
