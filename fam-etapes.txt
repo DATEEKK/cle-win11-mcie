@@ -1,0 +1,6 @@
+﻿0|Réglages de Windows|0
+4|Applications|0
+12|LibreOffice|0
+40|Bureau et Internet|0
+45|Mises à jour Windows|0
+93|Vérification finale|0

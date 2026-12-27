@@ -1,0 +1,31 @@
+﻿19:40:52 Machine : Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz, Microsoft Windows Server 2025 Datacenter
+19:41:02 Creation de la cle Famille, tour 1
+19:41:07    0.48 % Recherche de la dernière version de Windows 11
+19:41:12    2.00 % Téléchargement de Windows 11
+19:42:12    20.16 % Vérification du fichier téléchargé
+19:42:17    21.77 % Préparation des fichiers d'installation (1/2)
+19:42:27    23.71 % Préparation des fichiers d'installation (2/2)
+19:44:47    26.61 % Préparation de Windows 11 Famille, l'étape la plus longue
+19:51:18    41.61 % Ajout du démarrage MCIE
+19:51:53    44.03 % Découpage pour la clé USB
+19:52:58    46.64 % VLC
+19:53:03    47.31 % WinRAR
+19:53:08    47.98 % Adobe Reader
+19:53:18    48.66 % LibreOffice
+19:53:23    49.33 % AnyDesk
+19:53:28    50.00 % Pilotes
+19:59:00    71.17 % Ajout d'Office
+19:59:05    71.77 % Formatage de la clé
+19:59:10    72.62 % Copie de Windows sur la clé (E:)
+20:00:00    84.26 % Copie des logiciels et pilotes sur la clé (E:)
+20:01:00    99.44 % Vérification de la clé
+20:01:10    100.00 % Terminé
+20:01:10 Tour 1 : code 0, 20 min 8 s, etat fini 
+20:01:11 Creation de la machine virtuelle
+20:05:16 Machine virtuelle demarree, en attente de commandes
+20:06:51 commande 1 : Souris 360 222; Texte 'Client Un'; Souris 360 328; Texte 'PC-FAMILLE'; Souris 800 289; Souris 240 432; Start-Sleep 1; Save-Ecran $etat\q1.jpg
+20:07:01 commande 2 : Souris 919 706; Start-Sleep 3; Save-Ecran $etat\q2.jpg
+20:08:11 commande 3 : Souris 742 558; Start-Sleep 4; Save-Ecran $etat\q3.jpg
+20:32:56 commande 4 : Stop-VM $vm -Force; $dv = Mount-VHD D:\vm\disque.vhdx -Passthru | Get-Disk; $lp = (Get-Partition -DiskNumber $dv.Number | Where-Object { $_.Size -gt 20GB }).DriveLetter; Get-ChildItem "${lp}:\MCIE\Logs" -File | ForEach-Object { Copy-Item $_.FullName "$etat\fam-$($_.Name)" }; Get-ChildItem "${lp}:\MCIE" -Recurse -Force | ForEach-Object FullName; Get-ChildItem "${lp}:\Users\Public\Desktop","${lp}:\" -Force | ForEach-Object FullName
+20:33:45 commande 5 : FIN
+20:33:45 Fin de l'essai

@@ -1,0 +1,4 @@
+﻿VLC=0
+WinRAR=0
+AnyDesk=0
+LibreOffice=0

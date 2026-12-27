@@ -1,0 +1,62 @@
+﻿**********************
+Début de la transcription Windows PowerShell
+Heure de début : 20261227211825
+Nom d'utilisateur : PC-FAMILLE\Client Un
+Utilisateur runAs :  PC-FAMILLE\Client Un
+Nom de la configuration : 
+Ordinateur : PC-FAMILLE (Microsoft Windows NT 10.0.26300.0)
+Application hôte : C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File C:\MCIE\Scripts\PostInstall.ps1
+ID de processus : 9616
+PSVersion: 5.1.26100.10248
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10248
+BuildVersion: 10.0.26100.10248
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+2026-12-27 21:18:53 [INFO] Mises a jour pendant l'installation d'Office : oui
+2026-12-27 21:18:54 [ETAPE] Apparence
+2026-12-27 21:18:54 [OK] Apparence : Fond d'ecran centre, Windows sombre, applications claires, ecran de verrouillage
+2026-12-27 21:18:56 [OK] Effets visuels : Parametres personnalises appliques
+2026-12-27 21:18:56 [OK] Assistance a distance : Desactivee
+2026-12-27 21:18:56 [OK] Bureau et barre des taches : Recherche en grand, icones Ce PC / Documents / Telechargements
+2026-12-27 21:18:57 [OK] Raccourcis du bureau : Ce PC, Documents, Telechargements, Corbeille ; barre des taches : programmes par defaut retires
+2026-12-27 21:18:57 [ETAPE] Protection du systeme
+2026-12-27 21:18:57 [OK] Protection du systeme : Activee sur C: (max 10%)
+2026-12-27 21:18:57 [ETAPE] Applications
+2026-12-27 21:18:58 [OK] Google Chrome : deja installe
+2026-12-27 21:18:58 [INFO] Installation de VLC
+2026-12-27 21:19:11 [OK] VLC : installeur de la cle (VLC.msi) code 0
+2026-12-27 21:19:11 [INFO] Installation de WinRAR
+2026-12-27 21:19:13 [OK] WinRAR : installeur de la cle (WinRAR.exe) code 0
+2026-12-27 21:19:13 [OK] Adobe Reader : deja installe
+2026-12-27 21:19:28 [OK] AnyDesk : installe, demarre avec Windows
+2026-12-27 21:19:28 [ETAPE] LibreOffice
+2026-12-27 21:21:45 [OK] LibreOffice : installe depuis la cle, code 0
+PS>Erreur de terminaison () : « Le pipeline a été arrêté. »
+2026-12-27 21:22:22 [OK] Messages de securite et maintenance : Toutes les cases modifiables sont decochees (11)
+PS>Erreur de terminaison () : « Le pipeline a été arrêté. »
+2026-12-27 21:22:51 [OK] Google Chrome : Google choisi comme moteur de recherche, AdBlock visible en haut
+2026-12-27 21:22:51 [ETAPE] Reseau et mises a jour
+2026-12-27 21:22:52 [OK] Reseau : Rallume apres l'installation hors ligne
+2026-12-27 21:25:24 [OK] Mises a jour Windows et pilotes (tour 1) : 4 installee(s) sur 4 pendant les logiciels
+2026-12-27 21:26:02 [OK] Mises a jour Windows et pilotes (tour 2) : 2 installee(s) sur 2
+2026-12-27 21:26:14 [OK] Mises a jour Windows et pilotes : Derniere recherche a 21:26 : plus rien a installer, pilotes facultatifs compris
+2026-12-27 21:26:17 [ETAPE] Point de restauration
+2026-12-27 21:26:35 [OK] Point de restauration : MCIE - Installation terminee
+2026-12-27 21:26:59 [OK] Messages de securite et maintenance : Toutes les cases modifiables sont decochees (11)
+PS>Erreur de terminaison () : « Le pipeline a été arrêté. »
+2026-12-27 21:26:59 [OK] Mise en veille : Jamais, sur secteur et sur batterie
+2026-12-27 21:26:59 [OK] Demarrage et recuperation : Pas de liste au demarrage, pas de redemarrage automatique, pas de fichier de vidage
+2026-12-27 21:26:59 [OK] Icones a cote de l'heure : AnyDesk, Securite Windows
+2026-12-27 21:26:59 [ETAPE] Verification finale
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : La propriété DefaultPassword n'existe pas dans le chemin d'accès HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon. »
+2026-12-27 21:27:11 [OK] Rapport : C:\MCIE\Logs\Rapport-MCIE-PC-FAMILLE-20261227-2127.html (Installation conforme)
+PS>Erreur de terminaison (Get-ItemProperty) : « L’exécution de la commande s’est arrêtée, car la variable de préférence « ErrorActionPreference » ou le paramètre courant a la valeur Stop : Impossible de trouver le chemin d'accès « HKLM:\SYSTEM\CurrentControlSet\Services\glpi-agent », car il n'existe pas. »
+PS>Erreur de terminaison () : « Le pipeline a été arrêté. »
+**********************
+Fin de la transcription Windows PowerShell
+Heure de fin : 20261227212725
+**********************

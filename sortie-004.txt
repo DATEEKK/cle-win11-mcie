@@ -1,0 +1,68 @@
+﻿E:\MCIE\Assets
+E:\MCIE\Logs
+E:\MCIE\Office
+E:\MCIE\Scripts
+E:\MCIE\apps.txt
+E:\MCIE\associations.xml
+E:\MCIE\config.ini
+E:\MCIE\pilotes.txt
+E:\MCIE\version.txt
+E:\MCIE\Assets\devanture.jpg
+E:\MCIE\Assets\logo-mcie-07.jpg
+E:\MCIE\Assets\logo.png
+E:\MCIE\Assets\verrouillage-mcie.jpg
+E:\MCIE\Logs\actions.csv
+E:\MCIE\Logs\attendu.ini
+E:\MCIE\Logs\durees-cle.txt
+E:\MCIE\Logs\durees.txt
+E:\MCIE\Logs\etapes.txt
+E:\MCIE\Logs\installations.txt
+E:\MCIE\Logs\interface-Chrome.log
+E:\MCIE\Logs\interface-Messages.log
+E:\MCIE\Logs\maj-etat.txt
+E:\MCIE\Logs\mcie.log
+E:\MCIE\Logs\postinstall.log
+E:\MCIE\Logs\premiere-session.txt
+E:\MCIE\Logs\progression.txt
+E:\MCIE\Logs\Rapport-MCIE-PC-FAMILLE-20261227-2127.html
+E:\MCIE\Logs\specialize.log
+E:\MCIE\Logs\winpe.log
+E:\MCIE\Office\office-2021.xml
+E:\MCIE\Office\office-365.xml
+E:\MCIE\Office\setup.exe
+E:\MCIE\Scripts\Common.ps1
+E:\MCIE\Scripts\Icones.ps1
+E:\MCIE\Scripts\PostInstall.ps1
+E:\MCIE\Scripts\Precharger-Maj.ps1
+E:\MCIE\Scripts\Progression.cs
+E:\MCIE\Scripts\Progression.ps1
+E:\MCIE\Scripts\Specialize.ps1
+E:\MCIE\Scripts\Verify.ps1
+E:\MCIE\Scripts\Verre.cs
+E:\Users\Public\Desktop\Adobe Acrobat.lnk
+E:\Users\Public\Desktop\AnyDesk.lnk
+E:\Users\Public\Desktop\desktop.ini
+E:\Users\Public\Desktop\Google Chrome.lnk
+E:\Users\Public\Desktop\LibreOffice 26.8.lnk
+E:\Users\Public\Desktop\LibreOffice Calc.lnk
+E:\Users\Public\Desktop\LibreOffice Impress.lnk
+E:\Users\Public\Desktop\LibreOffice Writer.lnk
+E:\Users\Public\Desktop\VLC media player.lnk
+E:\$Recycle.Bin
+E:\Config.Msi
+E:\Documents and Settings
+E:\inetpub
+E:\MCIE
+E:\PerfLogs
+E:\Program Files
+E:\Program Files (x86)
+E:\ProgramData
+E:\Recovery
+E:\System Volume Information
+E:\Users
+E:\Windows
+E:\DumpStack.log.tmp
+E:\pagefile.sys
+E:\Rapport-MCIE-PC-FAMILLE-20261227-2127.html
+E:\swapfile.sys
+
