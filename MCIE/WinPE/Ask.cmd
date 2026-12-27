@@ -253,6 +253,12 @@ set "PSFIN=OUI"
 set /p "PSF_MCIE=  Ouvrir une fenetre PowerShell a la fin (Entree = oui, N = non) : "
 if /i "!PSF_MCIE!"=="N" set "PSFIN=NON"
 
+rem ---------------- Transfert de donnees d'un ancien disque, a la fin ----------------
+set "TRF_MCIE="
+set "TRANSFERT=NON"
+set /p "TRF_MCIE=  Transferer les donnees d'un ancien disque a la fin (O = oui, Entree = non) : "
+if /i "!TRF_MCIE!"=="O" set "TRANSFERT=OUI"
+
 rem ---------------- Applications ----------------
 echo.
 echo   Applications :
@@ -299,6 +305,7 @@ if defined SECOURS echo   Session !ADMIN2! : %SECOURS%
 echo   Bureautique : %OFFICE%
 if defined COFF_MCIE echo   Cle Office  : saisie
 echo   PowerShell  : %PSFIN%
+echo   Transfert   : %TRANSFERT%
 echo   Applis      : !APPS_MCIE!
 echo   Disque      : !CIBLE! ^(demarrage %FW%^)
 echo.
@@ -536,6 +543,7 @@ if defined SECOURS >>"%ANS%" echo(ADMIN_SECOURS=%SECOURS%
 >>"%ANS%" echo(OFFICE=%OFFICE%
 >>"%ANS%" echo(APPS=!APPS_MCIE!
 >>"%ANS%" echo(POWERSHELL=%PSFIN%
+>>"%ANS%" echo(TRANSFERT=%TRANSFERT%
 if defined COFF_MCIE >>"%ANS%" echo(CLE_OFFICE2021=!COFF_MCIE!
 :FINREPONSES
 >>"%ANS%" echo(CLE_USB_DISQUE=%USBDISK%

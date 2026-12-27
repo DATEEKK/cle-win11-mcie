@@ -6,6 +6,8 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 ## Pro
 
 ### 27 décembre 2026
+- Transfert de données : case « Transfert » au début, l'outil s'ouvre à la fin pour récupérer l'ancien disque du client (dossiers, Outlook, Chrome, Firefox), et son résultat est dans le rapport et dans GLPI
+- MCIE-TRANSFERT.exe à la racine de la clé : le même transfert, à lancer à la main sur n'importe quel PC
 - Client sans contrat : le nom du PC, le code AnyDesk et le rapport de fin arrivent dans GLPI, sans installer d'agent sur le PC
 - Entreprise absente de la liste : la vérifier dans GLPI est obligatoire, et le bouton « Rafraîchir » relit la liste par Internet
 - Entreprise pas encore notée sans contrat dans GLPI : le technicien peut cocher « Pro, sans contrat » à la main
@@ -72,6 +74,10 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 - Première version de la clé Windows 11 Pro MCIE
 
 ## Famille
+
+### 27 décembre 2026
+- Transfert de données : case « Transfert » au début, l'outil s'ouvre à la fin pour récupérer l'ancien disque du client (dossiers, Outlook, Chrome, Firefox)
+- MCIE-TRANSFERT.exe à la racine de la clé : le même transfert, à lancer à la main sur n'importe quel PC
 
 ### 23 décembre 2026
 - Le Wi-Fi de l'atelier est effacé du PC même après une coupure de courant à la toute fin de l'installation

@@ -23,12 +23,13 @@ static HWND fen; static const BYTE *img; static volatile LONG affiche;
 static double secondes(void) { static LARGE_INTEGER f, d; LARGE_INTEGER n; if (!f.QuadPart) { QueryPerformanceFrequency(&f); QueryPerformanceCounter(&d); } QueryPerformanceCounter(&n); return (double)(n.QuadPart - d.QuadPart) / f.QuadPart; }
 
 // ------------------------------------------------------------------ Donnees
-enum { F_USER = 1, F_PC, F_TAG, F_CLE, B_SECOURS, B_PRO, B_CONTRAT, B_OFFICE = 10, B_APP = 20, B_DISQUE = 40, B_INSTALLER = 60, B_ANNULER, B_EFFACER, B_ETEINDRE, B_TEXTE, B_OUI, B_ENTREPRISE, B_PS, B_IGNORER, B_RETIRER, B_CLIENT_PRO, B_RAFRAICHIR, B_TAG = 100 };       // les champs de texte d'abord : 1 a F_CLE
+enum { F_USER = 1, F_PC, F_TAG, F_CLE, B_SECOURS, B_PRO, B_CONTRAT, B_OFFICE = 10, B_APP = 20, B_DISQUE = 40, B_INSTALLER = 60, B_ANNULER, B_EFFACER, B_ETEINDRE, B_TEXTE, B_OUI, B_ENTREPRISE, B_PS, B_IGNORER, B_RETIRER, B_CLIENT_PRO, B_RAFRAICHIR, B_TRANSFERT, B_TAG = 100 };       // les champs de texte d'abord : 1 a F_CLE
 typedef struct { WCHAR t[72]; int n, curseur, max; } Champ;
 static Champ champs[5] = { { {0}, 0, 0, 0 }, { {0}, 0, 0, 20 }, { {0}, 0, 0, 15 }, { {0}, 0, 0, 40 }, { {0}, 0, 0, 29 } };
 static int client, office = 0, famille, bios, feuille;      // feuille : 0 page, 1 disque a effacer, 2 eteindre, 3 entreprise (TAG GLPI), 4 cle Office 2021
 static int secoursPossible, secours = 1;     // compte administrateur de secours : propose si la cle a son nom et son mot de passe, coche au depart
 static int ps = 1;                           // fenetre PowerShell vide a la fin de l'installation : seulement si la case est cochee, cochee au depart
+static int transfert;                        // transfert de donnees d'un ancien disque, a la fin (MCIE\Transfert\MCIE-Transfert.exe) : decoche au depart
 static int cleOffice;                        // la cle USB a deja une cle Office 2021 (CLE_OFFICE2021) : rien a demander
 static struct { int num; WCHAR nom[48]; int oui; } apps[12]; static int nbApps;
 static struct { int num; WCHAR nom[90], taille[24]; } disques[8]; static int nbDisques, disque = -1;
@@ -189,7 +190,7 @@ static int ecrire(void)
     const char *cl = client == 1 ? "PRO" : client == 2 ? "CONTRAT" : "";
     _snwprintf(c, MAX_PATH, L"%ls\\mcie-reponses.ini", sortie); if (!(f = _wfopen(c, L"wb"))) return 0;
     fprintf(f, "\xEF\xBB\xBFUTILISATEUR=%ls\r\nNOMPC=%ls\r\n", u->t, p->t); if (cl[0]) fprintf(f, "CLIENT=%s\r\n", cl); if (secoursPossible) fprintf(f, "ADMIN_SECOURS=%s\r\n", secours ? "OUI" : "NON");
-    fprintf(f, "OFFICE=%s\r\nAPPS=%s\r\nPOWERSHELL=%s\r\n", codesOffice[office], liste, ps ? "OUI" : "NON");
+    fprintf(f, "OFFICE=%s\r\nAPPS=%s\r\nPOWERSHELL=%s\r\nTRANSFERT=%s\r\n", codesOffice[office], liste, ps ? "OUI" : "NON", transfert ? "OUI" : "NON");
     if (avecCle() && champs[F_CLE].n) fprintf(f, "CLE_OFFICE2021=%ls\r\n", champs[F_CLE].t);
     if (listeClients()) fprintf(f, "GLPI=%s\r\n", avecGlpi() ? "OUI" : "NON");
     if (listeClients()) fprintf(f, "ENTREPRISE=%s\r\n", entreprise >= 0 ? "LISTE" : horsListe == 1 ? "ABSENTE" : "NON_VERIFIEE");      // pour le rapport de fin
@@ -293,12 +294,19 @@ static void page(void)
     }
     titre(L"Nom d'utilisateur", x, y, erreurs[1], w); champ(F_USER, r4(x, y + et, w, hc)); y += et + hc + ecart;
     titre(L"Nom NetBIOS", x, y, erreurs[2], w); champ(F_PC, r4(x, y + et, w, hc)); y += et + hc + ecart;
-    // Options : la session de secours et la fenetre PowerShell cote a cote
+    // Options : la session de secours, la fenetre PowerShell et le transfert de donnees cote a cote
     titre(L"Options", x, y, 0, w); y += et;
-    if (secoursPossible) { _snwprintf(b, 159, L"Session %ls", reserves); tuile(B_SECOURS, r4(x, y, m2, 44), b, secours, 0); }
-    tuile(B_PS, r4(secoursPossible ? x + m2 + 10 : x, y, secoursPossible ? m2 : w, 44), L"PowerShell à la fin", ps, 0); y += 51;
+    if (secoursPossible)
+    {
+        float m3 = (w - 20) / 3;
+        tuile(B_SECOURS, r4(x, y, m3, 44), reserves, secours, 0);
+        tuile(B_PS, r4(x + m3 + 10, y, m3, 44), L"PowerShell", ps, 0);
+        tuile(B_TRANSFERT, r4(x + 2 * (m3 + 10), y, m3, 44), L"Transfert", transfert, 0);
+    }
+    else { tuile(B_PS, r4(x, y, m2, 44), L"PowerShell à la fin", ps, 0); tuile(B_TRANSFERT, r4(x + m2 + 10, y, m2, 44), L"Transfert de données", transfert, 0); }
+    y += 51;
     if (client == 2 && !nbTags) texte(L"GLPI n'est pas sur cette clé : à recréer avec MCIE-CLE.", r4(x + 2, y, w, 20), 'n', 12.5f, SECOND, -1, 0);
-    else texte(secoursPossible ? L"Session admin de MCIE, et fenêtre pour les commandes." : L"Une fenêtre vide s'ouvre à la fin, pour taper une commande.", r4(x + 2, y, w, 20), 'n', 12.5f, TIERS, -1, 0);
+    else texte(secoursPossible ? L"Session admin, fenêtre PowerShell, données d'un ancien disque." : L"À la fin : une fenêtre de commandes, et les données d'un ancien disque.", r4(x + 2, y, w, 20), 'n', 12.5f, TIERS, -1, 0);
     float X = d.x + 26, W = d.w - 52, m = (W - 10) / 2;
     titre(L"Bureautique", X, 122, 0, W);
     for (int i = 0; i < 4; i++) tuile(B_OFFICE + i, r4(X + (i % 2) * (m + 10), 146 + (i / 2) * 56.f, m, 48), offices[i], office == i, 1);
@@ -334,7 +342,7 @@ static void feuilleDisque(void)
         if (i == 3) { p = pastille(x + w, yl + 11, 11, client == 2) + 10; lstrcpyW(l, nomClient()); }
         else if (i == 0) lstrcpyW(l, champs[F_PC].t);
         else if (i == 1) _snwprintf(l, 199, L"%ls%ls%ls", champs[F_USER].t, !secoursPossible ? L"" : secours ? L"   ·   avec la session " : L"   ·   sans la session ", secoursPossible ? reserves : L"");
-        else _snwprintf(l, 199, L"%ls%ls%ls%ls", office < 3 ? offices[office] : b[0] ? L"" : L"aucun", avecCle() && champs[F_CLE].n ? L" (clé saisie)" : L"", office < 3 && b[0] ? L", " : L"", b);
+        else _snwprintf(l, 199, L"%ls%ls%ls%ls%ls", office < 3 ? offices[office] : b[0] ? L"" : L"aucun", avecCle() && champs[F_CLE].n ? L" (clé saisie)" : L"", office < 3 && b[0] ? L", " : L"", b, transfert ? L"   ·   puis transfert de données" : L"");
         l[199] = 0; texte(noms[i], r4(x, yl, 108, 24), 'n', 13.5f, TIERS, -1, 0); texte(l, r4(x + 112, yl + (i == 2 ? 2 : 0), w - 112 - p, i == 2 ? 44 : 24), 'g', 13.5f, TEXTE, -1, i == 2);
     }
     bouton(B_ANNULER, r4(x, r.y + r.h - 72, 160, 46), L"Retour", 'v', 1, 15);
@@ -487,6 +495,7 @@ static void agir(int id)
     if (id >= 1 && id <= F_CLE) { focus = id; champs[id].curseur = champs[id].n; dessiner(0); return; }
     if (id == B_SECOURS) secours ^= 1;
     else if (id == B_PS) ps ^= 1;
+    else if (id == B_TRANSFERT) transfert ^= 1;
     else if (id == B_PRO || id == B_CONTRAT) { int c = id == B_PRO ? 1 : 2; if (client != c) { int liste = listeClients(); if (liste && (entreprise < 0 || tags[entreprise].sans)) { ouvrir(3); return; } choisirClient(c, liste ? entreprise : -1); } }
     else if (id == B_RETIRER) { choisirClient(0, -1); focus = B_ENTREPRISE; }
     else if (id == B_ENTREPRISE) { ouvrir(3); return; }

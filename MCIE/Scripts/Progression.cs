@@ -1,6 +1,6 @@
 ﻿// Ecran plein ecran affiche pendant PostInstall.ps1 (installation du bureau), dans le meme style que le logiciel MCIE-CLE.
 // Compile sur le PC par Progression.ps1 avec Verre.cs (C# 5). Lit :
-//   Logs\progression.txt : "pourcentage|cible de l'etape|texte|mode" (mode : vide, cable, redemarrage ou powershell), ecrit par Set-McieProgression
+//   Logs\progression.txt : "pourcentage|cible de l'etape|texte|mode" (mode : vide, cable, redemarrage, powershell, transfert ou reglage), ecrit par Set-McieProgression
 //   Logs\etapes.txt : une etape par ligne, "pourcentage de debut|nom|reporte" (reporte : vide ou 1), ecrit par Set-McieEtapes
 using System;
 using System.Collections.Generic;
@@ -179,6 +179,8 @@ namespace Mcie
             if (!IsHandleCreated) return;
             try
             {
+                // Transfert de donnees : l'utilitaire dit lui-meme que l'installation l'attend. Cette page se cache, rien ne couvre ses boutons
+                if (mode == "transfert" && fin == double.MaxValue) { foreach (Form f in autresEcrans) if (f.Visible) f.Visible = false; if (IsWindowVisible(Handle)) ShowWindow(Handle, 0); return; }
                 if (WindowState != FormWindowState.Normal) WindowState = FormWindowState.Normal;
                 var place = Place(Bandeau);
                 if (Bounds != place) { Bounds = place; Invalidate(); }

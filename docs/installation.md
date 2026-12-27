@@ -10,6 +10,7 @@ Retour au [sommaire](../README.md)
    - le nom NetBIOS du PC (15 caractères maximum),
    - la création de la session admin de secours MCIE07 (cochée au départ), si la clé a son mot de passe,
    - la case **PowerShell à la fin** (cochée au départ) : une fenêtre vide s'ouvre quand tout est installé, pour taper une commande,
+   - la case **Transfert** (décochée au départ) : les données de l'ancien disque du client seront récupérées à la fin (voir « Transfert de données »),
    - la bureautique (Microsoft 365, Office 2021, LibreOffice ou aucune),
    - les applications à installer (toutes cochées au départ, sauf Bitdefender),
    - le disque à effacer, seulement si le PC a plusieurs disques internes, ou si son seul disque est une mémoire eMMC,
@@ -34,12 +35,26 @@ Retour au [sommaire](../README.md)
    - pour une entreprise sans contrat, aucun agent n'est installé : à la toute fin, la clé envoie une seule fois à GLPI le nom du PC, son code AnyDesk et le rapport, rien d'autre (avec un numéro tiré au hasard, pour ne pas confondre deux PC du même nom). Sans Internet à ce moment, l'envoi est retenté toutes les 30 minutes (un mois au plus), puis tout ce qui servait à l'envoi est effacé du PC,
    - la veille, la veille prolongée et l'extinction de l'écran sont désactivées, sur secteur et sur batterie (fermer le capot garde le réglage de Windows),
    - si la case est restée cochée, une fenêtre PowerShell administrateur vide s'ouvre à la fin : quand elle est fermée, l'installation se termine et le rapport s'ouvre,
+   - si la case **Transfert** a été cochée, le transfert de données s'ouvre ensuite sur le bureau : brancher l'ancien disque, choisir, copier, ou « Ne pas faire de transfert ». L'installation attend qu'il soit fermé, puis fait le rapport : son résultat (fait, ignoré, arrêté, erreurs, fichiers Outlook à ouvrir) est dans le rapport, donc aussi dans GLPI,
    - un point de restauration est créé et les autres icônes du bureau sont rangées par colonnes en bas à gauche (dossiers et Corbeille ; Acrobat, Chrome, Outlook, VLC ; Word, Excel, PowerPoint ; AnyDesk) ; LibreOffice Writer, Calc et Impress prennent la place de Word, Excel et PowerPoint, et l'icône blanche LibreOffice celle d'Outlook ;
    - les options de performances de Windows sont remises à la fin, et « Démarrage et récupération » est réglé sans liste au démarrage, sans redémarrage automatique après un écran bleu et sans fichier de vidage ;
    - sur les clés Famille : AnyDesk et Sécurité Windows toujours visibles à côté de l'heure.
 4. **Vérification** : un rapport HTML est créé dans `C:\`, dans `C:\MCIE\Logs` et dans le dossier `Rapports` de la clé (gardé quand la clé est recréée). Il liste chaque contrôle avec un état OK, ATTENTION ou ERREUR, donne la ligne `Nom NetBIOS : Code AnyDesk`, et la durée de chaque étape de l'installation. Si les mises à jour n'ont pas pu être vérifiées (pas d'Internet par exemple), il est marqué PROVISOIRE. Quand le PC a l'agent GLPI, le rapport apparaît aussi sur sa fiche dans GLPI (plugin MCIE), quelques minutes après la fin ; sans Internet, il part une fois le PC redémarré et connecté.
 
 > ⚠️ La clé efface le disque interne de **n'importe quel PC** qui démarre dessus. Ne pas la laisser traîner.
+
+## Transfert de données
+
+`MCIE-TRANSFERT.exe`, à la racine de chaque clé (et dans `MCIE\Transfert` pour l'installation), copie les données d'un ancien disque branché en USB vers le profil d'un PC. Il se lance aussi à la main, sur n'importe quel PC, et demande les droits administrateur pour lire les profils d'un autre PC.
+
+- **Ancien profil** : les dossiers `Users` de chaque disque branché (et l'ancien Windows d'un `Windows.old`) sont listés tout seuls, et la liste se refait quand un disque est branché. Un disque chiffré par BitLocker doit d'abord être ouvert dans l'Explorateur. « Choisir son dossier » sert pour un profil rangé ailleurs.
+- **Dossiers** : Bureau, Documents, Images, Téléchargements, Musique, Vidéos, Favoris, cochés s'ils existent, avec leur taille ; leur partie déplacée dans OneDrive sur l'ancien PC est reprise aussi. Le reste de OneDrive est décoché : il revient en connectant OneDrive. « Ajouter un dossier » prend n'importe quel autre dossier de l'ancien disque (il arrive dans `Documents\Ancien PC`, ou à la même place s'il était dans l'ancien profil).
+- **Fusion** : rien n'est écrit ni effacé sur l'ancien disque. Un fichier déjà présent à l'identique n'est pas recopié ; un fichier différent du même nom suit le choix fait à l'écran : garder les deux (« nom (ancien PC) »), garder le plus récent, ou ne pas copier. Chaque fichier passe par un nom provisoire : un arrêt ne laisse jamais un fichier à moitié copié, et relancer le même transfert reprend là où il en était. Les chemins de plus de 260 caractères sont copiés.
+- **Outlook** : fichiers PST (où qu'ils soient dans le profil), signatures et réglages. Les `.ost` ne sont pas copiés (ils se retéléchargent). Les comptes et leurs mots de passe sont à refaire dans Outlook, puis les PST à ouvrir (Fichier > Ouvrir > Fichier de données Outlook) : le rapport les liste.
+- **Chrome** : chaque profil (favoris, historique, extensions, réglages), sans les caches. Les **mots de passe et les connexions aux sites ne suivent pas** : Chrome les chiffre avec le compte Windows de l'ancien PC, illisible ailleurs. Ils reviennent si le client se connecte à un compte Google où ils étaient synchronisés, ou s'ils sont exportés depuis l'ancien PC quand il démarre encore.
+- **Firefox** : tout le profil, mots de passe enregistrés compris (Firefox les chiffre sans Windows), sauf si un mot de passe principal les protège : il reste le même.
+- Ce que Chrome ou Firefox avait déjà sur le nouveau PC est gardé à côté (« … avant-transfert »). Chrome, Firefox et Outlook sont fermés pendant la copie.
+- Journal détaillé : `C:\MCIE\Logs\transfert-*.log` pendant l'installation, `%LOCALAPPDATA%\MCIE\Transfert` sinon.
 
 ## Créer ou mettre à jour la clé
 

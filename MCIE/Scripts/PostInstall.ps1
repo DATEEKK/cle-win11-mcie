@@ -52,6 +52,7 @@ function Set-McieEtapes([switch]$HorsLigne) {
     $liste += '40|Bureau et Internet|0', "45|Mises à jour Windows|$non"
     if ($avecBitdefender) { $liste += "88|Bitdefender|$non" }
     if ($tagGlpi -and $a.CLIENT -eq 'CONTRAT') { $liste += '92|GLPI|0' }
+    if ($a.TRANSFERT -eq 'OUI') { $liste += '93|Transfert de données|0' }
     $liste += '93|Vérification finale|0'
     try { [IO.File]::WriteAllLines((Join-Path $McieLogs 'etapes.txt'), [string[]]$liste, [Text.Encoding]::UTF8) } catch { }
 }
@@ -836,6 +837,36 @@ if ($a.POWERSHELL -eq 'OUI' -and $etat.POWERSHELL -ne 'fait') {
     } catch { Add-Action 'Fenetre PowerShell' $false "$_" }
 }
 
+# ---------------------------------------------------------------- 10 bis. Transfert de donnees d'un ancien disque
+# Seulement si la case a ete cochee au debut. L'utilitaire s'ouvre sur le bureau, dans la session du compte installe ; l'installation attend qu'il
+# soit ferme (transfert fait, ou « Ne pas faire de transfert »), puis fait la verification et le rapport. Son resultat (transfert.ini) est lu par
+# Verify.ps1, donc il est dans le rapport et dans ce qui part a GLPI. Deja fait avant un redemarrage : pas relance.
+$statutTransfert = Join-Path $McieLogs 'transfert.ini'
+$exeTransfert = Join-Path $McieRoot 'Transfert\MCIE-Transfert.exe'
+if ($a.TRANSFERT -eq 'OUI' -and -not (Test-Path $statutTransfert)) {
+    Write-McieLog 'Transfert de donnees : attente du technicien' ETAPE
+    try {
+        if (-not (Test-Path $exeTransfert)) { throw "MCIE-Transfert.exe absent de la cle : refaire la cle avec MCIE-CLE" }
+        Save-McieReprise 1 $(if ($a.POWERSHELL -eq 'OUI') { 'fait' } else { "$($etat.POWERSHELL)" })
+        Set-McieProgression 96 96 'Transfert de données : fermez l''utilitaire quand vous avez terminé.' 'transfert'
+        Start-McieEtape 'Transfert de données (attente du technicien)'
+        Start-Sleep 2   # l'ecran de progression se reduit en un bandeau
+        $p = Start-Process $exeTransfert -ArgumentList "/installation /statut `"$statutTransfert`" /destination `"$env:USERPROFILE`" /journal `"$McieLogs`"" -Verb RunAs -PassThru -ErrorAction Stop
+        $p.WaitForExit()
+        $t = Read-McieIni $statutTransfert
+        switch ("$($t.STATUT)") {
+            'FAIT'    { Add-Action 'Transfert de donnees' $true "$($t.TAILLE) depuis $($t.SOURCE) : $($t.ELEMENTS) ($($t.FICHIERS))" }
+            'IGNORE'  { Add-Action 'Transfert de donnees' $true "Non fait : $($t.DETAIL)" }
+            'ANNULE'  { Add-Action 'Transfert de donnees' $false "Arrete par le technicien apres $($t.TAILLE)" }
+            'ERREURS' { Add-Action 'Transfert de donnees' $false "$($t.ERREURS) erreur(s), $($t.TAILLE) copies : $($t.DETAIL)" }
+            default   { Add-Action 'Transfert de donnees' $false 'L''utilitaire s''est ferme sans donner de resultat' }
+        }
+    } catch {
+        Add-Action 'Transfert de donnees' $false "$_"
+        if (-not (Test-Path $statutTransfert)) { @('STATUT=ERREURS', "DETAIL=$_") | Set-Content $statutTransfert -Encoding UTF8 }
+    }
+}
+
 # ---------------------------------------------------------------- 11. Nettoyage
 Set-McieProgression 96 97 'Finalisation'
 Start-McieEtape 'Finalisation'
@@ -847,7 +878,7 @@ Remove-Item $fichierEtat -Force -ErrorAction SilentlyContinue
 Clear-McieSecrets $surPlace
 # Lanceur de la cle inutile sur le PC (et il pourrait etre pris pour la cle lors d'une reinstallation)
 Remove-Item (Join-Path $McieRoot 'WinPE') -Recurse -Force -ErrorAction SilentlyContinue
-Remove-Item (Join-Path $McieRoot 'Installeurs'), (Join-Path $McieRoot 'GLPI'), $McieEssaisMaj, (Join-Path $McieLogs 'precharge.txt'), (Join-Path $McieLogs 'precharge-fait.txt'), (Join-Path $McieLogs 'feu-vert.txt') -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item (Join-Path $McieRoot 'Installeurs'), (Join-Path $McieRoot 'GLPI'), (Join-Path $McieRoot 'Transfert'), $McieEssaisMaj, (Join-Path $McieLogs 'precharge.txt'), (Join-Path $McieLogs 'precharge-fait.txt'), (Join-Path $McieLogs 'feu-vert.txt') -Recurse -Force -ErrorAction SilentlyContinue
 if ($surPlace) {
     icacls.exe $McieRoot /reset /T /C /Q 2>&1 | Out-Null   # dossier reserve aux administrateurs pendant la migration
     Remove-Item (Join-Path $McieRoot 'MISE-A-NIVEAU-WIN11.exe'), (Join-Path $McieRoot 'MiseANiveau') -Recurse -Force -ErrorAction SilentlyContinue

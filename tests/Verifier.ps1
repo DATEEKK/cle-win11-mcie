@@ -57,7 +57,7 @@ Resultat 'Liste des pilotes' @(
 )
 Resultat 'Liste des logiciels' @(foreach ($l in Lignes 'MCIE\apps.txt') { $c = $l.Split(';'); if ($c.Count -lt 7 -or $c[0] -notmatch '^\d+$' -or $c[2] -notin 'fichier', 'winget', 'bitdefender') { "$l : ligne mal ecrite" } })
 Resultat 'Fichiers indispensables' @('autounattend.xml', 'CREER-CLE.bat', 'HISTORIQUE.md', 'appli\version.txt', 'appli\MCIE-CLE.exe', 'appli\MCIE-CLE-Setup.exe', 'appli\MISE-A-NIVEAU-WIN11.exe',
-    'MCIE\config.ini', 'MCIE\WinPE\Ask.cmd', 'MCIE\WinPE\Reseau.cmd', 'MCIE\WinPE\mcie-boot.cmd', 'MCIE\WinPE\MCIE-Demarrage.exe', 'MCIE\Aide\maj.txt', 'MCIE\Aide\MCIE-Aide.exe', 'MCIE\Aide\MCIE-Aide-Setup.exe',
+    'MCIE\config.ini', 'MCIE\WinPE\Ask.cmd', 'MCIE\WinPE\Reseau.cmd', 'MCIE\WinPE\mcie-boot.cmd', 'MCIE\WinPE\MCIE-Demarrage.exe', 'MCIE\Aide\maj.txt', 'MCIE\Aide\MCIE-Aide.exe', 'MCIE\Aide\MCIE-Aide-Setup.exe', 'MCIE\Transfert\MCIE-Transfert.exe',
     'MCIE\Scripts\PostInstall.ps1', 'MCIE\Scripts\Specialize.ps1', 'MCIE\Scripts\Verify.ps1', 'MCIE\Scripts\Common.ps1' | Where-Object { -not (Test-Path (Join-Path $repo ($_ -replace '\\', [IO.Path]::DirectorySeparatorChar))) } | ForEach-Object { "$_ absent" })
 Resultat 'Historique des trois blocs' @(foreach ($p in 'Pro', 'Famille', 'Mise à niveau') { if ((Lire 'HISTORIQUE.md') -notmatch "(?m)^## $p\s*$") { "partie $p absente" } })
 Resultat 'Version du logiciel' @(
@@ -173,8 +173,8 @@ Resultat 'Aucun secret dans le depot' @(foreach ($f in $fichiers | Where-Object 
 $csc = "$env:WINDIR" + '\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 if ($env:WINDIR -and (Test-Path $csc)) {
     $sortie = Join-Path ([IO.Path]::GetTempPath()) "mcie-verif-$PID"; New-Item -ItemType Directory -Force $sortie | Out-Null
-    $r = '/r:System.Windows.Forms.dll', '/r:System.Drawing.dll', '/r:System.Management.dll', '/r:System.Security.dll', '/r:System.Xml.dll'
-    foreach ($a in @('MCIE-CLE', 'tools\app\*.cs', 'MCIE\Scripts\Verre.cs'), @('MCIE-Aide', 'tools\aide\*.cs', 'tools\app\Socle.cs', 'MCIE\Scripts\Verre.cs'), @('MISE-A-NIVEAU', 'tools\miseaniveau\*.cs', 'tools\app\Socle.cs', 'MCIE\Scripts\Verre.cs')) {
+    $r = '/r:System.Windows.Forms.dll', '/r:System.Drawing.dll', '/r:System.Management.dll', '/r:System.Security.dll', '/r:System.Xml.dll', '/r:System.Web.Extensions.dll'
+    foreach ($a in @('MCIE-CLE', 'tools\app\*.cs', 'MCIE\Scripts\Verre.cs'), @('MCIE-Aide', 'tools\aide\*.cs', 'tools\app\Socle.cs', 'MCIE\Scripts\Verre.cs'), @('MISE-A-NIVEAU', 'tools\miseaniveau\*.cs', 'tools\app\Socle.cs', 'MCIE\Scripts\Verre.cs'), @('MCIE-Transfert', 'tools\transfert\*.cs', 'tools\app\Socle.cs', 'MCIE\Scripts\Verre.cs')) {
         $texte = & $csc /nologo /target:winexe "/out:$sortie\$($a[0]).exe" $r ($a[1..9] | Where-Object { $_ } | ForEach-Object { Join-Path $repo $_ })
         Resultat "Compilation de $($a[0])" @(if ($LASTEXITCODE) { $texte | Where-Object { $_ -match 'error' } })
     }
