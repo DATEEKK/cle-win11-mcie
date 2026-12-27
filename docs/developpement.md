@@ -8,7 +8,8 @@ Retour au [sommaire](../README.md)
 |---|---|
 | `autounattend.xml` | Réponses automatiques de l'installeur Windows |
 | `MCIE\WinPE\Ask.cmd` | Lance l'écran des questions (ou les pose en mode texte), partitionnement, installation de l'image, copie des scripts |
-| `MCIE\WinPE\MCIE-Demarrage.exe` | Écran des questions et de progression au démarrage sur la clé. Sources en C dans `tools\winpe`, compilées par `tools/app/construire.sh` (mingw-w64) |
+| `MCIE\WinPE\MCIE-Demarrage.exe` | Écran des questions et de progression au démarrage sur la clé. Sources en C dans `tools\winpe`, compilées par `tools/app/construire.sh` (mingw-w64) : `questions.c`, et `liste.h` pour relire la liste des entreprises par Internet. `racines.crt` contient les certificats publics qui manquent à l'installeur de Windows pour joindre GitHub |
+| `MCIE\WinPE\Reseau.cmd` | Pendant l'écran des questions, si le PC n'a pas encore de carte réseau : charge les pilotes Ethernet de la clé pour le bouton « Rafraîchir » |
 | `MCIE\Scripts\Specialize.ps1` | Nom du PC, compte administrateur local |
 | `MCIE\Scripts\PostInstall.ps1` | Apparence, sauvegarde, applications, Office, point de restauration |
 | `MCIE\Scripts\Progression.ps1` | Écran plein écran affiché pendant l'installation du bureau (`Progression.cs`, et `Verre.cs` partagé avec le logiciel MCIE-CLE) |
@@ -17,6 +18,7 @@ Retour au [sommaire](../README.md)
 | `MCIE\Scripts\Pilotes.ps1` | Pilotes manquants après Windows Update, pris dans le catalogue de Microsoft (effacé du PC à la fin) |
 | `MCIE\Scripts\Icones.ps1` | Range les icônes du bureau (peut être relancé à tout moment) |
 | `MCIE\Scripts\Verify.ps1` | Vérification et rapport (peut être relancé à tout moment). Le rapport est aussi confié à l'agent GLPI du PC, dans `C:\Program Files\MCIE\rapport-glpi.json` (`Send-McieRapportGlpi`) ; le plugin MCIE de GLPI le lit dans `src/Installations.php` |
+| `MCIE\Scripts\Envoi-GLPI.ps1` | Client sans contrat : envoie à GLPI le nom du PC, le code AnyDesk et le rapport, sans agent. Lancé depuis `C:\Program Files\MCIE` (dossier réservé aux administrateurs), s'efface du PC une fois l'envoi reçu. `versionclient` vaut `MCIE-cle` : le plugin reconnaît ainsi ces PC, ne pas le changer sans lui |
 | `MCIE\apps.txt` | Liste des applications proposées (à modifier ici) |
 | `MCIE\config.ini` | Version de Windows validée pour les clés, clés de licence, taille des points de restauration, adresses de l'outil d'aide |
 | `MCIE\Aide\MCIE-Aide-Setup.exe` | Installateur de l'outil de demande d'aide : utilisé par la clé, et à lancer à la main sur un PC client déjà installé, où il demande Pro ou Contrat (source : `installer\MCIE-Aide.nsi`) |

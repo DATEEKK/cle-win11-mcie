@@ -3,7 +3,9 @@
 # validee pour les cles : -Nom 27H2 -Numero 29500.
 # Tout est invente (compte de secours, entreprises). Rien de Windows ni d'Office n'est publie : seulement les journaux, le rapport et les captures.
 # Une cle Pro : c'est la seule qui a le compte de secours, dont l'essai a besoin pour lire le resultat.
-param([string]$Nom, [int]$Numero, [switch]$Publier, [switch]$SansAlerte, [string]$Branche = 'veille', [int]$Minutes = 300)
+# Un mois sur deux, le client est sans contrat : son entreprise manque sur la cle et s'ajoute avec « Rafraîchir », et la cle envoie elle-meme son
+# rapport a GLPI. L'autre mois, il est sous contrat : l'agent GLPI est installe. -Client PRO ou CONTRAT pour choisir.
+param([string]$Nom, [int]$Numero, [ValidateSet('', 'PRO', 'CONTRAT')][string]$Client, [switch]$Publier, [switch]$SansAlerte, [string]$Branche = 'veille', [int]$Minutes = 300)
 $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
 $repo = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $etat = 'D:\etat'; $vm = 'MCIE-ESSAI'; $fin = (Get-Date).AddMinutes($Minutes); $chrono = [Diagnostics.Stopwatch]::StartNew()
@@ -19,10 +21,21 @@ if ($nouvelle) {
     [IO.File]::WriteAllText($ini, ($reglages -replace '(?m)^WINDOWS_MAX=\d+', "WINDOWS_MAX=$Numero" -replace '(?m)^WINDOWS_NOM=\w+', "WINDOWS_NOM=$Nom"), (New-Object Text.UTF8Encoding $false))
 } else { $Nom = [regex]::Match($reglages, '(?m)^WINDOWS_NOM=(\w+)').Groups[1].Value }
 $resultat = 'KO'; $detail = ''
+if (-not $Client) { $Client = if ((Get-Date).Month % 2) { 'PRO' } else { 'CONTRAT' } }
+# Tient la place de GLPI pour la machine virtuelle : repond « ok », et garde ce que la cle envoie elle-meme
+$faux = Start-Job {
+    $s = New-Object Net.HttpListener; $s.Prefixes.Add('http://+:8099/'); $s.Start(); $ok = [Text.Encoding]::UTF8.GetBytes('{"status":"ok","expiration":24}')
+    while ($true) {
+        $c = $s.GetContext(); $lu = (New-Object IO.StreamReader $c.Request.InputStream, ([Text.Encoding]::UTF8)).ReadToEnd()
+        if ($lu -match '"versionclient":"MCIE-cle"') { [IO.File]::AppendAllText('D:\suivi\glpi.txt', "$lu`n") }
+        $c.Response.ContentType = 'application/json'; $c.Response.OutputStream.Write($ok, 0, $ok.Length); $c.Response.Close()
+    }
+}
 try {
-    Dire "Essai de Windows 11 $Nom sur $((Get-CimInstance Win32_OperatingSystem).Caption), $((Get-CimInstance Win32_Processor).Name)"
+    New-NetFirewallRule -DisplayName 'GLPI de l''essai' -Direction Inbound -Protocol TCP -LocalPort 8099 -Action Allow | Out-Null
+    Dire "Essai de Windows 11 $Nom, client $Client, sur $((Get-CimInstance Win32_OperatingSystem).Caption), $((Get-CimInstance Win32_Processor).Name)"
     # --- La cle
-    Set-Content "$repo\config-prive.ini" "COMPTE_ADMIN2=MCIE07`r`nMDP_ADMIN2=$motSecours`r`nGLPI_SERVEUR=https://127.0.0.1/" -Encoding ASCII
+    Set-Content "$repo\config-prive.ini" "COMPTE_ADMIN2=MCIE07`r`nMDP_ADMIN2=$motSecours`r`nGLPI_SERVEUR=http://192.168.77.1:8099/" -Encoding ASCII
     New-Item -ItemType Directory -Force "$repo\prive" | Out-Null
     Set-Content "$repo\prive\glpi-agent-tag.txt" "ESSAI1;Entreprise Essai Un`r`nESSAI2;Entreprise Essai Deux; SANS CONTRAT" -Encoding ASCII
     # Le disque virtuel joue la cle USB : seul le type de connexion attendu change
@@ -46,10 +59,14 @@ try {
     $l = (Get-Partition -DiskNumber $disque.Number | Where-Object DriveLetter | Select-Object -First 1).DriveLetter
     $versionCle = "$(Get-Content "${l}:\MCIE\version.txt" -Raw)".Trim(); Dire "Cle creee en $([int]$chrono.Elapsed.TotalMinutes) min : $versionCle"
     if ($nouvelle -and $versionCle -notmatch "(?<!\d)$Numero\.") { throw "la cle ne contient pas la version $Nom ($Numero)" }
+    # Bouton « Rafraîchir » : la liste a relire est celle de ce depot, avec le jeton de l'essai. Elle a une entreprise de plus que la cle
+    if (-not $env:JETON -or -not (Test-Path "${l}:\MCIE\GLPI\tags.txt")) { throw 'liste des entreprises absente de la cle, ou pas de jeton pour la relire' }
+    Set-Content "${l}:\MCIE\GLPI\acces.ini" "LISTE=https://api.github.com/repos/$env:GITHUB_REPOSITORY/contents/tests/controle/entreprises-essai.txt?ref=$env:GITHUB_SHA", "TOKEN=$env:JETON" -Encoding ASCII
     Dismount-VHD $cle
 
-    # --- L'installation. Reponses donnees a l'ecran des questions a la souris (tools\winpe\questions.c, en 1280 x 800) : entreprise (la seconde de la
-    # liste, sous contrat : « Contrat » et GLPI suivent tout seuls), nom, nom du PC, continuer, confirmer. Refait si le disque ne se remplit pas : l'ecran a pu tarder a s'afficher.
+    # --- L'installation. Reponses donnees a l'ecran des questions a la souris (tools\winpe\questions.c, en 1280 x 800) : entreprise (sous contrat, la
+    # seconde de la liste ; sans contrat, celle qui manque, cherchee puis trouvee apres « Rafraîchir »), nom, nom du PC, continuer, confirmer.
+    # Refait si le disque ne se remplit pas : l'ecran a pu tarder a s'afficher.
     New-Reseau
     $disquePc = 'D:\vm\disque.vhdx'; New-Machine $cle $disquePc
     Dire 'Machine virtuelle demarree'
@@ -58,7 +75,12 @@ try {
         $pret = 0; $limite = (Get-Date).AddMinutes(6)
         while ($pret -lt 3 -and (Get-Date) -lt $limite) { Start-Sleep 10; if ((Save-Ecran "$etat\ecran.jpg") -gt 0.5) { $pret++ } else { $pret = 0 } }
         Start-Sleep 20
-        Souris 250 211; Start-Sleep 1; [void](Save-Ecran "$etat\entreprises-$essai.jpg"); Souris 640 325; Start-Sleep 1
+        Souris 250 211; Start-Sleep 1; [void](Save-Ecran "$etat\entreprises-$essai.jpg")
+        if ($Client -eq 'CONTRAT') { Souris 640 325; Start-Sleep 1 }
+        else {
+            Texte 'menuiserie'; Start-Sleep 1; [void](Save-Ecran "$etat\absente-$essai.jpg"); Souris 627 664; Start-Sleep 3; [void](Save-Ecran "$etat\relecture-$essai.jpg")
+            Start-Sleep 30; [void](Save-Ecran "$etat\relue-$essai.jpg"); Souris 640 265; Start-Sleep 1
+        }
         if ($essai -gt 1) { Souris 360 380; Vider; Souris 360 482; Vider }
         Souris 360 380; Texte 'Client Essai'; Souris 360 482; Texte 'PC-ESSAI'; Start-Sleep 1
         [void](Save-Ecran "$etat\questions-$essai.jpg"); Souris 919 706; Start-Sleep 2; [void](Save-Ecran "$etat\confirmation-$essai.jpg"); Souris 742 571
@@ -97,15 +119,25 @@ try {
     Dire "Recuperation : $($recup.Taille) Mo, $($recup.Libre) Mo libres, active : $($recup.Active). Windows installe : $($recup.Windows)"
     if (-not $recup.Active) { $erreurs += 'environnement de recuperation inactif' }
     elseif ($recup.Libre -lt 250) { $erreurs += "partition de recuperation presque pleine ($($recup.Libre) Mo libres, Windows en demande 250)" }
-    # Le meme rapport, laisse a l'agent GLPI : tous les controles y sont. Rapport.ps1 essaie l'envoi lui-meme
-    $confie = Dans-Vm { $f = (Get-ItemProperty 'HKLM:\SOFTWARE\GLPI-Agent' -ErrorAction SilentlyContinue).'additional-content'; if ($f -and (Test-Path $f)) { [IO.File]::ReadAllText($f) } }
-    $lu = if ($confie) {
-        $gz = New-Object IO.Compression.GZipStream (New-Object IO.MemoryStream (, [Convert]::FromBase64String(($confie | ConvertFrom-Json).content.envs[0].val))), ([IO.Compression.CompressionMode]::Decompress)
+    # Le meme rapport pour GLPI, avec tous les controles : laisse a l'agent (Rapport.ps1 essaie son envoi), ou recu de la cle si le client est sans contrat
+    $pc = Dans-Vm {
+        $r = Get-ItemProperty 'HKLM:\SOFTWARE\GLPI-Agent' -ErrorAction SilentlyContinue; $f = $r.'additional-content'
+        [pscustomobject]@{ Tag = "$($r.tag)"; Confie = $(if ($f -and (Test-Path $f)) { [IO.File]::ReadAllText($f) }); Nom = $env:COMPUTERNAME
+            Restes = @(Get-ChildItem C:\MCIE -Recurse -Include tags.*, acces.ini -ErrorAction SilentlyContinue) + @(Get-ChildItem 'C:\Program Files\MCIE' -ErrorAction SilentlyContinue | Where-Object Name -ne 'rapport-glpi.json') + @(Get-ScheduledTask 'MCIE-Envoi-GLPI' -ErrorAction SilentlyContinue) | ForEach-Object { "$_" } }
+    }
+    $envois = @(Get-Content D:\suivi\glpi.txt -Encoding UTF8 -ErrorAction SilentlyContinue | ForEach-Object { $_ | ConvertFrom-Json })
+    $val = if ($Client -eq 'CONTRAT') { if ($pc.Confie) { ($pc.Confie | ConvertFrom-Json).content.envs[0].val } } elseif ($envois) { $envois[0].content.envs[0].val }
+    $lu = if ($val) {
+        $gz = New-Object IO.Compression.GZipStream (New-Object IO.MemoryStream (, [Convert]::FromBase64String($val))), ([IO.Compression.CompressionMode]::Decompress)
         (New-Object IO.StreamReader $gz, ([Text.Encoding]::UTF8)).ReadToEnd() | ConvertFrom-Json
     }
     $attendus = [regex]::Matches($texte, "<tr class='(OK|ATTENTION|ERREUR)'>").Count
-    Dire "Rapport pour GLPI : $(@($lu.controles).Count) controles sur $attendus, $(@($lu.durees).Count) etapes, $(@($lu.actions).Count) actions, $("$confie".Length) caracteres"
+    Dire "Rapport pour GLPI : $(@($lu.controles).Count) controles sur $attendus, $(@($lu.durees).Count) etapes, $(@($lu.actions).Count) actions, $("$val".Length) caracteres"
     if (-not $lu -or @($lu.controles).Count -ne $attendus) { $erreurs += 'rapport pour GLPI absent ou incomplet' }
+    Dire "GLPI : agent $(if ($pc.Tag) { "avec le TAG $($pc.Tag)" } else { 'absent' }), $($envois.Count) envoi(s) de la cle$(if ($envois) { " pour $($envois[0].content.hardware.name), TAG $($envois[0].tag), AnyDesk $(if ($envois[0].content.remote_mgmt.id) { 'oui' } else { 'non' })" })"
+    if ($Client -eq 'CONTRAT') { if ($pc.Tag -ne 'ESSAI1' -or $envois) { $erreurs += 'agent GLPI absent, ou mauvaise entreprise' } }
+    elseif ($pc.Tag -or $envois.Count -ne 1 -or $envois[0].tag -ne 'ESSAI3' -or $envois[0].content.hardware.name -ne $pc.Nom -or -not $envois[0].content.remote_mgmt.id) { $erreurs += 'envoi a GLPI d''un client sans contrat incorrect' }
+    if ($pc.Restes) { $erreurs += "reste sur le PC : $($pc.Restes -join ', ')" }
     # Sans vraie licence, une machine virtuelle n'est jamais activee : ce seul point est normal
     $autres = @($attentions | Where-Object { $_ -notmatch 'Activation Windows' })
     $detail = "cle en $([int]$debutPc.TotalMinutes) min, PC en $dureePc min, $($erreurs.Count) erreur(s)$(if ($erreurs) { ' : ' + ($erreurs -join ' ; ') })$(if ($autres) { ", a voir : $($autres -join ' ; ')" })"
@@ -115,6 +147,7 @@ try {
     Dire "ECHEC : $detail (ligne $($_.InvocationInfo.ScriptLineNumber))"
     try { [void](Save-Ecran "$etat\echec.jpg") } catch { }
 }
+Remove-Job $faux -Force
 Copy-Item "$repo\cache\journaux\*.txt" $etat -ErrorAction SilentlyContinue
 $detail = ($detail -replace '\s+', ' ').Trim(); if ($detail.Length -gt 400) { $detail = $detail.Substring(0, 400) + '...' }
 Dire "Resultat : $resultat, $detail"

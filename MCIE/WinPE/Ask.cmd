@@ -212,7 +212,7 @@ if "!CLI_MCIE!"=="1" ( set "CLIENT=PRO" ) else if "!CLI_MCIE!"=="2" ( set "CLIEN
 :FINCLIENT
 rem Agent GLPI : le choix de l'entreprise (TAG) demande la recherche de l'ecran graphique, pas de mode texte
 set "GLPI="
-if "%CLIENT%"=="CONTRAT" if exist "%MCIE%\GLPI\tags.txt" echo   GLPI : pas propose en mode texte, a installer plus tard sur le PC.
+if defined CLIENT if exist "%MCIE%\GLPI\tags.txt" echo   GLPI : pas propose en mode texte. Verifiez que l'entreprise y est, avec un TAG.
 
 rem ---------------- Compte administrateur de secours (seulement si la cle a son nom et son mot de passe) ----------------
 if not defined SECOURS goto FINSECOURS
@@ -370,9 +370,10 @@ if not exist W:\ call :ECHEC "Echec du partitionnement"
 rem ---------------- Logiciels choisis, copies en meme temps que Windows ----------------
 rem Seulement ce qui a ete choisi : les fichiers d'Office (3 Go), LibreOffice et les applis non voulues restent sur la cle
 > X:\exclure.txt echo \MCIE\WinPE\
-rem La liste des entreprises clientes ne doit jamais rester sur le PC d'un client. L'agent GLPI : seulement s'il est choisi
->> X:\exclure.txt echo \MCIE\GLPI\tags.txt
-if not "%GLPI%"=="OUI" >> X:\exclure.txt echo \MCIE\GLPI\
+rem La liste des entreprises clientes, et l'acces pour la relire, ne doivent jamais rester sur le PC d'un client. L'agent GLPI : seulement sous contrat
+>> X:\exclure.txt echo \MCIE\GLPI\tags.
+>> X:\exclure.txt echo \MCIE\GLPI\acces.ini
+if not "%GLPI%-%CLIENT%"=="OUI-CONTRAT" >> X:\exclure.txt echo \MCIE\GLPI\
 if not "%OFFICE%"=="365" if not "%OFFICE%"=="2021" >> X:\exclure.txt echo \MCIE\Office\Office\
 if not "%OFFICE%"=="LIBRE" >> X:\exclure.txt echo \MCIE\LibreOffice\
 for /f "usebackq eol=# tokens=1,4 delims=;" %%a in ("%MCIE%\apps.txt") do (
@@ -530,6 +531,7 @@ if defined GUI (
 > "%ANS%" echo(UTILISATEUR=!USERNAME_MCIE!
 >>"%ANS%" echo(NOMPC=!PC_MCIE!
 if defined CLIENT >>"%ANS%" echo(CLIENT=%CLIENT%
+if defined CLIENT if exist "%MCIE%\GLPI\tags.txt" >>"%ANS%" echo(ENTREPRISE=NON_VERIFIEE
 if defined SECOURS >>"%ANS%" echo(ADMIN_SECOURS=%SECOURS%
 >>"%ANS%" echo(OFFICE=%OFFICE%
 >>"%ANS%" echo(APPS=!APPS_MCIE!

@@ -15,7 +15,7 @@ namespace Mcie
 {
     class Reponses
     {
-        public string Profil = "", Office = "AUCUNE", CleOffice = "", Tag = "", NomEntreprise = "";      // Profil : PRO, CONTRAT ou PARTICULIER
+        public string Profil = "", Office = "AUCUNE", CleOffice = "", Tag = "", NomEntreprise = "", Absence = "";      // Profil : PRO, CONTRAT ou PARTICULIER ; Absence : ABSENTE ou NON_VERIFIEE, sans entreprise de la liste
         public bool Secours = true, PowerShell = true, Glpi, ToutesApps; public readonly HashSet<string> Apps = new HashSet<string>();
         public bool Particulier { get { return Profil == "PARTICULIER"; } }
     }
@@ -61,14 +61,14 @@ namespace Mcie
             // boot.wim (l'installation qui efface le disque) n'est pas sur cette cle, et n'irait jamais sur le PC. L'installateur de Microsoft n'en a pas besoin
             foreach (var d in new[] { "sources", "boot", "efi", "support" }) Ajouter(l, Path.Combine(cle.Windows, d), Path.Combine(Lieux.Sources, d), x => x.Equals("boot.wim", StringComparison.OrdinalIgnoreCase));
             foreach (var f in new[] { "setup.exe", "bootmgr", "bootmgr.efi" }) Un(l, Path.Combine(cle.Windows, f), Path.Combine(Lieux.Sources, f));
-            // La liste des entreprises clientes ne va jamais sur le PC d'un client
-            var absents = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "GLPI/tags.txt" };
+            // La liste des entreprises clientes, et l'acces pour la relire, ne vont jamais sur le PC d'un client
+            var absents = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "GLPI/tags.txt", "GLPI/tags.tmp", "GLPI/acces.ini" };
             if (!r.ToutesApps) foreach (var a in cle.Logiciels) if (a.Fichier != "" && (a.Present || !r.Apps.Contains(a.Num))) absents.Add(a.Fichier.Replace('\\', '/'));
             Func<string, bool> sauf = x =>
             {
                 x = x.Replace('\\', '/'); Func<string, bool> dans = d => x.StartsWith(d + "/", StringComparison.OrdinalIgnoreCase);
                 return x.Equals("mise-a-niveau.ini", StringComparison.OrdinalIgnoreCase) || dans("Logs") || absents.Contains(x) || x.Equals("config.ini", StringComparison.OrdinalIgnoreCase)
-                    || ((!r.Glpi && dans("GLPI")) || (r.Office != "365" && r.Office != "2021" && dans("Office/Office")) || (r.Office != "LIBRE" && dans("LibreOffice")) || (r.Particulier && dans("Aide")));
+                    || ((!(r.Glpi && r.Profil == "CONTRAT") && dans("GLPI")) || (r.Office != "365" && r.Office != "2021" && dans("Office/Office")) || (r.Office != "LIBRE" && dans("LibreOffice")) || (r.Particulier && dans("Aide")));
             };
             Ajouter(l, cle.Mcie, Lieux.Mcie, sauf);
             return l;
@@ -136,6 +136,7 @@ namespace Mcie
             l.Add("OFFICE=" + r.Office); l.Add("APPS=" + string.Join(" ", cle.Logiciels.Where(a => r.Apps.Contains(a.Num)).Select(a => a.Num))); l.Add("POWERSHELL=" + (r.PowerShell ? "OUI" : "NON"));
             if (r.Office == "2021" && r.CleOffice != "") l.Add("CLE_OFFICE2021=" + r.CleOffice);
             l.Add("GLPI=" + (r.Glpi ? "OUI" : "NON")); if (r.Glpi) l.Add("GLPI_TAG=" + r.Tag);
+            if (cle.GlpiLa && !r.Particulier) l.Add("ENTREPRISE=" + (r.Absence == "" ? "LISTE" : r.Absence));       // pour le rapport de fin
             l.AddRange(new[] { "EDITION_WINDOWS=" + p.Edition, "COMPTE=" + p.Compte, "COMPTE_SID=" + p.Sid, "FOND=" + (p.FondClient ? "CLIENT" : "MCIE"), "VERROU=" + (p.VerrouClient ? "CLIENT" : "MCIE"), "BUILD_AVANT=" + p.Build, "WINDOWS_AVANT=" + p.Windows, "IMAGE=" + cle.Index(p.Edition) });
             File.WriteAllLines(Path.Combine(Lieux.Mcie, "answers.ini"), l, new UTF8Encoding(true));
         }

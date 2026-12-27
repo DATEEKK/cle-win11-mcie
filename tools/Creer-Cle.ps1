@@ -1232,8 +1232,9 @@ if (-not $Preparer) { try {
     Write-Host 'AnyDesk : sur la cle'
 } catch { if ("$_" -eq 'ANNULE') { throw }; Write-Warning "AnyDesk absent de la clé : $_" } }
 
-# GLPI Agent (cles Pro, propose au client "Contrat") : la liste des entreprises vient du depot prive, sinon de prive\glpi-agent-tag.txt.
+# GLPI Agent (cles Pro) : la liste des entreprises vient du depot prive, sinon de prive\glpi-agent-tag.txt.
 # Elle contient des noms de clients : jamais dans ce depot public, et Ask.cmd ne la copie pas sur les PC.
+# acces.ini sert au bouton « Rafraîchir » de l'ecran de la cle, pour relire cette liste par Internet : jamais copie sur les PC non plus.
 # Agent officiel, version fixe et empreinte verifiee (pour changer de version : adresse et empreinte ci-dessous).
 $glpiVersion = '1.20'
 $glpiEmpreinte = '3767A04DE4267B7F67C2CDD6EF9AD383187143BCBD030CB4683D7D678E4970B4'
@@ -1269,6 +1270,10 @@ if (-not $Preparer -and $Edition -eq 'Pro') { try {
     $dossierGlpi = Join-Path $config 'MCIE\GLPI'
     New-Item -ItemType Directory -Force -Path $dossierGlpi | Out-Null
     Copy-Item $msiGlpi (Join-Path $dossierGlpi 'GLPI-Agent.msi') -Force
+    # Seulement un token limite a ce depot (github_pat_) : un token classique (ghp_) ouvrirait tous les depots du compte a qui trouve la cle
+    Remove-Item (Join-Path $dossierGlpi 'acces.ini') -Force -ErrorAction SilentlyContinue
+    if ($token -match '^github_pat_\w+$') { Set-Content (Join-Path $dossierGlpi 'acces.ini') "LISTE=https://api.github.com/repos/$depotPrive/contents/glpi-agent-tag.txt", "TOKEN=$token" -Encoding ASCII }
+    else { Write-Warning 'Pas de token GitHub limité au dépôt privé : le bouton « Rafraîchir » de la liste des entreprises ne marchera pas sur cette clé.' }
     [IO.File]::WriteAllLines((Join-Path $dossierGlpi 'tags.txt'), [string[]]$tagsGlpi, (New-Object Text.UTF8Encoding($false)))   # en dernier : sa presence fait proposer GLPI
     Write-Host "GLPI Agent $glpiVersion : sur la cle, $($tagsGlpi.Count) entreprises"
 } catch { if ("$_" -eq 'ANNULE') { throw }; Write-Warning "GLPI Agent : il ne sera pas proposé sur cette clé ($_)." } }

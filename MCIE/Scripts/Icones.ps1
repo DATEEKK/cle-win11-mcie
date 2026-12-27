@@ -1,8 +1,7 @@
 ﻿# Range les icones du bureau en bas a gauche, en carre (4 lignes au plus) :
-#   cles Pro : Ce PC, Documents, Telechargements, Corbeille ; puis Office ; puis tout le reste.
-#   cles Famille : Ce PC, Documents, Telechargements, Corbeille ; puis Acrobat, Chrome, Outlook, VLC ; puis Word, Excel, PowerPoint ; puis AnyDesk et le reste.
+#   Ce PC, Documents, Telechargements, Corbeille ; puis Acrobat, Chrome, Outlook, VLC ; puis Word, Excel, PowerPoint ; puis AnyDesk et le reste.
 #   LibreOffice : Writer, Calc et Impress prennent la place de Word, Excel et PowerPoint, et l'icone blanche LibreOffice celle d'Outlook.
-#   Aide MCIE : seul, tout en haut a droite de l'ecran.
+#   Aide MCIE (cles Pro) : seul, tout en haut a droite de l'ecran.
 # Peut etre relance a tout moment depuis la session de l'utilisateur.
 . "$PSScriptRoot\Common.ps1"
 Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition @'
@@ -144,9 +143,7 @@ public static class McieIcones
     }
 }
 '@
-$voulus = if ((Get-McieConfig).EDITION -eq 'Famille') {
-    'Ce PC|Documents|Téléchargements|Corbeille', 'Adobe|Google Chrome|Outlook|LibreOffice|VLC', 'Word|LibreOffice Writer|Excel|LibreOffice Calc|PowerPoint|LibreOffice Impress|OneNote|Publisher', '+AnyDesk'
-} else { 'Ce PC|Documents|Téléchargements|Corbeille', 'Word|LibreOffice Writer|Excel|LibreOffice Calc|PowerPoint|LibreOffice Impress|Outlook|LibreOffice|OneNote|Publisher' }
+$voulus = 'Ce PC|Documents|Téléchargements|Corbeille', 'Adobe|Google Chrome|Outlook|LibreOffice|VLC', 'Word|LibreOffice Writer|Excel|LibreOffice Calc|PowerPoint|LibreOffice Impress|OneNote|Publisher', '+AnyDesk'
 for ($i = 1; $i -le 5; $i++) {
     try { Write-McieLog "Icones du bureau rangees : $([McieIcones]::Ranger($voulus, 'Aide MCIE'))" OK; break }
     catch { Write-McieLog "Rangement des icones (essai $i) : $_" ERREUR; Start-Sleep 5 }   # l'explorateur vient peut-etre de redemarrer

@@ -1,5 +1,6 @@
 ﻿# Rapport de fin envoye a GLPI, avec le vrai agent GLPI sur un vrai Windows (.github\workflows\verifications.yml). Un petit serveur tient la place
-# de GLPI, sur cette machine seulement, et regarde si le rapport arrive avec l'inventaire. Installe l'agent : a lancer sur une machine d'essai.
+# de GLPI, sur cette machine seulement, et regarde si le rapport arrive avec l'inventaire. Puis la meme chose sans agent (client sans contrat) : le nom du PC, le code AnyDesk
+# et le rapport, rien d'autre, et plus rien sur le PC ensuite. Installe l'agent : a lancer sur une machine d'essai.
 $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
 $repo = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 . "$repo\MCIE\Scripts\Common.ps1"
@@ -13,7 +14,7 @@ Invoke-WebRequest "https://github.com/glpi-project/glpi-agent/releases/download/
 if ((Get-FileHash $msi -Algorithm SHA256).Hash -ne $empreinte) { throw 'agent GLPI different de la version officielle attendue' }
 
 $serveur = New-Object Net.HttpListener; $serveur.Prefixes.Add('http://127.0.0.1:8099/'); $serveur.Start()
-$attente = $null
+$attente = $null; $recu = $null
 # Repond comme GLPI a tout ce que dit l'agent ; rend le rapport trouve dans un inventaire, ou $null passe le delai
 function Read-Rapport([int]$Secondes) {
     $fin = (Get-Date).AddSeconds($Secondes)
@@ -28,6 +29,7 @@ function Read-Rapport([int]$Secondes) {
         $r = [Text.Encoding]::UTF8.GetBytes('{"status":"ok","expiration":24,"tasks":{"inventory":{"server":"glpi","version":"11.0.8"}}}')
         $c.Response.ContentType = 'application/json'; $c.Response.OutputStream.Write($r, 0, $r.Length); $c.Response.Close()
         Write-Host "   recu : $($c.Request.ContentType), $($texte.Length) caracteres"
+        $script:recu = @{ Texte = $texte; Agent = $c.Request.Headers['GLPI-Agent-ID']; Type = $c.Request.ContentType }
         if ($texte -match '"MCIE_RAPPORT",\s*"val"\s*:\s*"([^"]+)"' -or $texte -match '"val"\s*:\s*"([^"]+)",\s*"key"\s*:\s*"MCIE_RAPPORT"') {
             $gz = New-Object IO.Compression.GZipStream (New-Object IO.MemoryStream (, [Convert]::FromBase64String($Matches[1]))), ([IO.Compression.CompressionMode]::Decompress)
             return (New-Object IO.StreamReader $gz, ([Text.Encoding]::UTF8)).ReadToEnd() | ConvertFrom-Json
@@ -50,6 +52,32 @@ try {
     $r = Read-Rapport 240
     if (-not $r) { throw 'le service de l''agent n''envoie pas le rapport' }
     Write-Host 'OK   Rapport envoye aussi par le service de l''agent' -ForegroundColor Green
+
+    # --- Client sans contrat. GLPI ne repond pas a la fin de l'installation, et AnyDesk n'a pas encore son code : la tache envoie tout plus tard
+    Get-Service glpi-agent | Stop-Service
+    $tache = 'MCIE-Envoi-GLPI'; $dossier = Split-Path $McieEnvoi; $rapport = [ordered]@{ v = 1; nom = 'PC-SANS-CONTRAT'; controles = @(); durees = @(); actions = @() }
+    $serveur.Stop(); $attente = $null
+    Save-McieEnvoiGlpi 'http://127.0.0.1:8099/' 'ESSAI2'
+    $lecteurs = @((Get-Acl $McieEnvoi).Access | ForEach-Object { $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value } | Where-Object { $_ -notin 'S-1-5-18', 'S-1-5-32-544' })
+    if ($lecteurs) { throw "adresse de GLPI lisible par $($lecteurs -join ', ')" }
+    Send-McieEnvoiGlpi $rapport ''
+    if (-not (Get-ScheduledTask -TaskName $tache -ErrorAction SilentlyContinue)) { throw 'pas de nouvel essai prevu alors que GLPI n''a pas repondu' }
+    $serveur = New-Object Net.HttpListener; $serveur.Prefixes.Add('http://127.0.0.1:8099/'); $serveur.Start()
+    New-Item -ItemType Directory -Force "$env:ProgramData\AnyDesk" | Out-Null; Set-Content "$env:ProgramData\AnyDesk\system.conf" 'ad.anynet.id=123456789' -Encoding ASCII
+    Start-ScheduledTask -TaskName $tache
+    $r = Read-Rapport 180
+    if ($r.nom -ne 'PC-SANS-CONTRAT') { throw 'le rapport d''un client sans contrat n''est pas arrive' }
+    Write-Host "   envoye : $($recu.Texte -replace '("val":")[^"]{40,}', '$1...')"
+    $e = $recu.Texte | ConvertFrom-Json; $c = $e.content
+    $noms = { param($o) (@($o.PSObject.Properties.Name) | Sort-Object) -join ',' }
+    $voulu = "MCIE-cle|$env:COMPUTERNAME|ESSAI2|123456789|anydesk|MCIE_RAPPORT|action,content,deviceid,itemtype,tag|envs,hardware,remote_mgmt,versionclient|name"
+    $lu = "$($c.versionclient)|$($c.hardware.name)|$($e.tag)|$($c.remote_mgmt.id)|$($c.remote_mgmt.type)|$($c.envs.key)|$(& $noms $e)|$(& $noms $c)|$(& $noms $c.hardware)"
+    if ($lu -ne $voulu -or $recu.Agent -notmatch '^[0-9a-f-]{36}$' -or $recu.Type -notmatch '^application/json' -or $e.deviceid -notmatch '-\d{4}(-\d\d){5}$') { throw "envoi different de ce qui est prevu : $lu, $($recu.Type), $($e.deviceid)" }
+    $limite = (Get-Date).AddSeconds(30)
+    while ((Get-Date) -lt $limite -and ((Test-Path $McieEnvoi) -or (Get-ScheduledTask -TaskName $tache -ErrorAction SilentlyContinue))) { Start-Sleep 1 }
+    $restes = @(Get-ChildItem $dossier -ErrorAction SilentlyContinue | Where-Object Name -ne 'rapport-glpi.json' | ForEach-Object Name) + @(Get-ScheduledTask -TaskName $tache -ErrorAction SilentlyContinue | ForEach-Object TaskName)
+    if ($restes) { throw "reste sur le PC apres l'envoi : $($restes -join ', ')" }
+    Write-Host 'OK   Client sans contrat : nom du PC, code AnyDesk et rapport recus, puis plus rien sur le PC' -ForegroundColor Green
 } catch {
     Get-Content "$env:ProgramFiles\GLPI-Agent\logs\glpi-agent.log" -Tail 60 -ErrorAction SilentlyContinue
     if ($env:GITHUB_ACTIONS) { Write-Host "::error title=Rapport pour GLPI::$_" }

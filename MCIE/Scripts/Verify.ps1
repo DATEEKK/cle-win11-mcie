@@ -157,7 +157,7 @@ if ($edition -eq 'Pro') { Check 'Windows' 'Aide MCIE epingle dans la barre des t
 }
 $heure = @(Get-McieIconesHeure); $vues = @(Show-McieIconesHeure $heure -Lire)
 foreach ($i in $heure) { $ok = $vues -contains $i.Nom; Check 'Windows' "Icone $($i.Nom) a cote de l'heure" ($(if ($ok) { 'OK' } else { 'ATTENTION' })) 'Toujours visible' ($(if ($ok) { 'Toujours visible' } else { 'Derriere la fleche' })) }
-if ($edition -eq 'Famille') {
+if (-not $surPlace -or $edition -eq 'Famille') {
     $cc = 'HKLM:\SYSTEM\CurrentControlSet\Control\CrashControl'
     Check-Eq 'Windows' 'Evenement dans le journal apres une panne' 1 (Get-McieReg $cc 'LogEvent')
     Check-Eq 'Windows' 'Redemarrage automatique apres un ecran bleu (non)' 0 (Get-McieReg $cc 'AutoReboot')
@@ -213,14 +213,23 @@ if ($edition -eq 'Pro') {
     $tacheAide = Get-ScheduledTask -TaskPath '\MCIE\' -TaskName 'Mise a jour Aide MCIE' -ErrorAction SilentlyContinue
     Check 'Applications' 'Mise a jour automatique de l''Aide MCIE' ($(if ($tacheAide -and $tacheAide.State -ne 'Disabled') { 'OK' } else { 'ATTENTION' })) 'Tache planifiee active' ($(if ($tacheAide) { "$($tacheAide.State)" } else { 'Absente' }))
 }
-# Agent GLPI (client "Contrat", s'il a ete coche) : installe, en marche, et relie a l'entreprise choisie
+# GLPI (entreprise choisie dans la liste). Sous contrat : agent installe, en marche, et relie a cette entreprise
 $tagGlpi = Get-McieTagGlpi $a
-if ($tagGlpi) {
+if ($tagGlpi -and $a.CLIENT -eq 'CONTRAT') {
     Check-App 'Agent GLPI' '^GLPI Agent'
     $tagPose = Get-McieReg 'HKLM:\SOFTWARE\GLPI-Agent' 'tag'
     Check 'Applications' 'GLPI : TAG de l''entreprise' ($(if ($tagPose -eq $tagGlpi) { 'OK' } else { 'ERREUR' })) $tagGlpi ($(if ($tagPose) { $tagPose } else { 'Aucun' }))
     $serviceGlpi = Get-Service glpi-agent -ErrorAction SilentlyContinue
     Check 'Applications' 'GLPI : service de l''agent' ($(if ($serviceGlpi.Status -eq 'Running') { 'OK' } else { 'ERREUR' })) 'Running' ($(if ($serviceGlpi) { "$($serviceGlpi.Status)" } else { 'Absent' }))
+} elseif ($tagGlpi) {
+    # Sans contrat : pas d'agent. L'envoi lui-meme se fait apres ce rapport, puisqu'il le contient
+    $pret = Test-Path $McieEnvoi; $fait = @(Import-Csv (Join-Path $McieLogs 'actions.csv') -ErrorAction SilentlyContinue | Where-Object { $_.Etape -eq 'Envoi a GLPI' -and $_.Ok -eq 'True' }).Count -gt 0
+    Check 'Applications' 'GLPI : nom du PC, code AnyDesk et rapport' ($(if ($pret -or $fait) { 'OK' } else { 'ERREUR' })) "Envoi avec le TAG $tagGlpi" ($(if ($pret) { 'Part juste apres ce rapport' } elseif ($fait) { 'Envoi termine' } else { 'Envoi non prepare' }))
+}
+if ($a.CLIENT -eq 'PRO' -and ($installed | Where-Object { $_ -match '^GLPI Agent' })) { Check 'Applications' 'Agent GLPI (client sans contrat)' 'ATTENTION' 'Absent' 'Present avant la mise a niveau : garde, il envoie l''inventaire complet' }
+# Client absent de la liste des entreprises au debut de l'installation : a creer dans GLPI
+if ($a.ENTREPRISE -and $a.ENTREPRISE -ne 'LISTE') {
+    Check 'Applications' 'Entreprise dans GLPI' 'ATTENTION' 'Oui' ($(if ($a.ENTREPRISE -eq 'ABSENTE') { 'Absente de la liste : a creer dans GLPI, avec un TAG' } else { 'Pas verifiee : pas d''Internet au debut de l''installation' }))
 }
 if (-not $surPlace -and ($installed | Where-Object { $_ -match 'Google Chrome' })) {
     $nav = Get-McieReg 'HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice' 'ProgId'
@@ -324,14 +333,17 @@ if ($usb) {
     Copy-Item $file (Join-Path $usb 'Rapports') -Force -ErrorAction SilentlyContinue
 }
 Write-McieLog "Rapport : $file ($verdict)" ($(if ($err -eq 0) { 'OK' } else { 'ERREUR' }))
-# Le meme dans GLPI, si l'agent est sur ce PC. Listes sans noms de colonnes, dans l'ordre lu par le plugin (src/Installations.php)
-Send-McieRapportGlpi ([ordered]@{
+# Le meme dans GLPI : par l'agent s'il est sur ce PC, sinon envoye d'ici (client sans contrat). Listes sans noms de colonnes, dans l'ordre lu par
+# le plugin (src/Installations.php)
+$pourGlpi = [ordered]@{
     v = 1; mode = $(if ($surPlace) { 'miseaniveau' } else { 'installation' }); date = $date.ToString('yyyy-MM-ddTHH:mm:sszzz'); provisoire = -not $majOk
     nom = "$env:COMPUTERNAME"; utilisateur = "$($a.UTILISATEUR)"; windows = "$($os.Caption) $($os.Version)"; avant = $(if ($surPlace) { "$($a.WINDOWS_AVANT)" } else { '' })
     controles = @($checks | ForEach-Object { , @("$($_.Categorie)", "$($_.Nom)", "$($_.Etat)", "$($_.Attendu)", "$($_.Constate)") })
     durees = @($durees | ForEach-Object { , @("$($_.Nom)", [int]$_.Duree.TotalSeconds) })
     actions = @($actions | ForEach-Object { , @("$($_.Etape)", [int]($_.Ok -eq 'True'), "$($_.Detail)") })
-})
+}
+Send-McieRapportGlpi $pourGlpi
+Send-McieEnvoiGlpi $pourGlpi $codeAnyDesk
 if ($repris) {
     if ($cfg.EDITION -eq 'Famille') { Remove-McieWifi $cfg.WIFI_SSID }
     Unregister-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Confirm:$false -ErrorAction SilentlyContinue

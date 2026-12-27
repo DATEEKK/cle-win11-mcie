@@ -1,0 +1,4 @@
+# Entreprises inventees de l'essai complet (Essai.ps1) : la liste relue par le bouton « Rafraîchir » de l'écran de la clé
+ESSAI1;Entreprise Essai Un
+ESSAI2;Entreprise Essai Deux; SANS CONTRAT
+ESSAI3;Menuiserie Essai; SANS CONTRAT

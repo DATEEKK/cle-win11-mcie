@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Management;
+using System.Net;
 using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using System.Security.Principal;
@@ -232,16 +233,47 @@ namespace Mcie
                     Logiciels.Add(new Logiciel { Num = f[0].Trim(), Nom = f[1], Type = f[2], Fichier = f[3], Detection = new Regex(f[5], RegexOptions.IgnoreCase), SurCle = f[2] == "bitdefender" || File.Exists(Path.Combine(Mcie, f[3].Replace('\\', Path.DirectorySeparatorChar))) });
             OfficeLa = Directory.Exists(Path.Combine(Mcie, "Office", "Office", "Data")); LibreLa = File.Exists(Path.Combine(Mcie, "LibreOffice", "LibreOffice.msi"));
             var tags = Path.Combine(Mcie, "GLPI", "tags.txt");
-            if (File.Exists(tags) && ServeurGlpi != "" && File.Exists(Path.Combine(Mcie, "GLPI", "GLPI-Agent.msi")))
-                foreach (var l in File.ReadAllLines(tags).Where(l => l.Trim() != "" && l[0] != '#'))
-                {
-                    var nue = Regex.Replace(l, @"\s*;\s*sans contrat\s*$", "", RegexOptions.IgnoreCase);       // mention mise par GLPI ; sans elle, l'entreprise est sous contrat
-                    var f = nue.Split(new[] { ';' }, 2); var tag = f[0].Trim(); var nom = f.Length > 1 && f[1].Trim() != "" ? f[1].Trim() : tag;
-                    if (tag != "") Entreprises.Add(new Entreprise { Tag = tag, Nom = nom, Cherche = Simplifier(nom + (nom == tag ? "" : " " + tag)), Contrat = nue == l });
-                }
-            Entreprises.Sort((a, b) => string.Compare(a.Nom, b.Nom, StringComparison.CurrentCultureIgnoreCase));
+            if (File.Exists(tags) && ServeurGlpi != "" && File.Exists(Path.Combine(Mcie, "GLPI", "GLPI-Agent.msi"))) LireEntreprises(File.ReadAllLines(tags));
             GlpiLa = Entreprises.Count > 0;
             Octets = Copie.Lister(this, new Reponses { Glpi = true, ToutesApps = true }).Sum(f => (double)f.Octets);
+        }
+        public void LireEntreprises(IEnumerable<string> lignes)
+        {
+            Entreprises.Clear();
+            foreach (var l in lignes.Where(l => l.Trim() != "" && l[0] != '#'))
+            {
+                var nue = Regex.Replace(l, @"\s*;\s*sans contrat\s*$", "", RegexOptions.IgnoreCase);       // mention mise par GLPI ; sans elle, l'entreprise est sous contrat
+                var f = nue.Split(new[] { ';' }, 2); var tag = f[0].Trim(); var nom = f.Length > 1 && f[1].Trim() != "" ? f[1].Trim() : tag;
+                if (tag != "") Entreprises.Add(new Entreprise { Tag = tag, Nom = nom, Cherche = Simplifier(nom + (nom == tag ? "" : " " + tag)), Contrat = nue == l });
+            }
+            Entreprises.Sort((a, b) => string.Compare(a.Nom, b.Nom, StringComparison.CurrentCultureIgnoreCase));
+        }
+        // Bouton « Rafraîchir » : la liste du depot prive, relue par Internet et remise sur la cle pour les PC suivants. GLPI\acces.ini (fait par
+        // CREER-CLE, jamais copie sur le PC) donne l'adresse et le token en lecture seule. Memes regles que Read-TagsGlpi. Rend null et l'erreur en cas d'echec
+        public List<string> RelireListe(out string erreur)
+        {
+            erreur = ""; var acces = Lire(Path.Combine(Mcie, "GLPI", "acces.ini")); string adresse = Val(acces, "LISTE"), token = Val(acces, "TOKEN"), tags = Path.Combine(Mcie, "GLPI", "tags.txt"), prov = tags.Replace("tags.txt", "tags.tmp");
+            if (adresse == "" || token == "") { erreur = "Cette clé ne sait pas le faire : mettez-la à jour avec MCIE-CLE."; return null; }
+            byte[] octets = null; int code = 0;
+            try
+            {
+                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+                var q = (HttpWebRequest)WebRequest.Create(adresse); q.UserAgent = "MCIE-CLE"; q.Accept = "application/vnd.github.raw+json"; q.Headers["Authorization"] = "Bearer " + token; q.AllowAutoRedirect = false; q.Timeout = q.ReadWriteTimeout = 15000;
+                using (var r = (HttpWebResponse)q.GetResponse()) using (var s = r.GetResponseStream()) using (var m = new MemoryStream()) { code = (int)r.StatusCode; s.CopyTo(m); octets = m.ToArray(); }
+            }
+            catch (WebException x) { var r = x.Response as HttpWebResponse; code = r == null ? 0 : (int)r.StatusCode; }
+            catch (Exception) { code = 0; }
+            if (code != 200) { erreur = code >= 300 && code < 500 ? "Accès refusé à la liste : mettez la clé à jour avec MCIE-CLE." : "Pas de réponse d'Internet. Vérifiez le réseau, puis réessayez."; return null; }
+            string texte; try { texte = new UTF8Encoding(false, true).GetString(octets); } catch (ArgumentException) { texte = Encoding.GetEncoding(1252).GetString(octets); }
+            var vus = new HashSet<string>(StringComparer.OrdinalIgnoreCase); var l = new List<string>();
+            foreach (var ligne in texte.TrimStart('\uFEFF').Split('\n').Select(x => x.Trim()).Where(x => x != "" && x[0] != '#' && !Regex.IsMatch(x, @"(^|;)\s*non utilis", RegexOptions.IgnoreCase)))
+            {
+                var f = ligne.Split(new[] { ';' }, 2); var tag = f[0].Trim(); var nom = f.Length > 1 ? f[1].Trim() : "";
+                if (tag != "" && tag.Length <= 100 && !tag.Any(x => x == '"' || char.IsControl(x)) && vus.Add(tag)) l.Add(nom == "" ? tag : tag + ";" + nom);
+            }
+            if (l.Count == 0) { erreur = "Pas de réponse d'Internet. Vérifiez le réseau, puis réessayez."; return null; }
+            try { File.WriteAllLines(prov, l, new UTF8Encoding(false)); File.Copy(prov, tags, true); File.Delete(prov); } catch (Exception) { }       // cle protegee en ecriture : la liste sert quand meme pour ce PC
+            return l;
         }
         // Tous les mots tapes doivent s'y trouver ; les noms qui commencent par la recherche passent devant
         public List<Entreprise> Chercher(string texte)

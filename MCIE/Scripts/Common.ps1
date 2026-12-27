@@ -260,7 +260,7 @@ function Set-McieEffets {
     Set-McieReg 'HKCU:\Software\Microsoft\Windows\DWM' 'AlwaysHibernateThumbnails' 0  # miniatures barre des taches : non
 }
 
-# Demarrage et recuperation (cles Famille) : pas de liste de systemes au demarrage, evenement note dans le journal,
+# Demarrage et recuperation : pas de liste de systemes au demarrage, evenement note dans le journal,
 # pas de redemarrage automatique apres un ecran bleu (le message reste lisible), pas de fichier de vidage.
 function Set-McieDemarrage {
     $cc = 'HKLM:\SYSTEM\CurrentControlSet\Control\CrashControl'
@@ -451,11 +451,12 @@ function Test-McieAdmin([string]$Nom) {
     return @(net.exe localgroup $groupe | ForEach-Object { "$_".Trim() }) -contains $Nom
 }
 
-# Agent GLPI choisi au debut de l'installation (client "Contrat") : TAG de l'entreprise, ou '' s'il n'est pas demande.
-function Get-McieTagGlpi($Reponses) { if ($Reponses.GLPI -eq 'OUI' -and $Reponses.CLIENT -eq 'CONTRAT') { "$($Reponses.GLPI_TAG)" } else { '' } }
+# GLPI : TAG de l'entreprise choisie dans la liste au debut de l'installation, ou ''. Sous contrat : l'agent GLPI est installe avec ce TAG.
+# Sans contrat : pas d'agent, la cle envoie une seule fois le nom du PC, le code AnyDesk et le rapport de fin (Envoi-GLPI.ps1).
+function Get-McieTagGlpi($Reponses) { if ($Reponses.GLPI -eq 'OUI' -and $Reponses.CLIENT -in 'CONTRAT', 'PRO') { "$($Reponses.GLPI_TAG)" } else { '' } }
 
 # Rapport de fin sur la fiche du PC dans GLPI (plugin MCIE). L'agent GLPI l'envoie avec son inventaire (son reglage « additional-content »), dans
-# une variable d'environnement : tous les GLPI l'acceptent, meme sans le plugin. Compresse : quelques Ko.
+# une variable d'environnement : tous les GLPI l'acceptent, meme sans le plugin. Compresse : quelques Ko. Rend la valeur de cette variable.
 function ConvertTo-McieRapportGlpi($Rapport) {
     $coder = {
         $octets = [Text.Encoding]::UTF8.GetBytes((ConvertTo-Json $Rapport -Depth 5 -Compress))
@@ -466,10 +467,37 @@ function ConvertTo-McieRapportGlpi($Rapport) {
     }
     $val = & $coder
     if ($val.Length -gt 50000) { $Rapport.actions = @(); $val = & $coder }   # GLPI garde 64 Ko au plus par variable
-    '{"action":"inventory","content":{"envs":[{"key":"MCIE_RAPPORT","val":"' + $val + '"}]}}'
+    $val
 }
-# L'adresse de GLPI n'est plus sur le PC a ce moment : seul l'agent la connait. Un inventaire part tout de suite, sans etre attendu. Le reglage
-# reste : sans Internet, ou si GLPI ne repond pas, le rapport part avec un inventaire suivant, une fois le PC redemarre.
+# Client sans contrat : ce qu'il faudra a Envoi-GLPI.ps1, garde a part car l'adresse de GLPI est effacee de C:\MCIE avant le rapport. Dossier
+# reserve aux administrateurs. L'identifiant de l'envoi et celui du PC sont choisis ici : un second essai ne cree pas un second PC dans GLPI.
+$McieEnvoi = Join-Path $env:ProgramFiles 'MCIE\envoi.txt'
+function Save-McieEnvoiGlpi([string]$Adresse, [string]$Tag) {
+    $dossier = Split-Path $McieEnvoi; $date = Get-Date
+    New-Item -ItemType Directory -Force -Path $dossier -ErrorAction Stop | Out-Null
+    icacls.exe $dossier /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' /Q | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "dossier de l'envoi non protege, code $LASTEXITCODE" }
+    Copy-Item (Join-Path $PSScriptRoot 'Envoi-GLPI.ps1') $dossier -Force -ErrorAction Stop
+    [IO.File]::WriteAllLines($McieEnvoi, [string[]]@("ADRESSE=$Adresse", "TAG=$Tag", "AGENT=$([Guid]::NewGuid())", "NOM=$env:COMPUTERNAME", "APPAREIL=$env:COMPUTERNAME-$($date.ToString('yyyy-MM-dd-HH-mm-ss'))", "DATE=$($date.ToString('yyyy-MM-dd HH:mm:ss'))"))
+}
+# Envoi tout de suite ; si GLPI ne repond pas (pas d'Internet...), une tache reessaie toutes les 30 minutes et s'efface apres la reussite
+function Send-McieEnvoiGlpi($Rapport, [string]$AnyDesk) {
+    if (-not (Test-Path $McieEnvoi)) { return }   # rien a envoyer, ou deja envoye
+    try {
+        $script = Join-Path (Split-Path $McieEnvoi) 'Envoi-GLPI.ps1'
+        $lignes = @([IO.File]::ReadAllLines($McieEnvoi) | Where-Object { $_ -notmatch '^(ANYDESK|RAPPORT)=' }) + "ANYDESK=$AnyDesk" + "RAPPORT=$(ConvertTo-McieRapportGlpi $Rapport)"
+        [IO.File]::WriteAllLines($McieEnvoi, [string[]]$lignes)
+        if (& $script) { Write-McieLog 'Nom du PC, code AnyDesk et rapport recus par GLPI' OK; return }
+        $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$script`""
+        $declencheur = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(10) -RepetitionInterval (New-TimeSpan -Minutes 30)
+        $principal = New-ScheduledTaskPrincipal -UserId 'S-1-5-18' -LogonType ServiceAccount -RunLevel Highest
+        $reglages = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 10)
+        Register-ScheduledTask -TaskName 'MCIE-Envoi-GLPI' -Action $action -Trigger $declencheur -Principal $principal -Settings $reglages -Force -ErrorAction Stop | Out-Null
+        Write-McieLog 'GLPI n''a pas encore repondu : nouvel essai tout seul toutes les 30 minutes'
+    } catch { Write-McieLog "Envoi a GLPI : $_" ERREUR }
+}
+# Client sous contrat. L'adresse de GLPI n'est plus sur le PC a ce moment : seul l'agent la connait. Un inventaire part tout de suite, sans etre
+# attendu. Le reglage reste : sans Internet, ou si GLPI ne repond pas, le rapport part avec un inventaire suivant, une fois le PC redemarre.
 # Fichier dans Program Files : un compte sans droits administrateur ne peut pas le changer.
 function Send-McieRapportGlpi($Rapport) {
     $agent = 'HKLM:\SOFTWARE\GLPI-Agent'
@@ -479,7 +507,7 @@ function Send-McieRapportGlpi($Rapport) {
         $dossier = Join-Path $env:ProgramFiles 'MCIE'
         New-Item -ItemType Directory -Force -Path $dossier -ErrorAction Stop | Out-Null
         $fichier = Join-Path $dossier 'rapport-glpi.json'
-        [IO.File]::WriteAllText($fichier, (ConvertTo-McieRapportGlpi $Rapport), [Text.Encoding]::ASCII)
+        [IO.File]::WriteAllText($fichier, ('{"action":"inventory","content":{"envs":[{"key":"MCIE_RAPPORT","val":"' + (ConvertTo-McieRapportGlpi $Rapport) + '"}]}}'), [Text.Encoding]::ASCII)
         Set-McieReg $agent 'additional-content' $fichier String
         Start-Process $lanceur -ArgumentList '--force --tasks=inventory' -WindowStyle Hidden -ErrorAction Stop
         Write-McieLog 'Rapport confie a l''agent GLPI' OK

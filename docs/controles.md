@@ -23,11 +23,11 @@ GitHub peut arrêter ces contrôles si le dépôt n'a aucune activité pendant 6
 
 ## À chaque envoi sur `main`
 
-`.github/workflows/verifications.yml` relit les scripts et les listes (`tests/Verifier.ps1`), puis installe le vrai agent GLPI et vérifie que le rapport de fin part avec son inventaire (`tests/controle/Rapport.ps1`, avec un petit serveur à la place de GLPI).
+`.github/workflows/verifications.yml` relit les scripts et les listes (`tests/Verifier.ps1`), puis installe le vrai agent GLPI et vérifie que le rapport de fin part avec son inventaire (`tests/controle/Rapport.ps1`, avec un petit serveur à la place de GLPI). Il vérifie aussi ce que la clé envoie pour un client sans contrat : le nom du PC, le code AnyDesk et le rapport, rien d'autre, puis plus rien sur le PC.
 
 ## Essai complet du mois
 
-Le 20 de chaque mois, après les mises à jour de Microsoft (`.github/workflows/essai-complet.yml`, `tests/controle/Essai.ps1`) : une vraie clé Pro est créée sur un disque virtuel, puis elle installe Windows toute seule dans une machine virtuelle, jusqu'au rapport final. Le résultat s'ajoute à `etat.txt` ; les captures, les journaux et le rapport se téléchargent pendant 30 jours sur la page de l'essai.
+Le 20 de chaque mois, après les mises à jour de Microsoft (`.github/workflows/essai-complet.yml`, `tests/controle/Essai.ps1`) : une vraie clé Pro est créée sur un disque virtuel, puis elle installe Windows toute seule dans une machine virtuelle, jusqu'au rapport final. Un mois sur deux, le client est sans contrat : son entreprise manque sur la clé et s'ajoute avec « Rafraîchir » (liste inventée `tests/controle/entreprises-essai.txt`), et la clé envoie elle-même son rapport à un faux GLPI. L'autre mois, il est sous contrat, avec l'agent GLPI. Le résultat s'ajoute à `etat.txt` ; les captures, les journaux et le rapport se téléchargent pendant 30 jours sur la page de l'essai.
 
 Les réponses à l'écran des questions sont données par des clics à des endroits fixes. Si la disposition de cet écran change (`tools/winpe/questions.c`), les adapter dans `Essai.ps1`. Lancé depuis une autre branche que `main` (« Run workflow », choix de la branche), l'essai sert à contrôler un changement avant de le publier : son résultat ne va pas dans `etat.txt`.
 

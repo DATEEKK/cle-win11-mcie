@@ -5,6 +5,11 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 
 ## Pro
 
+### 27 décembre 2026
+- Client sans contrat : le nom du PC, le code AnyDesk et le rapport de fin arrivent dans GLPI, sans installer d'agent sur le PC
+- Entreprise absente de la liste : la vérifier dans GLPI est obligatoire, et le bouton « Rafraîchir » relit la liste par Internet
+- Icônes du bureau rangées en colonnes et « Démarrage et récupération » réglé, comme sur les clés Famille
+
 ### 26 décembre 2026
 - L'entreprise se cherche en premier : CONTRAT ou SANS CONTRAT est écrit à côté de chaque nom, et la bonne case se coche toute seule
 - GLPI s'installe tout seul dans l'entreprise choisie, seulement si elle est sous contrat
@@ -114,6 +119,10 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 - Première version de la clé Windows 11 Famille, sans compte de secours
 
 ## Mise à niveau
+
+### 27 décembre 2026
+- Client sans contrat : le nom du PC, le code AnyDesk et le rapport de fin arrivent dans GLPI, sans installer d'agent sur le PC
+- Entreprise absente de la liste : la vérifier dans GLPI est obligatoire, et le bouton « Rafraîchir » relit la liste par Internet
 
 ### 26 décembre 2026
 - L'entreprise se cherche en premier : CONTRAT ou SANS CONTRAT est écrit à côté de chaque nom, et la bonne case se coche toute seule

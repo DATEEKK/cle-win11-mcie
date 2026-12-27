@@ -8,7 +8,7 @@ Clés USB qui installent ou mettent à niveau Windows 11 presque sans interventi
 
 | Clé | Pour | Particularités |
 |---|---|---|
-| **Pro** (rouge) | Clients professionnels, avec ou sans contrat | Outil Aide MCIE, session de secours MCIE07, GLPI pour les clients sous contrat |
+| **Pro** (rouge) | Clients professionnels, avec ou sans contrat | Outil Aide MCIE, session de secours MCIE07, PC dans GLPI (agent sous contrat ; sinon seulement son nom, son code AnyDesk et le rapport) |
 | **Famille** (bleue) | Particuliers | Bureau rangé pour un usage à la maison, Wi-Fi de l'atelier si aucun câble n'est branché |
 | **Mise à niveau** (verte) | PC sous Windows 10 déjà en service | Se lance depuis Windows 10 ; fichiers, logiciels et réglages du client gardés, réseau jamais touché |
 

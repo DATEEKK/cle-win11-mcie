@@ -51,7 +51,7 @@ function Set-McieEtapes([switch]$HorsLigne) {
     if ($bureautique) { $liste += "12|$bureautique|0" }
     $liste += '40|Bureau et Internet|0', "45|Mises à jour Windows|$non"
     if ($avecBitdefender) { $liste += "88|Bitdefender|$non" }
-    if ($tagGlpi) { $liste += '92|GLPI|0' }
+    if ($tagGlpi -and $a.CLIENT -eq 'CONTRAT') { $liste += '92|GLPI|0' }
     $liste += '93|Vérification finale|0'
     try { [IO.File]::WriteAllLines((Join-Path $McieLogs 'etapes.txt'), [string[]]$liste, [Text.Encoding]::UTF8) } catch { }
 }
@@ -763,10 +763,10 @@ Save-McieEtatMaj
 function Update-MciePageMaj { try { Start-Process "$env:SystemRoot\System32\UsoClient.exe" -ArgumentList 'StartInteractiveScan' -WindowStyle Hidden -ErrorAction Stop } catch { Write-McieLog "Page Windows Update non actualisee : $_" } }
 if ($majVerifiees) { Update-MciePageMaj }
 
-# ---------------------------------------------------------------- 8 bis. Agent GLPI (client "Contrat", s'il a ete coche)
+# ---------------------------------------------------------------- 8 bis. GLPI (entreprise choisie dans la liste). Client sous contrat : l'agent
 # Memes parametres que le script d'installation de MCIE, avec le TAG de l'entreprise choisi au debut : le PC arrive dans la bonne
 # entite de GLPI. Apres les mises a jour et les logiciels, pour que le premier inventaire (RUNNOW) soit complet.
-if ($tagGlpi -and -not (Test-McieInstalle '^GLPI Agent')) {
+if ($tagGlpi -and $a.CLIENT -eq 'CONTRAT' -and -not (Test-McieInstalle '^GLPI Agent')) {
     Write-McieLog 'Agent GLPI' ETAPE
     Set-McieProgression 92 93 'Installation de l''agent GLPI'
     Start-McieEtape 'Agent GLPI'
@@ -780,6 +780,14 @@ if ($tagGlpi -and -not (Test-McieInstalle '^GLPI Agent')) {
         Start-Service glpi-agent -ErrorAction SilentlyContinue
         Add-Action 'Agent GLPI' $true "installe, TAG $tagGlpi$(if (-not $enLigne) { ' ; pas d''Internet : le PC apparaitra dans GLPI une fois connecte' })"
     } catch { Add-Action 'Agent GLPI' $false "$_" }
+}
+# Client sans contrat : pas d'agent. Verify.ps1 enverra une seule fois le nom du PC, le code AnyDesk et le rapport.
+if ($tagGlpi -and $a.CLIENT -ne 'CONTRAT') {
+    try {
+        if ($cfg.GLPI_SERVEUR -notmatch '^https?://[^\s"]+$') { throw 'adresse du serveur GLPI invalide' }
+        Save-McieEnvoiGlpi $cfg.GLPI_SERVEUR $tagGlpi
+        Add-Action 'Envoi a GLPI' $true "TAG $tagGlpi, sans agent : nom du PC, code AnyDesk et ce rapport$(if (-not $enLigne) { ' ; pas d''Internet : il partira a la premiere connexion' })"
+    } catch { Add-Action 'Envoi a GLPI' $false "$_" }
 }
 
 # ---------------------------------------------------------------- 9. Point de restauration (apres les mises a jour)
@@ -855,7 +863,7 @@ if (-not $surPlace) {
         } catch { Write-McieLog "Retrait $($p.Name) : $_" ERREUR }
     }
 }
-# Options de performances et mise en veille (toutes les editions), puis reglages propres aux cles Famille
+# Options de performances et mise en veille
 Set-McieEffets
 Set-McieVeille
 # Messages de « Sécurité et maintenance » : toutes les cases decochees (Interface.ps1), et pas de notification de sa part
@@ -872,10 +880,11 @@ if (-not $surPlace -and (Get-McieProgIdAdobe) -and (Get-McieProgId '.pdf') -ne (
     Add-Action 'Lecteur PDF' $r.Ok $r.Detail
 }
 Set-McieProgression 97 97 'Finalisation'
-Remove-Item (Join-Path $PSScriptRoot 'Interface.ps1'), (Join-Path $PSScriptRoot 'Pilotes.ps1') -Force -ErrorAction SilentlyContinue   # plus utiles : ne restent pas chez le client
+Remove-Item (Join-Path $PSScriptRoot 'Interface.ps1'), (Join-Path $PSScriptRoot 'Pilotes.ps1'), (Join-Path $PSScriptRoot 'Envoi-GLPI.ps1') -Force -ErrorAction SilentlyContinue   # plus utiles : ne restent pas chez le client
 $veille = Get-McieVeille
 Add-Action 'Mise en veille' (-not $veille) $(if ($veille) { "Encore active : $veille" } else { 'Jamais, sur secteur et sur batterie' })
-if ($cfg.EDITION -eq 'Famille') {
+# Mise a niveau d'un PC professionnel : ce reglage reste celui du client
+if (-not $surPlace -or $cfg.EDITION -eq 'Famille') {
     try { Set-McieDemarrage; Add-Action 'Demarrage et recuperation' $true 'Pas de liste au demarrage, pas de redemarrage automatique, pas de fichier de vidage' }
     catch { Add-Action 'Demarrage et recuperation' $false "$_" }
 }

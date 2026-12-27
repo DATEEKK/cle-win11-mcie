@@ -57,7 +57,7 @@ Resultat 'Liste des pilotes' @(
 )
 Resultat 'Liste des logiciels' @(foreach ($l in Lignes 'MCIE\apps.txt') { $c = $l.Split(';'); if ($c.Count -lt 7 -or $c[0] -notmatch '^\d+$' -or $c[2] -notin 'fichier', 'winget', 'bitdefender') { "$l : ligne mal ecrite" } })
 Resultat 'Fichiers indispensables' @('autounattend.xml', 'CREER-CLE.bat', 'HISTORIQUE.md', 'appli\version.txt', 'appli\MCIE-CLE.exe', 'appli\MCIE-CLE-Setup.exe', 'appli\MISE-A-NIVEAU-WIN11.exe',
-    'MCIE\config.ini', 'MCIE\WinPE\Ask.cmd', 'MCIE\WinPE\mcie-boot.cmd', 'MCIE\WinPE\MCIE-Demarrage.exe', 'MCIE\Aide\maj.txt', 'MCIE\Aide\MCIE-Aide.exe', 'MCIE\Aide\MCIE-Aide-Setup.exe',
+    'MCIE\config.ini', 'MCIE\WinPE\Ask.cmd', 'MCIE\WinPE\Reseau.cmd', 'MCIE\WinPE\mcie-boot.cmd', 'MCIE\WinPE\MCIE-Demarrage.exe', 'MCIE\Aide\maj.txt', 'MCIE\Aide\MCIE-Aide.exe', 'MCIE\Aide\MCIE-Aide-Setup.exe',
     'MCIE\Scripts\PostInstall.ps1', 'MCIE\Scripts\Specialize.ps1', 'MCIE\Scripts\Verify.ps1', 'MCIE\Scripts\Common.ps1' | Where-Object { -not (Test-Path (Join-Path $repo ($_ -replace '\\', [IO.Path]::DirectorySeparatorChar))) } | ForEach-Object { "$_ absent" })
 Resultat 'Historique des trois blocs' @(foreach ($p in 'Pro', 'Famille', 'Mise à niveau') { if ((Lire 'HISTORIQUE.md') -notmatch "(?m)^## $p\s*$") { "partie $p absente" } })
 Resultat 'Version du logiciel' @(
@@ -136,9 +136,9 @@ Resultat 'Rapport pour GLPI' @(
     . ([scriptblock]::Create(($arbre.FindAll({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'ConvertTo-McieRapportGlpi' }, $true) | Select-Object -First 1).Extent.Text))
     $hasard = New-Object Random 1; $long = -join (1..90000 | ForEach-Object { [char]$hasard.Next(33, 126) })
     foreach ($detail in 'installé', $long) {
-        $envs = (ConvertTo-McieRapportGlpi ([ordered]@{ v = 1; controles = @(, @('Systeme', 'Edition', 'OK', '', 'é " \ <b>')); durees = @(); actions = @(, @('Aide', 1, $detail)) }) | ConvertFrom-Json).content.envs
-        if (@($envs).Count -ne 1 -or $envs[0].key -ne 'MCIE_RAPPORT' -or $envs[0].val.Length -gt 50000) { "variable de $($envs[0].val.Length) caracteres" ; continue }
-        $gz = New-Object IO.Compression.GZipStream (New-Object IO.MemoryStream (, [Convert]::FromBase64String($envs[0].val))), ([IO.Compression.CompressionMode]::Decompress)
+        $val = ConvertTo-McieRapportGlpi ([ordered]@{ v = 1; controles = @(, @('Systeme', 'Edition', 'OK', '', 'é " \ <b>')); durees = @(); actions = @(, @('Aide', 1, $detail)) })
+        if ($val -isnot [string] -or $val -notmatch '^[A-Za-z0-9+/=]+$' -or $val.Length -gt 50000) { "variable de $("$val".Length) caracteres" ; continue }
+        $gz = New-Object IO.Compression.GZipStream (New-Object IO.MemoryStream (, [Convert]::FromBase64String($val))), ([IO.Compression.CompressionMode]::Decompress)
         $lu = (New-Object IO.StreamReader $gz, ([Text.Encoding]::UTF8)).ReadToEnd()
         $actions = if ($detail -eq $long) { '[]' } else { '[["Aide",1,"installé"]]' }
         $r = $lu | ConvertFrom-Json
