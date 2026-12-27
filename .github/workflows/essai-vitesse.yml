@@ -1,0 +1,22 @@
+name: Essai vitesse
+on:
+  push:
+    branches: [essai-vitesse-2]
+permissions:
+  contents: write
+concurrency:
+  group: essai-vitesse-2
+  cancel-in-progress: true
+jobs:
+  essai:
+    runs-on: windows-latest
+    timeout-minutes: 358
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Cle, puis installations a comparer
+        shell: powershell
+        env:
+          JETON: ${{ github.token }}
+        run: .\tests\essai-vitesse\Comparer.ps1
