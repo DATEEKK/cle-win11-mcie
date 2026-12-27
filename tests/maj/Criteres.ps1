@@ -1,17 +1,16 @@
 $ErrorActionPreference = 'Continue'
-"$((Get-CimInstance Win32_OperatingSystem).Caption) $([Environment]::OSVersion.Version) $(Get-ItemPropertyValue 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' 'UBR')"
-Set-Service wuauserv -StartupType Manual -ErrorAction SilentlyContinue; Start-Service wuauserv -ErrorAction SilentlyContinue
-Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU' -ErrorAction SilentlyContinue | Format-List | Out-String
-$ses = New-Object -ComObject Microsoft.Update.Session; $che = $ses.CreateUpdateSearcher()
-$n = 'IsInstalled=0 and IsHidden=0'; $o = "IsInstalled=0 and IsHidden=0 and DeploymentAction='OptionalInstallation'"
-$criteres = [ordered]@{ normale = $n; facultative = $o; groupee = "$n or $o"
-    groupee2 = "$n and DeploymentAction='Installation' or $n and Type='Driver' and DeploymentAction='OptionalInstallation'"
-    groupee3 = "$n or $n and Type='Driver' and DeploymentAction='OptionalInstallation'" }
-foreach ($tour in 1, 2) { foreach ($k in $criteres.Keys) {
-    $t = Get-Date
-    try {
-        $r = $che.Search($criteres[$k])
-        "== tour $tour $k : $($r.Updates.Count) mise(s) a jour, code $($r.ResultCode), $([Math]::Round(((Get-Date) - $t).TotalSeconds, 1)) s"
-        if ($tour -eq 1) { foreach ($u in $r.Updates) { "   $($u.Title) | type $($u.Type) | BrowseOnly $($u.BrowseOnly) | Action $($u.DeploymentAction) | AutoSel $($u.AutoSelectOnWebSites) | AutoSelection $($u.AutoSelection)" } }
-    } catch { "== tour $tour $k : ERREUR $_" }
-} }
+"$((Get-CimInstance Win32_OperatingSystem).Caption) $([Environment]::OSVersion.Version)"
+function T($nom, [scriptblock]$b) { $c = [Diagnostics.Stopwatch]::StartNew(); $r = try { & $b } catch { "ERREUR $_" }; "== {0,-34} {1,6:N1} s : {2}" -f $nom, $c.Elapsed.TotalSeconds, (@($r | ForEach-Object { if ($_ -is [string]) { $_ } else { "$($_.Name)/$($_.LicenseStatus)/$($_.PartialProductKey)" } }) -join ' ; ') }
+$app = '55c92734-d682-4d71-983e-d6ec3f16059f'
+$essais = [ordered]@{
+    'actuelle' = { Get-CimInstance SoftwareLicensingProduct -Filter "PartialProductKey IS NOT NULL AND Name LIKE 'Windows%'" }
+    'actuelle, 3 proprietes' = { Get-CimInstance -Query "SELECT ID, Name, LicenseStatus FROM SoftwareLicensingProduct WHERE PartialProductKey IS NOT NULL AND Name LIKE 'Windows%'" }
+    'application + cle' = { Get-CimInstance SoftwareLicensingProduct -Filter "ApplicationID='$app' AND PartialProductKey IS NOT NULL" }
+    'application + cle, 3 proprietes' = { Get-CimInstance -Query "SELECT ID, Name, LicenseStatus FROM SoftwareLicensingProduct WHERE ApplicationID='$app' AND PartialProductKey IS NOT NULL" }
+    'application + cle, 4 proprietes' = { Get-CimInstance -Query "SELECT ID, Name, LicenseStatus, PartialProductKey FROM SoftwareLicensingProduct WHERE ApplicationID='$app' AND PartialProductKey <> NULL" }
+}
+Stop-Service sppsvc -Force -ErrorAction SilentlyContinue; Start-Sleep 3
+foreach ($tour in 1..2) { "tour $tour, service $((Get-Service sppsvc).Status)"; foreach ($k in $essais.Keys) { T $k $essais[$k] } }
+Stop-Service sppsvc -Force -ErrorAction SilentlyContinue; Start-Sleep 5; "service $((Get-Service sppsvc).Status)"; T 'service arrete, 3 proprietes' $essais['application + cle, 3 proprietes']
+Stop-Service sppsvc -Force -ErrorAction SilentlyContinue; Start-Sleep 5; "service $((Get-Service sppsvc).Status)"; T 'service arrete, actuelle' $essais['actuelle']
+"produits : $(@(Get-CimInstance -Query 'SELECT ID FROM SoftwareLicensingProduct').Count)"
