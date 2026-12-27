@@ -151,6 +151,9 @@ try {
     if ($r.Agent -or $envois.Count -ne 1 -or $envois[0].tag -ne 'ESSAI3' -or $c.hardware.name -ne 'PC-CLIENT' -or -not $c.remote_mgmt.id -or $c.bios.ssn -ne "MCIE-$($c.hardware.uuid)") { $erreurs += 'envoi a GLPI incorrect' }
     if ($r.Aide) { $erreurs += 'Aide MCIE present' }; if ($r.Restes) { $erreurs += "restes : $($r.Restes)" }
     if ($r.Reseau -notmatch '192\.168\.77\.60 Manual' -or $r.Reseau -notmatch '1\.1\.1\.1, 8\.8\.4\.4') { $erreurs += 'reseau du client change' }; if ($r.Garde -ne 'True True True') { $erreurs += 'fichiers ou logiciel du client perdus' }
+    # Tout ce qui est installe et regle, et les journaux, pour comparer deux versions
+    try { [IO.File]::WriteAllLines("$etat\etat-pc.txt", [string[]](Dans-Vm ([scriptblock]::Create([IO.File]::ReadAllText("$PSScriptRoot\Etat-Pc.ps1"))))) } catch { Dire "   etat du PC non lu : $_" }
+    foreach ($x in Dans-Vm { Get-ChildItem C:\MCIE\Logs -File | Where-Object Length -lt 3MB | ForEach-Object { [pscustomobject]@{ Nom = $_.Name; Octets = [IO.File]::ReadAllBytes($_.FullName) } } }) { [IO.File]::WriteAllBytes("$etat\journal-$($x.Nom)", [byte[]]$x.Octets) }
     $fini = $true; Dire "Resultat : $(if ($erreurs) { "KO : $($erreurs -join ' ; ')" } else { 'OK' })"
 } catch { Dire "ECHEC : $_ (ligne $($_.InvocationInfo.ScriptLineNumber) : $($_.InvocationInfo.Line.Trim()))" }
 # En cas d'echec, la machine reste une demi-heure a disposition pour chercher la cause
