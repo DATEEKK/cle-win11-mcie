@@ -442,8 +442,8 @@ elseif ($a.OFFICE -in '365', '2021' -and -not (Test-McieALaMain "Office $($a.OFF
             $pret = $null
             # Office n'affiche rien : le bureau et Chrome sont regles pendant ce temps, puis les mises a jour s'installent en meme temps que lui
             if (-not $bureauFait) {
-                # Mise a niveau d'un petit PC (moins de 8 Go, disque dur) : Chrome n'a pas le temps de s'ouvrir pendant Office, il est regle a la fin
-                try { Set-McieBureau; if ((-not $surPlace -or $enMemeTemps) -and (Test-McieInternet)) { Set-McieChromePret } } catch { Write-McieLog "Reglages pendant Office : $_" ERREUR }
+                # Mise a niveau : juste apres, Windows travaille encore beaucoup et Chrome ne s'ouvre pas a temps pendant Office. Il est regle a la fin
+                try { Set-McieBureau; if (-not $surPlace -and (Test-McieInternet)) { Set-McieChromePret } } catch { Write-McieLog "Reglages pendant Office : $_" ERREUR }
                 if ($enMemeTemps) { Set-McieFeuVert 'oui' }
             }
             while (-not $p.HasExited) {
@@ -504,7 +504,7 @@ Start-McieEtape 'Bureau'
 if (-not $bureauFait) {
     # Pas d'Office : les mises a jour deja telechargees s'installent pendant ces reglages
     if ($enMemeTemps -and -not (Test-Path (Join-Path $McieLogs 'feu-vert.txt'))) { Set-McieFeuVert 'oui' }
-    try { Set-McieBureau; if (Test-McieInternet) { Set-McieChromePret } } catch { Write-McieLog "Reglages du bureau : $_" ERREUR }
+    try { Set-McieBureau; if (-not $surPlace -and (Test-McieInternet)) { Set-McieChromePret } } catch { Write-McieLog "Reglages du bureau : $_" ERREUR }
 }
 $results | Export-Csv $actionsCsv -NoTypeInformation -Encoding UTF8
 
