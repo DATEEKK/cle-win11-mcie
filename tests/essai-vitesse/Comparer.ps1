@@ -92,6 +92,15 @@ function Install-Pc([string]$Quoi, [string]$Client) {
     $pc = Dans-Vm { [pscustomobject]@{ Tag = "$((Get-ItemProperty 'HKLM:\SOFTWARE\GLPI-Agent' -ErrorAction SilentlyContinue).tag)"; Envois = 0 } }
     $envois = @(Get-Content D:\suivi\glpi.txt -Encoding UTF8 -ErrorAction SilentlyContinue)
     Dire "$Quoi : $([regex]::Matches($texte, "<tr class='(OK|ATTENTION|ERREUR)'>").Count) controles, agent GLPI $(if ($pc.Tag) { "TAG $($pc.Tag)" } else { 'absent' }), $($envois.Count) envoi(s) de la cle"
+    # OneDrive : pose par Windows ou Office en arriere-plan, a un moment variable. Attendu ici, pour comparer deux PC au repos
+    $t0 = Get-Date; $vuInstalleur = ''
+    do {
+        $od = try { Dans-Vm { $i = Get-CimInstance Win32_Process -Filter "Name='OneDriveSetup.exe'" | Select-Object -First 1; [pscustomobject]@{ La = [bool](@(Get-Item 'C:\Users\*\AppData\Local\Microsoft\OneDrive\OneDrive.exe', 'C:\Program Files\Microsoft OneDrive\OneDrive.exe' -Force -ErrorAction SilentlyContinue).Count); Installeur = $(if ($i) { "$($i.CommandLine) (lance par $((Get-CimInstance Win32_Process -Filter "ProcessId=$($i.ParentProcessId)").Name))" }) } } } catch { $null }
+        if ($od.Installeur -and $od.Installeur -ne $vuInstalleur) { $vuInstalleur = $od.Installeur; Dire "   installeur de OneDrive : $vuInstalleur" }
+        if (-not $od.La) { Start-Sleep 15 }
+    } while (-not $od.La -and ((Get-Date) - $t0).TotalMinutes -lt 15)
+    Dire "   OneDrive : $(if ($od.La) { 'present' } else { 'absent' }) $([int]((Get-Date) - $t0).TotalSeconds) s apres la fin"
+    if (-not $od.La) { Dans-Vm { Get-ScheduledTask | Where-Object { $_.TaskPath -like '*Office*' -or $_.TaskName -like '*OneDrive*' } | ForEach-Object { $i = $_ | Get-ScheduledTaskInfo; "$($_.TaskPath)$($_.TaskName) ; derniere $($i.LastRunTime) ; prochaine $($i.NextRunTime)" } } | ForEach-Object { Dire "   tache $_" } }
     # Tout ce qui a ete regle : registre, services, logiciels, pour comparer les deux versions
     try { $e = Dans-Vm ([scriptblock]::Create([IO.File]::ReadAllText("$listeEtat"))); [IO.File]::WriteAllLines("$etat\$Quoi-etat-pc.txt", [string[]]$e) } catch { Dire "   etat du PC non lu : $_" }
     Stop-VM $vm -TurnOff -Force; Remove-VM $vm -Force; Remove-Item $disquePc -Force
