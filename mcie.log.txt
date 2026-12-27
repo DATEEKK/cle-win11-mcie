@@ -1,0 +1,41 @@
+2026-12-27 21:15:17 [OK] Mise a niveau preparee : Windows 10 Pro 22H2, session PC-CLIENT\Client
+2026-12-27 21:37:40 [OK] Windows 11 installe, suite prete pour l'ouverture de session
+2026-12-27 21:39:05 [OK] Windows 11 en place (build 26300)
+2026-12-27 21:39:16 [OK] Compte administrateur MCIE07 : Cree, membre des Administrateurs
+2026-12-27 21:39:35 [INFO] Mises a jour pendant l'installation d'Office : oui
+2026-12-27 21:39:35 [ETAPE] Apparence
+2026-12-27 21:39:36 [OK] Apparence : Fond d'ecran centre, Windows sombre, applications claires, ecran de verrouillage
+2026-12-27 21:39:38 [OK] Effets visuels : Parametres personnalises appliques
+2026-12-27 21:39:38 [OK] Assistance a distance : Desactivee
+2026-12-27 21:39:38 [OK] Bureau et barre des taches : Recherche en grand, icones Ce PC / Documents / Telechargements
+2026-12-27 21:39:38 [OK] Raccourcis du bureau : Ce PC, Documents, Telechargements, Corbeille ; barre des taches : programmes par defaut retires
+2026-12-27 21:39:38 [ETAPE] Protection du systeme
+2026-12-27 21:39:39 [OK] Protection du systeme : Activee sur C: (max 10%)
+2026-12-27 21:39:39 [ETAPE] Applications
+2026-12-27 21:39:40 [INFO] Installation de Google Chrome
+2026-12-27 21:40:27 [OK] Telechargement d'avance : 4 mise(s) a jour sur 4
+2026-12-27 21:40:52 [OK] Google Chrome : installeur de la cle (GoogleChrome.msi) code 0
+2026-12-27 21:40:52 [INFO] Installation de VLC
+2026-12-27 21:41:15 [OK] VLC : installeur de la cle (VLC.msi) code 0
+2026-12-27 21:41:15 [INFO] Installation de WinRAR
+2026-12-27 21:41:21 [OK] WinRAR : installeur de la cle (WinRAR.exe) code 0
+2026-12-27 21:41:21 [INFO] Installation de Adobe Reader
+2026-12-27 21:44:39 [OK] Adobe Reader : installeur de la cle (AdobeReader.exe) code 0
+2026-12-27 21:44:52 [OK] AnyDesk : installe, demarre avec Windows
+2026-12-27 21:44:52 [ETAPE] Office 365
+2026-12-27 21:45:32 [OK] Messages de securite et maintenance : Toutes les cases modifiables sont decochees (11)
+2026-12-27 21:50:13 [OK] Installation d'avance : 3 mise(s) a jour sur 3
+2026-12-27 21:50:15 [OK] Office 365 : installe depuis la cle en 5 min, code 0
+2026-12-27 21:50:15 [ETAPE] Reseau et mises a jour
+2026-12-27 21:50:21 [OK] Mises a jour Windows et pilotes (tour 1) : 3 installee(s) sur 3 pendant les logiciels
+2026-12-27 21:51:10 [OK] Mises a jour Windows et pilotes (tour 2) : 2 installee(s) sur 2
+2026-12-27 21:51:22 [OK] Mises a jour Windows et pilotes : Derniere recherche a 21:51 : plus rien a installer, pilotes facultatifs compris
+2026-12-27 21:51:22 [OK] Envoi a GLPI : TAG ESSAI3, sans agent : nom du PC, code AnyDesk et ce rapport
+2026-12-27 21:51:31 [ETAPE] Point de restauration
+2026-12-27 21:51:53 [OK] Point de restauration : MCIE - Mise a niveau terminee
+2026-12-27 21:53:12 [OK] Messages de securite et maintenance : Toutes les cases modifiables sont decochees (11)
+2026-12-27 21:53:50 [OK] Google Chrome : Google choisi comme moteur de recherche, AdBlock visible en haut
+2026-12-27 21:53:50 [OK] Mise en veille : Jamais, sur secteur et sur batterie
+2026-12-27 21:53:50 [ETAPE] Verification finale
+2026-12-27 21:54:02 [OK] Rapport : C:\MCIE\Logs\Rapport-MCIE-PC-CLIENT-20261227-2154.html (Mise a niveau conforme)
+2026-12-27 21:54:04 [OK] Nom du PC, code AnyDesk et rapport recus par GLPI

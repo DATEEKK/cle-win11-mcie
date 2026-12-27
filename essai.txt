@@ -1,0 +1,65 @@
+﻿19:41:04 Creation de la cle de mise a niveau
+19:41:09    0.00 % Vérification de la clé USB
+19:41:14    0.54 % Recherche de la dernière version de Windows 11
+19:41:19    2.97 % Téléchargement de Windows 11
+19:42:29    22.32 % Vérification du fichier téléchargé
+19:42:39    24.11 % Préparation des fichiers d'installation (1/2)
+19:43:25    29.46 % Préparation de Windows 11 Pro, l'étape la plus longue
+19:50:51    42.75 % Ajout de Windows 11 Famille
+19:52:21    48.75 % Découpage pour la clé USB
+19:53:32    50.89 % Google Chrome
+19:53:37    51.64 % VLC
+19:53:42    53.13 % Adobe Reader
+19:53:57    53.87 % LibreOffice
+19:54:02    54.61 % AnyDesk
+19:54:12    68.75 % Formatage de la clé
+19:54:22    69.91 % Copie de Windows sur la clé (E:)
+19:55:53    87.36 % Copie des logiciels sur la clé (E:)
+19:56:28    99.38 % Vérification de la clé
+19:56:33    100.00 % Terminé
+19:56:33 Cle : code 0, 15 min, etat fini 
+19:56:34 Cle : Cle creee le 27/12/2026 19:54 - Edition : MiseANiveau - Windows : 26300.10251.261209-2346.26h2_ge_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_fr-fr.esd - config : commit 11fe891, Aide MCIE absent
+19:56:34 Windows 10 : attente du telechargement
+19:56:34 Windows 10 : 19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_fr-fr.esd http://dl.delivery.mp.microsoft.com/filestreamingservice/files/46aa3f45-b934-4249-8b84-60970767fb82/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_fr-fr.esd / code 0
+19:56:45 Windows 10 : image 9 Windows 10 Professionnel
+19:59:12 Creation de la machine virtuelle
+20:05:14 Dans la machine : Microsoft Windows 10 Professionnel 10.0.19045.0
+20:06:29 Client pret
+20:10:26 Redemarrage 1, encore un a faire : False
+20:12:44 Mise a niveau commencee
+20:15:08 Copie en 2 min, cle retiree
+20:15:24    19045|0|2026-12-27 21:15:17 [OK] Mise a niveau preparee : Windows 10 Pro 22H2, session PC-CLIENT\Client
+20:35:55    26300|0|2026-12-27 21:15:17 [OK] Mise a niveau preparee : Windows 10 Pro 22H2, session PC-CLIENT\Client
+20:38:03    26300|0|2026-12-27 21:37:40 [OK] Windows 11 installe, suite prete pour l'ouverture de session
+20:39:10    26300|0|2026-12-27 21:39:05 [OK] Windows 11 en place (build 26300)
+20:39:27    26300|0|2026-12-27 21:39:16 [OK] Compte administrateur MCIE07 : Cree, membre des Administrateurs
+20:39:44    26300|0|2026-12-27 21:39:40 [INFO] Installation de Google Chrome
+20:40:39    26300|0|2026-12-27 21:40:27 [OK] Telechargement d'avance : 4 mise(s) a jour sur 4
+20:40:55    26300|0|2026-12-27 21:40:52 [INFO] Installation de VLC
+20:41:31    26300|0|2026-12-27 21:41:21 [INFO] Installation de Adobe Reader
+20:44:50    26300|0|2026-12-27 21:44:39 [OK] Adobe Reader : installeur de la cle (AdobeReader.exe) code 0
+20:45:07    26300|0|2026-12-27 21:44:52 [ETAPE] Office 365
+20:45:43    26300|0|2026-12-27 21:45:32 [OK] Messages de securite et maintenance : Toutes les cases modifiables sont decochees (11)
+20:50:21    26300|0|2026-12-27 21:50:15 [ETAPE] Reseau et mises a jour
+20:50:36    26300|0|2026-12-27 21:50:21 [OK] Mises a jour Windows et pilotes (tour 1) : 3 installee(s) sur 3 pendant les logiciels
+20:51:25    26300|0|2026-12-27 21:51:22 [OK] Envoi a GLPI : TAG ESSAI3, sans agent : nom du PC, code AnyDesk et ce rapport
+20:51:42    26300|0|2026-12-27 21:51:31 [ETAPE] Point de restauration
+20:51:59    26300|0|2026-12-27 21:51:53 [OK] Point de restauration : MCIE - Mise a niveau terminee
+20:53:29    26300|0|2026-12-27 21:53:12 [OK] Messages de securite et maintenance : Toutes les cases modifiables sont decochees (11)
+20:54:02    26300|1|2026-12-27 21:53:50 [ETAPE] Verification finale
+20:54:02 Rapport present, mise a niveau en 41 min
+20:55:40    journal : 2026-12-27 21:44:52 [OK] AnyDesk : installe, demarre avec Windows
+20:55:40    journal : 2026-12-27 21:51:22 [OK] Envoi a GLPI : TAG ESSAI3, sans agent : nom du PC, code AnyDesk et ce rapport
+20:55:40    journal : 2026-12-27 21:54:04 [OK] Nom du PC, code AnyDesk et rapport recus par GLPI
+20:55:40    ATTENTION Système | Activation Windows | Active | Notification | ATTENTION
+20:55:40    OK Système | Nom NetBIOS | PC-CLIENT | PC-CLIENT | OK
+20:55:40    OK Conservé | Reseau : Ethernet | adresse fixe 192.168.77.60 / 255.255.255.0, passerelle 192.168.77.1 ; DNS 1.1.1.1, 8.8.4.4 | adresse fixe 192.168.77.60 / 255.255.255.0, passerelle 192.168.77.1 ; DNS 1.1.1.1, 8.8.4.4 | OK
+20:55:40    OK Conservé | Lecteurs reseau | Z: \\localhost\Partage | Tous presents | OK
+20:55:40    OK Conservé | Logiciels du client | 2 avant la migration | Tous presents | OK
+20:55:40    OK Conservé | Retour possible a Windows 10 | Pendant 10 jours | Parametres > Systeme > Recuperation, pendant 10 jours | OK
+20:55:40    OK Applications | Code AnyDesk | Nom NetBIOS : Code AnyDesk | PC-CLIENT : 1926737552 | OK
+20:55:40    OK Applications | GLPI : nom du PC, code AnyDesk et rapport | Envoi avec le TAG ESSAI3 | Part juste apres ce rapport | OK
+20:55:40 Microsoft Windows 11 Professionnel 10.0.26300.0 ; agent GLPI : [] ; Aide MCIE : [] ; restes : [] ; reseau : 192.168.77.60 Manual / 1.1.1.1, 8.8.4.4 ; fichiers et logiciel du client : True True True
+20:55:40 GLPI : 1 envoi(s) pour PC-CLIENT, TAG ESSAI3, AnyDesk oui, numero bon, rapport de 3436 caracteres
+20:57:08 Resultat : OK
+20:57:08 Fin de l'essai

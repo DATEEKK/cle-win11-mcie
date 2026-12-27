@@ -1,0 +1,1614 @@
+ADMIN PC-CLIENT\Administrateur
+ADMIN PC-CLIENT\Client
+ADMIN PC-CLIENT\MCIE07
+ALIM Alias de GUID : ADAPTBRIGHT
+ALIM Alias de GUID : ASPM
+ALIM Alias de GUID : BATACTIONCRIT
+ALIM Alias de GUID : BATACTIONLOW
+ALIM Alias de GUID : BATFLAGSCRIT
+ALIM Alias de GUID : BATFLAGSLOW
+ALIM Alias de GUID : BATLEVELCRIT
+ALIM Alias de GUID : BATLEVELLOW
+ALIM Alias de GUID : DISKIDLE
+ALIM Alias de GUID : HIBERNATEIDLE
+ALIM Alias de GUID : HYBRIDSLEEP
+ALIM Alias de GUID : PROCTHROTTLEMAX
+ALIM Alias de GUID : PROCTHROTTLEMIN
+ALIM Alias de GUID : RTCWAKE
+ALIM Alias de GUID : SCHEME_BALANCED
+ALIM Alias de GUID : STANDBYIDLE
+ALIM Alias de GUID : SUB_BATTERY
+ALIM Alias de GUID : SUB_BUTTONS
+ALIM Alias de GUID : SUB_DISK
+ALIM Alias de GUID : SUB_PCIEXPRESS
+ALIM Alias de GUID : SUB_PROCESSOR
+ALIM Alias de GUID : SUB_SLEEP
+ALIM Alias de GUID : SUB_VIDEO
+ALIM Alias de GUID : UIBUTTON_ACTION
+ALIM Alias de GUID : VIDEOIDLE
+ALIM Alias de GUID : VIDEONORMALLEVEL
+ALIM GUID du mode de gestion de l'alimentation : 381b4222-f694-41f0-9685-ff5bb260df2e  (Utilisation normale)
+ALIM GUID du paramètre d'alimentation : 03680956-93bc-4294-bba6-4e0f09bb717f  (Lors du partage des fichiers multimédias)
+ALIM GUID du paramètre d'alimentation : 10778347-1370-4ee0-8bbd-33bdacaade49  (Compensation de la qualité de la lecture vidéo)
+ALIM GUID du paramètre d'alimentation : 12bbebe6-58d6-4636-95bb-3217ef867c1a  (Mode économie d'énergie)
+ALIM GUID du paramètre d'alimentation : 29f6c1db-86da-48c5-9fdb-f2b67b1f44da  (Veille après)
+ALIM GUID du paramètre d'alimentation : 309dce9b-bef4-4119-9921-a851fb12f0f4  (Diaporama)
+ALIM GUID du paramètre d'alimentation : 34c7b99f-9a6d-4b3c-8dc7-b6693b78cef4  (Lors de la lecture vidéo)
+ALIM GUID du paramètre d'alimentation : 3c0bc021-c8a8-4e07-a973-6b14cbcb2b7e  (Éteindre l'affichage après)
+ALIM GUID du paramètre d'alimentation : 48e6b7a6-50f5-4782-a5d4-53bb8f07e226  (Paramètre de la suspension sélective USB)
+ALIM GUID du paramètre d'alimentation : 4c793e7d-a264-42e1-87d3-7a0d2f523ccd  (Fréquence d'horloge JavaScript)
+ALIM GUID du paramètre d'alimentation : 5dbb7c9f-38e9-40d2-9749-4f8a0e9f640f  (Notification de batterie critique)
+ALIM GUID du paramètre d'alimentation : 637ea02f-bbcb-4015-8e2c-a1c7b9c0b546  (Action sur batterie critique)
+ALIM GUID du paramètre d'alimentation : 6738e2c4-e8a5-4a42-b16a-e040e769756e  (Arrêter le disque dur après)
+ALIM GUID du paramètre d'alimentation : 8183ba9a-e910-48da-8769-14ae6dc1170a  (Niveau de batterie faible)
+ALIM GUID du paramètre d'alimentation : 893dee8e-2bef-41e0-89c6-b55d0929964c  (État minimal du processeur)
+ALIM GUID du paramètre d'alimentation : 94ac6d29-73ce-41a6-809f-6363ba21b47e  (Autoriser la veille hybride)
+ALIM GUID du paramètre d'alimentation : 9a66d8d7-4ff7-4ef9-b5a2-5a326ca2a469  (Niveau de batterie critique)
+ALIM GUID du paramètre d'alimentation : 9d7815a6-7ee4-497e-8888-515a05f02364  (Mettre en veille prolongée après)
+ALIM GUID du paramètre d'alimentation : a7066653-8d6c-40a8-910e-a1f54b84c7e5  (Bouton d'alimentation du menu Démarrer)
+ALIM GUID du paramètre d'alimentation : aded5e82-b909-4619-9949-f5d71dac0bcb  (Luminosité de l'affichage)
+ALIM GUID du paramètre d'alimentation : bc5038f7-23e0-4960-96da-33abaf5935ec  (État maximal du processeur)
+ALIM GUID du paramètre d'alimentation : bcded951-187b-4d05-bccc-f7e51960c258  (Notification de batterie faible)
+ALIM GUID du paramètre d'alimentation : bd3b718a-0680-4d9d-8ab2-e1d2b4ac806d  (Autoriser les minuteurs de sortie de veille)
+ALIM GUID du paramètre d'alimentation : d8742dcb-3e6a-4b3c-b3fe-374623cdcf06  (Action sur batterie faible)
+ALIM GUID du paramètre d'alimentation : ee12f906-d277-404b-b6da-e5fa1a576df5  (Gestion de l'alimentation de l'état de la liaison)
+ALIM GUID du paramètre d'alimentation : f1fbfde2-a960-4165-9f88-50667911ce96  (Luminosité assombrie de l'affichage)
+ALIM GUID du paramètre d'alimentation : f3c5027d-cd16-4930-aa6b-90db844a8f00  (Niveau de batterie de réserve)
+ALIM GUID du paramètre d'alimentation : fbd9aa66-9553-4097-ba44-ed6e9d65eab8  (Activer la luminosité adaptative)
+ALIM GUID du sous-groupe : 0012ee47-9041-4b5d-9b77-535fba8b1442  (Disque dur)
+ALIM GUID du sous-groupe : 02f815b5-a5cf-4c84-bf20-649d1f75d3d8  (Internet Explorer)
+ALIM GUID du sous-groupe : 0d7dbae2-4294-402a-ba8e-26777e8488cd  (Paramètres d'arrière-plan du Bureau)
+ALIM GUID du sous-groupe : 19cbb8fa-5279-450e-9fac-8a3d5fedd0c1  (Paramètres des cartes sans fil)
+ALIM GUID du sous-groupe : 238c9fa8-0aad-41ed-83f4-97be242c8f20  (Veille)
+ALIM GUID du sous-groupe : 2a737441-1930-4402-8d77-b2bebba308a3  (Paramètres USB)
+ALIM GUID du sous-groupe : 4f971e89-eebd-4455-a8de-9e59040e7347  (Boutons d'alimentation et capot)
+ALIM GUID du sous-groupe : 501a4d13-42af-4429-9fd1-a8218c268e20  (PCI Express)
+ALIM GUID du sous-groupe : 54533251-82be-4824-96c1-47b60b740d00  (Gestion de l'alimentation du processeur)
+ALIM GUID du sous-groupe : 7516b95f-f776-4464-8c53-06167f40cc99  (Affichage)
+ALIM GUID du sous-groupe : 9596fb26-9850-41fd-ac3e-f7c3c00afd4b  (Paramètres multimédias)
+ALIM GUID du sous-groupe : e73a048d-bf27-4f12-9731-8b2076e8891f  (Batterie)
+ALIM Incrément possible des paramètres : 0x00000001
+ALIM Index actuel du paramètre de courant alternatif : 0x00000000
+ALIM Index actuel du paramètre de courant alternatif : 0x00000001
+ALIM Index actuel du paramètre de courant alternatif : 0x00000005
+ALIM Index actuel du paramètre de courant alternatif : 0x00000007
+ALIM Index actuel du paramètre de courant alternatif : 0x0000000a
+ALIM Index actuel du paramètre de courant alternatif : 0x00000032
+ALIM Index actuel du paramètre de courant alternatif : 0x0000004b
+ALIM Index actuel du paramètre de courant alternatif : 0x00000064
+ALIM Index actuel du paramètre de courant alternatif : 0x000004b0
+ALIM Index actuel du paramètre de courant continu : 0x00000000
+ALIM Index actuel du paramètre de courant continu : 0x00000001
+ALIM Index actuel du paramètre de courant continu : 0x00000002
+ALIM Index actuel du paramètre de courant continu : 0x00000005
+ALIM Index actuel du paramètre de courant continu : 0x00000007
+ALIM Index actuel du paramètre de courant continu : 0x0000000a
+ALIM Index actuel du paramètre de courant continu : 0x00000032
+ALIM Index actuel du paramètre de courant continu : 0x0000004b
+ALIM Index actuel du paramètre de courant continu : 0x00000064
+ALIM Index actuel du paramètre de courant continu : 0x00000258
+ALIM Valeur maximale possible : 0x00000064
+ALIM Valeur maximale possible : 0xffffffff
+ALIM Valeur minimale possible : 0x00000000
+APPLI 1527c705-839a-4832-9118-54d4Bd6a0c89 10.0.19640.1000
+APPLI AdobeAcrobatReaderCoreApp 26.0.0.1
+APPLI aimgr 0.20.66.0
+APPLI c5e2524a-ea46-4f67-841f-6a9465d9d515 10.0.26100.1
+APPLI Clipchamp.Clipchamp 4.5.10920.0
+APPLI E2A4F912-2574-4A75-9BB0-0D023378592B 10.0.19640.1000
+APPLI F46D4000-FD22-4DB4-AC8E-4E1DDDE828FE 10.0.26100.1
+APPLI FOURNIE AdobeAcrobatReaderCoreApp 26.0.0.1
+APPLI FOURNIE aimgr 0.20.66.0
+APPLI FOURNIE Clipchamp.Clipchamp 4.5.10920.0
+APPLI FOURNIE Microsoft.ApplicationCompatibilityEnhancements 1.2511.9.0
+APPLI FOURNIE Microsoft.AV1VideoExtension 2.0.35.0
+APPLI FOURNIE Microsoft.AVCEncoderVideoExtension 1.1.47.0
+APPLI FOURNIE Microsoft.BingNews 4.11.6001.0
+APPLI FOURNIE Microsoft.BingSearch 2022.2.177.0
+APPLI FOURNIE Microsoft.BingWeather 4.25.20211.0
+APPLI FOURNIE Microsoft.DesktopAppInstaller 2019.125.2243.0
+APPLI FOURNIE Microsoft.GamingApp 2026.730.256.0
+APPLI FOURNIE Microsoft.GetHelp 10.2407.40222.0
+APPLI FOURNIE Microsoft.HEIFImageExtension 1.2.48.0
+APPLI FOURNIE Microsoft.HEVCVideoExtension 2.4.109.0
+APPLI FOURNIE Microsoft.Microsoft3DViewer 6.1908.2042.0
+APPLI FOURNIE Microsoft.MicrosoftEdge.Stable 159.0.4402.78
+APPLI FOURNIE Microsoft.MicrosoftOfficeHub 2026.1220.2017.0
+APPLI FOURNIE Microsoft.MicrosoftSolitaireCollection 4.25.4290.0
+APPLI FOURNIE Microsoft.MicrosoftStickyNotes 3.6.73.0
+APPLI FOURNIE Microsoft.MixedReality.Portal 2000.19081.1301.0
+APPLI FOURNIE Microsoft.MPEG2VideoExtension 1.2.32.0
+APPLI FOURNIE Microsoft.MSPaint 2019.729.2301.0
+APPLI FOURNIE Microsoft.Office.ActionsServer 16.0.20729.20116
+APPLI FOURNIE Microsoft.Office.OneNote 16001.12026.20112.0
+APPLI FOURNIE Microsoft.OfficePushNotificationUtility 16.0.20729.20116
+APPLI FOURNIE Microsoft.OutlookForWindows 1.2026.1201.200
+APPLI FOURNIE Microsoft.Paint 11.2609.441.0
+APPLI FOURNIE Microsoft.People 2019.305.632.0
+APPLI FOURNIE Microsoft.PowerAutomateDesktop 11.2511.178.0
+APPLI FOURNIE Microsoft.RawImageExtension 2.5.35.0
+APPLI FOURNIE Microsoft.ScreenSketch 2022.2610.26.0
+APPLI FOURNIE Microsoft.SecHealthUI 1000.29700.1004.0
+APPLI FOURNIE Microsoft.SkypeApp 14.53.77.0
+APPLI FOURNIE Microsoft.StorePurchaseApp 22509.1400.2.0
+APPLI FOURNIE Microsoft.Todos 2.178.8571.0
+APPLI FOURNIE Microsoft.VCLibs.140.00 14.0.33519.0
+APPLI FOURNIE Microsoft.VP9VideoExtensions 1.2.20.0
+APPLI FOURNIE Microsoft.WebMediaExtensions 2.1.51.0
+APPLI FOURNIE Microsoft.WebpImageExtension 1.2.31.0
+APPLI FOURNIE Microsoft.Windows.DevHome 0.100.128.0
+APPLI FOURNIE Microsoft.Windows.Photos 2019.19071.12548.0
+APPLI FOURNIE Microsoft.WindowsAlarms 2019.807.41.0
+APPLI FOURNIE Microsoft.WindowsCalculator 2021.2502.2.0
+APPLI FOURNIE Microsoft.WindowsCamera 2022.2607.1.0
+APPLI FOURNIE microsoft.windowscommunicationsapps 16005.11629.20316.0
+APPLI FOURNIE Microsoft.WindowsFeedbackHub 2.2608.301.0
+APPLI FOURNIE Microsoft.WindowsMaps 2019.716.2316.0
+APPLI FOURNIE Microsoft.WindowsNotepad 11.2609.11.0
+APPLI FOURNIE Microsoft.WindowsSoundRecorder 2019.716.2313.0
+APPLI FOURNIE Microsoft.WindowsStore 22604.1400.0.0
+APPLI FOURNIE Microsoft.WindowsTerminal 3001.24.11911.0
+APPLI FOURNIE Microsoft.Xbox.TCUI 1.23.28005.0
+APPLI FOURNIE Microsoft.XboxApp 48.49.31001.0
+APPLI FOURNIE Microsoft.XboxGameOverlay 1.46.11001.0
+APPLI FOURNIE Microsoft.XboxGamingOverlay 7.325.7221.0
+APPLI FOURNIE Microsoft.XboxIdentityProvider 12.130.2510.6003
+APPLI FOURNIE Microsoft.XboxSpeechToTextOverlay 1.123.11001.0
+APPLI FOURNIE Microsoft.YourPhone 2019.430.2026.0
+APPLI FOURNIE Microsoft.ZuneMusic 11.2512.10.0
+APPLI FOURNIE Microsoft.ZuneVideo 2019.19071.19011.0
+APPLI FOURNIE MicrosoftCorporationII.QuickAssist 2.0.56.0
+APPLI FOURNIE MicrosoftWindows.Client.WebExperience 526.21100.40.9
+APPLI FOURNIE MicrosoftWindows.CrossDevice 1.26062.105.0
+APPLI FOURNIE MSTeams 26334.1708.5530.6563
+APPLI Microsoft.AAD.BrokerPlugin 1000.19580.1000.2
+APPLI Microsoft.AccountsControl 10.0.26100.1
+APPLI Microsoft.Advertising.Xaml 10.1808.3.0
+APPLI Microsoft.AIFabric.CBS.1.6 1.6.955.100
+APPLI Microsoft.ApplicationCompatibilityEnhancements 1.2511.9.0
+APPLI Microsoft.AsyncTextService 10.0.26100.1
+APPLI Microsoft.AV1VideoExtension 2.0.35.0
+APPLI Microsoft.AVCEncoderVideoExtension 1.1.47.0
+APPLI Microsoft.BingNews 1.0.2.0
+APPLI Microsoft.BingSearch 1.2.177.0
+APPLI Microsoft.BingWeather 4.25.20211.0
+APPLI Microsoft.BioEnrollment 10.0.19587.1000
+APPLI Microsoft.CredDialogHost 10.0.19595.1001
+APPLI Microsoft.DesktopAppInstaller 1.0.30251.0
+APPLI Microsoft.ECApp 10.0.26100.9818
+APPLI Microsoft.GamingApp 2608.900.17.0
+APPLI Microsoft.GetHelp 10.2407.40222.0
+APPLI Microsoft.HEIFImageExtension 1.2.48.0
+APPLI Microsoft.HEVCVideoExtension 2.4.109.0
+APPLI Microsoft.LockApp 10.0.26100.10248
+APPLI Microsoft.Microsoft3DViewer 6.1908.2042.0
+APPLI Microsoft.MicrosoftEdge.Stable 159.0.4402.78
+APPLI Microsoft.MicrosoftEdge.Stable 92.0.902.67
+APPLI Microsoft.MicrosoftOfficeHub 159.0.4402.78
+APPLI Microsoft.MicrosoftSolitaireCollection 4.25.4290.0
+APPLI Microsoft.MicrosoftStickyNotes 3.6.73.0
+APPLI Microsoft.MixedReality.Portal 2000.19081.1301.0
+APPLI Microsoft.MPEG2VideoExtension 1.2.32.0
+APPLI Microsoft.MSPaint 6.1907.29027.0
+APPLI Microsoft.NET.Native.Framework.1.7 1.7.25531.0
+APPLI Microsoft.NET.Native.Framework.2.2 2.2.27405.0
+APPLI Microsoft.NET.Native.Framework.2.2 2.2.29512.0
+APPLI Microsoft.NET.Native.Runtime.1.7 1.7.25531.0
+APPLI Microsoft.NET.Native.Runtime.2.2 2.2.27328.0
+APPLI Microsoft.NET.Native.Runtime.2.2 2.2.28604.0
+APPLI Microsoft.Office.ActionsServer 16.0.20729.20116
+APPLI Microsoft.Office.OneNote 16001.12026.20112.0
+APPLI Microsoft.OfficePushNotificationUtility 16.0.20729.20116
+APPLI Microsoft.OneDriveSync 21220.1024.5.0
+APPLI Microsoft.OutlookForWindows 1.2026.1201.200
+APPLI Microsoft.Paint 11.2609.441.0
+APPLI Microsoft.People 10.1902.633.0
+APPLI Microsoft.PowerAutomateDesktop 1.0.2046.0
+APPLI Microsoft.RawImageExtension 2.5.35.0
+APPLI Microsoft.ScreenSketch 11.2610.26.0
+APPLI Microsoft.SecHealthUI 1000.29700.1004.0
+APPLI Microsoft.Services.Store.Engagement 10.0.18101.0
+APPLI Microsoft.SkypeApp 14.53.77.0
+APPLI Microsoft.StorePurchaseApp 22509.1400.2.0
+APPLI Microsoft.Todos 0.178.8571.0
+APPLI Microsoft.UI.Xaml.2.0 2.1810.18004.0
+APPLI Microsoft.UI.Xaml.2.8 8.2501.31001.0
+APPLI Microsoft.UI.Xaml.2.8 8.2511.26001.0
+APPLI Microsoft.UI.Xaml.CBS 9.2603.18001.0
+APPLI Microsoft.VCLibs.140.00 14.0.33519.0
+APPLI Microsoft.VCLibs.140.00.UWPDesktop 14.0.33728.0
+APPLI Microsoft.VP9VideoExtensions 1.2.20.0
+APPLI Microsoft.WebMediaExtensions 2.1.51.0
+APPLI Microsoft.WebpImageExtension 1.2.31.0
+APPLI Microsoft.Win32WebViewHost 10.0.26100.1
+APPLI Microsoft.Windows.Apprep.ChxApp 1000.25128.1000.0
+APPLI Microsoft.Windows.AssignedAccessLockApp 1000.25128.1000.0
+APPLI Microsoft.Windows.AugLoop.CBS 1.1126.2131.0
+APPLI Microsoft.Windows.CapturePicker 10.0.19580.1000
+APPLI Microsoft.Windows.CloudExperienceHost 10.0.26100.1
+APPLI Microsoft.Windows.ContentDeliveryManager 10.0.26100.1
+APPLI Microsoft.Windows.DevHome 0.0.0.0
+APPLI Microsoft.Windows.NarratorQuickStart 10.0.26100.10068
+APPLI Microsoft.Windows.OOBENetworkCaptivePortal 10.0.26569.1000
+APPLI Microsoft.Windows.OOBENetworkConnectionFlow 10.0.26569.1000
+APPLI Microsoft.Windows.ParentalControls 1000.25128.1000.0
+APPLI Microsoft.Windows.PeopleExperienceHost 10.0.26100.1
+APPLI Microsoft.Windows.Photos 2019.19071.12548.0
+APPLI Microsoft.Windows.PinningConfirmationDialog 1000.25140.1001.0
+APPLI Microsoft.Windows.PrintQueueActionCenter 1.0.2.0
+APPLI Microsoft.Windows.SecureAssessmentBrowser 10.0.26100.1
+APPLI Microsoft.Windows.ShellExperienceHost 10.0.26100.10068
+APPLI Microsoft.Windows.StartMenuExperienceHost 10.0.26100.4768
+APPLI Microsoft.Windows.XGpuEjectDialog 10.0.26100.1
+APPLI Microsoft.WindowsAlarms 10.1906.2182.0
+APPLI Microsoft.WindowsAppRuntime.1.6 6000.424.1611.0
+APPLI Microsoft.WindowsAppRuntime.1.8 8000.731.1532.0
+APPLI Microsoft.WindowsAppRuntime.2 2.5.1.0
+APPLI Microsoft.WindowsAppRuntime.2 2.7.2.0
+APPLI Microsoft.WindowsAppRuntime.CBS.1.6 6000.900.156.100
+APPLI Microsoft.WindowsAppRuntime.CBS.2 2.5.1.100
+APPLI Microsoft.WindowsCalculator 11.2502.2.0
+APPLI Microsoft.WindowsCamera 2026.2607.1.0
+APPLI microsoft.windowscommunicationsapps 16005.11629.20316.0
+APPLI Microsoft.WindowsFeedbackHub 2.2608.301.0
+APPLI Microsoft.WindowsMaps 5.1906.1972.0
+APPLI Microsoft.WindowsNotepad 11.2609.11.0
+APPLI Microsoft.WindowsSoundRecorder 10.1906.1972.0
+APPLI Microsoft.WindowsStore 22604.1400.0.0
+APPLI Microsoft.WindowsTerminal 1.24.11911.0
+APPLI Microsoft.Xbox.TCUI 1.23.28005.0
+APPLI Microsoft.XboxApp 48.49.31001.0
+APPLI Microsoft.XboxGameCallableUI 1000.25128.1000.0
+APPLI Microsoft.XboxGameOverlay 1.46.11001.0
+APPLI Microsoft.XboxGamingOverlay 7.325.7221.0
+APPLI Microsoft.XboxIdentityProvider 12.130.2510.6003
+APPLI Microsoft.XboxSpeechToTextOverlay 1.123.11001.0
+APPLI Microsoft.YourPhone 0.19051.7.0
+APPLI Microsoft.ZuneMusic 11.2512.10.0
+APPLI Microsoft.ZuneVideo 10.19071.19011.0
+APPLI MicrosoftCorporationII.QuickAssist 2.0.56.0
+APPLI MicrosoftWindows.Client.CBS 1000.26100.506.0
+APPLI MicrosoftWindows.Client.Core 1000.26100.116.0
+APPLI MicrosoftWindows.Client.CoreAI 1000.26100.10248.0
+APPLI MicrosoftWindows.Client.FileExp 1000.26100.13.0
+APPLI MicrosoftWindows.Client.OOBE 1000.26100.61.0
+APPLI MicrosoftWindows.Client.Photon 1000.26100.10.0
+APPLI MicrosoftWindows.Client.WebExperience 526.21100.40.9
+APPLI MicrosoftWindows.Client.WebExperience 526.28801.60.0
+APPLI MicrosoftWindows.CrossDevice 0.26062.105.0
+APPLI MicrosoftWindows.UndockedDevKit 10.0.26100.1
+APPLI MSTeams 26334.1708.5530.6563
+APPLI Windows.CBSPreview 10.0.19580.1000
+APPLI windows.immersivecontrolpanel 10.0.2.1000
+APPLI windows.immersivecontrolpanel 10.0.8.1000
+APPLI Windows.PrintDialog 6.2.3.0
+APPLI WinRAR.ShellExtension 1.0.0.2
+BCD timeout                 30
+CAPACITE App.StepsRecorder~~~~0.0.1.0
+CAPACITE Browser.InternetExplorer~~~~0.0.11.0
+CAPACITE DirectX.Configuration.Database~~~~0.0.1.0
+CAPACITE Hello.Face.20134~~~~0.0.1.0
+CAPACITE Language.Basic~~~fr-FR~0.0.1.0
+CAPACITE Language.Handwriting~~~fr-FR~0.0.1.0
+CAPACITE Language.OCR~~~fr-FR~0.0.1.0
+CAPACITE Language.Speech~~~fr-FR~0.0.1.0
+CAPACITE Language.TextToSpeech~~~fr-FR~0.0.1.0
+CAPACITE MathRecognizer~~~~0.0.1.0
+CAPACITE Media.WindowsMediaPlayer~~~~0.0.12.0
+CAPACITE Microsoft.Wallpapers.Extended~~~~0.0.1.0
+CAPACITE Microsoft.Windows.Ethernet.Client.Intel.E1i68x64~~~~0.0.1.0
+CAPACITE Microsoft.Windows.Ethernet.Client.Intel.E2f68~~~~0.0.1.0
+CAPACITE Microsoft.Windows.Ethernet.Client.Realtek.Rtcx21x64~~~~0.0.1.0
+CAPACITE Microsoft.Windows.Ethernet.Client.Vmware.Vmxnet3~~~~0.0.1.0
+CAPACITE Microsoft.Windows.Notepad.System~~~~0.0.1.0
+CAPACITE Microsoft.Windows.PowerShell.ISE~~~~0.0.1.0
+CAPACITE Microsoft.Windows.Sense.Client~~~~
+CAPACITE Microsoft.Windows.Wifi.Client.Broadcom.Bcmpciedhd63~~~~0.0.1.0
+CAPACITE Microsoft.Windows.Wifi.Client.Broadcom.Bcmwl63a~~~~0.0.1.0
+CAPACITE Microsoft.Windows.Wifi.Client.Broadcom.Bcmwl63al~~~~0.0.1.0
+CAPACITE Microsoft.Windows.Wifi.Client.Intel.Netwbw02~~~~0.0.1.0
+CAPACITE Microsoft.Windows.Wifi.Client.Intel.Netwew00~~~~0.0.1.0
+CAPACITE Microsoft.Windows.Wifi.Client.Intel.Netwew01~~~~0.0.1.0
+CAPACITE Microsoft.Windows.Wifi.Client.Intel.Netwlv64~~~~0.0.1.0
+CAPACITE Microsoft.Windows.Wifi.Client.Intel.Netwns64~~~~0.0.1.0
+CAPACITE Microsoft.Windows.Wifi.Client.Intel.Netwsw00~~~~0.0.1.0
+CAPACITE Microsoft.Windows.Wifi.Client.Intel.Netwtw02~~~~0.0.1.0
+CAPACITE Microsoft.Windows.Wifi.Client.Intel.Netwtw04~~~~0.0.1.0
+CAPACITE Microsoft.Windows.Wifi.Client.Intel.Netwtw06~~~~0.0.1.0
+CAPACITE Microsoft.Windows.Wifi.Client.Intel.Netwtw08~~~~0.0.1.0
+CAPACITE Microsoft.Windows.Wifi.Client.Intel.Netwtw10~~~~0.0.1.0
+CAPACITE Microsoft.Windows.Wifi.Client.Marvel.Mrvlpcie8897~~~~0.0.1.0
+CAPACITE Microsoft.Windows.Wifi.Client.Qualcomm.Athw8x~~~~0.0.1.0
+CAPACITE Microsoft.Windows.Wifi.Client.Qualcomm.Athwnx~~~~0.0.1.0
+CAPACITE Microsoft.Windows.Wifi.Client.Qualcomm.Qcamain10x64~~~~0.0.1.0
+CAPACITE Microsoft.Windows.Wifi.Client.Ralink.Netr28x~~~~0.0.1.0
+CAPACITE Microsoft.Windows.Wifi.Client.Realtek.Rtl8192se~~~~0.0.1.0
+CAPACITE Microsoft.Windows.Wifi.Client.Realtek.Rtwlane~~~~0.0.1.0
+CAPACITE Microsoft.Windows.Wifi.Client.Realtek.Rtwlane01~~~~0.0.1.0
+CAPACITE Microsoft.Windows.Wifi.Client.Realtek.Rtwlane13~~~~0.0.1.0
+CAPACITE OneCoreUAP.OneSync~~~~0.0.1.0
+CAPACITE OpenSSH.Client~~~~0.0.1.0
+CAPACITE Print.Management.Console~~~~0.0.1.0
+CAPACITE VBSCRIPT~~~~
+CAPACITE Windows.Kernel.LA57~~~~0.0.1.0
+CARTE Ethernet Up
+COMPTE Administrateur actif=False expire=False
+COMPTE Client actif=True expire=True
+COMPTE DefaultAccount actif=False expire=False
+COMPTE Invité actif=False expire=False
+COMPTE MCIE07 actif=True expire=False
+COMPTE WDAGUtilityAccount actif=False expire=True
+DEFAUT .htm = MSEdgeHTM
+DEFAUT .html = MSEdgeHTM
+DEFAUT .pdf = MSEdgePDF
+DEFAUT http = MSEdgeHTM
+DEFAUT https = MSEdgeHTM
+DOSSIER C:\Program Files (x86)\AnyDesk : 1 fichiers, 8 Mo
+DOSSIER C:\Program Files (x86)\Common Files : 134 fichiers, 26 Mo
+DOSSIER C:\Program Files (x86)\Google : 10 fichiers, 20 Mo
+DOSSIER C:\Program Files (x86)\Internet Explorer : 11 fichiers, 2 Mo
+DOSSIER C:\Program Files (x86)\Microsoft : 4310 fichiers, 6461 Mo
+DOSSIER C:\Program Files (x86)\Microsoft.NET : 7 fichiers, 8 Mo
+DOSSIER C:\Program Files (x86)\Windows Defender : 10 fichiers, 5 Mo
+DOSSIER C:\Program Files (x86)\Windows Mail : 3 fichiers, 1 Mo
+DOSSIER C:\Program Files (x86)\Windows Media Player : 25 fichiers, 3 Mo
+DOSSIER C:\Program Files (x86)\Windows NT : 6 fichiers, 3 Mo
+DOSSIER C:\Program Files (x86)\Windows Photo Viewer : 8 fichiers, 5 Mo
+DOSSIER C:\Program Files (x86)\Windows Sidebar : 0 fichiers, 0 Mo
+DOSSIER C:\Program Files (x86)\WindowsPowerShell : 138 fichiers, 3 Mo
+DOSSIER C:\Program Files\Adobe : 7379 fichiers, 1034 Mo
+DOSSIER C:\Program Files\Common Files : 535 fichiers, 1374 Mo
+DOSSIER C:\Program Files\Fichiers communs : 535 fichiers, 1374 Mo
+DOSSIER C:\Program Files\Google : 273 fichiers, 531 Mo
+DOSSIER C:\Program Files\Internet Explorer : 12 fichiers, 2 Mo
+DOSSIER C:\Program Files\LogicielMetier : 1 fichiers, 0 Mo
+DOSSIER C:\Program Files\Microsoft Office : 11695 fichiers, 4522 Mo
+DOSSIER C:\Program Files\Microsoft Office 15 : 2 fichiers, 10 Mo
+DOSSIER C:\Program Files\ModifiableWindowsApps : 0 fichiers, 0 Mo
+DOSSIER C:\Program Files\Uninstall Information : 0 fichiers, 0 Mo
+DOSSIER C:\Program Files\VideoLAN : 578 fichiers, 188 Mo
+DOSSIER C:\Program Files\Windows Defender : 56 fichiers, 47 Mo
+DOSSIER C:\Program Files\Windows Defender Advanced Threat Protection : 127 fichiers, 254 Mo
+DOSSIER C:\Program Files\Windows Mail : 3 fichiers, 1 Mo
+DOSSIER C:\Program Files\Windows Media Player : 39 fichiers, 5 Mo
+DOSSIER C:\Program Files\Windows NT : 6 fichiers, 3 Mo
+DOSSIER C:\Program Files\Windows Photo Viewer : 8 fichiers, 6 Mo
+DOSSIER C:\Program Files\Windows Sidebar : 0 fichiers, 0 Mo
+DOSSIER C:\Program Files\WindowsApps : 39825 fichiers, 4317 Mo
+DOSSIER C:\Program Files\WindowsPowerShell : 143 fichiers, 4 Mo
+DOSSIER C:\Program Files\WinRAR : 34 fichiers, 10 Mo
+FICHIER C:\$WINRE_BACKUP_PARTITION.MARKER
+FICHIER C:\DumpStack.log.tmp
+FICHIER C:\MCIE\apps.txt
+FICHIER C:\MCIE\Assets\devanture.jpg
+FICHIER C:\MCIE\Assets\logo.png
+FICHIER C:\MCIE\Assets\logo-mcie-07.jpg
+FICHIER C:\MCIE\Assets\verrouillage-mcie.jpg
+FICHIER C:\MCIE\config.ini
+FICHIER C:\MCIE\Logs\actions.csv
+FICHIER C:\MCIE\Logs\attendu.ini
+FICHIER C:\MCIE\Logs\avant.json
+FICHIER C:\MCIE\Logs\demarrage.txt
+FICHIER C:\MCIE\Logs\durees.txt
+FICHIER C:\MCIE\Logs\etapes.txt
+FICHIER C:\MCIE\Logs\installations.txt
+FICHIER C:\MCIE\Logs\interface-Chrome.log
+FICHIER C:\MCIE\Logs\interface-Messages.log
+FICHIER C:\MCIE\Logs\maj-etat.txt
+FICHIER C:\MCIE\Logs\mcie.log
+FICHIER C:\MCIE\Logs\mise-a-niveau.log
+FICHIER C:\MCIE\Logs\postinstall.log
+FICHIER C:\MCIE\Logs\progression.txt
+FICHIER C:\MCIE\Logs\Rapport-MCIE-PC-CLIENT-20261227-2154.html
+FICHIER C:\MCIE\Office\office-2021.xml
+FICHIER C:\MCIE\Office\office-365.xml
+FICHIER C:\MCIE\Office\setup.exe
+FICHIER C:\MCIE\Scripts\Common.ps1
+FICHIER C:\MCIE\Scripts\Icones.ps1
+FICHIER C:\MCIE\Scripts\MiseANiveau.ps1
+FICHIER C:\MCIE\Scripts\PostInstall.ps1
+FICHIER C:\MCIE\Scripts\Precharger-Maj.ps1
+FICHIER C:\MCIE\Scripts\Progression.cs
+FICHIER C:\MCIE\Scripts\Progression.ps1
+FICHIER C:\MCIE\Scripts\Verify.ps1
+FICHIER C:\MCIE\Scripts\Verre.cs
+FICHIER C:\MCIE\version.txt
+FICHIER C:\pagefile.sys
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\desktop.ini
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Accessibility\Desktop.ini
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Accessories\desktop.ini
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Accessories\Remote Desktop Connection.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Accessories\Steps Recorder.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Accessories\System Tools\Character Map.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Accessories\System Tools\desktop.ini
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Accessories\Windows Media Player Legacy.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\Component Services.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\Computer Management.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\desktop.ini
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\dfrgui.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\Disk Cleanup.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\Event Viewer.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\iSCSI Initiator.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\Memory Diagnostics Tool.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\ODBC Data Sources (32-bit).lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\ODBC Data Sources (64-bit).lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\Performance Monitor.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\Print Management.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\RecoveryDrive.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\Registry Editor.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\Resource Monitor.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\Security Configuration Management.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\services.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\System Configuration.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\System Information.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\Task Scheduler.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Administrative Tools\Windows Defender Firewall with Advanced Security.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Adobe Acrobat.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\AnyDesk\AnyDesk.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\AnyDesk\Uninstall AnyDesk.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\desktop.ini
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Excel.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Google Chrome.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Maintenance\Desktop.ini
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Microsoft Edge.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\OneNote.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Outils Microsoft Office\Journal de télémétrie pour Office.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Outils Microsoft Office\Préférences linguistiques d’Office.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Outils Microsoft Office\Spreadsheet Compare.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Outlook (classic).lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\PowerPoint.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup\AnyDesk.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup\desktop.ini
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Sticky Notes (new).lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\System Tools\Desktop.ini
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\System Tools\Task Manager.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\VideoLAN\VLC\Documentation.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\VideoLAN\VLC\Release Notes.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\VideoLAN\VLC\Reset VLC media player preferences and cache files.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\VideoLAN\VLC\VideoLAN website.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\VideoLAN\VLC\VLC media player skinned.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\VideoLAN\VLC\VLC media player.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Windows PowerShell\desktop.ini
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Windows PowerShell\Windows PowerShell ISE 5.1 (x86).lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Windows PowerShell\Windows PowerShell ISE 5.1.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\WinRAR\Aide de WinRAR.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\WinRAR\Manuel de la console RAR.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\WinRAR\Quelles sont les nouveautés de la dernière version.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\WinRAR\WinRAR.lnk
+FICHIER C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Word.lnk
+FICHIER C:\Rapport-MCIE-PC-CLIENT-DATE.html
+FICHIER C:\swapfile.sys
+FICHIER C:\Users\Client\Desktop\desktop.ini
+FICHIER C:\Users\Client\Desktop\Documents.lnk
+FICHIER C:\Users\Client\Desktop\Microsoft Edge.lnk
+FICHIER C:\Users\Client\Desktop\Téléchargements.lnk
+FICHIER C:\Users\Public\Desktop\Adobe Acrobat.lnk
+FICHIER C:\Users\Public\Desktop\AnyDesk.lnk
+FICHIER C:\Users\Public\Desktop\desktop.ini
+FICHIER C:\Users\Public\Desktop\Excel.lnk
+FICHIER C:\Users\Public\Desktop\Google Chrome.lnk
+FICHIER C:\Users\Public\Desktop\Outlook (classic).lnk
+FICHIER C:\Users\Public\Desktop\PowerPoint.lnk
+FICHIER C:\Users\Public\Desktop\VLC media player.lnk
+FICHIER C:\Users\Public\Desktop\Word.lnk
+FICHIER C:\Windows\Web\Wallpaper\MCIE\logo-mcie-07.jpg
+FICHIER C:\Windows\Web\Wallpaper\MCIE\verrouillage-mcie.jpg
+FONCTION AppServerClient Disabled
+FONCTION Client-DeviceLockdown Disabled
+FONCTION Client-EmbeddedBootExp Disabled
+FONCTION Client-EmbeddedLogon Disabled
+FONCTION Client-EmbeddedShellLauncher Disabled
+FONCTION ClientForNFS-Infrastructure Disabled
+FONCTION Client-KeyboardFilter Disabled
+FONCTION Client-ProjFS Disabled
+FONCTION Client-UnifiedWriteFilter Disabled
+FONCTION Containers Disabled
+FONCTION Containers-DisposableClientVM Disabled
+FONCTION Containers-HNS Disabled
+FONCTION Containers-SDN Disabled
+FONCTION Containers-Server-For-Application-Guard Disabled
+FONCTION DataCenterBridging Disabled
+FONCTION DirectoryServices-ADAM-Client Disabled
+FONCTION DirectPlay Disabled
+FONCTION HostGuardian Disabled
+FONCTION HyperV-Guest-KernelInt Disabled
+FONCTION HypervisorPlatform Disabled
+FONCTION HyperV-KernelInt-VirtualDevice Disabled
+FONCTION IIS-ApplicationDevelopment Disabled
+FONCTION IIS-ApplicationInit Disabled
+FONCTION IIS-ASP Disabled
+FONCTION IIS-ASPNET Disabled
+FONCTION IIS-ASPNET45 Disabled
+FONCTION IIS-BasicAuthentication Disabled
+FONCTION IIS-CertProvider Disabled
+FONCTION IIS-CGI Disabled
+FONCTION IIS-ClientCertificateMappingAuthentication Disabled
+FONCTION IIS-CommonHttpFeatures Disabled
+FONCTION IIS-CustomLogging Disabled
+FONCTION IIS-DefaultDocument Disabled
+FONCTION IIS-DigestAuthentication Disabled
+FONCTION IIS-DirectoryBrowsing Disabled
+FONCTION IIS-FTPExtensibility Disabled
+FONCTION IIS-FTPServer Disabled
+FONCTION IIS-FTPSvc Disabled
+FONCTION IIS-HealthAndDiagnostics Disabled
+FONCTION IIS-HostableWebCore Disabled
+FONCTION IIS-HttpCompressionDynamic Disabled
+FONCTION IIS-HttpCompressionStatic Disabled
+FONCTION IIS-HttpErrors Disabled
+FONCTION IIS-HttpLogging Disabled
+FONCTION IIS-HttpRedirect Disabled
+FONCTION IIS-HttpTracing Disabled
+FONCTION IIS-IIS6ManagementCompatibility Disabled
+FONCTION IIS-IISCertificateMappingAuthentication Disabled
+FONCTION IIS-IPSecurity Disabled
+FONCTION IIS-ISAPIExtensions Disabled
+FONCTION IIS-ISAPIFilter Disabled
+FONCTION IIS-LegacyScripts Disabled
+FONCTION IIS-LoggingLibraries Disabled
+FONCTION IIS-ManagementConsole Disabled
+FONCTION IIS-ManagementScriptingTools Disabled
+FONCTION IIS-ManagementService Disabled
+FONCTION IIS-Metabase Disabled
+FONCTION IIS-NetFxExtensibility Disabled
+FONCTION IIS-NetFxExtensibility45 Disabled
+FONCTION IIS-ODBCLogging Disabled
+FONCTION IIS-Performance Disabled
+FONCTION IIS-RequestFiltering Disabled
+FONCTION IIS-RequestMonitor Disabled
+FONCTION IIS-Security Disabled
+FONCTION IIS-ServerSideIncludes Disabled
+FONCTION IIS-StaticContent Disabled
+FONCTION IIS-URLAuthorization Disabled
+FONCTION IIS-WebDAV Disabled
+FONCTION IIS-WebServer Disabled
+FONCTION IIS-WebServerManagementTools Disabled
+FONCTION IIS-WebServerRole Disabled
+FONCTION IIS-WebSockets Disabled
+FONCTION IIS-WindowsAuthentication Disabled
+FONCTION IIS-WMICompatibility Disabled
+FONCTION LegacyComponents Disabled
+FONCTION MediaPlayback Enabled
+FONCTION Microsoft-Hyper-V Disabled
+FONCTION Microsoft-Hyper-V-All Disabled
+FONCTION Microsoft-Hyper-V-Hypervisor Disabled
+FONCTION Microsoft-Hyper-V-Management-Clients Disabled
+FONCTION Microsoft-Hyper-V-Management-PowerShell Disabled
+FONCTION Microsoft-Hyper-V-Services Disabled
+FONCTION Microsoft-Hyper-V-Tools-All Disabled
+FONCTION Microsoft-RemoteDesktopConnection Enabled
+FONCTION Microsoft-Windows-Subsystem-Linux Disabled
+FONCTION MSMQ-ADIntegration Disabled
+FONCTION MSMQ-Container Disabled
+FONCTION MSMQ-DCOMProxy Disabled
+FONCTION MSMQ-HTTP Disabled
+FONCTION MSMQ-Multicast Disabled
+FONCTION MSMQ-Server Disabled
+FONCTION MSMQ-Triggers Disabled
+FONCTION MSRDC-Infrastructure Enabled
+FONCTION MultiPoint-Connector Disabled
+FONCTION MultiPoint-Connector-Services Disabled
+FONCTION MultiPoint-Tools Disabled
+FONCTION NetFx3 DisabledWithPayloadRemoved
+FONCTION NetFx4-AdvSrvs Enabled
+FONCTION NetFx4Extended-ASPNET45 Disabled
+FONCTION NFS-Administration Disabled
+FONCTION Printing-Foundation-Features Enabled
+FONCTION Printing-Foundation-InternetPrinting-Client Enabled
+FONCTION Printing-Foundation-LPDPrintService Disabled
+FONCTION Printing-Foundation-LPRPortMonitor Disabled
+FONCTION Printing-PrintToPDFServices-Features Enabled
+FONCTION Printing-XPSServices-Features Enabled
+FONCTION Recall DisabledWithPayloadRemoved
+FONCTION SearchEngine-Client-Package Enabled
+FONCTION ServicesForNFS-ClientOnly Disabled
+FONCTION SimpleTCP Disabled
+FONCTION SMB1Protocol Disabled
+FONCTION SMB1Protocol-Client Disabled
+FONCTION SMB1Protocol-Deprecation Disabled
+FONCTION SMB1Protocol-Server Disabled
+FONCTION SmbDirect Enabled
+FONCTION Sysmon Disabled
+FONCTION Sysmon-Service Disabled
+FONCTION TelnetClient Disabled
+FONCTION TFTP Disabled
+FONCTION TIFFIFilter Disabled
+FONCTION VirtualMachinePlatform Disabled
+FONCTION WAS-ConfigurationAPI Disabled
+FONCTION WAS-NetFxEnvironment Disabled
+FONCTION WAS-ProcessModel Disabled
+FONCTION WAS-WindowsActivationService Disabled
+FONCTION WCF-HTTP-Activation Disabled
+FONCTION WCF-HTTP-Activation45 Disabled
+FONCTION WCF-MSMQ-Activation45 Disabled
+FONCTION WCF-NonHTTP-Activation Disabled
+FONCTION WCF-Pipe-Activation45 Disabled
+FONCTION WCF-Services45 Enabled
+FONCTION WCF-TCP-Activation45 Disabled
+FONCTION WCF-TCP-PortSharing45 Enabled
+FONCTION Windows-Defender-Default-Definitions Enabled
+FONCTION Windows-Identity-Foundation Disabled
+FONCTION WindowsMediaPlayer Enabled
+FONCTION WorkFolders-Client Enabled
+LOGICIEL Adobe Acrobat (64-bit) 26.003.22210
+LOGICIEL AnyDesk ad 9.8.6
+LOGICIEL Copilot 159.0.4402.78
+LOGICIEL Google Chrome 159.0.8154.113
+LOGICIEL Logiciel Metier 5 
+LOGICIEL Microsoft 365 Apps for enterprise - fr-fr 16.0.20729.20116
+LOGICIEL Microsoft Edge 159.0.4402.78
+LOGICIEL Microsoft Edge WebView2 Runtime 159.0.4402.78
+LOGICIEL Microsoft OneDrive 26.218.1108.0006
+LOGICIEL Microsoft Visual C++ 2022 X64 Additional Runtime - 14.50.35719 14.50.35719
+LOGICIEL Microsoft Visual C++ 2022 X64 Minimum Runtime - 14.50.35719 14.50.35719
+LOGICIEL Microsoft Visual C++ 2022 X86 Additional Runtime - 14.50.35719 14.50.35719
+LOGICIEL Microsoft Visual C++ 2022 X86 Minimum Runtime - 14.50.35719 14.50.35719
+LOGICIEL Microsoft Visual C++ v14 Redistributable (x64) - 14.50.35719 14.50.35719.0
+LOGICIEL Microsoft Visual C++ v14 Redistributable (x86) - 14.50.35719 14.50.35719.0
+LOGICIEL Office 16 Click-to-Run Extensibility Component 16.0.20729.20052
+LOGICIEL Office 16 Click-to-Run Localization Component 16.0.20729.20052
+LOGICIEL VLC media player 3.0.24.0
+LOGICIEL WinRAR 7.23 (64-bit) 7.23.0
+MAJ KB5121794
+MAJ KB5135565
+MAJ KB5137299
+MAJ KB5143579
+PARE-FEU Domain True NotConfigured
+PARE-FEU Private True NotConfigured
+PARE-FEU Public True NotConfigured
+PILOTE prnms001.inf 10.0.19041.3636
+PILOTE prnms001.inf 10.0.26100.1
+PILOTE prnms006.inf 16.0.7629.4000
+PILOTE prnms009.inf 10.0.19041.3636
+PILOTE prnms009.inf 10.0.26100.4484
+PILOTE voiceclarityep_audio_component.inf 1.0.4.55794
+POINT MCIE - Mise a niveau terminee
+POINT Windows Update
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\PowerShell\1\ShellIds\Microsoft.PowerShell\ExecutionPolicy = RemoteSigned
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\PowerShell\1\ShellIds\Microsoft.PowerShell\Path = C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore\FirstRun = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore\LastIndex = 2
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore\RPSessionInterval = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore\SRInitDone = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore\SystemRestorePointCreationFrequency = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\AutoAdminLogon = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\AutoLogonCount = 7
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\AutoLogonSID = S-1-5-21-608278257-2318579110-995901216-1000
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\AutoRestartShell = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\Background = 0 0 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\CachedLogonsCount = 10
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\DebugServerCommand = no
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\DefaultDomainName = 
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\DefaultUserName = Client
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\DisableBackButton = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\DisableCad = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\DisableLockWorkstation = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\EnableFirstLogonAnimation = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\EnableSIHostIntegration = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\ForceUnlockLogon = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\LastUsedUsername = Client
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\LegalNoticeCaption = 
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\LegalNoticeText = 
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\PasswordExpiryWarning = 5
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\PowerdownAfterShutdown = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\PreCreateKnownFolders = {A520A1A4-1780-4FF6-BD18-167343C5AF16}
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\ReportBootOk = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\scremoveoption = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\Shell = explorer.exe
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\ShellAppRuntime = ShellAppRuntime.exe
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\ShellCritical = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\ShellInfrastructure = sihost.exe
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\SiHostCritical = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\SiHostReadyTimeOut = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\SiHostRestartCountLimit = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\SiHostRestartTimeGap = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\Userinit = C:\Windows\system32\userinit.exe,
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\VMApplet = SystemPropertiesPerformance.exe /pagefile
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\WinStationsDisabled = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Device Metadata\CheckBackMDNotRetrieved = 5
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Device Metadata\CheckBackMDRetrieved = 8
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Device Metadata\PreventDeviceMetadataFromNetwork = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AccessDeniedDialog = {100B4FC8-74C1-470F-B1B7-DD7B6BAE79BD}
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\ActiveSetupDisabled = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\ActiveSetupTaskOverride = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AsyncRunOnce = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\AsyncUpdatePCSettings = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\DisableAppInstallsOnFirstLogon = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\DisableResolveStoreCategories = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\DisableUpgradeCleanup = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\EarlyAppResolverStart = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\FileOpenDialog = {DC1C5A9C-E88A-4dde-A5A1-60F82A20AEF7}
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\GlobalAssocChangedCounter = 7
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\GlobalFolderSettings = {EF8AD2D1-AE36-11D1-B2D2-006097DF8C11}
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\IconUnderline = 2
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\ListViewPopupControl = {8be9f5ea-e746-4e47-ad57-3fb191ca1eed}
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\LVPopupSearchControl = {fccf70c8-f4d7-4d8b-8c17-cd6715e37fff}
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\MachineOobeUpdates = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\NoWaitOnRoamingPayloads = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\OpenFolderInNewTab = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\ShowRecommendations = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\SmartScreenEnabled = Off
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\TaskScheduler = {0f87369f-a4e5-4cfc-bd3e-73e6154572dd}
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\OOBE\SkipMachineOOBE = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\PersonalizationCSP\LockScreenImagePath = C:\Windows\Web\Wallpaper\MCIE\verrouillage-mcie.jpg
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\PersonalizationCSP\LockScreenImageStatus = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\PersonalizationCSP\LockScreenImageUrl = C:\Windows\Web\Wallpaper\MCIE\verrouillage-mcie.jpg
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\ActiveDesktop\NoAddingComponents = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\ActiveDesktop\NoComponents = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Attachments\ScanWithAntiVirus = 3
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection\AllowTelemetry = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection\MaxTelemetryAllowed = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer\ForceActiveDesktopOn = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer\NoActiveDesktop = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer\NoActiveDesktopChanges = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer\NoRecentDocsHistory = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Ext\CLSID\{1FD49718-1D00-4B19-AF5F-070AF6D5D54C} = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\NonEnum\{0DF44EAA-FF21-4412-828E-260A8728E7F1} = 32
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\NonEnum\{6DFD7C5C-2451-11d3-A299-00C04F8EF6AF} = 1073741857
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\NonEnum\{BDEADF00-C265-11D0-BCED-00A0C90AB50F} = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Servicing\FOD\Media.DolbyFeaturePack~~~~\OOBEComplete = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\ConsentPromptBehaviorAdmin = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\ConsentPromptBehaviorEnhancedAdmin = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\ConsentPromptBehaviorUser = 3
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\dontdisplaylastusername = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\DSCAutomationHostEnabled = 2
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\EnableCursorSuppression = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\EnableFullTrustStartupTasks = 2
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\EnableInstallerDetection = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\EnableLUA = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\EnableSecureUIAPaths = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\EnableUIADesktopToggle = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\EnableUwpStartupTasks = 2
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\EnableVirtualization = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\legalnoticecaption = 
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\legalnoticetext =  
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\PromptOnSecureDesktop = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\scforceoption = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\shutdownwithoutlogon = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\SupportFullTrustStartupTasks = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\SupportUwpStartupTasks = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\TypeOfAdminApprovalMode = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\UIPI\Clipboard\ExceptionFormats\CF_BITMAP = 2
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\UIPI\Clipboard\ExceptionFormats\CF_DIB = 8
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\UIPI\Clipboard\ExceptionFormats\CF_DIBV5 = 17
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\UIPI\Clipboard\ExceptionFormats\CF_OEMTEXT = 7
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\UIPI\Clipboard\ExceptionFormats\CF_PALETTE = 9
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\UIPI\Clipboard\ExceptionFormats\CF_TEXT = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\UIPI\Clipboard\ExceptionFormats\CF_UNICODETEXT = 13
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\undockwithoutlogon = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\ValidateAdminCodeSignatures = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\SecurityHealth = %windir%\system32\SecurityHealthSystray.exe
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Adobe\Adobe Acrobat\DC\FeatureLockDown\cDefaultExecMenuItems\tWhiteList = Close|GeneralInfo|Quit|FirstPage|PrevPage|NextPage|LastPage|ActualSize|FitPage|FitWidth|FitHeight|SinglePage|OneColumn|TwoPages|TwoColumns|ZoomViewIn|ZoomViewOut|ShowHideBookmarks|ShowHideThumbnails|Print|GoToPage|ZoomTo|GeneralPrefs|SaveAs|FullScreenMode|OpenOrganizer|Scan|Web2PDF:OpnURL|AcroSendMail:SendMail|Spelling:Check Spelling|PageSetup|Find|FindSearch|GoBack|GoForward|FitVisible|ShowHideArticles|ShowHideFileAttachment|ShowHideAnnotManager|ShowHideFields|ShowHideOptCont|ShowHideModelTree|ShowHideSignatures|InsertPages|ExtractPages|ReplacePages|DeletePages|CropPages|RotatePages|AddFileAttachment|FindCurrentBookmark|BookmarkShowLocation|GoBackDoc|GoForwardDoc|DocHelpUserGuide|HelpReader|rolReadPage|HandMenuItem|ZoomDragMenuItem|CollectionPreview|CollectionHome|CollectionDetails|CollectionShowRoot|&Pages|Co&ntent|&Forms|Action &Wizard|Recognize &Text|P&rotection|&Sign && Certify|Doc&ument Processing|Print Pro&duction|Ja&vaScript|&Accessibility|Analy&ze|&Annotations|D&rawing Markups|Revie&w
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Adobe\Adobe Acrobat\DC\FeatureLockDown\cDefaultFindAttachmentPerms\tSearchAttachmentsWhiteList = 3g2|3gp|3gpp|3gpp2|aac|ac3|aif|aiff|ani|asf|avi|bmp|cdr|cur|divx|djvu|doc|docx|dv|emf|eps|flv|f4v|gif|ico|iff|jbig2|jp2|jpeg|jpg|m2v|m4a|m4b|m4p|m4v|mid|mkv|mov|mpa|mp2|mp3|mp4|mts|nsv|ogg|ogm|ogv|pbm|pgm|png|ppm|ppt|pptx|ps|psd|qt|rtf|riff|svg|tif|ts|txt|ram|rm|rmvb|vob|wav|wma|wmf|wmv|xmb|xls|xlsx
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Adobe\Adobe Acrobat\DC\FeatureLockDown\cDefaultLaunchAttachmentPerms\tBuiltInPermList = version:1|.ade:3|.adp:3|.app:3|.arc:3|.arj:3|.asp:3|.bas:3|.bat:3|.bz:3|.bz2:3|.cab:3|.chm:3|.class:3|.cmd:3|.com:3|.command:3|.cpl:3|.crt:3|.csh:3|.desktop:3|.dll:3|.exe:3|.fxp:3|.gz:3|.hex:3|.hlp:3|.hqx:3|.hta:3|.inf:3|.ini:3|.ins:3|.isp:3|.its:3|.job:3|.js:3|.jse:3|.ksh:3|.lnk:3|.lzh:3|.mad:3|.maf:3|.mag:3|.mam:3|.maq:3|.mar:3|.mas:3|.mat:3|.mau:3|.mav:3|.maw:3|.mda:3|.mdb:3|.mde:3|.mdt:3|.mdw:3|.mdz:3|.msc:3|.msi:3|.msp:3|.mst:3|.ocx:3|.ops:3|.pcd:3|.pi:3|.pif:3|.prf:3|.prg:3|.pst:3|.rar:3|.reg:3|.scf:3|.scr:3|.sct:3|.sea:3|.shb:3|.shs:3|.sit:3|.tar:3|.taz:3|.tgz:3|.tmp:3|.url:3|.vb:3|.vbe:3|.vbs:3|.vsmacros:3|.vss:3|.vst:3|.vsw:3|.webloc:3|.ws:3|.wsc:3|.wsf:3|.wsh:3|.z:3|.zip:3|.zlo:3|.zoo:3|.pdf:2|.fdf:2|.jar:3|.pkg:3|.tool:3|.term:3|.acm:3|.asa:3|.aspx:3|.ax:3|.ad:3|.application:3|.asx:3|.cer:3|.cfg:3|.chi:3|.class:3|.clb:3|.cnt:3|.cnv:3|.cpx:3|.crx:3|.der:3|.drv:3|.fon:3|.gadget:3|.grp:3|.htt:3|.ime:3|.jnlp:3|.local:3|.manifest:3|.mmc:3|.mof:3|.msh:3|.msh1:3|.msh2:3|.mshxml:3|.msh1xml:3|.msh2xml:3|.mui:3|.nls:3|.pl:3|.perl:3|.plg:3|.ps1:3|.ps2:3|.ps1xml:3|.ps2xml:3|.psc1:3|.psc2:3|.py:3|.pyc:3|.pyo:3|.pyd:3|.rb:3|.sys:3|.tlb:3|.tsp:3|.xbap:3|.xnk:3|.xpi:3|.air:3|.appref-ms:3|.desklink:3|.glk:3|.library-ms:3|.mapimail:3|.mydocs:3|.sct:3|.search-ms:3|.searchConnector-ms:3|.vxd:3|.website:3|.zfsendtotarget:3
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Adobe\Adobe Acrobat\DC\FeatureLockDown\cDefaultLaunchURLPerms\tFlashContentSchemeWhiteList = http|https|ftp|rtmp|rtmpe|rtmpt|rtmpte|rtmps|mailto
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Adobe\Adobe Acrobat\DC\FeatureLockDown\cDefaultLaunchURLPerms\tSchemePerms = version:2|shell:3|hcp:3|ms-help:3|ms-its:3|ms-itss:3|its:3|mk:3|mhtml:3|help:3|disk:3|afp:3|disks:3|telnet:3|ssh:3|acrobat:2|mailto:2|file:1|rlogin:3|javascript:4|data:3|jar:3|vbscript:3
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Adobe\Adobe Acrobat\DC\FeatureLockDown\cDefaultLaunchURLPerms\tSponsoredContentSchemeWhiteList = http|https
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Google\Chrome\BookmarkBarEnabled = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Google\Chrome\ExtensionSettings = {"gighmmpiobklfepjocnamgkkbiglidom":{"installation_mode":"force_installed","update_url":"https://clients2.google.com/service/update2/crx","toolbar_pin":"force_pinned"}}
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Dsh\AllowNewsAndInterests = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Edge\BackgroundModeEnabled = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Edge\HideFirstRunExperience = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Edge\SmartScreenEnabled = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Edge\SmartScreenPuaEnabled = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Edge\StartupBoostEnabled = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\EdgeUpdate\CreateDesktopShortcutDefault = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Peernet\Disabled = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\TPM\OSManagedAuthLevel = 5
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows NT\Printers\DriverRanking\UseWindowsReadyPrintDriverRanking = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services\Client\fEnableUsbBlockDeviceBySetupClass = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services\Client\fEnableUsbNoAckIsochWriteToDevice = 80
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services\Client\fEnableUsbSelectDeviceByInterface = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services\Client\UsbBlockDeviceBySetupClasses\1000 = {3376f4ce-ff8d-40a2-a80f-bb4359d1415c}
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services\Client\UsbSelectDeviceByInterfaces\1000 = {6bdd1fc6-810f-11d0-bec7-08002be2092f}
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows NT\Windows File Protection\KnownDllList = nlhtml.dll
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\Appx\MdmHosts = ^(?:[^\/]*)\.MANAGE[^\.]*\.(MICROSOFT\.(COM|US)|MICROSOFTONLINE\.CN)$
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\CloudContent\DisableCloudOptimizedContent = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\CloudContent\DisableWindowsConsumerFeatures = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\Internet Settings\CallLegacyWCMPolicies = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\DataCollection\AllowTelemetry = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\Device Metadata\PreventDeviceMetadataFromNetwork = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\EnhancedStorageDevices\TCGSecurityActivationDisabled = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\Explorer\DisableSearchBoxSuggestions = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\Network Connections\NC_PersonalFirewallConfig = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\NetworkConnectivityStatusIndicator\ = 
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\safer\codeidentifiers\authenticodeenabled = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\SettingSync\EnableBackupForWin8Apps = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\System\EnableSmartScreen = 0
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WcmSvc\Local\WCMPresent = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsAI\DisableAIDataAnalysis = 1
+REG HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WorkplaceJoin\ = 
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\BitLocker\PreventDeviceEncryption = 1
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\CI\Policy\EmodePolicyRequired = 0
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\CI\Policy\SAC_PreviousState = -1
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\CI\Policy\SkuPolicyRequired = 0
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\CI\Policy\VerifiedAndReputablePolicyState = 0
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\CrashControl\AutoReboot = 1
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\CrashControl\CrashDumpEnabled = 3
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\CrashControl\DumpFile = %SystemRoot%\MEMORY.DMP
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\CrashControl\DumpFilters = dumpfve.sys
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\CrashControl\DumpLogLevel = 0
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\CrashControl\EnableLogFile = 1
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\CrashControl\LogEvent = 1
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\CrashControl\MinidumpDir = %SystemRoot%\Minidump
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\CrashControl\MinidumpsCount = 5
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\CrashControl\Overwrite = 1
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Remote Assistance\CreateEncryptedOnlyTickets = 0
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Remote Assistance\fAllowFullControl = 1
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Remote Assistance\fAllowToGetHelp = 0
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Remote Assistance\fEnableChatControl = 1
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Remote Assistance\MaxTicketExpiry = 6
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Remote Assistance\MaxTicketExpiryUnits = 1
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\Power\AcPolicy = octets(232)
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\Power\AcProcessorPolicy = octets(76)
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\Power\BootmgrUserInputTime = 0
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\Power\DcPolicy = octets(232)
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\Power\DcProcessorPolicy = octets(76)
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\Power\FwPOSTTime = 0
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\Power\HBFlagsSwitch = 1
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\Power\HiberbootEnabled = 0
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\Power\POSTTime = 455
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\Power\PowerSettingProfile = 0
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\Power\SleepStudyDeviceAccountingLevel = 4
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\Power\SystemPowerPolicy = octets(232)
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\Power\WatchdogResumeTimeout = 120
+REG HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\Power\WatchdogSleepTimeout = 300
+REG HKEY_LOCAL_MACHINE\SYSTEM\Setup\MoSetup\AllowUpgradesWithUnsupportedTPMOrCPU = 1
+REG HKEY_LOCAL_MACHINE\SYSTEM\Setup\MoSetup\CorrelationVector = 7DiqBlhCk0aa+9nO.20
+REG HKEY_USERS\SID\Control Panel\Colors\ActiveBorder = 180 180 180
+REG HKEY_USERS\SID\Control Panel\Colors\ActiveTitle = 153 180 209
+REG HKEY_USERS\SID\Control Panel\Colors\AppWorkspace = 171 171 171
+REG HKEY_USERS\SID\Control Panel\Colors\Background = 0 0 0
+REG HKEY_USERS\SID\Control Panel\Colors\ButtonAlternateFace = 0 0 0
+REG HKEY_USERS\SID\Control Panel\Colors\ButtonDkShadow = 105 105 105
+REG HKEY_USERS\SID\Control Panel\Colors\ButtonFace = 240 240 240
+REG HKEY_USERS\SID\Control Panel\Colors\ButtonHilight = 255 255 255
+REG HKEY_USERS\SID\Control Panel\Colors\ButtonLight = 227 227 227
+REG HKEY_USERS\SID\Control Panel\Colors\ButtonShadow = 160 160 160
+REG HKEY_USERS\SID\Control Panel\Colors\ButtonText = 0 0 0
+REG HKEY_USERS\SID\Control Panel\Colors\GradientActiveTitle = 185 209 234
+REG HKEY_USERS\SID\Control Panel\Colors\GradientInactiveTitle = 215 228 242
+REG HKEY_USERS\SID\Control Panel\Colors\GrayText = 109 109 109
+REG HKEY_USERS\SID\Control Panel\Colors\Hilight = 0 120 212
+REG HKEY_USERS\SID\Control Panel\Colors\HilightText = 255 255 255
+REG HKEY_USERS\SID\Control Panel\Colors\HotTrackingColor = 0 102 204
+REG HKEY_USERS\SID\Control Panel\Colors\InactiveBorder = 244 247 252
+REG HKEY_USERS\SID\Control Panel\Colors\InactiveTitle = 191 205 219
+REG HKEY_USERS\SID\Control Panel\Colors\InactiveTitleText = 0 0 0
+REG HKEY_USERS\SID\Control Panel\Colors\InfoText = 0 0 0
+REG HKEY_USERS\SID\Control Panel\Colors\InfoWindow = 255 255 225
+REG HKEY_USERS\SID\Control Panel\Colors\Menu = 240 240 240
+REG HKEY_USERS\SID\Control Panel\Colors\MenuBar = 240 240 240
+REG HKEY_USERS\SID\Control Panel\Colors\MenuHilight = 0 120 212
+REG HKEY_USERS\SID\Control Panel\Colors\MenuText = 0 0 0
+REG HKEY_USERS\SID\Control Panel\Colors\Scrollbar = 200 200 200
+REG HKEY_USERS\SID\Control Panel\Colors\TitleText = 0 0 0
+REG HKEY_USERS\SID\Control Panel\Colors\Window = 255 255 255
+REG HKEY_USERS\SID\Control Panel\Colors\WindowFrame = 100 100 100
+REG HKEY_USERS\SID\Control Panel\Colors\WindowText = 0 0 0
+REG HKEY_USERS\SID\Control Panel\Desktop\BlockSendInputResets = 0
+REG HKEY_USERS\SID\Control Panel\Desktop\CaretTimeout = 5000
+REG HKEY_USERS\SID\Control Panel\Desktop\CaretWidth = 1
+REG HKEY_USERS\SID\Control Panel\Desktop\ClickLockTime = 1200
+REG HKEY_USERS\SID\Control Panel\Desktop\CoolSwitchColumns = 7
+REG HKEY_USERS\SID\Control Panel\Desktop\CoolSwitchRows = 3
+REG HKEY_USERS\SID\Control Panel\Desktop\CursorBlinkRate = 530
+REG HKEY_USERS\SID\Control Panel\Desktop\DockMoving = 1
+REG HKEY_USERS\SID\Control Panel\Desktop\DpiScalingVer = 4096
+REG HKEY_USERS\SID\Control Panel\Desktop\DragFromMaximize = 1
+REG HKEY_USERS\SID\Control Panel\Desktop\DragFullWindows = 0
+REG HKEY_USERS\SID\Control Panel\Desktop\DragHeight = 4
+REG HKEY_USERS\SID\Control Panel\Desktop\DragWidth = 4
+REG HKEY_USERS\SID\Control Panel\Desktop\FocusBorderHeight = 1
+REG HKEY_USERS\SID\Control Panel\Desktop\FocusBorderWidth = 1
+REG HKEY_USERS\SID\Control Panel\Desktop\FontSmoothing = 2
+REG HKEY_USERS\SID\Control Panel\Desktop\FontSmoothingGamma = 0
+REG HKEY_USERS\SID\Control Panel\Desktop\FontSmoothingOrientation = 1
+REG HKEY_USERS\SID\Control Panel\Desktop\FontSmoothingType = 2
+REG HKEY_USERS\SID\Control Panel\Desktop\ForegroundFlashCount = 7
+REG HKEY_USERS\SID\Control Panel\Desktop\ForegroundLockTimeout = 200000
+REG HKEY_USERS\SID\Control Panel\Desktop\LastUpdated = -1
+REG HKEY_USERS\SID\Control Panel\Desktop\LeftOverlapChars = 3
+REG HKEY_USERS\SID\Control Panel\Desktop\LockScreenAutoLockActive = 0
+REG HKEY_USERS\SID\Control Panel\Desktop\MaxMonitorDimension = 1280
+REG HKEY_USERS\SID\Control Panel\Desktop\MaxVirtualDesktopDimension = 1280
+REG HKEY_USERS\SID\Control Panel\Desktop\MenuShowDelay = 400
+REG HKEY_USERS\SID\Control Panel\Desktop\MouseWheelRouting = 2
+REG HKEY_USERS\SID\Control Panel\Desktop\PaintDesktopVersion = 0
+REG HKEY_USERS\SID\Control Panel\Desktop\Pattern = 0
+REG HKEY_USERS\SID\Control Panel\Desktop\RightOverlapChars = 3
+REG HKEY_USERS\SID\Control Panel\Desktop\ScreenSaveActive = 1
+REG HKEY_USERS\SID\Control Panel\Desktop\SnapSizing = 1
+REG HKEY_USERS\SID\Control Panel\Desktop\TileWallpaper = 0
+REG HKEY_USERS\SID\Control Panel\Desktop\TranscodedImageCache = octets(800)
+REG HKEY_USERS\SID\Control Panel\Desktop\TranscodedImageCount = 1
+REG HKEY_USERS\SID\Control Panel\Desktop\UserPreferencesMask = octets(8)
+REG HKEY_USERS\SID\Control Panel\Desktop\WallPaper = C:\Windows\Web\Wallpaper\MCIE\logo-mcie-07.jpg
+REG HKEY_USERS\SID\Control Panel\Desktop\WallpaperOriginX = 0
+REG HKEY_USERS\SID\Control Panel\Desktop\WallpaperOriginY = 0
+REG HKEY_USERS\SID\Control Panel\Desktop\WallpaperStyle = 0
+REG HKEY_USERS\SID\Control Panel\Desktop\WheelScrollChars = 3
+REG HKEY_USERS\SID\Control Panel\Desktop\WheelScrollLines = 3
+REG HKEY_USERS\SID\Control Panel\Desktop\Win8DpiScaling = 0
+REG HKEY_USERS\SID\Control Panel\Desktop\WindowArrangementActive = 1
+REG HKEY_USERS\SID\Control Panel\Desktop\WindowMetrics\AppliedDPI = 96
+REG HKEY_USERS\SID\Control Panel\Desktop\WindowMetrics\BorderWidth = -15
+REG HKEY_USERS\SID\Control Panel\Desktop\WindowMetrics\CaptionFont = octets(92)
+REG HKEY_USERS\SID\Control Panel\Desktop\WindowMetrics\CaptionHeight = -330
+REG HKEY_USERS\SID\Control Panel\Desktop\WindowMetrics\CaptionWidth = -330
+REG HKEY_USERS\SID\Control Panel\Desktop\WindowMetrics\IconFont = octets(92)
+REG HKEY_USERS\SID\Control Panel\Desktop\WindowMetrics\IconSpacing = -1395
+REG HKEY_USERS\SID\Control Panel\Desktop\WindowMetrics\IconTitleWrap = 1
+REG HKEY_USERS\SID\Control Panel\Desktop\WindowMetrics\IconVerticalSpacing = -1125
+REG HKEY_USERS\SID\Control Panel\Desktop\WindowMetrics\MenuFont = octets(92)
+REG HKEY_USERS\SID\Control Panel\Desktop\WindowMetrics\MenuHeight = -285
+REG HKEY_USERS\SID\Control Panel\Desktop\WindowMetrics\MenuWidth = -285
+REG HKEY_USERS\SID\Control Panel\Desktop\WindowMetrics\MessageFont = octets(92)
+REG HKEY_USERS\SID\Control Panel\Desktop\WindowMetrics\MinAnimate = 0
+REG HKEY_USERS\SID\Control Panel\Desktop\WindowMetrics\PaddedBorderWidth = -60
+REG HKEY_USERS\SID\Control Panel\Desktop\WindowMetrics\ScrollHeight = -255
+REG HKEY_USERS\SID\Control Panel\Desktop\WindowMetrics\ScrollWidth = -255
+REG HKEY_USERS\SID\Control Panel\Desktop\WindowMetrics\Shell Icon Size = 32
+REG HKEY_USERS\SID\Control Panel\Desktop\WindowMetrics\SmCaptionFont = octets(92)
+REG HKEY_USERS\SID\Control Panel\Desktop\WindowMetrics\SmCaptionHeight = -330
+REG HKEY_USERS\SID\Control Panel\Desktop\WindowMetrics\SmCaptionWidth = -330
+REG HKEY_USERS\SID\Control Panel\Desktop\WindowMetrics\StatusFont = octets(92)
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager\ContentDeliveryAllowed = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager\FeatureManagementEnabled = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager\IdentityProvider = {ED4515F3-DA33-4717-9228-3D8668614BE6}
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager\OemPreInstalledAppsEnabled = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager\PreInstalledAppsEnabled = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager\PreInstalledAppsEverEnabled = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager\RotatingLockScreenEnabled = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager\RotatingLockScreenOverlayEnabled = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager\SilentInstalledAppsEnabled = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager\SlideshowEnabled = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager\SoftLandingEnabled = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager\SubscribedContent-310093Enabled = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager\SubscribedContent-338388Enabled = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager\SubscribedContent-338389Enabled = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager\SystemPaneSuggestionsEnabled = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\AutoCheckSelect = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\DisablePreviewDesktop = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\DontPrettyPath = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\Filter = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\Hidden = 2
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\HideFileExt = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\HideIcons = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\IconsOnly = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\ListviewAlphaSelect = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\ListviewShadow = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\MapNetDrvBtn = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\OnboardUnpinCortana = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\ReindexedProfile = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\SeparateProcess = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\ServerAdminUI = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\ShellMigrationLevel = 3
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\ShowCompColor = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\ShowCopilotButton = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\ShowCortanaButton = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\ShowInfoTip = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\ShowStatusBar = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\ShowSuperHidden = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\ShowTaskViewButton = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\ShowTypeOverlay = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\Start_SearchFiles = 2
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\StartMenuInit = 13
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\StartShownOnUpgrade = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\StoreAppsOnTaskbar = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\TaskbarAnimations = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\TaskbarAutoHideInTabletMode = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\TaskbarMn = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\TaskbarSizeMove = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\TaskbarSmallIcons = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\TaskbarStateLastRun = octets(8)
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\WebView = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\WinXMigrationLevel = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel\{018D5C66-4533-4307-9B53-224DE2ED1FE6} = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel\{20D04FE0-3AEA-1069-A2D8-08002B30309D} = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel\{645FF040-5081-101B-9F08-00AA002F954E} = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects\AnimateMinMax\DefaultApplied = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects\ComboBoxAnimation\DefaultApplied = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects\ControlAnimations\DefaultApplied = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects\CursorShadow\DefaultApplied = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects\DragFullWindows\DefaultApplied = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects\DropShadow\DefaultApplied = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects\DWMAeroPeekEnabled\DefaultApplied = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects\DWMEnabled\DefaultApplied = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects\DWMSaveThumbnailEnabled\DefaultApplied = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects\ListBoxSmoothScrolling\DefaultApplied = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects\ListviewAlphaSelect\DefaultApplied = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects\ListviewShadow\DefaultApplied = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects\MenuAnimation\DefaultApplied = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects\SelectionFade\DefaultApplied = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects\TaskbarAnimations\DefaultApplied = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects\Themes\DefaultApplied = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects\ThumbnailsOrIcon\DefaultApplied = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects\TooltipAnimation\DefaultApplied = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects\VisualFXSetting = 3
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Wallpapers\BackgroundHistoryPath0 = C:\Windows\Web\Wallpaper\MCIE\logo-mcie-07.jpg
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Wallpapers\BackgroundHistoryPath1 = C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\DesktopSpotlight\Assets\Images\image_1.jpg
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Wallpapers\BackgroundHistoryPath2 = C:\Windows\web\wallpaper\Windows\img0.jpg
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Explorer\Wallpapers\BackgroundType = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.SystemToast.SecurityAndMaintenance\Enabled = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Search\BingFlightAssignments = 
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Search\CortanaStateLastRun = octets(8)
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Search\InstalledPackagedAppsRevision = {0CC2AAAA-8240-46CD-A99F-3265AC9410CD}
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Search\InstalledWin32AppsRevision = {6AE58228-D1A1-4D99-B898-37E0069C00CE}
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Search\IsWebView2 = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Search\SearchboxTaskbarMode = 2
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Search\SearchboxTaskbarModeCache = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Search\SnrBundleVersion = 2026.08.03.71477824
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Search\UsingFallbackBundle = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Search\WebControlSecondaryStatus = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Search\WebControlStatus = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Search\WebView2RuntimeVersionType = 2
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Search\WebView2Version = 159.0.4402.78
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Search\WebViewBundleType = 2
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Search\WebViewNavigationInProgress = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize\AppsUseLightTheme = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize\ColorPrevalence = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize\EnableTransparency = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize\SystemUsesLightTheme = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement\ScoobeSystemSettingEnabled = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\DWM\AccentColor = -2852864
+REG HKEY_USERS\SID\Software\Microsoft\Windows\DWM\AlwaysHibernateThumbnails = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\DWM\ColorizationAfterglow = -1006602028
+REG HKEY_USERS\SID\Software\Microsoft\Windows\DWM\ColorizationAfterglowBalance = 10
+REG HKEY_USERS\SID\Software\Microsoft\Windows\DWM\ColorizationBlurBalance = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\DWM\ColorizationColor = -1006602028
+REG HKEY_USERS\SID\Software\Microsoft\Windows\DWM\ColorizationColorBalance = 89
+REG HKEY_USERS\SID\Software\Microsoft\Windows\DWM\ColorizationGlassAttribute = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\DWM\ColorPrevalence = 0
+REG HKEY_USERS\SID\Software\Microsoft\Windows\DWM\Composition = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\DWM\EnableAeroPeek = 1
+REG HKEY_USERS\SID\Software\Microsoft\Windows\DWM\EnableWindowColorization = 0
+SERVICE AarSvc Manual
+SERVICE AdobeARMservice Auto
+SERVICE ADPSvc Manual
+SERVICE ALG Manual
+SERVICE AnyDesk Auto
+SERVICE AppIDSvc Manual
+SERVICE Appinfo Manual
+SERVICE AppMgmt Manual
+SERVICE AppReadiness Manual
+SERVICE AppVClient Disabled
+SERVICE AppXSvc Auto
+SERVICE ApxSvc Manual
+SERVICE AssignedAccessManagerSvc Manual
+SERVICE AudioEndpointBuilder Auto
+SERVICE Audiosrv Auto
+SERVICE autotimesvc Manual
+SERVICE AxInstSV Manual
+SERVICE BcastDVRUserService Manual
+SERVICE BDESVC Manual
+SERVICE BFE Auto
+SERVICE BITS Auto
+SERVICE BluetoothUserService Manual
+SERVICE BrokerInfrastructure Auto
+SERVICE BTAGService Manual
+SERVICE BthAvctpSvc Manual
+SERVICE bthserv Manual
+SERVICE camsvc Auto
+SERVICE CaptureService Manual
+SERVICE cbdhsvc Auto
+SERVICE CDPSvc Auto
+SERVICE CDPUserSvc Auto
+SERVICE CertPropSvc Manual
+SERVICE ClickToRunSvc Auto
+SERVICE ClipSVC Manual
+SERVICE CloudBackupRestoreSvc Manual
+SERVICE cloudidsvc Manual
+SERVICE COMSysApp Manual
+SERVICE ConsentUxUserSvc Manual
+SERVICE CoreMessagingRegistrar Auto
+SERVICE CredentialEnrollmentManagerUserSvc Manual
+SERVICE CryptSvc Auto
+SERVICE CscService Manual
+SERVICE DcomLaunch Auto
+SERVICE dcsvc Manual
+SERVICE defragsvc Manual
+SERVICE DeviceAssociationBrokerSvc Manual
+SERVICE DeviceAssociationService Manual
+SERVICE DeviceInstall Manual
+SERVICE DevicePickerUserSvc Manual
+SERVICE DevicesFlowUserSvc Manual
+SERVICE DevQueryBroker Manual
+SERVICE Dhcp Auto
+SERVICE diagsvc Manual
+SERVICE DiagTrack Auto
+SERVICE DialogBlockingService Disabled
+SERVICE DispBrokerDesktopSvc Auto
+SERVICE DisplayEnhancementService Manual
+SERVICE DmEnrollmentSvc Manual
+SERVICE dmwappushservice Manual
+SERVICE Dnscache Auto
+SERVICE DoSvc Auto
+SERVICE dot3svc Manual
+SERVICE DPS Auto
+SERVICE DsmSvc Manual
+SERVICE DsSvc Manual
+SERVICE DusmSvc Auto
+SERVICE EapHost Manual
+SERVICE edgeupdate Auto
+SERVICE edgeupdatem Manual
+SERVICE EFS Manual
+SERVICE embeddedmode Manual
+SERVICE EntAppSvc Manual
+SERVICE EventLog Auto
+SERVICE EventSystem Auto
+SERVICE fdPHost Manual
+SERVICE FDResPub Manual
+SERVICE fhsvc Manual
+SERVICE FontCache Auto
+SERVICE FrameServer Manual
+SERVICE FrameServerMonitor Manual
+SERVICE GameInputSvc Manual
+SERVICE GoogleChromeElevationService Manual
+SERVICE GoogleUpdaterInternalService160.0.8193.0 Auto
+SERVICE GoogleUpdaterService160.0.8193.0 Auto
+SERVICE gpsvc Auto
+SERVICE GraphicsPerfSvc Manual
+SERVICE hidserv Manual
+SERVICE hpatchmon Manual
+SERVICE HvHost Manual
+SERVICE icssvc Manual
+SERVICE IKEEXT Manual
+SERVICE InstallService Manual
+SERVICE InventorySvc Auto
+SERVICE iphlpsvc Auto
+SERVICE IpxlatCfgSvc Manual
+SERVICE IsolationSession Manual
+SERVICE IsoSessionCore Manual
+SERVICE KeyIso Manual
+SERVICE KtmRm Manual
+SERVICE LanmanServer Auto
+SERVICE LanmanWorkstation Auto
+SERVICE lfsvc Manual
+SERVICE LicenseManager Manual
+SERVICE lltdsvc Manual
+SERVICE lmhosts Manual
+SERVICE LocalKdc Manual
+SERVICE LSM Auto
+SERVICE LxpSvc Manual
+SERVICE MapsBroker Auto
+SERVICE McmSvc Manual
+SERVICE McpManagementService Manual
+SERVICE MDCoreSvc Auto
+SERVICE MessagingService Manual
+SERVICE MicrosoftCopilotElevationService Manual
+SERVICE MicrosoftEdgeElevationService Manual
+SERVICE midisrv Manual
+SERVICE mpssvc Auto
+SERVICE MSDTC Manual
+SERVICE MSiSCSI Manual
+SERVICE msiserver Manual
+SERVICE MsKeyboardFilter Disabled
+SERVICE NaturalAuthentication Manual
+SERVICE NcaSvc Manual
+SERVICE NcbService Manual
+SERVICE NcdAutoSetup Manual
+SERVICE Netlogon Manual
+SERVICE Netman Manual
+SERVICE netprofm Manual
+SERVICE NetSetupSvc Manual
+SERVICE NetTcpPortSharing Disabled
+SERVICE NgcCtnrSvc Manual
+SERVICE NgcSvc Manual
+SERVICE NlaSvc Manual
+SERVICE NPSMSvc Manual
+SERVICE nsi Auto
+SERVICE OneSyncSvc Manual
+SERVICE P9RdrService Manual
+SERVICE PcaSvc Auto
+SERVICE PeerDistSvc Manual
+SERVICE PenService Manual
+SERVICE PerfHost Manual
+SERVICE PhoneSvc Manual
+SERVICE PimIndexMaintenanceSvc Manual
+SERVICE pla Manual
+SERVICE PlugPlay Manual
+SERVICE PlutonQcService Manual
+SERVICE PolicyAgent Manual
+SERVICE Power Auto
+SERVICE PrintDeviceConfigurationService Manual
+SERVICE PrintNotify Manual
+SERVICE PrintScanBrokerService Manual
+SERVICE PrintWorkflowUserSvc Manual
+SERVICE ProfSvc Auto
+SERVICE PushToInstall Manual
+SERVICE QWAVE Manual
+SERVICE RasAuto Manual
+SERVICE RasMan Manual
+SERVICE refsdedupsvc Manual
+SERVICE RemoteAccess Disabled
+SERVICE RemoteRegistry Disabled
+SERVICE RetailDemo Manual
+SERVICE RmSvc Manual
+SERVICE RpcEptMapper Auto
+SERVICE RpcLocator Manual
+SERVICE RpcSs Auto
+SERVICE SamSs Auto
+SERVICE SCardSvr Manual
+SERVICE ScDeviceEnum Manual
+SERVICE Schedule Auto
+SERVICE SCPolicySvc Manual
+SERVICE SDRSVC Manual
+SERVICE seclogon Manual
+SERVICE SecurityHealthService Manual
+SERVICE SEMgrSvc Manual
+SERVICE SENS Auto
+SERVICE Sense Manual
+SERVICE SensorDataService Manual
+SERVICE SensorService Manual
+SERVICE SensrSvc Manual
+SERVICE SessionEnv Manual
+SERVICE SharedAccess Manual
+SERVICE ShellHWDetection Auto
+SERVICE shpamsvc Disabled
+SERVICE smphost Manual
+SERVICE SmsRouter Manual
+SERVICE SNMPTrap Manual
+SERVICE Spooler Auto
+SERVICE sppsvc Auto
+SERVICE SSDPSRV Manual
+SERVICE ssh-agent Disabled
+SERVICE SstpSvc Manual
+SERVICE StateRepository Auto
+SERVICE StiSvc Manual
+SERVICE StorSvc Auto
+SERVICE svsvc Manual
+SERVICE swprv Manual
+SERVICE SysMain Auto
+SERVICE SystemEventsBroker Auto
+SERVICE TapiSrv Manual
+SERVICE TermService Manual
+SERVICE TextInputManagementService Auto
+SERVICE Themes Auto
+SERVICE TieringEngineService Manual
+SERVICE TimeBrokerSvc Manual
+SERVICE TokenBroker Manual
+SERVICE TrkWks Auto
+SERVICE TroubleshootingSvc Manual
+SERVICE TrustedInstaller Manual
+SERVICE tzautoupdate Disabled
+SERVICE UdkUserSvc Manual
+SERVICE UevAgentService Disabled
+SERVICE UmRdpService Manual
+SERVICE UnistoreSvc Manual
+SERVICE upnphost Manual
+SERVICE UserDataSvc Manual
+SERVICE UserManager Auto
+SERVICE UsoSvc Auto
+SERVICE VaultSvc Manual
+SERVICE vds Manual
+SERVICE vmicguestinterface Manual
+SERVICE vmicheartbeat Manual
+SERVICE vmickvpexchange Manual
+SERVICE vmicrdv Manual
+SERVICE vmicshutdown Manual
+SERVICE vmictimesync Manual
+SERVICE vmicvmsession Manual
+SERVICE vmicvss Manual
+SERVICE VSS Manual
+SERVICE W32Time Manual
+SERVICE WaaSMedicSvc Manual
+SERVICE WalletService Manual
+SERVICE WarpJITSvc Manual
+SERVICE wbengine Manual
+SERVICE WbioSrvc Manual
+SERVICE Wcmsvc Auto
+SERVICE wcncsvc Manual
+SERVICE WdiServiceHost Manual
+SERVICE WdiSystemHost Manual
+SERVICE WdNisSvc Manual
+SERVICE WebClient Manual
+SERVICE webthreatdefsvc Manual
+SERVICE webthreatdefusersvc Auto
+SERVICE Wecsvc Manual
+SERVICE WEPHOSTSVC Manual
+SERVICE wercplsupport Manual
+SERVICE WerSvc Manual
+SERVICE WFDSConMgrSvc Manual
+SERVICE whesvc Auto
+SERVICE WiaRpc Manual
+SERVICE WinDefend Auto
+SERVICE WinHttpAutoProxySvc Manual
+SERVICE Winmgmt Auto
+SERVICE WinRM Manual
+SERVICE wisvc Manual
+SERVICE WlanSvc Manual
+SERVICE wlidsvc Manual
+SERVICE wlpasvc Manual
+SERVICE WManSvc Manual
+SERVICE wmiApSrv Manual
+SERVICE WMPNetworkSvc Manual
+SERVICE workfolderssvc Manual
+SERVICE WpcMonSvc Manual
+SERVICE WPDBusEnum Manual
+SERVICE WpnService Auto
+SERVICE WpnUserService Auto
+SERVICE WSAIFabricSvc Auto
+SERVICE wscsvc Auto
+SERVICE WSearch Auto
+SERVICE wuappupsvc Manual
+SERVICE wuauserv Manual
+SERVICE wuqisvc Manual
+SERVICE WwanSvc Manual
+SERVICE XblAuthManager Manual
+SERVICE XblGameSave Manual
+SERVICE XboxGipSvc Manual
+SERVICE XboxNetApiSvc Manual
+SERVICE ZTHELPER Manual
+TACHE \Adobe Acrobat Update Task 
+TACHE \essai 
+TACHE \GoogleSystem\GoogleUpdater\GoogleUpdaterTaskSystem160.0.8193.0 
+TACHE \Microsoft\Office\Office Actions Server 
+TACHE \Microsoft\Office\Office Automatic Updates 2.0 
+TACHE \Microsoft\Office\Office Background Push Maintenance 
+TACHE \Microsoft\Office\Office ClickToRun Service Monitor 
+TACHE \Microsoft\Office\Office Feature Updates 
+TACHE \Microsoft\Office\Office Feature Updates C2R Client 
+TACHE \Microsoft\Office\Office Feature Updates C2R Client Logon 
+TACHE \Microsoft\Office\Office Feature Updates Logon 
+TACHE \Microsoft\Office\Office Performance Monitor 
+TACHE \Microsoft\Office\Office Startup Maintenance 
+TACHE \Microsoft\Windows\.NET Framework\.NET Framework NGEN v4.0.30319 
+TACHE \Microsoft\Windows\.NET Framework\.NET Framework NGEN v4.0.30319 64 
+TACHE \Microsoft\Windows\.NET Framework\.NET Framework NGEN v4.0.30319 64 Critical 
+TACHE \Microsoft\Windows\.NET Framework\.NET Framework NGEN v4.0.30319 Critical 
+TACHE \Microsoft\Windows\AccountHealth\RecoverabilityToastTask 
+TACHE \Microsoft\Windows\Active Directory Rights Management Services Client\AD RMS Rights Policy Template Management (Automated) desactivee
+TACHE \Microsoft\Windows\Active Directory Rights Management Services Client\AD RMS Rights Policy Template Management (Manual) 
+TACHE \Microsoft\Windows\AppID\EDP Policy Manager 
+TACHE \Microsoft\Windows\AppID\PolicyConverter desactivee
+TACHE \Microsoft\Windows\AppID\VerifiedPublisherCertStoreCheck desactivee
+TACHE \Microsoft\Windows\Application Experience\MareBackup 
+TACHE \Microsoft\Windows\Application Experience\Microsoft Compatibility Appraiser Exp 
+TACHE \Microsoft\Windows\Application Experience\PcaPatchDbTask 
+TACHE \Microsoft\Windows\Application Experience\SdbinstMergeDbTask 
+TACHE \Microsoft\Windows\Application Experience\StartupAppTask 
+TACHE \Microsoft\Windows\ApplicationData\appuriverifierdaily 
+TACHE \Microsoft\Windows\ApplicationData\appuriverifierinstall 
+TACHE \Microsoft\Windows\ApplicationData\CleanupTemporaryState 
+TACHE \Microsoft\Windows\ApplicationData\DsSvcCleanup 
+TACHE \Microsoft\Windows\AppListBackup\Backup 
+TACHE \Microsoft\Windows\AppListBackup\BackupNonMaintenance 
+TACHE \Microsoft\Windows\AppxDeploymentClient\Pre-staged app cleanup 
+TACHE \Microsoft\Windows\AppxDeploymentClient\UCPD velocity 
+TACHE \Microsoft\Windows\Autochk\Proxy 
+TACHE \Microsoft\Windows\BitLocker\BitLocker Encrypt All Drives 
+TACHE \Microsoft\Windows\BitLocker\BitLocker MDM policy Refresh 
+TACHE \Microsoft\Windows\BitLocker\BitLocker PIN Protector Removal 
+TACHE \Microsoft\Windows\BitLocker\BitLocker PIN Protector Required 
+TACHE \Microsoft\Windows\Bluetooth\UninstallDeviceTask 
+TACHE \Microsoft\Windows\BrokerInfrastructure\BgTaskRegistrationMaintenanceTask 
+TACHE \Microsoft\Windows\capabilityaccessmanager\maintenancetasks 
+TACHE \Microsoft\Windows\CertificateServicesClient\AikCertEnrollTask 
+TACHE \Microsoft\Windows\CertificateServicesClient\CryptoPolicyTask 
+TACHE \Microsoft\Windows\CertificateServicesClient\KeyPreGenTask 
+TACHE \Microsoft\Windows\CertificateServicesClient\SystemTask 
+TACHE \Microsoft\Windows\CertificateServicesClient\UserTask 
+TACHE \Microsoft\Windows\CertificateServicesClient\UserTask-Roam 
+TACHE \Microsoft\Windows\Chkdsk\ProactiveScan 
+TACHE \Microsoft\Windows\Chkdsk\SyspartRepair 
+TACHE \Microsoft\Windows\Clip\License Validation desactivee
+TACHE \Microsoft\Windows\Clip\LicenseImdsIntegration desactivee
+TACHE \Microsoft\Windows\CloudExperienceHost\CreateObjectTask 
+TACHE \Microsoft\Windows\CloudRestore\Backup 
+TACHE \Microsoft\Windows\CloudRestore\Restore 
+TACHE \Microsoft\Windows\ConsentUX\UnifiedConsent\UnifiedConsentSyncTask 
+TACHE \Microsoft\Windows\Containers\CmCleanup 
+TACHE \Microsoft\Windows\Customer Experience Improvement Program\Consolidator 
+TACHE \Microsoft\Windows\Customer Experience Improvement Program\UsbCeip 
+TACHE \Microsoft\Windows\Data Integrity Scan\Data Integrity Check And Scan 
+TACHE \Microsoft\Windows\Data Integrity Scan\Data Integrity Scan 
+TACHE \Microsoft\Windows\Data Integrity Scan\Data Integrity Scan for Crash Recovery 
+TACHE \Microsoft\Windows\Defrag\ScheduledDefrag 
+TACHE \Microsoft\Windows\Device Information\Device 
+TACHE \Microsoft\Windows\Device Information\Device User 
+TACHE \Microsoft\Windows\Device Setup\Driver Recovery on Reboot desactivee
+TACHE \Microsoft\Windows\Device Setup\Metadata Refresh 
+TACHE \Microsoft\Windows\DeviceDirectoryClient\HandleCommand 
+TACHE \Microsoft\Windows\DeviceDirectoryClient\HandleWnsCommand 
+TACHE \Microsoft\Windows\DeviceDirectoryClient\IntegrityCheck 
+TACHE \Microsoft\Windows\DeviceDirectoryClient\LocateCommandUserSession 
+TACHE \Microsoft\Windows\DeviceDirectoryClient\RegisterDeviceAccountChange 
+TACHE \Microsoft\Windows\DeviceDirectoryClient\RegisterDeviceLocationRightsChange desactivee
+TACHE \Microsoft\Windows\DeviceDirectoryClient\RegisterDevicePeriodic24 desactivee
+TACHE \Microsoft\Windows\DeviceDirectoryClient\RegisterDevicePolicyChange 
+TACHE \Microsoft\Windows\DeviceDirectoryClient\RegisterDeviceProtectionStateChanged 
+TACHE \Microsoft\Windows\DeviceDirectoryClient\RegisterDeviceSettingChange 
+TACHE \Microsoft\Windows\DeviceDirectoryClient\RegisterUserDevice 
+TACHE \Microsoft\Windows\Diagnosis\RecommendedTroubleshootingScanner 
+TACHE \Microsoft\Windows\Diagnosis\Scheduled 
+TACHE \Microsoft\Windows\Diagnosis\UnexpectedCodepath 
+TACHE \Microsoft\Windows\DirectX\DirectXDatabaseUpdater 
+TACHE \Microsoft\Windows\DirectX\DXGIAdapterCache 
+TACHE \Microsoft\Windows\DiskCleanup\SilentCleanup 
+TACHE \Microsoft\Windows\DiskDiagnostic\Microsoft-Windows-DiskDiagnosticDataCollector 
+TACHE \Microsoft\Windows\DiskDiagnostic\Microsoft-Windows-DiskDiagnosticResolver desactivee
+TACHE \Microsoft\Windows\DiskFootprint\Diagnostics 
+TACHE \Microsoft\Windows\DiskFootprint\StorageSense 
+TACHE \Microsoft\Windows\DUSM\dusmtask 
+TACHE \Microsoft\Windows\EDP\EDP App Launch Task 
+TACHE \Microsoft\Windows\EDP\EDP Auth Task 
+TACHE \Microsoft\Windows\EDP\EDP Inaccessible Credentials Task 
+TACHE \Microsoft\Windows\EDP\StorageCardEncryption Task 
+TACHE \Microsoft\Windows\EnterpriseMgmt\MDMMaintenenceTask 
+TACHE \Microsoft\Windows\ExploitGuard\ExploitGuard MDM policy Refresh 
+TACHE \Microsoft\Windows\Feedback\Siuf\DmClient 
+TACHE \Microsoft\Windows\Feedback\Siuf\DmClientOnScenarioDownload 
+TACHE \Microsoft\Windows\File Classification Infrastructure\Property Definition Sync desactivee
+TACHE \Microsoft\Windows\FileHistory\File History (maintenance mode) 
+TACHE \Microsoft\Windows\Flighting\FeatureConfig\BootstrapUsageDataReporting 
+TACHE \Microsoft\Windows\Flighting\FeatureConfig\GovernedFeatureUsageProcessing 
+TACHE \Microsoft\Windows\Flighting\FeatureConfig\ReconcileConfigs 
+TACHE \Microsoft\Windows\Flighting\FeatureConfig\ReconcileFeatures 
+TACHE \Microsoft\Windows\Flighting\FeatureConfig\SafeguardsReconciliation 
+TACHE \Microsoft\Windows\Flighting\FeatureConfig\UsageDataFlushing 
+TACHE \Microsoft\Windows\Flighting\FeatureConfig\UsageDataReceiver 
+TACHE \Microsoft\Windows\Flighting\FeatureConfig\UsageDataReporting 
+TACHE \Microsoft\Windows\Flighting\OneSettings\RefreshCache 
+TACHE \Microsoft\Windows\HelloFace\FODCleanupTask 
+TACHE \Microsoft\Windows\Hotpatch\Monitoring 
+TACHE \Microsoft\Windows\input\InputSettingsRestoreDataAvailable 
+TACHE \Microsoft\Windows\input\LocalUserSyncDataAvailable 
+TACHE \Microsoft\Windows\input\MouseSyncDataAvailable 
+TACHE \Microsoft\Windows\input\PenSyncDataAvailable 
+TACHE \Microsoft\Windows\input\RemoteMouseSyncDataAvailable 
+TACHE \Microsoft\Windows\input\RemotePenSyncDataAvailable 
+TACHE \Microsoft\Windows\input\RemoteTouchpadSyncDataAvailable 
+TACHE \Microsoft\Windows\input\syncpensettings 
+TACHE \Microsoft\Windows\input\TouchpadSyncDataAvailable 
+TACHE \Microsoft\Windows\InstallService\RestoreDevice 
+TACHE \Microsoft\Windows\InstallService\ScanForUpdates 
+TACHE \Microsoft\Windows\InstallService\ScanForUpdatesAsUser 
+TACHE \Microsoft\Windows\InstallService\SmartRetry 
+TACHE \Microsoft\Windows\InstallService\WakeUpAndContinueUpdates desactivee
+TACHE \Microsoft\Windows\InstallService\WakeUpAndScanForUpdates desactivee
+TACHE \Microsoft\Windows\International\Synchronize Language Settings 
+TACHE \Microsoft\Windows\Kernel\La57Cleanup 
+TACHE \Microsoft\Windows\LanguageComponentsInstaller\Installation 
+TACHE \Microsoft\Windows\LanguageComponentsInstaller\ReconcileLanguageResources 
+TACHE \Microsoft\Windows\LanguageComponentsInstaller\Uninstallation 
+TACHE \Microsoft\Windows\License Manager\TempSignedLicenseExchange 
+TACHE \Microsoft\Windows\Location\Notifications 
+TACHE \Microsoft\Windows\Location\WindowsActionDialog 
+TACHE \Microsoft\Windows\Maintenance\WinSAT 
+TACHE \Microsoft\Windows\Management\Autopilot\DetectHardwareChange desactivee
+TACHE \Microsoft\Windows\Management\Autopilot\RemediateHardwareChange desactivee
+TACHE \Microsoft\Windows\Management\Provisioning\Cellular 
+TACHE \Microsoft\Windows\Management\Provisioning\Logon 
+TACHE \Microsoft\Windows\Management\Provisioning\MdmDiagnosticsCleanup desactivee
+TACHE \Microsoft\Windows\Management\Provisioning\Retry desactivee
+TACHE \Microsoft\Windows\Management\Provisioning\RunOnReboot desactivee
+TACHE \Microsoft\Windows\Maps\MapsToastTask 
+TACHE \Microsoft\Windows\Maps\MapsUpdateTask desactivee
+TACHE \Microsoft\Windows\MemoryDiagnostic\AutomaticOfflineMemoryDiagnostic 
+TACHE \Microsoft\Windows\MemoryDiagnostic\ProcessMemoryDiagnosticEvents 
+TACHE \Microsoft\Windows\MemoryDiagnostic\RunFullMemoryDiagnostic desactivee
+TACHE \Microsoft\Windows\Mobile Broadband Accounts\MNO Metadata Parser 
+TACHE \Microsoft\Windows\MUI\LPRemove 
+TACHE \Microsoft\Windows\Multimedia\SystemSoundsService 
+TACHE \Microsoft\Windows\Network Connectivity Status Indicator\NcsiIdentifyUserProxies 
+TACHE \Microsoft\Windows\NlaSvc\WiFiTask 
+TACHE \Microsoft\Windows\Offline Files\Background Synchronization desactivee
+TACHE \Microsoft\Windows\Offline Files\Logon Synchronization desactivee
+TACHE \Microsoft\Windows\PCRPF\PCR Prediction Framework Firmware Update Task 
+TACHE \Microsoft\Windows\PerformanceTrace\ShowFeedbackToast 
+TACHE \Microsoft\Windows\PerformanceTrace\WhesvcToast 
+TACHE \Microsoft\Windows\PI\SecureBootEncodeUEFI 
+TACHE \Microsoft\Windows\PI\Secure-Boot-Update 
+TACHE \Microsoft\Windows\PI\Sqm-Tasks 
+TACHE \Microsoft\Windows\Plug and Play\Device Install Group Policy 
+TACHE \Microsoft\Windows\Plug and Play\Device Install Reboot Required 
+TACHE \Microsoft\Windows\Plug and Play\Sysprep Generalize Drivers 
+TACHE \Microsoft\Windows\Pluton\Pluton-Ksp-Provisioning 
+TACHE \Microsoft\Windows\Power Efficiency Diagnostics\AnalyzeSystem 
+TACHE \Microsoft\Windows\Printing\EduPrintProv 
+TACHE \Microsoft\Windows\Printing\PrinterCleanupTask 
+TACHE \Microsoft\Windows\Printing\PrintJobCleanupTask 
+TACHE \Microsoft\Windows\PushToInstall\LoginCheck 
+TACHE \Microsoft\Windows\PushToInstall\Registration 
+TACHE \Microsoft\Windows\Ras\MobilityManager 
+TACHE \Microsoft\Windows\RecoveryEnvironment\VerifyWinRE 
+TACHE \Microsoft\Windows\ReFsDedupSvc\Initialization 
+TACHE \Microsoft\Windows\Registry\RegIdleBackup 
+TACHE \Microsoft\Windows\RemoteAssistance\RemoteAssistanceTask 
+TACHE \Microsoft\Windows\RetailDemo\CleanupOfflineContent 
+TACHE \Microsoft\Windows\Servicing\OOBEFodSetup desactivee
+TACHE \Microsoft\Windows\Servicing\StartComponentCleanup 
+TACHE \Microsoft\Windows\Setup\PITRTask 
+TACHE \Microsoft\Windows\Setup\SetupCleanupTask 
+TACHE \Microsoft\Windows\Setup\SetupRecoveryDataTask 
+TACHE \Microsoft\Windows\SharedPC\Account Cleanup desactivee
+TACHE \Microsoft\Windows\Shell\CreateObjectTask 
+TACHE \Microsoft\Windows\Shell\FamilySafetyMonitor 
+TACHE \Microsoft\Windows\Shell\FamilySafetyRefreshTask 
+TACHE \Microsoft\Windows\Shell\IndexerAutomaticMaintenance 
+TACHE \Microsoft\Windows\Shell\ThemeAssetTask_SyncFODState desactivee
+TACHE \Microsoft\Windows\Shell\ThemesSyncedImageDownload 
+TACHE \Microsoft\Windows\Shell\UpdateUserPictureTask 
+TACHE \Microsoft\Windows\Shell\UpdateUserPictureTaskContained 
+TACHE \Microsoft\Windows\SoftwareProtectionPlatform\SvcRestartTask 
+TACHE \Microsoft\Windows\SoftwareProtectionPlatform\SvcRestartTaskLogon 
+TACHE \Microsoft\Windows\SoftwareProtectionPlatform\SvcRestartTaskNetwork 
+TACHE \Microsoft\Windows\SpacePort\SpaceAgentTask 
+TACHE \Microsoft\Windows\SpacePort\SpaceManagerTask 
+TACHE \Microsoft\Windows\Speech\SpeechModelDownloadTask 
+TACHE \Microsoft\Windows\StateRepository\MaintenanceTasks 
+TACHE \Microsoft\Windows\Storage Tiers Management\Storage Tiers Management Initialization 
+TACHE \Microsoft\Windows\Storage Tiers Management\Storage Tiers Optimization desactivee
+TACHE \Microsoft\Windows\Subscription\EnableLicenseAcquisition 
+TACHE \Microsoft\Windows\Subscription\LicenseAcquisition desactivee
+TACHE \Microsoft\Windows\Sustainability\PowerGridForecastTask 
+TACHE \Microsoft\Windows\Sustainability\SustainabilityTelemetry 
+TACHE \Microsoft\Windows\Sysmain\HybridDriveCachePrepopulate desactivee
+TACHE \Microsoft\Windows\Sysmain\HybridDriveCacheRebalance desactivee
+TACHE \Microsoft\Windows\Sysmain\ResPriStaticDbSync 
+TACHE \Microsoft\Windows\Sysmain\WsSwapAssessmentTask 
+TACHE \Microsoft\Windows\SystemRestore\SR 
+TACHE \Microsoft\Windows\Task Manager\Interactive 
+TACHE \Microsoft\Windows\TextServicesFramework\MsCtfMonitor 
+TACHE \Microsoft\Windows\Time Synchronization\ForceSynchronizeTime 
+TACHE \Microsoft\Windows\Time Synchronization\SynchronizeTime 
+TACHE \Microsoft\Windows\Time Zone\SynchronizeTimeZone 
+TACHE \Microsoft\Windows\TPM\Tpm-HASCertRetr 
+TACHE \Microsoft\Windows\TPM\Tpm-Maintenance 
+TACHE \Microsoft\Windows\TPM\Tpm-PreAttestationHealthCheck 
+TACHE \Microsoft\Windows\UNP\RunUpdateNotificationMgr desactivee
+TACHE \Microsoft\Windows\UpdateOrchestrator\Report policies 
+TACHE \Microsoft\Windows\UpdateOrchestrator\Schedule Maintenance Work desactivee
+TACHE \Microsoft\Windows\UpdateOrchestrator\Schedule Scan 
+TACHE \Microsoft\Windows\UpdateOrchestrator\Schedule Scan Static Task 
+TACHE \Microsoft\Windows\UpdateOrchestrator\Schedule Wake To Work desactivee
+TACHE \Microsoft\Windows\UpdateOrchestrator\Schedule Work desactivee
+TACHE \Microsoft\Windows\UpdateOrchestrator\Start Oobe Expedite Work 
+TACHE \Microsoft\Windows\UpdateOrchestrator\StartOobeAppsScan_LicenseAccepted 
+TACHE \Microsoft\Windows\UpdateOrchestrator\StartOobeAppsScanAfterUpdate 
+TACHE \Microsoft\Windows\UpdateOrchestrator\UIEOrchestrator 
+TACHE \Microsoft\Windows\UpdateOrchestrator\USO_UxBroker 
+TACHE \Microsoft\Windows\UpdateOrchestrator\UUS Failover Task 
+TACHE \Microsoft\Windows\UPnP\UPnPHostConfig 
+TACHE \Microsoft\Windows\UsageAndQualityInsights\UsageAndQualityInsights-MaintenanceTask 
+TACHE \Microsoft\Windows\USB\Usb-Notifications 
+TACHE \Microsoft\Windows\User Profile Service\HiveUploadTask desactivee
+TACHE \Microsoft\Windows\WaaSMedic\PerformRemediation desactivee
+TACHE \Microsoft\Windows\WCM\WiFiTask 
+TACHE \Microsoft\Windows\WDI\ResolutionHost 
+TACHE \Microsoft\Windows\Windows Defender\Windows Defender Cache Maintenance 
+TACHE \Microsoft\Windows\Windows Defender\Windows Defender Cleanup 
+TACHE \Microsoft\Windows\Windows Defender\Windows Defender Scheduled Scan 
+TACHE \Microsoft\Windows\Windows Defender\Windows Defender Verification 
+TACHE \Microsoft\Windows\Windows Error Reporting\QueueReporting 
+TACHE \Microsoft\Windows\Windows Filtering Platform\BfeOnServiceStartTypeChange 
+TACHE \Microsoft\Windows\Windows Media Sharing\UpdateLibrary 
+TACHE \Microsoft\Windows\WindowsAI\ClickToDo\ModelCachingIdle 
+TACHE \Microsoft\Windows\WindowsAI\ClickToDo\ModelCachingLimit 
+TACHE \Microsoft\Windows\WindowsAI\ClickToDo\ModelCachingUpdate 
+TACHE \Microsoft\Windows\WindowsAI\Recall\InitialConfiguration desactivee
+TACHE \Microsoft\Windows\WindowsAI\Recall\PolicyConfiguration 
+TACHE \Microsoft\Windows\WindowsAI\Settings\InitialConfiguration 
+TACHE \Microsoft\Windows\WindowsColorSystem\Calibration Loader 
+TACHE \Microsoft\Windows\WindowsUpdate\Refresh Group Policy Cache 
+TACHE \Microsoft\Windows\WindowsUpdate\Scheduled Start 
+TACHE \Microsoft\Windows\Wininet\CacheTask 
+TACHE \Microsoft\Windows\WlanSvc\CDSSync 
+TACHE \Microsoft\Windows\WlanSvc\MoProfileManagement 
+TACHE \Microsoft\Windows\WOF\WIM-Hash-Management 
+TACHE \Microsoft\Windows\WOF\WIM-Hash-Validation 
+TACHE \Microsoft\Windows\Work Folders\Work Folders Logon Synchronization 
+TACHE \Microsoft\Windows\Work Folders\Work Folders Maintenance Work 
+TACHE \Microsoft\Windows\Workplace Join\Automatic-Device-Join desactivee
+TACHE \Microsoft\Windows\Workplace Join\Device-Sync desactivee
+TACHE \Microsoft\Windows\Workplace Join\Recovery-Check desactivee
+TACHE \Microsoft\Windows\WwanSvc\NotificationTask 
+TACHE \Microsoft\Windows\WwanSvc\OobeDiscovery 
+TACHE \Microsoft\XblGameSave\XblGameSaveTask 
+TACHE \MicrosoftEdgeUpdateTaskMachineCore 
+TACHE \MicrosoftEdgeUpdateTaskMachineUA 
+TACHE \OneDrive Reporting Task-SID 
+TACHE \OneDrive Standalone Update Task-SID 
+TACHE \OneDrive Startup Task-SID 
+TACHE \SoftLanding\SID\SoftLandingCreativeManagementTask 

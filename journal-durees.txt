@@ -1,0 +1,17 @@
+639339991463282908|Copie sur le PC
+639339993178907836|Préparation de Windows 11
+639340004062019443|Installation de Windows 11
+639340007542134547|Réglages de Windows
+639340007796411475|Applications
+639340010924789111|Office 365
+639340014156356328|Bureau
+639340014156839534|Connexion à Internet (attente du câble comprise)
+639340014216501373|Mises à jour : téléchargement
+639340014216612558|Mises à jour : recherche
+639340014365497971|Mises à jour : téléchargement
+639340014397034608|Mises à jour : installation
+639340014709264702|Mises à jour : recherche
+639340014919339103|Point de restauration
+639340015134732739|Mises à jour : dernière recherche
+639340015587951786|Finalisation
+639340016333489442|#FIN

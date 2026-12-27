@@ -1,0 +1,6 @@
+﻿Google Chrome=0
+VLC=0
+WinRAR=0
+Adobe Reader=0
+AnyDesk=0
+Office 365=0
