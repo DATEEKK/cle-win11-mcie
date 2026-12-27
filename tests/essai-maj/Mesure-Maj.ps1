@@ -27,38 +27,21 @@ public static class Faux {
 $ids = Get-Content "$PSScriptRoot\..\..\MCIE\pilotes.txt" | Where-Object { $_ -match '^(Divers|Wifi|Reseau);' } | ForEach-Object { $_.Split(';')[2] }
 $ids = @($ids | Where-Object { $_ -match 'VEN_|ACPI' }) | Select-Object -First 80
 Dire "$($ids.Count) appareils : $((@($ids | ForEach-Object { [Faux]::Creer($_) }) | Group-Object | ForEach-Object { "$($_.Name) x$($_.Count)" }) -join ', ')"
-$session = New-Object -ComObject Microsoft.Update.Session; $session.ClientApplicationID = 'MCIE'
-$ch = $session.CreateUpdateSearcher()
-function Chercher([string]$Quoi, [string]$Critere) {
-    $c = [Diagnostics.Stopwatch]::StartNew()
-    try { $r = $ch.Search($Critere); Dire ("{0} : {1:N1} s, code {2}, {3} trouvee(s), dont {4} pilote(s)" -f $Quoi, $c.Elapsed.TotalSeconds, $r.ResultCode, $r.Updates.Count, @($r.Updates | Where-Object Type -eq 2).Count); return $r }
-    catch { Dire ("{0} : ECHEC en {1:N1} s : {2}" -f $Quoi, $c.Elapsed.TotalSeconds, $_) }
-}
 
-$n = 'IsInstalled=0 and IsHidden=0'; $o = "IsInstalled=0 and IsHidden=0 and DeploymentAction='OptionalInstallation'"
-$r3 = Chercher 'tout' "$n or $o"
-foreach ($u in $r3.Updates) { Dire ("   genre {0} {1:N1} Mo telechargee {2} {3}" -f $u.Type, ($u.MaxDownloadSize / 1MB), $u.IsDownloaded, $u.Title) }
-$liste = @($r3.Updates | Where-Object { -not $_.IsDownloaded -and ($_.Type -eq 2 -or $_.Title -match 'KB890830|Defender|\.NET') } | Sort-Object MaxDownloadSize | Select-Object -First 16)
-function Installer($u) {
-    $lot = New-Object -ComObject Microsoft.Update.UpdateColl; [void]$lot.Add($u); $inst = $session.CreateUpdateInstaller(); $inst.Updates = $lot; try { $inst.ForceQuiet = $true } catch { }
-    $x = [Diagnostics.Stopwatch]::StartNew(); try { $r = $inst.Install(); "code $($r.ResultCode) en $([int]$x.Elapsed.TotalSeconds) s" } catch { "$_ en $([int]$x.Elapsed.TotalSeconds) s" }
+# Le vrai Precharger-Maj.ps1, comme PostInstall.ps1 le lance, avec un feu vert donne pendant le telechargement
+. "$env:GITHUB_WORKSPACE\MCIE\Scripts\Common.ps1"
+New-Item -ItemType Directory -Force $McieLogs | Out-Null; Copy-Item "$env:GITHUB_WORKSPACE\MCIE\config.ini" $McieRoot -Force -ErrorAction SilentlyContinue
+Set-Content (Join-Path $McieRoot 'answers.ini') 'MODE=INSTALLATION'
+Dire "dossier $McieRoot, journaux $McieLogs"
+$suivi = Join-Path $McieLogs 'precharge.txt'; $c = [Diagnostics.Stopwatch]::StartNew(); $avant = ''; $feu = $false
+$p = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList "-MTA -NoProfile -ExecutionPolicy Bypass -File `"$env:GITHUB_WORKSPACE\MCIE\Scripts\Precharger-Maj.ps1`" -Parent $PID" -RedirectStandardError D:\err.txt -RedirectStandardOutput D:\out.txt
+while (-not $p.HasExited -and $c.Elapsed.TotalMinutes -lt 8) {
+    $l = "$(Get-Content $suivi -Encoding UTF8 -ErrorAction SilentlyContinue)"
+    if ($l -ne $avant) { $avant = $l; Dire ("{0,5:N1} s  {1}" -f $c.Elapsed.TotalSeconds, $l) }
+    if ($l -and -not $feu) { $feu = $true; [IO.File]::WriteAllText((Join-Path $McieLogs 'feu-vert.txt'), 'oui'); Dire 'feu vert' }
+    Start-Sleep -Milliseconds 200
 }
-$liste | ForEach-Object { if (-not $_.EulaAccepted) { $_.AcceptEula() } }
-$ids = @($liste | ForEach-Object { $_.Identity.UpdateID })
-$c = [Diagnostics.Stopwatch]::StartNew()
-# Un autre programme telecharge tout, dans l'ordre ; celui-ci installe chaque mise a jour des qu'elle est la
-$job = Start-Job {
-    param($ids, $critere)
-    $c = [Diagnostics.Stopwatch]::StartNew(); $s = New-Object -ComObject Microsoft.Update.Session; $s.ClientApplicationID = 'MCIE'
-    $r = $s.CreateUpdateSearcher().Search($critere); "recherche {0:N1} s" -f $c.Elapsed.TotalSeconds
-    foreach ($id in $ids) { $u = @($r.Updates | Where-Object { $_.Identity.UpdateID -eq $id })[0]; $lot = New-Object -ComObject Microsoft.Update.UpdateColl; [void]$lot.Add($u); $dl = (New-Object -ComObject Microsoft.Update.Session).CreateUpdateDownloader(); $dl.Updates = $lot; $d = $c.Elapsed.TotalSeconds
-        try { $q = $dl.Download(); "{0:N1} a {1:N1} s : code {2} {3}" -f $d, $c.Elapsed.TotalSeconds, $q.ResultCode, $u.Title } catch { "$_ $($u.Title)" } }
-} -ArgumentList $ids, "$n or $o"
-foreach ($u in $liste) {
-    $x = [Diagnostics.Stopwatch]::StartNew(); while (-not $u.IsDownloaded -and $x.Elapsed.TotalSeconds -lt 60) { Start-Sleep -Milliseconds 500 }
-    Dire ("{0:N1} s : vue telechargee {1} apres {2:N1} s ; {3} ; {4}" -f $c.Elapsed.TotalSeconds, $u.IsDownloaded, $x.Elapsed.TotalSeconds, $(if ($u.IsDownloaded) { Installer $u } else { 'pas installee' }), $u.Title)
-    if (-not $u.IsDownloaded) { break }
-}
-Wait-Job $job -Timeout 200 | Out-Null; Receive-Job $job | ForEach-Object { Dire "   autre programme : $_" }
-Dire "$(@($liste | Where-Object IsDownloaded).Count) vues telechargees sur $($liste.Count)"
-$r = Chercher 'a la fin' "$n or $o"; Dire "encore a installer dans la liste : $(@($r.Updates | Where-Object { $ids -contains $_.Identity.UpdateID }).Count)"
+Dire ("fini en {0:N1} s, sorti : {1}" -f $c.Elapsed.TotalSeconds, $p.HasExited)
+Dire "resultat : $((Get-Content (Join-Path $McieLogs 'precharge-fait.txt') -Encoding UTF8) -join ' ; ')"
+Get-Content (Join-Path $McieLogs 'mcie.log') -Encoding UTF8 | ForEach-Object { Dire "   journal $_" }; Get-Content D:\err.txt, D:\out.txt | ForEach-Object { Dire "   sortie $_" }
+$session = New-Object -ComObject Microsoft.Update.Session; Dire "encore a installer : $(@(Get-McieMisesAJour $session | ForEach-Object Titre) -join ' / ')"
