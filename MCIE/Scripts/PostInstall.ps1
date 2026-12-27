@@ -442,8 +442,8 @@ elseif ($a.OFFICE -in '365', '2021' -and -not (Test-McieALaMain "Office $($a.OFF
             $pret = $null
             # Office n'affiche rien : le bureau et Chrome sont regles pendant ce temps, puis les mises a jour s'installent en meme temps que lui
             if (-not $bureauFait) {
-                # Mise a niveau d'un petit PC (moins de 8 Go, disque dur) : Chrome n'a pas le temps de s'ouvrir pendant Office, il est regle a la fin
-                try { Set-McieBureau; if ((-not $surPlace -or $enMemeTemps) -and (Test-McieInternet)) { Set-McieChromePret } } catch { Write-McieLog "Reglages pendant Office : $_" ERREUR }
+                # Mise a niveau : juste apres, Windows travaille encore beaucoup et Chrome ne s'ouvre pas a temps pendant Office. Il est regle a la fin
+                try { Set-McieBureau; if (-not $surPlace -and (Test-McieInternet)) { Set-McieChromePret } } catch { Write-McieLog "Reglages pendant Office : $_" ERREUR }
                 if ($enMemeTemps) { Set-McieFeuVert 'oui' }
             }
             while (-not $p.HasExited) {
@@ -504,7 +504,7 @@ Start-McieEtape 'Bureau'
 if (-not $bureauFait) {
     # Pas d'Office : les mises a jour deja telechargees s'installent pendant ces reglages
     if ($enMemeTemps -and -not (Test-Path (Join-Path $McieLogs 'feu-vert.txt'))) { Set-McieFeuVert 'oui' }
-    try { Set-McieBureau; if (Test-McieInternet) { Set-McieChromePret } } catch { Write-McieLog "Reglages du bureau : $_" ERREUR }
+    try { Set-McieBureau; if (-not $surPlace -and (Test-McieInternet)) { Set-McieChromePret } } catch { Write-McieLog "Reglages du bureau : $_" ERREUR }
 }
 $results | Export-Csv $actionsCsv -NoTypeInformation -Encoding UTF8
 
@@ -756,8 +756,8 @@ if ($enLigne) {
     if ($avecBitdefender) { Add-Action 'Bitdefender' $false 'Pas d''Internet : non installe' }
 }
 # Lu par Verify.ps1 : sans feu vert, le rapport est marque "provisoire"
-function Save-McieEtatMaj {
-    @("VERIFIEES=$(if ($majVerifiees) { 'oui' } else { 'non' })", "RESTANTES=$($majRestantes -join ' / ')", "REPOSEES=$($majReposees -join ' / ')", "FACULTATIFS=$McieFacultatifs", "DATE=$(Get-Date -Format 'dd/MM/yyyy HH:mm')") |
+function Save-McieEtatMaj([datetime]$Quand = (Get-Date)) {
+    @("VERIFIEES=$(if ($majVerifiees) { 'oui' } else { 'non' })", "RESTANTES=$($majRestantes -join ' / ')", "REPOSEES=$($majReposees -join ' / ')", "FACULTATIFS=$McieFacultatifs", "DATE=$($Quand.ToString('dd/MM/yyyy HH:mm'))") |
         Set-Content (Join-Path $McieLogs 'maj-etat.txt') -Encoding UTF8
 }
 Save-McieEtatMaj
@@ -794,6 +794,19 @@ if ($tagGlpi -and $a.CLIENT -ne 'CONTRAT' -and @(Get-Content -LiteralPath $McieE
 }
 
 # ---------------------------------------------------------------- 9. Point de restauration (apres les mises a jour)
+# Derniere recherche de mises a jour : un pilote peut n'etre propose qu'une fois celui d'un autre composant en place, ou quelques minutes apres le
+# reste. Elle se fait en arriere-plan pendant le point de restauration et la fenetre PowerShell (elle ne change rien au PC), et sert au 10 bis.
+# 10 secondes d'abord : la recherche de la page Windows Update, lancee plus haut, passe la premiere et celle-ci en voit le resultat.
+if ($majVerifiees) {
+    $recherche = Start-Job -ArgumentList $PSScriptRoot -ScriptBlock {
+        param($dossier)
+        . "$dossier\Common.ps1"
+        Start-Sleep 10
+        $s = New-Object -ComObject Microsoft.Update.Session; $s.ClientApplicationID = 'MCIE'
+        $liste = @(Get-McieMisesAJour $s | Select-Object Titre, Bloquee, Importante, Essais, DejaInstallee)
+        @{ Liste = $liste; Facultatifs = "$McieFacultatifs"; Date = (Get-Date).ToString('s') } | ConvertTo-Json -Depth 3 -Compress
+    }
+}
 Write-McieLog 'Point de restauration' ETAPE
 Set-McieProgression 93 96 'Création du point de restauration'
 Start-McieEtape 'Point de restauration'
@@ -801,27 +814,6 @@ try {
     Checkpoint-Computer -Description $cfg.POINT_RESTAURATION -RestorePointType MODIFY_SETTINGS -ErrorAction Stop
     Add-Action 'Point de restauration' $true $cfg.POINT_RESTAURATION
 } catch { Add-Action 'Point de restauration' $false "$_" }
-
-# ---------------------------------------------------------------- 9 bis. Derniere recherche de mises a jour, juste avant la fin
-# Un pilote peut n'etre propose qu'une fois celui d'un autre composant en place, ou quelques minutes apres le reste.
-if ($majVerifiees) {
-    Set-McieProgression 96 96 'Dernière recherche de mises à jour et de pilotes'
-    Start-McieEtape 'Mises à jour : dernière recherche'
-    try {
-        for ($i = 1; $i -le 3; $i++) {
-            $toutes = @(Find-McieMaj)
-            $aFaire = @($toutes | Where-Object { -not $_.Bloquee -and ($_.Importante -or $_.Essais -lt 2) })
-            if (-not $aFaire) { break }
-            $r = Install-McieListe $aFaire 96 96
-            Add-Action 'Mises a jour Windows et pilotes (derniere recherche)' ($r.Echecs.Count -eq 0) ("{0} installee(s) sur {1} : {2}" -f $r.Installees, $aFaire.Count, (@($aFaire | ForEach-Object Titre) -join ' / '))
-            if ($r.Redemarrage) { Restart-McieInstallation }
-            Update-MciePageMaj
-        }
-        $majRestantes = @($toutes | Where-Object { $_.Importante -and -not $_.DejaInstallee } | ForEach-Object Titre)
-        $majReposees = @($toutes | Where-Object { $_.Importante -and $_.DejaInstallee } | ForEach-Object Titre)
-        Save-McieEtatMaj
-    } catch { Write-McieLog "Derniere recherche de mises a jour : $_" ERREUR }
-}
 
 # ---------------------------------------------------------------- 10. Fenetre PowerShell administrateur pour le technicien
 # Seulement si la case a ete cochee au debut. Vide, sur toutes les editions. L'installation attend qu'elle soit fermee, puis fait la verification et le rapport.
@@ -837,6 +829,35 @@ if ($a.POWERSHELL -eq 'OUI' -and $etat.POWERSHELL -ne 'fait') {
         $fenetre.WaitForExit()
         Add-Action 'Fenetre PowerShell' $true 'Ouverte en administrateur, puis fermee'
     } catch { Add-Action 'Fenetre PowerShell' $false "$_" }
+}
+
+# ---------------------------------------------------------------- 10 bis. Fin de la derniere recherche de mises a jour, juste avant la fin
+# Faite en arriere-plan depuis le point de restauration. Rien a installer : c'est fini. Sinon, ou si elle n'a pas abouti : recherche et installation ici.
+if ($majVerifiees) {
+    Set-McieProgression 96 96 'Dernière recherche de mises à jour et de pilotes'
+    Start-McieEtape 'Mises à jour : dernière recherche'
+    $utiles = { -not $_.Bloquee -and ($_.Importante -or $_.Essais -lt 2) }
+    $fond = $null
+    try {
+        if (-not (Wait-Job $recherche -Timeout 240)) { throw 'pas finie au bout de 4 minutes' }
+        $fond = Receive-Job $recherche -ErrorAction Stop | Where-Object { "$_" -like '{*' } | Select-Object -Last 1 | ConvertFrom-Json
+    } catch { Write-McieLog "Derniere recherche en arriere-plan : $_" }
+    Remove-Job $recherche -Force -ErrorAction SilentlyContinue
+    $rien = $fond -and $fond.Facultatifs -eq 'oui' -and -not @($fond.Liste | Where-Object $utiles)
+    try {
+        for ($i = 1; $i -le 3; $i++) {
+            $toutes = @(if ($rien) { $fond.Liste } else { Find-McieMaj })
+            $aFaire = @($toutes | Where-Object $utiles)
+            if (-not $aFaire) { break }
+            $r = Install-McieListe $aFaire 96 96
+            Add-Action 'Mises a jour Windows et pilotes (derniere recherche)' ($r.Echecs.Count -eq 0) ("{0} installee(s) sur {1} : {2}" -f $r.Installees, $aFaire.Count, (@($aFaire | ForEach-Object Titre) -join ' / '))
+            if ($r.Redemarrage) { Restart-McieInstallation }
+            Update-MciePageMaj
+        }
+        $majRestantes = @($toutes | Where-Object { $_.Importante -and -not $_.DejaInstallee } | ForEach-Object Titre)
+        $majReposees = @($toutes | Where-Object { $_.Importante -and $_.DejaInstallee } | ForEach-Object Titre)
+        if ($rien) { $Global:McieFacultatifs = 'oui'; Save-McieEtatMaj ([datetime]$fond.Date) } else { Save-McieEtatMaj }
+    } catch { Write-McieLog "Derniere recherche de mises a jour : $_" ERREUR }
 }
 
 # ---------------------------------------------------------------- 11. Nettoyage
