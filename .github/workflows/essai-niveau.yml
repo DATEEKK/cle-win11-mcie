@@ -1,0 +1,20 @@
+name: Essai reel mise a niveau
+on:
+  push:
+    branches: [essai-niveau-2-9-0]
+permissions:
+  contents: write
+concurrency:
+  group: essai-niveau-2-9-0
+  cancel-in-progress: true
+jobs:
+  essai:
+    runs-on: windows-latest
+    timeout-minutes: 358
+    steps:
+      - uses: actions/checkout@v4
+      - name: Creation de la cle et installation
+        shell: powershell
+        env:
+          JETON: ${{ github.token }}
+        run: .\tests\essai-niveau\Essai-Niveau.ps1
