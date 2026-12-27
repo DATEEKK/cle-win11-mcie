@@ -381,15 +381,23 @@ for /f "usebackq eol=# tokens=1,4 delims=;" %%a in ("%MCIE%\apps.txt") do (
   for %%n in (!APPS_MCIE!) do if "%%n"=="%%a" set "VOULU=1"
   if not defined VOULU >> X:\exclure.txt echo %%b
 )
-rem La copie de Windows attend surtout le processeur : la cle a le temps de donner aussi les logiciels. Le code de fin est ecrit dans
-rem X:\copie-finie.txt, attendu plus bas. Second essai apres une lecture ratee : l'un apres l'autre, pour menager la cle.
-del X:\copie-finie.txt >nul 2>&1
+rem La copie de Windows attend surtout le processeur : la cle a le temps de donner aussi les pilotes de ce PC, puis les logiciels. Le code de fin
+rem est ecrit dans X:\copie-finie.txt, attendu plus bas. Second essai apres une lecture ratee : l'un apres l'autre, pour menager la cle.
+del X:\copie-finie.txt X:\pilotes-finis.txt X:\un-par-un.txt >nul 2>&1
 (
 echo @echo off
 echo xcopy "%MCIE%" W:\MCIE\ /e /i /h /y /q /exclude:X:\exclure.txt ^> X:\copie.txt 2^>^&1
 echo ^>X:\copie-finie.txt echo %%errorlevel%%
 ) > X:\copie.cmd
-if not defined SECOND start "" /b cmd /c X:\copie.cmd
+if not exist X:\pilotes.cmd call :PILOTES
+if defined SECOND set "PIL_APRES=1"
+rem Dossier de travail de dism sur le disque : la memoire de l'installeur est trop petite pour les gros pilotes
+mkdir W:\MCIE-Temp 2>nul
+> X:\fond.cmd echo @echo off
+if not defined PIL_APRES >> X:\fond.cmd echo cmd /c X:\pilotes.cmd
+>> X:\fond.cmd echo ^>X:\pilotes-finis.txt echo 1
+>> X:\fond.cmd echo cmd /c X:\copie.cmd
+if not defined SECOND start "" /b cmd /c X:\fond.cmd
 
 rem ---------------- Installation de Windows ----------------
 echo   Installation de Windows (10 a 20 minutes)...
@@ -412,50 +420,17 @@ ping -n 6 127.0.0.1 >nul
 goto PARTITION
 :IMAGE_OK
 echo dism OK >> "%LOG%"
-rem Dossier de travail de dism sur le disque : la memoire de l'installeur est trop petite pour les gros pilotes
-mkdir W:\MCIE-Temp 2>nul
 
 if defined GUI >X:\suivi.txt echo 3
 >> X:\mcie-durees.txt echo PILOTES;!time!
-rem Pilotes de la cle ajoutes a Windows (non bloquant). index.txt donne la puce de chaque pilote : seuls ceux des
-rem puces de ce PC sont ajoutes (carte graphique comprise), c'est bien plus rapide que de tous les prendre.
-rem Ils sont d'abord mis ensemble sur le disque : une seule commande dism au lieu d'une par pilote. Un pilote en .cab ou
-rem .wim est une archive, decompressee la : bien plus rapide que de lire des milliers de petits fichiers sur la cle.
-set "EXPAND=%SystemRoot%\System32\expand.exe"
-if not exist "%EXPAND%" set "EXPAND=W:\Windows\System32\expand.exe"
-if exist "%SRC%\Pilotes\index.txt" (
+rem Pilotes de la cle ajoutes a Windows (non bloquant). Decompresses pendant la copie de Windows (:PILOTES), ils sont ensemble sur le disque :
+rem une seule commande dism au lieu d'une par pilote.
+if defined PRIS (
   echo   Ajout des pilotes de ce PC ^(carte graphique, reseau, Wi-Fi...^)...
-  set "HW_TOUS=1"
-  for /f "tokens=6 delims=\" %%a in ('reg query HKLM\SYSTEM\CurrentControlSet\Enum\PCI 2^>nul') do (
-    set "HWID=%%a"
-    set "HW_!HWID:~0,17!=1"
-    set "HW_!HWID:~0,33!=1"
-    set "HW_!HWID:~0,17!!HWID:~33!=1"
-  )
-  rem Composants de la carte mere (GPIO, I2C, gestion d'energie...) : AMDI0030, INTC1099...
-  for /f "tokens=6 delims=\" %%a in ('reg query HKLM\SYSTEM\CurrentControlSet\Enum\ACPI 2^>nul') do set "HW_%%a=1"
-  for /f "usebackq tokens=1-3 delims=;" %%a in ("%SRC%\Pilotes\index.txt") do if defined HW_%%a if not defined PRIS_%%b (
-    set "PRIS_%%b=1"
-    set "PRIS=1"
-    set "CATEG=%%b"
-    if /i "!CATEG:~0,5!"=="Video" set "VIDEO_CLE=1"
-    echo     %%b
-    if /i "%%~xb"==".cab" (
-      mkdir "W:\MCIE-Pilotes\%%b"
-      "!EXPAND!" "%SRC%\Pilotes\%%b" -F:* "W:\MCIE-Pilotes\%%b" > X:\expand.txt 2>&1
-      if errorlevel 1 echo Archive illisible : %%b >> "%LOG%"
-    ) else if /i "%%~xb"==".wim" (
-      mkdir "W:\MCIE-Pilotes\%%b"
-      dism /Apply-Image /ImageFile:"%SRC%\Pilotes\%%b" /Index:1 /ApplyDir:"W:\MCIE-Pilotes\%%b" /ScratchDir:W:\MCIE-Temp > X:\expand.txt 2>&1
-      if errorlevel 1 echo Archive illisible : %%b >> "%LOG%"
-    ) else (
-      xcopy "%SRC%\Pilotes\%%b" "W:\MCIE-Pilotes\%%b" /e /i /h /y /q >> "%LOG%" 2>&1
-      if errorlevel 1 set "UN_PAR_UN=1"
-    )
-    rem 3e colonne : seul fichier .inf a garder, un pilote NVIDIA en a un par marque de PC
-    if not "%%c"=="" for /f "delims=" %%i in ('dir /b /s "W:\MCIE-Pilotes\%%b\*.inf"') do if /i not "%%~nxi"=="%%c" del /f /q "%%i"
-  )
-  if defined PRIS if not defined UN_PAR_UN (
+  if defined PIL_APRES (cmd /c X:\pilotes.cmd) else call :FIN_PILOTES
+  type X:\pilotes-journal.txt >> "%LOG%" 2>nul
+  if exist X:\un-par-un.txt set "UN_PAR_UN=1"
+  if not defined UN_PAR_UN (
     dism /Image:W:\ /Add-Driver /Driver:W:\MCIE-Pilotes /Recurse /ScratchDir:W:\MCIE-Temp >> "%LOG%" 2>&1
     if errorlevel 1 set "UN_PAR_UN=1"
   )
@@ -692,6 +667,54 @@ echo.
 pause
 wpeutil shutdown
 exit
+
+rem  :PILOTES -> X:\pilotes.cmd, qui met les pilotes de ce PC sur le disque (W:\MCIE-Pilotes). index.txt donne la puce de chaque pilote : seuls
+rem  ceux des puces de ce PC sont pris (carte graphique comprise). Un pilote en .cab ou .wim est une archive : bien plus rapide que de lire des
+rem  milliers de petits fichiers sur la cle. PRIS : il y en a au moins un. PIL_APRES : expand.exe manque ici, celui de Windows servira apres la copie.
+:PILOTES
+> X:\pilotes.cmd echo @echo off
+>> X:\pilotes.cmd echo ^>X:\pilotes-journal.txt echo Pilotes de ce PC :
+if not exist "%SRC%\Pilotes\index.txt" exit /b 0
+set "EXPAND=%SystemRoot%\System32\expand.exe"
+if not exist "%EXPAND%" (
+  set "EXPAND=W:\Windows\System32\expand.exe"
+  set "PIL_APRES=1"
+)
+set "HW_TOUS=1"
+for /f "tokens=6 delims=\" %%a in ('reg query HKLM\SYSTEM\CurrentControlSet\Enum\PCI 2^>nul') do (
+  set "HWID=%%a"
+  set "HW_!HWID:~0,17!=1"
+  set "HW_!HWID:~0,33!=1"
+  set "HW_!HWID:~0,17!!HWID:~33!=1"
+)
+rem Composants de la carte mere (GPIO, I2C, gestion d'energie...) : AMDI0030, INTC1099...
+for /f "tokens=6 delims=\" %%a in ('reg query HKLM\SYSTEM\CurrentControlSet\Enum\ACPI 2^>nul') do set "HW_%%a=1"
+for /f "usebackq tokens=1-3 delims=;" %%a in ("%SRC%\Pilotes\index.txt") do if defined HW_%%a if not defined PRIS_%%b (
+  set "PRIS_%%b=1"
+  set "PRIS=1"
+  set "CATEG=%%b"
+  if /i "!CATEG:~0,5!"=="Video" set "VIDEO_CLE=1"
+  set "PIL_LIGNE=xcopy "%SRC%\Pilotes\%%b" "W:\MCIE-Pilotes\%%b" /e /i /h /y /q"
+  set "PIL_RATE=>X:\un-par-un.txt echo 1"
+  if /i "%%~xb"==".cab" set "PIL_LIGNE="!EXPAND!" "%SRC%\Pilotes\%%b" -F:* "W:\MCIE-Pilotes\%%b""
+  if /i "%%~xb"==".wim" set "PIL_LIGNE=dism /Apply-Image /ImageFile:"%SRC%\Pilotes\%%b" /Index:1 /ApplyDir:"W:\MCIE-Pilotes\%%b" /ScratchDir:W:\MCIE-Temp"
+  if /i "%%~xb"==".cab" set "PIL_RATE="
+  if /i "%%~xb"==".wim" set "PIL_RATE="
+  >> X:\pilotes.cmd echo ^>^>X:\pilotes-journal.txt echo %%b
+  if not defined PIL_RATE >> X:\pilotes.cmd echo mkdir "W:\MCIE-Pilotes\%%b"
+  >> X:\pilotes.cmd echo !PIL_LIGNE! ^>X:\expand.txt 2^>^&1
+  if not defined PIL_RATE >> X:\pilotes.cmd echo if errorlevel 1 ^>^>X:\pilotes-journal.txt echo Archive illisible : %%b
+  if defined PIL_RATE >> X:\pilotes.cmd echo if errorlevel 1 !PIL_RATE!
+  rem 3e colonne : seul fichier .inf a garder, un pilote NVIDIA en a un par marque de PC
+  if not "%%c"=="" >> X:\pilotes.cmd echo for /f "delims=" %%%%i in ^('dir /b /s "W:\MCIE-Pilotes\%%b\*.inf"'^) do if /i not "%%%%~nxi"=="%%c" del /f /q "%%%%i"
+)
+exit /b 0
+
+rem  :FIN_PILOTES -> attend la fin de X:\pilotes.cmd, lance pendant la copie de Windows
+:FIN_PILOTES
+if exist X:\pilotes-finis.txt exit /b 0
+ping -n 2 127.0.0.1 >nul
+goto FIN_PILOTES
 
 rem  :FIN_COPIE -> attend la fin de la copie des logiciels. COPIE : son code (0 = tout est copie)
 :FIN_COPIE

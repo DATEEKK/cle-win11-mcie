@@ -2,6 +2,7 @@
 # et Office depuis la cle, puis les installe si PostInstall.ps1 donne son feu vert (feu-vert.txt : "oui", ou "non" : il s'en charge lui-meme).
 param([int]$Parent)
 . "$PSScriptRoot\Common.ps1"
+$surPlace = (Get-McieAnswers).MODE -eq 'MISEANIVEAU'   # lu par Start-McieGarde : facon de redemarrer le PC d'un client
 $suivi = Join-Path $McieLogs 'precharge.txt'   # "numero;total;titre", puis ";installation" : lu par PostInstall.ps1 pour la barre
 $limite = (Get-Date).AddMinutes(15)
 while (-not (Test-McieInternet)) {
