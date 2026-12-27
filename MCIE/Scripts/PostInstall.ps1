@@ -797,17 +797,10 @@ if ($tagGlpi -and $a.CLIENT -ne 'CONTRAT' -and @(Get-Content -LiteralPath $McieE
 Write-McieLog 'Point de restauration' ETAPE
 Set-McieProgression 93 96 'Création du point de restauration'
 Start-McieEtape 'Point de restauration'
-# Il se fait pendant la derniere recherche de mises a jour, qui ne change rien au PC. S'il y a encore quelque chose a installer, il est attendu d'abord.
-$point = Start-Job { param($nom) Checkpoint-Computer -Description $nom -RestorePointType MODIFY_SETTINGS -ErrorAction Stop } -ArgumentList $cfg.POINT_RESTAURATION
-function Wait-MciePoint {
-    if (-not $script:point) { return }
-    try {
-        if (-not (Wait-Job $script:point -Timeout 900)) { throw 'pas fini au bout de 15 min' }
-        Receive-Job $script:point -ErrorAction Stop | Out-Null
-        Add-Action 'Point de restauration' $true $cfg.POINT_RESTAURATION
-    } catch { Add-Action 'Point de restauration' $false "$_" }
-    Remove-Job $script:point -Force -ErrorAction SilentlyContinue; $script:point = $null
-}
+try {
+    Checkpoint-Computer -Description $cfg.POINT_RESTAURATION -RestorePointType MODIFY_SETTINGS -ErrorAction Stop
+    Add-Action 'Point de restauration' $true $cfg.POINT_RESTAURATION
+} catch { Add-Action 'Point de restauration' $false "$_" }
 
 # ---------------------------------------------------------------- 9 bis. Derniere recherche de mises a jour, juste avant la fin
 # Un pilote peut n'etre propose qu'une fois celui d'un autre composant en place, ou quelques minutes apres le reste.
@@ -819,7 +812,6 @@ if ($majVerifiees) {
             $toutes = @(Find-McieMaj)
             $aFaire = @($toutes | Where-Object { -not $_.Bloquee -and ($_.Importante -or $_.Essais -lt 2) })
             if (-not $aFaire) { break }
-            Wait-MciePoint
             $r = Install-McieListe $aFaire 96 96
             Add-Action 'Mises a jour Windows et pilotes (derniere recherche)' ($r.Echecs.Count -eq 0) ("{0} installee(s) sur {1} : {2}" -f $r.Installees, $aFaire.Count, (@($aFaire | ForEach-Object Titre) -join ' / '))
             if ($r.Redemarrage) { Restart-McieInstallation }
@@ -830,7 +822,6 @@ if ($majVerifiees) {
         Save-McieEtatMaj
     } catch { Write-McieLog "Derniere recherche de mises a jour : $_" ERREUR }
 }
-Wait-MciePoint
 
 # ---------------------------------------------------------------- 10. Fenetre PowerShell administrateur pour le technicien
 # Seulement si la case a ete cochee au debut. Vide, sur toutes les editions. L'installation attend qu'elle soit fermee, puis fait la verification et le rapport.
