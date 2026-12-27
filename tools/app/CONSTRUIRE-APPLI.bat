@@ -18,6 +18,11 @@ rem Mise a niveau de Windows 10 vers 11, copiee par CREER-CLE a la racine de la 
 "%CSC%" /nologo /target:winexe /optimize+ /out:appli\MISE-A-NIVEAU-WIN11.exe /win32icon:tools\app\mcie.ico /resource:MCIE\Assets\logo.png,logo.png /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Management.dll /r:System.Xml.dll /r:System.Security.dll tools\miseaniveau\*.cs tools\app\Socle.cs MCIE\Scripts\Verre.cs
 if errorlevel 1 ( echo Echec de la compilation de la mise a niveau. & pause & exit /b 1 )
 echo appli\MISE-A-NIVEAU-WIN11.exe recompile.
+rem Transfert de donnees d'un ancien disque : lance a la fin de l'installation si la case est cochee, et portable a la racine de la cle
+if not exist MCIE\Transfert mkdir MCIE\Transfert
+"%CSC%" /nologo /target:winexe /optimize+ /out:MCIE\Transfert\MCIE-Transfert.exe /win32icon:tools\transfert\transfert.ico /resource:MCIE\Assets\logo.png,logo.png /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Management.dll /r:System.Web.Extensions.dll tools\transfert\*.cs tools\app\Socle.cs MCIE\Scripts\Verre.cs
+if errorlevel 1 ( echo Echec de la compilation du transfert de donnees. & pause & exit /b 1 )
+echo MCIE\Transfert\MCIE-Transfert.exe recompile.
 set "NSIS=%ProgramFiles(x86)%\NSIS\makensis.exe"
 if exist "%NSIS%" ( "%NSIS%" /V2 installer\MCIE-Aide.nsi && "%NSIS%" /V2 installer\MCIE-CLE.nsi && echo appli\MCIE-CLE-Setup.exe et MCIE\Aide\MCIE-Aide-Setup.exe recrees. ) else ( echo NSIS absent : installateurs non recrees. )
 pause

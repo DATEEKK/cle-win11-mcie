@@ -29,7 +29,8 @@ Check 'Systeme' 'Edition' ($(if ($os.Caption -match $motif) { 'OK' } else { 'ERR
 $validee = [int]"0$($cfg.WINDOWS_MAX)"
 if ($validee -and [int]$os.BuildNumber -gt $validee) { Check 'Systeme' 'Version' 'ATTENTION' "$($cfg.WINDOWS_NOM) au plus (validee par MCIE)" "$($os.Version) (build $($os.BuildNumber)), plus recente" }
 else { Check 'Systeme' 'Version' 'OK' '' "$($os.Version) (build $($os.BuildNumber))" }
-$lic = Get-CimInstance SoftwareLicensingProduct -Filter "PartialProductKey IS NOT NULL AND Name LIKE 'Windows%'" | Select-Object -First 1
+# Seulement Windows et l'etat demande : lire toutes les licences en detail prenait plus de 20 secondes une fois Office installe
+$lic = Get-CimInstance -Query "SELECT ID, Name, LicenseStatus FROM SoftwareLicensingProduct WHERE ApplicationID='$McieLicenceWindows' AND PartialProductKey IS NOT NULL" | Where-Object Name -like 'Windows*' | Select-Object -First 1
 $licTxt = @{ 0 = 'Sans licence'; 1 = 'Active'; 2 = 'Periode de grace'; 3 = 'Grace supplementaire'; 4 = 'Non authentique'; 5 = 'Notification'; 6 = 'Grace etendue' }[[int]$lic.LicenseStatus]
 Check 'Systeme' 'Activation Windows' ($(if ($lic.LicenseStatus -eq 1) { 'OK' } else { 'ATTENTION' })) 'Active' $licTxt
 $expectedPc = "$($a.NOMPC)".ToUpper()
@@ -173,8 +174,9 @@ Check 'Windows' 'Applications Windows retirees' ($(if ($restantes.Count -eq 0) {
 }
 
 # ------------------------------------------------------------ Sauvegarde
-$rp = Get-ComputerRestorePoint -ErrorAction SilentlyContinue | Where-Object Description -eq $cfg.POINT_RESTAURATION | Select-Object -Last 1
-Check 'Sauvegarde' 'Protection du systeme sur C:' ($(if (Get-ComputerRestorePoint -ErrorAction SilentlyContinue) { 'OK' } else { 'ERREUR' })) 'Activee' ($(if (Get-ComputerRestorePoint -ErrorAction SilentlyContinue) { 'Activee' } else { 'Aucun point / desactivee' }))
+$points = @(Get-ComputerRestorePoint -ErrorAction SilentlyContinue)
+$rp = $points | Where-Object Description -eq $cfg.POINT_RESTAURATION | Select-Object -Last 1
+Check 'Sauvegarde' 'Protection du systeme sur C:' ($(if ($points) { 'OK' } else { 'ERREUR' })) 'Activee' ($(if ($points) { 'Activee' } else { 'Aucun point / desactivee' }))
 $storage = (vssadmin list shadowstorage /for=C: 2>$null | Select-String 'Maximum|maximal') -join ' '
 Check 'Sauvegarde' 'Espace max points de restauration' ($(if ($storage) { 'OK' } else { 'ATTENTION' })) $cfg.PROTECTION_MAX ($storage.Trim())
 Check 'Sauvegarde' 'Point de restauration final' ($(if ($rp) { 'OK' } else { 'ERREUR' })) $cfg.POINT_RESTAURATION ($(if ($rp) { "Cree le $($rp.ConvertToDateTime($rp.CreationTime).ToString('dd/MM/yyyy HH:mm'))" } else { 'Absent' }))
@@ -244,6 +246,26 @@ if (-not $surPlace -and (Get-McieProgIdAdobe)) {
     Check 'Applications' 'Adobe lecteur PDF par defaut' ($(if ($pdf -eq (Get-McieProgIdAdobe)) { 'OK' } else { 'ATTENTION' })) (Get-McieProgIdAdobe) $pdf
 }
 
+# ------------------------------------------------------------ Transfert de donnees d'un ancien disque (case cochee au debut de l'installation)
+# Resultat ecrit par MCIE-Transfert.exe (Logs\transfert.ini) : il part avec ce rapport, donc aussi dans GLPI
+if ($surPlace) { }   # mise a niveau : les donnees du client restent sur place, pas de transfert
+elseif ($a.TRANSFERT -ne 'OUI') { Check 'Transfert' 'Transfert de donnees' 'OK' 'Non demande' 'Non demande au debut de l''installation' }
+else {
+    $tr = Read-McieIni (Join-Path $McieLogs 'transfert.ini')
+    $detailTr = "$($tr.TAILLE) depuis $($tr.SOURCE) vers $($tr.DESTINATION) : $($tr.ELEMENTS). $($tr.FICHIERS)"
+    switch ("$($tr.STATUT)") {
+        'FAIT'    { Check 'Transfert' 'Transfert de donnees' 'OK' 'Fait' $detailTr }
+        'IGNORE'  { Check 'Transfert' 'Transfert de donnees' 'OK' 'Fait ou ignore par le technicien' "Ignore : $($tr.DETAIL)" }
+        'ANNULE'  { Check 'Transfert' 'Transfert de donnees' 'ATTENTION' 'Fait' "Arrete en cours de route. $detailTr" }
+        'ERREURS' { Check 'Transfert' 'Transfert de donnees' 'ATTENTION' 'Fait sans erreur' "$($tr.ERREURS) erreur(s) : $($tr.DETAIL). $(if ($tr.PREMIERES_ERREURS) { "Premieres : $($tr.PREMIERES_ERREURS). " })$detailTr" }
+        default   { Check 'Transfert' 'Transfert de donnees' 'ERREUR' 'Fait ou ignore par le technicien' 'Pas de resultat : l''utilitaire ne s''est pas ouvert ou s''est ferme sans rien dire' }
+    }
+    if ($tr.STATUT -in 'FAIT', 'ERREURS', 'ANNULE') {
+        if ([int]"0$($tr.NUAGE)" -gt 0) { Check 'Transfert' 'Transfert : fichiers OneDrive' 'ATTENTION' 'Sur l''ancien disque' "$($tr.NUAGE) fichier(s) seulement en ligne : ils reviennent en connectant OneDrive" }
+        if ($tr.PST) { Check 'Transfert' 'Transfert : fichiers Outlook (PST)' 'ATTENTION' 'Ouverts dans Outlook' "A ouvrir dans Outlook (Fichier > Ouvrir > Fichier de donnees Outlook) : $($tr.PST)" }
+    }
+}
+
 # ------------------------------------------------------------ Mises a jour et ecran
 $majEtat = Read-McieIni (Join-Path $McieLogs 'maj-etat.txt')
 $majOk = $majEtat.VERIFIEES -eq 'oui'
@@ -266,6 +288,7 @@ foreach ($g in $actions | Group-Object Etape) {
     $r = $g.Group[-1]
     # Mise a jour refusee a un tour puis installee au suivant : la derniere recherche (controle « Windows et pilotes ») a le dernier mot
     if ($majOk -and $r.Etape -like 'Mises a jour Windows et pilotes (*') { continue }
+    if ($r.Etape -eq 'Transfert de donnees') { continue }   # deja dans son propre controle, ci-dessus
     if ($r.Ok -ne 'True') { Check 'Installation' $r.Etape 'ATTENTION' 'Reussi' $r.Detail }
 }
 
@@ -276,7 +299,7 @@ $err = @($checks | Where-Object Etat -eq 'ERREUR').Count
 $verdict = if (-not $majOk) { 'RAPPORT PROVISOIRE : mises a jour Windows et pilotes non verifiees' } elseif ($err -eq 0) { if ($surPlace) { 'Mise a niveau conforme' } else { 'Installation conforme' } } else { "$err point(s) a corriger" }
 $logoB64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $McieRoot 'Assets\logo-mcie-07.jpg')))
 $enc = { param($s) [System.Net.WebUtility]::HtmlEncode("$s") }
-$libelles = @{ Systeme = 'Système'; Securite = 'Sécurité'; 'Mises a jour' = 'Mises à jour'; Conserve = 'Conservé' }
+$libelles = @{ Systeme = 'Système'; Securite = 'Sécurité'; 'Mises a jour' = 'Mises à jour'; Conserve = 'Conservé'; Transfert = 'Données' }
 # Ce qu'il faut regarder en premier : les erreurs, puis les points d'attention
 $rows = foreach ($c in @($checks | Where-Object Etat -eq 'ERREUR') + @($checks | Where-Object Etat -eq 'ATTENTION') + @($checks | Where-Object Etat -eq 'OK')) {
     "<tr class='$($c.Etat)'><td class='cat'>$(& $enc $(if ($libelles[$c.Categorie]) { $libelles[$c.Categorie] } else { $c.Categorie }))</td><td>$(& $enc $c.Nom)</td><td>$(& $enc $c.Attendu)</td><td>$(& $enc $c.Constate)</td><td class='etat'>$($c.Etat)</td></tr>"

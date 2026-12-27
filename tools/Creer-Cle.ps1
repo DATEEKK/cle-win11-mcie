@@ -994,6 +994,7 @@ if ($MiseANiveau) {
     robocopy (Join-Path $repo 'MCIE') (Join-Path $config 'MCIE') /E /XD Logs WinPE /XF answers.ini setup.exe Specialize.ps1 pilotes.txt /R:3 /W:2 /NFL /NDL /NJH /NJS | Out-Null
     if ($LASTEXITCODE -ge 8) { throw "Erreur de copie de la configuration MCIE (robocopy code $LASTEXITCODE)" }
     Copy-Item (Join-Path $repo 'appli\MISE-A-NIVEAU-WIN11.exe') $config -Force
+    Copy-Item (Join-Path $repo 'MCIE\Transfert\MCIE-Transfert.exe') (Join-Path $config 'MCIE-TRANSFERT.exe') -Force   # transfert de donnees, portable
     # Ce qu'il doit savoir de la cle, jamais copie sur les PC : editions de l'image, lien Bitdefender des particuliers
     $editionsCle = Get-Content (Join-Path $base 'pret.txt') -Encoding UTF8 | Where-Object { $_ -match '^Editions : (.+)$' } | ForEach-Object { $Matches[1] }
     Set-Content (Join-Path $config 'MCIE\mise-a-niveau.ini') "EDITIONS=$editionsCle", "LIEN_BITDEFENDER_FAMILLE=$($secrets.LIEN_BITDEFENDER_FAMILLE)" -Encoding ASCII
@@ -1002,6 +1003,8 @@ if ($MiseANiveau) {
 Copy-Item (Join-Path $repo 'autounattend.xml') $config -Force
 robocopy (Join-Path $repo 'MCIE') (Join-Path $config 'MCIE') /E /XD Logs /XF answers.ini setup.exe MiseANiveau.ps1 /R:3 /W:2 /NFL /NDL /NJH /NJS | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "Erreur de copie de la configuration MCIE (robocopy code $LASTEXITCODE)" }
+# Transfert de donnees : aussi a la racine de la cle, pour le lancer a la main sur n'importe quel PC (l'installation utilise MCIE\Transfert)
+Copy-Item (Join-Path $repo 'MCIE\Transfert\MCIE-Transfert.exe') (Join-Path $config 'MCIE-TRANSFERT.exe') -Force
 # choice.exe (absent de WinPE) : compte a rebours de l'ecran "Windows deja installe" de Ask.cmd, sans reconstruire boot.wim
 try {
     $outils = Join-Path $config 'MCIE\WinPE\outils'
@@ -1236,8 +1239,8 @@ if (-not $Preparer) { try {
 # Elle contient des noms de clients : jamais dans ce depot public, et Ask.cmd ne la copie pas sur les PC.
 # acces.ini sert au bouton « Rafraîchir » de l'ecran de la cle, pour relire cette liste par Internet : jamais copie sur les PC non plus.
 # Agent officiel, version fixe et empreinte verifiee (pour changer de version : adresse et empreinte ci-dessous).
-$glpiVersion = '1.20'
-$glpiEmpreinte = '3767A04DE4267B7F67C2CDD6EF9AD383187143BCBD030CB4683D7D678E4970B4'
+$glpiVersion = '1.22'
+$glpiEmpreinte = 'D8C6DFDD2A6A7A59DF0B84AE848300E7602C4BDF8C6CDC30EDCEEFBC6844BA85'
 # "TAG;Description" par ligne ; ecarte les lignes "Non utilise", les doublons et les tags avec un guillemet
 function Read-TagsGlpi([string]$Fichier) {
     $octets = [IO.File]::ReadAllBytes($Fichier)
