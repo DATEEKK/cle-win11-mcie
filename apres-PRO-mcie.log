@@ -1,0 +1,57 @@
+﻿2026-12-27 20:48:38 [INFO] Nom du PC attendu : PC-ESSAI (actuel : MINWINPC)
+2026-12-27 20:48:38 [INFO] Menu Demarrer : pas d'ouverture automatique (code 0, profil par defaut referme : True)
+2026-12-27 20:48:40 [INFO] Retire : Microsoft.BingNews
+2026-12-27 20:48:41 [INFO] Retire : Microsoft.GetHelp
+2026-12-27 20:48:42 [INFO] Retire : Microsoft.MicrosoftSolitaireCollection
+2026-12-27 20:48:43 [INFO] Retire : Microsoft.OutlookForWindows
+2026-12-27 20:48:44 [INFO] Retire : Microsoft.WindowsFeedbackHub
+2026-12-27 20:48:45 [INFO] Retire : MicrosoftCorporationII.QuickAssist
+2026-12-27 20:49:09 [INFO] Retire : App.StepsRecorder~~~~0.0.1.0
+2026-12-27 20:49:18 [INFO] Retire : Browser.InternetExplorer~~~~0.0.11.0
+2026-12-27 20:49:24 [INFO] Retire : MediaPlayback
+2026-12-27 20:49:24 [INFO] Barre des taches : Explorateur
+2026-12-27 20:49:25 [OK] Google Chrome : installeur code 0
+2026-12-27 20:51:07 [OK] Adobe Reader : installeur code 0
+2026-12-27 20:51:07 [OK] Applications par defaut : 5 association(s) importee(s) (code 0)
+2026-12-27 20:51:12 [INFO] Hors ligne : 1 carte(s) reseau coupee(s), sorties bloquees jusqu'au bureau
+2026-12-27 20:52:52 [OK] Compte administrateur MCIE07 : Cree, membre des Administrateurs
+2026-12-27 20:53:02 [INFO] Mises a jour pendant l'installation d'Office : oui
+2026-12-27 20:53:02 [ETAPE] Apparence
+2026-12-27 20:53:03 [OK] Apparence : Fond d'ecran centre, Windows sombre, applications claires, ecran de verrouillage
+2026-12-27 20:53:07 [OK] Effets visuels : Parametres personnalises appliques
+2026-12-27 20:53:07 [OK] Assistance a distance : Desactivee
+2026-12-27 20:53:07 [OK] Bureau et barre des taches : Recherche en grand, icones Ce PC / Documents / Telechargements
+2026-12-27 20:53:08 [OK] Raccourcis du bureau : Ce PC, Documents, Telechargements, Corbeille ; barre des taches : programmes par defaut retires
+2026-12-27 20:53:08 [ETAPE] Protection du systeme
+2026-12-27 20:53:08 [OK] Protection du systeme : Activee sur C: (max 10%)
+2026-12-27 20:53:08 [ETAPE] Applications
+2026-12-27 20:53:09 [OK] Google Chrome : deja installe
+2026-12-27 20:53:09 [INFO] Installation de VLC
+2026-12-27 20:53:22 [OK] VLC : installeur de la cle (VLC.msi) code 0
+2026-12-27 20:53:22 [INFO] Installation de WinRAR
+2026-12-27 20:53:24 [OK] WinRAR : installeur de la cle (WinRAR.exe) code 0
+2026-12-27 20:53:24 [OK] Adobe Reader : deja installe
+2026-12-27 20:53:40 [OK] AnyDesk : installe, demarre avec Windows
+2026-12-27 20:53:40 [ETAPE] Office 365
+2026-12-27 20:54:12 [OK] Messages de securite et maintenance : Toutes les cases modifiables sont decochees (10)
+2026-12-27 20:54:45 [OK] Google Chrome : Google choisi comme moteur de recherche, AdBlock visible en haut
+2026-12-27 20:57:20 [OK] Telechargement d'avance : 3 mise(s) a jour sur 4
+2026-12-27 21:00:22 [OK] Office 365 : installe depuis la cle en 7 min, code 0
+2026-12-27 21:00:22 [ETAPE] Reseau et mises a jour
+2026-12-27 21:00:23 [OK] Reseau : Rallume apres l'installation hors ligne
+2026-12-27 21:01:27 [OK] Installation d'avance : 4 mise(s) a jour sur 4
+2026-12-27 21:01:27 [OK] Mises a jour Windows et pilotes (tour 1) : 4 installee(s) sur 4 pendant les logiciels
+2026-12-27 21:02:23 [OK] Mises a jour Windows et pilotes (tour 2) : 2 installee(s) sur 2
+2026-12-27 21:02:35 [OK] Mises a jour Windows et pilotes : Derniere recherche a 21:02 : plus rien a installer, pilotes facultatifs compris
+2026-12-27 21:02:35 [OK] Envoi a GLPI : TAG ESSAI3, sans agent : nom du PC, code AnyDesk et ce rapport
+2026-12-27 21:02:39 [ETAPE] Point de restauration
+2026-12-27 21:03:01 [OK] Point de restauration : MCIE - Installation terminee
+2026-12-27 21:03:01 [ETAPE] Fenetre PowerShell administrateur : attente de sa fermeture
+2026-12-27 21:03:10 [OK] Fenetre PowerShell : Ouverte en administrateur, puis fermee
+2026-12-27 21:03:47 [OK] Messages de securite et maintenance : Toutes les cases modifiables sont decochees (11)
+2026-12-27 21:03:48 [OK] Mise en veille : Jamais, sur secteur et sur batterie
+2026-12-27 21:03:48 [OK] Demarrage et recuperation : Pas de liste au demarrage, pas de redemarrage automatique, pas de fichier de vidage
+2026-12-27 21:03:48 [ETAPE] Verification finale
+2026-12-27 21:04:00 [OK] Rapport : C:\MCIE\Logs\Rapport-MCIE-PC-ESSAI-20261227-2103.html (Installation conforme)
+2026-12-27 21:04:01 [OK] Nom du PC, code AnyDesk et rapport recus par GLPI
+2026-12-27 21:04:06 [OK] Icones du bureau rangees : 12 icones, 4 lignes
