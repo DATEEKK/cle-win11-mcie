@@ -87,13 +87,22 @@ try {
         New-Item 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\LogicielMetier' -Force | New-ItemProperty -Name DisplayName -Value 'Logiciel Metier 5' -Force | Out-Null
     }
     Dire 'Client pret'
+    # Un Windows tout neuf attend souvent un redemarrage : le logiciel le refuse, a raison
+    for ($i = 1; $i -le 4; $i++) {
+        try { Dans-Vm { Restart-Computer -Force } } catch { }
+        Start-Sleep 60; $attente = $true; $limite = (Get-Date).AddMinutes(6)
+        while ($attente -and (Get-Date) -lt $limite) { Start-Sleep 8; $attente = try { Dans-Vm { -not (Get-Process explorer -EA 0) } } catch { $true } }
+        Start-Sleep 60
+        $attente = try { Dans-Vm { (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending') -or (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired') } } catch { $true }
+        Dire "Redemarrage $i, encore un a faire : $attente"; if (-not $attente) { break }
+    }
     # Le logiciel de mise a niveau, a la souris comme un technicien : Pro, entreprise absente de la cle, « Rafraîchir », Microsoft 365, sans PowerShell a la fin
     Dans-Vm {
         $l = (Get-Volume | Where-Object { $_.DriveLetter -and (Test-Path "$($_.DriveLetter):\MISE-A-NIVEAU-WIN11.exe") }).DriveLetter
         $a = New-ScheduledTaskAction -Execute "${l}:\MISE-A-NIVEAU-WIN11.exe"; $p = New-ScheduledTaskPrincipal -UserId Client -LogonType Interactive -RunLevel Highest
         Register-ScheduledTask essai -Action $a -Principal $p -Force | Out-Null; Start-ScheduledTask essai
     }
-    Start-Sleep 25; Save-Ecran "$etat\etape-1.jpg"
+    Start-Sleep 40; Save-Ecran "$etat\etape-1.jpg"
     Souris 1197 392; Start-Sleep 2
     Souris 304 230; Souris 407 316; Texte 'menuiserie'; Start-Sleep 1; Save-Ecran "$etat\etape-2.jpg"
     Souris 706 587; Start-Sleep 12; Save-Ecran "$etat\etape-3.jpg"; Souris 800 587
@@ -105,8 +114,15 @@ try {
     while (-not $parti -and (Get-Date) -lt $limite) { Start-Sleep 5; $parti = try { Dans-Vm { Test-Path C:\MCIE-W11 } } catch { $false } }
     if (-not $parti) { throw 'la mise a niveau n''a pas demarre (voir les captures)' }
     Dire 'Mise a niveau commencee'; $debut = Get-Date; $avant = ''; $l = ''
+    # Tout copie, le logiciel continue depuis C: et attend que la cle soit retiree
+    $copie = $false; while (-not $copie -and ((Get-Date) - $debut).TotalMinutes -lt 30) { Start-Sleep 8; Save-Ecran "$etat\ecran.jpg"; $copie = try { Dans-Vm { [bool](Get-Process MISE* -EA 0 | Where-Object { $_.Path -like 'C:\*' }) } } catch { $false } }
+    if (-not $copie) { throw 'la copie sur le PC ne finit pas' }
+    Start-Sleep 8; Save-Ecran "$etat\etape-7.jpg"; Get-VMHardDiskDrive $vm | Where-Object Path -like '*cle.vhdx' | Remove-VMHardDiskDrive
+    Dire "Copie en $([int]((Get-Date) - $debut).TotalMinutes) min, cle retiree"; $dites = @()
     while (((Get-Date) - $debut).TotalMinutes -lt 110) {
         Start-Sleep 12; try { Save-Ecran "$etat\ecran.jpg" } catch { }
+        # Commandes envoyees pendant l'essai : « M1|code PowerShell »
+        foreach ($m in @(Get-Content "$etat\commandes.txt" -Encoding UTF8 -EA 0) -match '^M\d+\|') { if ($dites -notcontains $m) { $dites += $m; $q, $code = $m.Split('|', 2); try { Set-Content "$etat\sortie-$q.txt" (. ([scriptblock]::Create($code)) 2>&1 | Out-String -Width 220) -Encoding UTF8 } catch { Dire "   $q : $_" } } }
         $l = try { Dans-Vm { "$([Environment]::OSVersion.Version.Build)|$(@(Get-ChildItem C:\MCIE\Logs\Rapport*.html -EA 0).Count)|$(Get-Content C:\MCIE\Logs\mcie.log -Tail 1 -Encoding UTF8 -EA 0)" } } catch { '' }
         if ($l -and $l -ne $avant) { $avant = $l; Dire "   $l" }
         if ($l -match '^\d+\|[1-9]') { break }

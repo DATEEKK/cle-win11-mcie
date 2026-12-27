@@ -56,7 +56,7 @@ function Invoke-Commandes([datetime]$Fin) {
         } catch { }
         if (Test-Path "$etat\commandes.txt") {
             foreach ($l in Get-Content "$etat\commandes.txt" -Encoding UTF8) {
-                $num, $code = $l.Split('|', 2); if (-not $code -or [int]$num -le $faites) { continue }
+                $num, $code = $l.Split('|', 2); if (-not $code -or $num -notmatch "^\d+$" -or [int]$num -le $faites) { continue }
                 $faites = [int]$num; Dire "commande $num : $code"
                 if ($code -eq 'FIN') { return }
                 try { $r = . ([scriptblock]::Create($code)) 2>&1 | Out-String -Width 220; if ($r.Trim()) { Set-Content ("$etat\sortie-{0:000}.txt" -f $faites) $r -Encoding UTF8 } } catch { Dire "   erreur : $_" }
