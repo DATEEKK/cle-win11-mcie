@@ -108,6 +108,9 @@ namespace Mcie
                 // Compare par SID quand c'est possible : un compte Microsoft ou de domaine n'a pas toujours le meme nom des deux cotes
                 if (session.Length > 1 && !session.Equals(p.Compte, StringComparison.OrdinalIgnoreCase) && Lire("OUVERTE_SID", () => new NTAccount(session).Translate(typeof(SecurityIdentifier)).Value) != p.Sid)
                     non.Add("La session « " + session.Substring(session.LastIndexOf('\\') + 1) + " » n'est pas administrateur. Passez ce compte en administrateur le temps de la migration, fermez puis rouvrez sa session, et relancez.");
+                // Strategie d'entreprise (GPO) : elle passe avant le « -ExecutionPolicy Bypass » des scripts de la mise a niveau, qui ne se lanceraient pas
+                var strategie = Lire("STRATEGIE_PS", () => Machine(@"SOFTWARE\Policies\Microsoft\Windows\PowerShell", "ExecutionPolicy") + " " + Utilisateur(@"SOFTWARE\Policies\Microsoft\Windows\PowerShell", "ExecutionPolicy"));
+                if (Regex.IsMatch(strategie, @"\b(AllSigned|Restricted)\b", RegexOptions.IgnoreCase)) non.Add("Une stratégie de l'entreprise (GPO) interdit les scripts PowerShell de la clé sur ce PC (" + strategie.Trim() + "). Faites-la lever pour ce PC le temps de la migration, puis relancez.");
                 var redemarrage = Lire("REDEMARRAGE", Redemarrage);
                 if (redemarrage == "oui") non.Add("Windows attend un redémarrage pour finir une mise à jour. Redémarrez le PC (« Redémarrer », pas « Arrêter »), puis relancez.");
                 else if (redemarrage == "ancien") p.ASavoir.Add("Windows réclame encore un redémarrage déjà fait : la mise à niveau est tentée quand même.");
