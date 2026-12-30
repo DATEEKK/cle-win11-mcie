@@ -485,7 +485,7 @@ elseif ($a.OFFICE -in '365', '2021' -and -not (Test-McieALaMain "Office $($a.OFF
 }
 # Raccourcis des applications bureautiques sur le bureau (Office n'en cree pas)
 $menu = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs'
-$voulus = if ($a.OFFICE -eq 'LIBRE') { 'LibreOffice Writer', 'LibreOffice Calc', 'LibreOffice Impress' } else { 'Word', 'Excel', 'PowerPoint', 'Outlook', 'Outlook (classic)' }
+$voulus = if ($a.OFFICE -eq 'LIBRE') { 'LibreOffice Writer', 'LibreOffice Calc', 'LibreOffice Impress' } else { 'Word', 'Excel', 'PowerPoint', 'Outlook', 'Outlook (classic)', 'Outlook (classique)' }   # Office 365 en francais : « Outlook (classique) »
 if ($surPlace -and $a.OFFICE -notin '365', '2021', 'LIBRE') { $voulus = @() }
 Get-ChildItem $menu -Recurse -Filter *.lnk -ErrorAction SilentlyContinue | Where-Object { $voulus -contains $_.BaseName } |
     ForEach-Object { Copy-Item -LiteralPath $_.FullName 'C:\Users\Public\Desktop' -Force -ErrorAction SilentlyContinue }
