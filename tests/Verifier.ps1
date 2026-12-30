@@ -141,6 +141,18 @@ Resultat 'Commande arretee au bout de son temps' @(& {
     $r = Start-McieAPart "'ok'; throw 'panne'" 60
     if (-not $r.Fini -or $r.Code -ne 1 -or $r.Sortie -notmatch '(?s)^ok.*ERREUR\|panne$') { "erreur : fini $($r.Fini), code $($r.Code), sortie [$($r.Sortie)]" }
 })
+# Lignes du rapport ajoutees a la fin (Defender, point de restauration termine par Windows) : enregistrees avant que Verify.ps1 lise actions.csv
+Resultat 'Rapport complet a la fin' @(& {
+    $arbre = [Management.Automation.Language.Parser]::ParseFile((Join-Path $repo ('MCIE\Scripts\PostInstall.ps1' -replace '\\', [IO.Path]::DirectorySeparatorChar)), [ref]$null, [ref]$null)
+    $notent = @('Add-Action') + @($arbre.FindAll({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Body.Extent.Text -match '\bAdd-Action\b' }, $true) | ForEach-Object Name)
+    $appels = @($arbre.FindAll({ param($n) $n -is [Management.Automation.Language.CommandAst] }, $false) | Where-Object { $p = $_.Parent; while ($p -and $p -isnot [Management.Automation.Language.FunctionDefinitionAst]) { $p = $p.Parent }; -not $p })
+    $verify = @($appels | Where-Object { $_.InvocationOperator -eq 'Ampersand' -and $_.CommandElements[0].Extent.Text -match 'Verify\.ps1' })[-1]
+    if (-not $verify) { 'appel de Verify.ps1 introuvable'; return }
+    $enregistre = @($appels | Where-Object { $_.GetCommandName() -eq 'Export-Csv' -and $_.Extent.StartOffset -lt $verify.Extent.StartOffset })[-1]
+    foreach ($a in $appels | Where-Object { $notent -contains $_.GetCommandName() -and $_.Extent.StartOffset -gt $enregistre.Extent.StartOffset -and $_.Extent.StartOffset -lt $verify.Extent.StartOffset }) {
+        "PostInstall.ps1 ligne $($a.Extent.StartLineNumber) : $($a.GetCommandName()) apres le dernier Export-Csv, absent du rapport"
+    }
+})
 # Installation d'une mise a jour refusee parce que Windows en installe deja une autre (0x80240016) : on attend son tour, sans compter un
 # echec ; si Windows attend un redemarrage, il est demande tout de suite ; une vraie erreur n'est pas retentee sans fin.
 Resultat 'Mise a jour refusee puis reprise' @(& {

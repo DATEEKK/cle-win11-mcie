@@ -1075,6 +1075,7 @@ if (@($results | Where-Object Etape -eq 'Point de restauration')[-1].Detail -lik
     $lecture = Get-McieRestaurations 60
     if (@($lecture.Points | Where-Object Description -eq $cfg.POINT_RESTAURATION)) { Add-Action 'Point de restauration' $true "$($cfg.POINT_RESTAURATION) (termine par Windows apres le delai)" }
 }
+$results | Export-Csv $actionsCsv -NoTypeInformation -Encoding UTF8   # Defender et point de restauration ci-dessus : lus par Verify.ps1
 if ($enLigne) { Set-McieProgression 97 98 'Lecture de l''identifiant AnyDesk'; [void](Get-McieAnyDesk 90) }
 Set-McieProgression 98 99 'Vérification finale'
 Start-McieEtape '#FIN'
