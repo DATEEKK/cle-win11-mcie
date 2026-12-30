@@ -684,7 +684,8 @@ function Wait-McieAPart($Lance, [int]$Secondes = -1, [switch]$Laisser) {
     }
     $texte = "$(Get-Content -LiteralPath $Lance.Sortie -Raw -Encoding UTF8 -ErrorAction SilentlyContinue)".Trim()
     if ($fini -or $arrete) { Remove-Item -LiteralPath $Lance.Sortie, $Lance.Script -Force -ErrorAction SilentlyContinue }
-    if ($Lance.Erreur) { $texte = "ERREUR|$($Lance.Erreur)" }
+    # Pas lancee du tout : une erreur (finie, code 1), pas un delai depasse
+    if ($Lance.Erreur) { Write-McieLog "Commande a part non lancee : $($Lance.Erreur)" ERREUR; return [pscustomobject]@{ Fini = $true; Code = 1; Sortie = "ERREUR|$($Lance.Erreur)" } }
     return [pscustomobject]@{ Fini = $fini; Code = $(if ($fini) { try { $p.ExitCode } catch { $null } } else { $null }); Sortie = $texte }
 }
 # Demarre un service et l'attend $Secondes au plus. Start-Service attend sans fin un service qui reste « en cours de demarrage ». Rend $true s'il tourne.
