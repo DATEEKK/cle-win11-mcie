@@ -195,9 +195,10 @@ if ($env:WINDIR -and (Test-Path $csc)) {
         try { Add-Type -IgnoreWarnings -ReferencedAssemblies System.Windows.Forms, System.Drawing -Path $sources } catch { $err = @("$($_.Exception.Message)") }
         Resultat "Compilation de $($f -join ' ')" $err
     }
-    # C# de Icones.ps1 (compile par Add-Type sur le PC du client) ; mise a niveau : les icones ajoutees ne vont jamais sur une icone du client
+    # C# de Icones.ps1 (compile par Add-Type sur le PC du client) ; mise a niveau : les icones ajoutees ne vont jamais sur une icone du client.
+    # /noconfig : comme Add-Type, seulement les references donnees (pas System.Core : un HashSet empecherait tout rangement)
     [IO.File]::WriteAllText("$sortie\Icones.cs", [regex]::Match((Lire 'MCIE\Scripts\Icones.ps1'), "(?s)-TypeDefinition @'\r?\n(.*?)\r?\n'@").Groups[1].Value)
-    $texte = & $csc /nologo /target:library "/out:$sortie\Icones.dll" /r:System.Windows.Forms.dll /r:System.Drawing.dll "$sortie\Icones.cs"
+    $texte = & $csc /nologo /noconfig /target:library "/out:$sortie\Icones.dll" /r:System.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll "$sortie\Icones.cs"
     Resultat 'Compilation du C# de Icones.ps1' @(if ($LASTEXITCODE) { $texte | Where-Object { $_ -match 'error' } })
     if (-not $LASTEXITCODE) {
         Add-Type -Path "$sortie\Icones.dll"
@@ -206,6 +207,28 @@ if ($env:WINDIR -and (Test-Path $csc)) {
         $vide = [Collections.Generic.List[McPoint]]::new(); $client = [Collections.Generic.List[McPoint]]::new(); $client.Add((& $pt 4 905))
         $d = @([McieIcones]::Decalage($places, $vide, (& $pt 0 800), (& $pt 75 100), 20), [McieIcones]::Decalage($places, $client, (& $pt 0 800), (& $pt 75 100), 20), [McieIcones]::Decalage($places, $client, (& $pt 0 800), (& $pt 75 100), 2))
         Resultat 'Mise a niveau : icones ajoutees a cote de celles du client' @(if ("$d" -ne '0 1 -1') { "places obtenues : $d (attendu : 0 1 -1)" })
+        # Rangement : meme resultat quel que soit l'ordre donne par l'Explorateur ; une icone au meme nom (pas encore retiree) va avec le reste, sans
+        # prendre la place de l'originale ni decaler les colonnes de Val. Mise a niveau : icones du client reconnues par leur chemin, ou par leur nom
+        . ([scriptblock]::Create([regex]::Match((Lire 'MCIE\Scripts\Icones.ps1'), '(?m)^\$voulus = .+$').Value))
+        $ic = { param($i, $nom, $chemin) $x = New-Object 'McieIcones+McIcone'; $x.Index = $i; $x.Nom = $nom; $x.Chemin = $chemin; $x }
+        $pub = 'C:\Users\Public\Desktop'; $usr = 'C:\Users\Val\Desktop'
+        $bureauEssai = @((& $ic 0 'Google Chrome' "$usr\Google Chrome.lnk"), (& $ic 1 'Ce PC' "$usr\Ce PC.lnk"), (& $ic 2 'Excel' "$usr\Excel.lnk"), (& $ic 3 'Corbeille' '::{645FF040-5081-101B-9F08-00AA002F954E}'),
+            (& $ic 4 'Ce PC' '::{20D04FE0-3AEA-1069-A2D8-08002B30309D}'), (& $ic 5 'Google Chrome' "$pub\Google Chrome.lnk"), (& $ic 6 'Excel' "$pub\Excel.lnk"), (& $ic 7 'Word' "$pub\Word.lnk"),
+            (& $ic 8 'PowerPoint' "$pub\PowerPoint.lnk"), (& $ic 9 'Outlook (classique)' "$pub\Outlook (classique).lnk"), (& $ic 10 'Adobe Acrobat' "$pub\Adobe Acrobat.lnk"),
+            (& $ic 11 'VLC media player' "$pub\VLC media player.lnk"), (& $ic 12 'AnyDesk' "$pub\AnyDesk.lnk"), (& $ic 13 'Documents' "$usr\Documents.lnk"), (& $ic 14 'Téléchargements' "$usr\Téléchargements.lnk"))
+        $voulu = 'Google Chrome~2=3,3 Ce PC~2=3,1 Excel~2=3,2 Corbeille=0,3 Ce PC=0,0 Google Chrome=1,1 Excel=2,1 Word=2,0 PowerPoint=2,2 Outlook (classique)=1,2 Adobe Acrobat=1,0 VLC media player=1,3 AnyDesk=3,0 Documents=0,1 Téléchargements=0,2'
+        Resultat 'Rangement des icones : colonnes de Val, toujours les memes' @(foreach ($ordre in @(0..14), @(14..0)) {
+            $l = [Collections.Generic.List[McieIcones+McIcone]]::new(); foreach ($k in $ordre) { $l.Add($bureauEssai[$k]) }
+            [McieIcones]::Trier($l, $pub)
+            $noms = [Collections.Generic.List[string]]::new(); foreach ($x in $l) { $noms.Add($x.Unique) }
+            $lignes = 0; $places = [McieIcones]::Grille($noms, [string[]]$voulus, [ref]$lignes)
+            $lu = @($l | Sort-Object Index | ForEach-Object { "$($_.Unique)=$($places[$_.Unique].X),$($places[$_.Unique].Y)" }) -join ' '
+            if ($lu -ne $voulu -or $lignes -ne 4) { "ordre $($ordre[0]).. : $lu ($lignes lignes)" }
+        })
+        $ici = [Collections.Generic.List[McieIcones+McIcone]]::new()
+        foreach ($x in (& $ic 0 'Excel' "$usr\Excel.lnk"), (& $ic 1 'Excel' "$pub\Excel.lnk"), (& $ic 2 'Ce PC' '::{20D04FE0-3AEA-1069-A2D8-08002B30309D}'), (& $ic 3 'Compta' 'C:\Users\Val\OneDrive\Bureau\Compta.lnk')) { $ici.Add($x) }
+        $a = @([McieIcones]::Anciennes($ici, [string[]]@("Excel`t$usr\Excel.lnk", "Compta`t$usr\Compta.lnk", 'Ce PC'))) -join ' '
+        Resultat 'Mise a niveau : icones du client reconnues' @(if ($a -ne 'True False True True') { "$a (attendu : True False True True)" })
     }
     Remove-Item $sortie -Recurse -Force -ErrorAction SilentlyContinue
 }
