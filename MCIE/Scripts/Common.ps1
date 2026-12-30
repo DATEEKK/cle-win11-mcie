@@ -744,9 +744,25 @@ function Send-McieRapportGlpi($Rapport) {
 
 # Durees pour le rapport final : chaque etape note son heure de debut et dure jusqu'au debut de la suivante. Le nom '#FIN' arrete le
 # compte, '#HORLOGE' donne le decalage quand l'horloge du PC a ete corrigee.
+# Chaque ligne note aussi le compteur du processeur (QueryPerformanceCounter) et le numero de demarrage de Windows : l'horloge peut sauter
+# toute seule des que le reseau revient (Windows se remet a l'heure, souvent 1 h pile quand le BIOS est a l'heure UTC), ce qui donnait
+# « Applications 1 h 00 min » sur un vrai PC. Dans un meme demarrage, la duree vient du compteur, que l'heure ne change pas.
 $Global:McieDurees = Join-Path $McieLogs 'durees.txt'
+function Get-McieDemarrageId {
+    if ($null -eq $Global:McieDemarrageId) {
+        $Global:McieDemarrageId = "$((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management\PrefetchParameters' -ErrorAction SilentlyContinue).BootId)"
+    }
+    return $Global:McieDemarrageId
+}
 function Start-McieEtape([string]$Nom, [long]$Valeur = [DateTime]::UtcNow.Ticks) {
-    try { [IO.File]::AppendAllText($McieDurees, "$Valeur|$Nom`r`n", [Text.Encoding]::UTF8) } catch { }
+    try {
+        $compteur = ''
+        if (-not $PSBoundParameters.ContainsKey('Valeur')) {
+            $boot = Get-McieDemarrageId
+            if ($boot) { $compteur = "$([long]([decimal][Diagnostics.Stopwatch]::GetTimestamp() * 10000000 / [Diagnostics.Stopwatch]::Frequency))|$boot|" }
+        }
+        [IO.File]::AppendAllText($McieDurees, "$Valeur|$compteur$Nom`r`n", [Text.Encoding]::UTF8)
+    } catch { }
 }
 # Liste { Nom ; Duree } dans l'ordre : etapes de la cle (durees-cle.txt, ecrit par Ask.cmd), puis celles de Windows. Les tours de
 # mises a jour sont additionnes.
@@ -766,11 +782,17 @@ function Get-McieDurees {
     }
     $avant = $null; $decalage = [long]0
     foreach ($l in @(Get-Content $McieDurees -Encoding UTF8 -ErrorAction SilentlyContinue)) {
-        $valeur, $nom = $l -split '\|', 2
-        if (-not $nom) { continue }
-        if ($nom -eq '#HORLOGE') { $decalage += [long]$valeur; continue }
-        if ($avant) { & $ajoute $avant.Nom ([TimeSpan]::FromTicks([long]$valeur - $avant.Debut - $decalage)) }
-        $decalage = [long]0; $avant = @{ Nom = $nom; Debut = [long]$valeur }
+        # « heure|nom » (ancien format, et #HORLOGE) ou « heure|compteur|demarrage|nom »
+        if ($l -notmatch '^(-?\d+)\|(?:(\d+)\|(\d+)\|)?(.+)$') { continue }
+        $valeur = [long]$Matches[1]; $nom = $Matches[4]; $compteur = $Matches[2]; $boot = $Matches[3]
+        if ($nom -eq '#HORLOGE') { $decalage += $valeur; continue }
+        if ($avant) {
+            # Meme demarrage de Windows : le compteur, insensible aux changements d'heure. Sinon (redemarrage entre les deux) : l'heure, corrigee
+            $d = if ($compteur -and $avant.Compteur -and $boot -eq $avant.Boot -and [long]$compteur -ge [long]$avant.Compteur) { [long]$compteur - [long]$avant.Compteur }
+                 else { $valeur - $avant.Debut - $decalage }
+            & $ajoute $avant.Nom ([TimeSpan]::FromTicks($d))
+        }
+        $decalage = [long]0; $avant = @{ Nom = $nom; Debut = $valeur; Compteur = $compteur; Boot = $boot }
         if ($nom -eq '#FIN') { break }
     }
     foreach ($n in $total.Keys) { [pscustomobject]@{ Nom = $n; Duree = $total[$n] } }
@@ -841,15 +863,32 @@ function Start-McieInstalleur([string]$Fichier, [string]$Options, [int]$Minutes 
 }
 function Wait-McieInstalleur($Lance) {
     $p = $Lance.P; $debut = $Lance.Debut; $chrono = $Lance.Chrono; $Minutes = $Lance.Minutes
-    $famille = @{ [int]$p.Id = $true }
+    # Famille : numero du programme -> heure de creation. Windows redonne vite les numeros des programmes finis (surtout quand les mises a jour
+    # tournent a cote) : un programme sans lien qui reprend un de ces numeros, et ses enfants, ne doivent pas faire attendre jusqu'a la limite.
+    $famille = @{ [int]$p.Id = $debut }; $finPrincipal = $null; $restants = ''
     while ($chrono.Elapsed.TotalMinutes -lt $Minutes) {
-        $enfants = 0
-        foreach ($x in @(Get-CimInstance Win32_Process -OperationTimeoutSec 30 -ErrorAction SilentlyContinue | Sort-Object CreationDate)) {
-            if ($x.ProcessId -ne $p.Id -and $x.CreationDate -ge $debut -and $famille[[int]$x.ParentProcessId]) { $famille[[int]$x.ProcessId] = $true; $enfants++ }
+        $enfants = 0; $noms = @()
+        $tous = @(Get-CimInstance Win32_Process -OperationTimeoutSec 30 -ErrorAction SilentlyContinue | Sort-Object CreationDate)
+        $vivants = @{}; foreach ($x in $tous) { $vivants[[int]$x.ProcessId] = $x.CreationDate }
+        foreach ($x in $tous) {
+            if ($x.ProcessId -eq $p.Id -or $x.CreationDate -lt $debut) { continue }
+            $pere = [int]$x.ParentProcessId; $nePere = $famille[$pere]
+            if ($null -eq $nePere -or $x.CreationDate -lt $nePere) { continue }
+            # Le numero du pere est porte maintenant par un autre programme, cree apres lui : ce n'est plus notre installeur
+            if ($vivants.ContainsKey($pere) -and (($pere -eq $p.Id -and $p.HasExited) -or ($pere -ne $p.Id -and $vivants[$pere] -gt $nePere.AddSeconds(1)))) { continue }
+            $famille[[int]$x.ProcessId] = $x.CreationDate; $enfants++; $noms += $x.Name
         }
         if ($p.HasExited -and $enfants -eq 0) { break }
+        # L'installeur est fini mais un programme qu'il a ouvert reste (mise a jour automatique, logiciel lance a la fin) : 10 min au plus, sauf si c'est
+        # encore un installeur (programme d'installation decompresse puis lance par l'installeur, comme celui d'Adobe)
+        if ($p.HasExited) {
+            if (-not $finPrincipal) { $finPrincipal = [Diagnostics.Stopwatch]::StartNew() }
+            elseif ($finPrincipal.Elapsed.TotalMinutes -ge 10 -and -not ($noms -match '(?i)^(msiexec|setup|.*instal|.*\.tmp$)')) { $restants = ($noms | Select-Object -Unique) -join ', '; break }
+        }
         [void]$p.WaitForExit(1000); if ($p.HasExited) { Start-Sleep 1 }
     }
+    if ($restants) { try { Write-McieLog "$(Split-Path $p.Path -Leaf) fini, mais encore ouvert apres 10 min : $restants (laisse en route)" } catch { } }
+    if ($chrono.Elapsed.TotalMinutes -ge 3) { try { Write-McieLog "Installeur $(Split-Path "$($p.Path)" -Leaf) : $([int]$chrono.Elapsed.TotalMinutes) min" } catch { } }
     return [pscustomobject]@{ ExitCode = $(if ($p.HasExited) { $p.ExitCode } else { "absent, encore en cours apres $Minutes min" }) }
 }
 
