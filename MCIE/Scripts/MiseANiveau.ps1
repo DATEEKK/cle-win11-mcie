@@ -11,7 +11,7 @@ $tache = 'MCIE-Suite-Installation'
 $sources = Join-Path $env:SystemDrive 'MCIE-W11'         # fichiers d'installation de Windows 11 copies de la cle
 $demarrage = Join-Path $McieLogs 'demarrage.txt'         # date du dernier demarrage au moment de lancer la migration
 $a = Get-McieAnswers
-function Get-Demarrage { (Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToUniversalTime().ToString('yyyyMMddHHmm') }
+function Get-Demarrage { (Get-CimInstance Win32_OperatingSystem -OperationTimeoutSec 60).LastBootUpTime.ToUniversalTime().ToString('yyyyMMddHHmm') }
 
 # Tout ce qui a ete copie sur le PC est retire, sauf les journaux
 function Clear-Migration {

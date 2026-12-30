@@ -123,6 +123,12 @@ Resultat 'Rien qui attend sans limite' @(foreach ($f in $fichiers | Where-Object
         while ($p -and -not $aPart) { $aPart = $p -is [Management.Automation.Language.ScriptBlockExpressionAst] -and $p.Parent -is [Management.Automation.Language.CommandAst] -and $p.Parent.GetCommandName() -eq 'Start-McieAPart'; $p = $p.Parent }
         if (-not $aPart) { "$($f.Name) ligne $($a.Extent.StartLineNumber) : $nom en direct (peut attendre sans fin : Start-McieAPart)" }
     }
+    # Lecture WMI : toujours avec une limite de temps (-OperationTimeoutSec) ou a part
+    foreach ($a in $arbre.FindAll({ param($x) $x -is [Management.Automation.Language.CommandAst] -and "$($x.GetCommandName())" -in 'Get-CimInstance', 'Invoke-CimMethod' }, $true)) {
+        $p = $a.Parent; $aPart = $false
+        while ($p -and -not $aPart) { $aPart = $p -is [Management.Automation.Language.ScriptBlockExpressionAst] -and $p.Parent -is [Management.Automation.Language.CommandAst] -and $p.Parent.GetCommandName() -eq 'Start-McieAPart'; $p = $p.Parent }
+        if (-not $aPart -and -not @($a.CommandElements | Where-Object { $_ -is [Management.Automation.Language.CommandParameterAst] -and $_.ParameterName -eq 'OperationTimeoutSec' })) { "$($f.Name) ligne $($a.Extent.StartLineNumber) : $($a.GetCommandName()) sans -OperationTimeoutSec" }
+    }
 })
 # Ce PowerShell a part : sa sortie est rendue, et il est arrete (avec ce qu'il a lance) une fois son temps passe, sans attendre plus
 Resultat 'Commande arretee au bout de son temps' @(& {

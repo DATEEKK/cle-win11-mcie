@@ -164,7 +164,7 @@ function Clear-McieSecrets([bool]$MiseANiveau) {
 }
 # Autre antivirus que celui de Windows et que Bitdefender, d'apres le Centre de securite ('' s'il n'y en a pas) : deux antivirus se genent
 function Get-McieAutreAntivirus {
-    @(Get-CimInstance -Namespace 'root\SecurityCenter2' -ClassName AntiVirusProduct -ErrorAction SilentlyContinue | ForEach-Object { "$($_.displayName)" } |
+    @(Get-CimInstance -Namespace 'root\SecurityCenter2' -ClassName AntiVirusProduct -OperationTimeoutSec 60 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.displayName)" } |
         Where-Object { $_ -and $_ -notmatch 'Windows Defender|Microsoft Defender|Bitdefender Endpoint Security' } | Select-Object -Unique) -join ', '   # un Bitdefender grand public compte comme un autre antivirus
 }
 
@@ -324,20 +324,20 @@ function Invoke-McieOspp([string]$Option) {
 $Global:McieLicenceWindows = '55c92734-d682-4d71-983e-d6ec3f16059f'
 $Global:McieLicenceOffice = '0ff1ce15-a989-479d-af46-f275c6370663'
 function Test-McieVbs { (Test-Path "$env:SystemRoot\System32\cscript.exe") -and (Test-Path "$env:SystemRoot\System32\vbscript.dll") }
-function Get-McieLicences([string]$Application) { @(Get-CimInstance SoftwareLicensingProduct -Filter "ApplicationID='$Application' AND PartialProductKey IS NOT NULL" -ErrorAction SilentlyContinue) }
+function Get-McieLicences([string]$Application) { @(Get-CimInstance SoftwareLicensingProduct -Filter "ApplicationID='$Application' AND PartialProductKey IS NOT NULL" -OperationTimeoutSec 120 -ErrorAction SilentlyContinue) }
 # Rend '' si c'est fait, sinon la raison. -Cle vide : activation seulement.
 function Set-McieLicence([string]$Application, [string]$Cle, [switch]$SansActiver) {
     $code = { param($e) $n = try { $e.Exception.ErrorData.CimInstanceProperties['error_Code'].Value } catch { }; if (-not $n) { $n = $e.Exception.StatusCode }; if ($n) { ' (0x{0:X8})' -f [uint32]$n } }
     if ($Cle) {
         try {
-            $service = Get-CimInstance SoftwareLicensingService -ErrorAction Stop
-            [void](Invoke-CimMethod -InputObject $service -MethodName InstallProductKey -Arguments @{ ProductKey = $Cle } -ErrorAction Stop)
-            [void](Invoke-CimMethod -InputObject $service -MethodName RefreshLicenseStatus -ErrorAction SilentlyContinue)
+            $service = Get-CimInstance SoftwareLicensingService -OperationTimeoutSec 120 -ErrorAction Stop
+            [void](Invoke-CimMethod -InputObject $service -MethodName InstallProductKey -Arguments @{ ProductKey = $Cle } -OperationTimeoutSec 120 -ErrorAction Stop)
+            [void](Invoke-CimMethod -InputObject $service -MethodName RefreshLicenseStatus -OperationTimeoutSec 120 -ErrorAction SilentlyContinue)
         } catch { return "cle refusee$(& $code $_)" }
     }
     if ($SansActiver) { return '' }
     $detail = ''
-    foreach ($p in Get-McieLicences $Application) { if ($p.LicenseStatus -ne 1) { try { [void](Invoke-CimMethod -InputObject $p -MethodName Activate -ErrorAction Stop) } catch { $detail = & $code $_ } } }
+    foreach ($p in Get-McieLicences $Application) { if ($p.LicenseStatus -ne 1) { try { [void](Invoke-CimMethod -InputObject $p -MethodName Activate -OperationTimeoutSec 180 -ErrorAction Stop) } catch { $detail = & $code $_ } } }
     if (Get-McieLicences $Application | Where-Object LicenseStatus -eq 1) { return '' }
     return "activation a terminer$detail"
 }
@@ -352,6 +352,22 @@ function Set-McieCleOffice([string]$Cle) {
     $r = Invoke-McieOspp '/act'
     if (Test-McieOfficeActive) { return '' }
     return "cle acceptee, activation a terminer dans Word$(if ($r -match '0x[0-9A-Fa-f]{8}') { " ($($Matches[0]))" })"
+}
+# Cle et activation de Windows ou d'Office 2021, faites a part : le service de licences de Windows peut ne plus repondre (slmgr.vbs, ospp.vbs et
+# ses fonctions attendent alors sans fin). Rend '' si c'est fait, sinon la raison.
+function Invoke-McieLicence([ValidateSet('WindowsCle', 'WindowsActiver', 'OfficeCle')][string]$Quoi, [string]$Cle, [int]$Secondes = 180) {
+    $r = Start-McieAPart -Common -Secondes $Secondes -Valeurs @{ Quoi = $Quoi; Cle = $Cle } -Code {
+        $slmgr = "$env:SystemRoot\System32\slmgr.vbs"
+        $raison = switch ($Quoi) {
+            'WindowsCle' { if (Test-McieVbs) { cscript.exe //nologo $slmgr /ipk $Cle | Out-Null; '' } else { Set-McieLicence $McieLicenceWindows $Cle -SansActiver } }
+            'WindowsActiver' { if (Test-McieVbs) { cscript.exe //nologo $slmgr /ato | Out-Null; '' } else { Set-McieLicence $McieLicenceWindows '' } }
+            'OfficeCle' { Set-McieCleOffice $Cle }
+        }
+        "RAISON|$raison"
+    }
+    if ($r.Sortie -match '(?m)^RAISON\|(.*)$') { return $Matches[1].Trim() }
+    if (-not $r.Fini) { return "pas de reponse du service de licences de Windows en $([Math]::Ceiling($Secondes / 60)) min" }
+    return "$($r.Sortie -replace '(?s)^.*ERREUR\|')"
 }
 
 # Lance Interface.ps1 a part et rend sa reponse : @{ Ok; Detail }. Arrete au bout de $Secondes, quoi qu'il arrive.
@@ -616,7 +632,7 @@ function Wait-McieInstalleur($Lance) {
     $famille = @{ [int]$p.Id = $true }
     while ($chrono.Elapsed.TotalMinutes -lt $Minutes) {
         $enfants = 0
-        foreach ($x in @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Sort-Object CreationDate)) {
+        foreach ($x in @(Get-CimInstance Win32_Process -OperationTimeoutSec 30 -ErrorAction SilentlyContinue | Sort-Object CreationDate)) {
             if ($x.ProcessId -ne $p.Id -and $x.CreationDate -ge $debut -and $famille[[int]$x.ParentProcessId]) { $famille[[int]$x.ProcessId] = $true; $enfants++ }
         }
         if ($p.HasExited -and $enfants -eq 0) { break }

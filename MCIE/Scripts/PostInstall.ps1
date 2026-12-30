@@ -323,7 +323,7 @@ Set-McieProtection
 
 # ---------------------------------------------------------------- 3. Activation Windows
 if ($cfg.CLE_WINDOWS) {
-    $raison = if (Test-McieVbs) { cscript //nologo C:\Windows\System32\slmgr.vbs /ipk $cfg.CLE_WINDOWS | Out-Null; '' } else { Set-McieLicence $McieLicenceWindows $cfg.CLE_WINDOWS -SansActiver }
+    $raison = Invoke-McieLicence 'WindowsCle' $cfg.CLE_WINDOWS
     Add-Action 'Activation Windows' (-not $raison) $(if ($raison) { $raison } else { 'Cle de config.ini installee (activation une fois le reseau rallume)' })
 }
 
@@ -595,10 +595,10 @@ if ($wifi -and -not $Reprise) { Add-Action 'Wi-Fi de l''atelier' $true $(if (Get
 # Cle Office 2021 saisie au debut, sinon celle de config.ini (il faut Internet pour l'activer)
 $cleOffice = if ($a.CLE_OFFICE2021) { $a.CLE_OFFICE2021 } else { $cfg.CLE_OFFICE2021 }
 if ($a.OFFICE -eq '2021' -and $cleOffice -and -not $Reprise) {
-    $raison = if ($enLigne) { Set-McieCleOffice $cleOffice } else { 'pas d''Internet : entrer la cle dans Word, Fichier > Compte' }
+    $raison = if ($enLigne) { Invoke-McieLicence 'OfficeCle' $cleOffice 480 } else { 'pas d''Internet : entrer la cle dans Word, Fichier > Compte' }
     Add-Action 'Cle Office 2021' (-not $raison) $(if ($raison) { $raison } else { 'Entree et activee' })
 }
-if ($enLigne -and $cfg.CLE_WINDOWS -and -not $Reprise) { if (Test-McieVbs) { cscript //nologo C:\Windows\System32\slmgr.vbs /ato | Out-Null } else { [void](Set-McieLicence $McieLicenceWindows '') } }
+if ($enLigne -and $cfg.CLE_WINDOWS -and -not $Reprise) { $raison = Invoke-McieLicence 'WindowsActiver'; if ($raison) { Write-McieLog "Activation de Windows : $raison" } }
 
 # ---------------------------------------------------------------- 8. Mises a jour Windows et pilotes
 # Le rapport n'est fait qu'apres une recherche qui ne trouve plus rien d'important (voir Get-McieMisesAJour dans Common.ps1).
