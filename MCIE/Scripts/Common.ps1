@@ -482,7 +482,7 @@ function Get-McieCibleRaccourci([string]$Chemin) {
             $r.Cle = ConvertTo-McieCleBureau "msi|$($msi[0])|$($l.Arguments)".ToLowerInvariant() '' $false
             if ($msi[2] -eq '-1') { $r.Vivant = $false }
             if (-not $msi[1]) { return $r }
-            $cible = $msi[1]
+            $cible = $msi[1]; $r.Cle = ''   # programme lisible : meme cle qu'un raccourci ordinaire vers lui (copie a la main d'un ancien PC)
         } elseif ($cible -like "$env:SystemRoot\Installer\*") { return $r }   # raccourci d'installeur illisible : jamais pris pour un doublon
         if (-not $cible) {
             # raccourci vers Ce PC, la Corbeille... (pas de chemin) : son nom d'analyse « ::{...} »
