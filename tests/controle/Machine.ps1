@@ -107,3 +107,43 @@ function Read-TexteEcran([string]$Fichier) {
         (@($r.Lines | ForEach-Object { $_.Text }) -join ' / ')
     } catch { "texte non lu : $($_.Exception.Message)" }
 }
+# Cle sur un PC dont le disque n'est pas vu (disque NVMe derriere un controleur RAID, emplacement M.2 qui n'accepte que le SATA) : une machine a
+# part, sans disque, demarre la cle. Attendu : l'ecran rouge « Aucun disque interne trouve » d'Ask.cmd et ses details notes sur la cle, dans
+# Rapports. La machine est supprimee et le fichier de details retire avant la vraie installation. Ne fait jamais echouer l'essai.
+function Test-SansDisque([string]$Cle) {
+    $vm = 'MCIE-SANS-DISQUE'   # Save-Ecran, Clavier : cette machine-ci, le temps de la fonction
+    $rouge = 0.0; $texte = ''
+    try {
+        New-VM -Name $vm -Generation 2 -MemoryStartupBytes 4GB -Path D:\vm -NoVHD | Out-Null
+        Set-VMMemory $vm -DynamicMemoryEnabled $false; Set-VMProcessor $vm -Count 2; Set-VM $vm -CheckpointType Disabled -AutomaticCheckpointsEnabled $false
+        Add-VMHardDiskDrive -VMName $vm -ControllerType SCSI -ControllerNumber 0 -ControllerLocation 0 -Path $Cle
+        Set-VMFirmware $vm -BootOrder (Get-VMHardDiskDrive $vm) -EnableSecureBoot Off
+        Set-VMVideo $vm -HorizontalResolution 1280 -VerticalResolution 800 -ResolutionType Single -ErrorAction SilentlyContinue
+        Start-VM $vm
+        $limite = (Get-Date).AddMinutes(5); $vu = 0
+        while ($vu -lt 2 -and (Get-Date) -lt $limite) {
+            Start-Sleep 15; [void](Save-Ecran "$etat\sans-disque.jpg")
+            $rouge = try {
+                $bmp = New-Object Drawing.Bitmap "$etat\sans-disque.jpg"; $r = 0; $n = 0
+                try { for ($x = 0; $x -lt $bmp.Width; $x += 16) { for ($y = 0; $y -lt $bmp.Height; $y += 16) { $c = $bmp.GetPixel($x, $y); $n++; if ($c.R -gt 100 -and $c.G -lt 70 -and $c.B -lt 70) { $r++ } } } } finally { $bmp.Dispose() }
+                $r / [Math]::Max(1, $n)
+            } catch { 0.0 }
+            if ($rouge -gt 0.05) { $vu++ } else { $vu = 0 }
+        }
+        Start-Sleep 5; [void](Save-Ecran "$etat\sans-disque.jpg"); $texte = Read-TexteEcran "$etat\sans-disque.jpg"
+        # « pause » de l'ecran rouge : une touche, puis Ask.cmd eteint la machine proprement (le fichier de details est bien ecrit sur la cle)
+        Invoke-CimMethod (Clavier) -MethodName TypeKey -Arguments @{ keyCode = [uint32]0x0D } | Out-Null
+        $limite = (Get-Date).AddMinutes(2); while ((Get-VM $vm).State -ne 'Off' -and (Get-Date) -lt $limite) { Start-Sleep 5 }
+    } finally {
+        Stop-VM $vm -TurnOff -Force -ErrorAction SilentlyContinue; Remove-VM $vm -Force -ErrorAction SilentlyContinue
+    }
+    $notes = 'non lus'; Start-Sleep 5
+    $d = Mount-VHD $Cle -Passthru | Get-Disk
+    try {
+        $l = (Get-Partition -DiskNumber $d.Number | Where-Object DriveLetter | Select-Object -First 1).DriveLetter
+        $f = "${l}:\Rapports\demarrage-aucun-disque.txt"
+        $notes = if (Test-Path -LiteralPath $f) { "$(@(Get-Content -LiteralPath $f).Count) lignes"; Remove-Item -LiteralPath $f -Force } else { 'absents' }
+    } finally { Dismount-VHD $Cle }
+    Dire "   ecran rouge : $([int]($rouge * 100)) % de rouge ; details sur la cle : $notes ; texte : $texte"
+    return ($rouge -gt 0.05 -and $notes -ne 'absents')
+}

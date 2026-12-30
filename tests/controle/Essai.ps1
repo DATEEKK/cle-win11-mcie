@@ -71,6 +71,8 @@ try {
     # seconde de la liste ; sans contrat, celle qui manque, cherchee puis trouvee apres « Rafraîchir »), nom, nom du PC, continuer, confirmer.
     # Refait si le disque ne se remplit pas : l'ecran a pu tarder a s'afficher.
     New-Reseau
+    # Disque du PC invisible (ecran rouge de Val avec un disque PNY) : ce que la cle affiche et note, avant la vraie installation
+    try { if (-not (Test-SansDisque $cle)) { Dire '   ATTENTION : sans disque, pas d''ecran rouge ou pas de details sur la cle' } } catch { Dire "   essai sans disque non fait : $_" }
     $disquePc = 'D:\vm\disque.vhdx'; New-Machine $cle $disquePc
     Dire 'Machine virtuelle demarree'
     $lance = $false
