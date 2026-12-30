@@ -159,6 +159,7 @@ function Clear-McieSecrets([bool]$MiseANiveau) {
         Remove-ItemProperty -Path $wl -Name 'DefaultPassword', 'AutoLogonCount' -ErrorAction SilentlyContinue
     }
     Remove-Item (Join-Path $McieRoot 'answers.ini') -Force -ErrorAction SilentlyContinue
+    Remove-Item (Join-Path ([IO.Path]::GetTempPath()) 'mcie-apart-*.ps1') -Force -ErrorAction SilentlyContinue   # commandes lancees a part (Start-McieAPart) : une cle de licence peut y etre
     $cfgPc = Join-Path $McieRoot 'config.ini'
     if (Test-Path $cfgPc) { (Get-Content $cfgPc) -replace '^MDP_ADMIN2=.*', 'MDP_ADMIN2=' -replace '^LIEN_BITDEFENDER=.+', 'LIEN_BITDEFENDER=retire' -replace '^(WIFI_MDP|GLPI_SERVEUR|CLE_WINDOWS|CLE_OFFICE2021)=.*', '$1=' | Set-Content $cfgPc -Encoding UTF8 }
 }
