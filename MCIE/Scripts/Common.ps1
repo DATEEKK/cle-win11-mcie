@@ -450,6 +450,192 @@ function Show-McieIconesHeure($Icones, [int]$Secondes = 20, [switch]$Lire) {
     }
 }
 
+# ---- Icones du bureau en double ----
+# Un logiciel ou un dossier ne doit etre qu'une fois au bureau. Doublons possibles : meme raccourci au bureau de l'utilisateur et au bureau
+# Public, deux noms pour la meme cible (« Excel » et « Microsoft Excel »), raccourci « Ce PC » a cote de l'icone systeme, raccourcis
+# recopies d'un ancien PC (transfert de donnees, OneDrive) ou deja la chez le client (mise a niveau). On compare la cible, pas seulement le nom.
+# Icones systeme (HideDesktopIcons\NewStartPanel, 0 = affichee) : Ce PC et Corbeille par leur identifiant, les dossiers par leur chemin
+$Global:McieIconesSysteme = [ordered]@{
+    '{20D04FE0-3AEA-1069-A2D8-08002B30309D}' = 'Ce PC'
+    '{645FF040-5081-101B-9F08-00AA002F954E}' = 'Corbeille'
+    '{d3162b92-9365-467a-956b-92703aca08af}' = 'Documents'
+    '{088e3905-0323-4b02-9826-5d99428e115f}' = 'Téléchargements'
+    '{59031a47-3f72-44a7-89c5-5595fe6b30ee}' = 'Dossier de l''utilisateur'
+}
+# Cle de comparaison d'une cible : « ::{...} » (Ce PC, Corbeille), « dossier|chemin », « programme|arguments », « url|adresse » ; vide si inconnue
+function ConvertTo-McieCleBureau([string]$Cible, [string]$Arguments, [bool]$Dossier) {
+    $c = "$Cible".Trim().Trim('"').TrimEnd('\').ToLowerInvariant(); $p = "$Arguments".Trim().ToLowerInvariant()
+    if (-not $c) { return '' }
+    if ($c -match '^(url|msi)\|') { return $c }
+    if ($c -match '^(shell:)?::(\{[0-9a-f-]{36}\})$') { return "::$($Matches[2])" }
+    if ($c -match '(^|\\)explorer\.exe$') {
+        # Explorateur ouvert sur Ce PC, la Corbeille ou un dossier : meme cible que l'icone ou que le raccourci du dossier
+        $p = ($p -replace '^((/e|/n|/root|/separate)\s*,?\s*)+', '').Trim().Trim('"').TrimEnd('\')
+        if ($p -match '::(\{[0-9a-f-]{36}\})$') { return "::$($Matches[1])" }
+        if ($p -eq 'shell:mycomputerfolder') { return '::{20d04fe0-3aea-1069-a2d8-08002b30309d}' }
+        if ($p -eq 'shell:recyclebinfolder') { return '::{645ff040-5081-101b-9f08-00aa002f954e}' }
+        if ($p -match '^([a-z]:\\|\\\\)') { return "dossier|$p" }
+        return "explorer.exe|$p"
+    }
+    if ($Dossier) { return "dossier|$c" }
+    return "$c|$p"
+}
+# Raccourci pose par un installeur Windows (MSI) : sa cible est cachee. $null : raccourci ordinaire ; sinon « produit|fonction|composant », le
+# programme vise (vide s'il n'est pas lisible) et l'etat donne par Windows (-1 : ce logiciel n'est pas installe sur ce PC)
+function Get-McieCibleMsi([string]$Chemin) {
+    if ($Global:McieMsiKo) { return $null }   # deja essaye : pas une compilation par raccourci
+    if (-not ('McieMsi' -as [type])) {
+        $Global:McieMsiKo = $true
+        Add-Type -TypeDefinition @'
+using System.Runtime.InteropServices;
+using System.Text;
+public static class McieMsi {
+    [DllImport("msi.dll", CharSet = CharSet.Unicode)] static extern uint MsiGetShortcutTarget(string raccourci, StringBuilder produit, StringBuilder fonction, StringBuilder composant);
+    [DllImport("msi.dll", CharSet = CharSet.Unicode)] static extern int MsiGetComponentPath(string produit, string composant, StringBuilder chemin, ref uint taille);
+    public static string[] Cible(string raccourci) {
+        var p = new StringBuilder(40); var f = new StringBuilder(40); var c = new StringBuilder(40);
+        if (MsiGetShortcutTarget(raccourci, p, f, c) != 0 || p.Length == 0) return null;
+        string chemin = ""; int etat = 0;
+        if (c.Length > 0) { uint n = 1024; var s = new StringBuilder(1024); etat = MsiGetComponentPath(p.ToString(), c.ToString(), s, ref n); if (etat == 3 || etat == 4) chemin = s.ToString(); }
+        return new[] { p + "|" + f + "|" + c, chemin, etat.ToString() };
+    }
+}
+'@
+        $Global:McieMsiKo = $false
+    }
+    return [McieMsi]::Cible($Chemin)
+}
+# Cible d'un raccourci (.lnk ou .url) : Cle (voir ConvertTo-McieCleBureau), Vivant (faux seulement si sa cible manque sur le disque systeme :
+# raccourci d'un ancien PC), Exe (« programme.exe|arguments », pour reconnaitre un vieux raccourci du meme logiciel). Illisible : Cle vide.
+# Rien n'est lu sur le reseau ni sur une cle USB : un lecteur reseau absent ferait attendre longtemps.
+function Get-McieCibleRaccourci([string]$Chemin) {
+    $r = [pscustomobject]@{ Cle = ''; Vivant = $true; Exe = '' }
+    try {
+        if ($Chemin -like '*.url') {
+            $u = @(Get-Content -LiteralPath $Chemin -ErrorAction Stop | Where-Object { $_ -match '^\s*URL\s*=' } | Select-Object -First 1)
+            if ($u) { $r.Cle = 'url|' + ($u[0] -replace '^\s*URL\s*=\s*').Trim().TrimEnd('/').ToLowerInvariant() }
+            return $r
+        }
+        $l = (New-Object -ComObject WScript.Shell).CreateShortcut($Chemin)
+        $cible = [Environment]::ExpandEnvironmentVariables("$($l.TargetPath)").Trim()
+        $msi = $null; try { $msi = Get-McieCibleMsi $Chemin } catch { }
+        if ($msi) {
+            # meme logiciel, meme fonction et memes arguments : meme raccourci, quel que soit son nom
+            $r.Cle = ConvertTo-McieCleBureau "msi|$($msi[0])|$($l.Arguments)".ToLowerInvariant() '' $false
+            if ($msi[2] -eq '-1') { $r.Vivant = $false }
+            if (-not $msi[1]) { return $r }
+            $cible = $msi[1]; $r.Cle = ''   # programme lisible : meme cle qu'un raccourci ordinaire vers lui (copie a la main d'un ancien PC)
+        } elseif ($cible -like "$env:SystemRoot\Installer\*") { return $r }   # raccourci d'installeur illisible : jamais pris pour un doublon
+        if (-not $cible) {
+            # raccourci vers Ce PC, la Corbeille... (pas de chemin) : son nom d'analyse « ::{...} » (Split-Path n'accepte pas -LiteralPath avec -Leaf)
+            $cible = "$((New-Object -ComObject Shell.Application).NameSpace([IO.Path]::GetDirectoryName($Chemin)).ParseName([IO.Path]::GetFileName($Chemin)).GetLink.Target.Path)"
+        }
+        $local = $cible -match '^[a-zA-Z]:\\' -and $cible.Substring(0, 2) -eq $env:SystemDrive
+        if ($local) { $r.Vivant = Test-Path -LiteralPath $cible }
+        # Adobe Reader 32 bits d'un ancien PC (AcroRd32.exe) : meme logiciel que le Reader 64 bits installe par la cle (Acrobat.exe)
+        if ($cible -match '\.exe$') { $r.Exe = "$([IO.Path]::GetFileName($cible))|$("$($l.Arguments)".Trim())".ToLowerInvariant() -replace '^acrord32\.exe\|', 'acrobat.exe|' }
+        if (-not $r.Cle) { $r.Cle = ConvertTo-McieCleBureau $cible $l.Arguments ($local -and (Test-Path -LiteralPath $cible -PathType Container)) }
+    } catch { }
+    return $r
+}
+# Nom sans « (ancien PC) », « - Raccourci »... : celui que l'on voit
+function Get-McieNomSimple([string]$Nom) {
+    ("$Nom" -replace '\s+\((ancien PC|copie|copy)(\s+\d+)?\)$', '' -replace '\s+-\s+(raccourci|shortcut|copie|copy)(\s+\(\d+\))?$', '' -replace '\s+\(\d+\)$', '').Trim().ToLowerInvariant()
+}
+# Icones du bureau : raccourcis (.lnk, .url) visibles du bureau de l'utilisateur et du bureau Public, et icones systeme affichees.
+# Client = icone du client, jamais retiree : mise a niveau (-SurPlace), d'apres le releve fait sous Windows 10 (Icones.ps1 -Releve,
+# « nom<tabulation>chemin » ; sans releve, toutes) ; et partout, un bureau deplace dans OneDrive ou sur un serveur (l'effacer la l'effacerait
+# aussi sur ses autres PC).
+function Get-McieIconesBureau([switch]$SurPlace, [string]$Bureau = [Environment]::GetFolderPath('Desktop'), [string]$Public = [Environment]::GetFolderPath('CommonDesktopDirectory')) {
+    $np = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel'
+    $dossiers = @{ '{d3162b92-9365-467a-956b-92703aca08af}' = [Environment]::GetFolderPath('MyDocuments'); '{59031a47-3f72-44a7-89c5-5595fe6b30ee}' = $env:USERPROFILE }
+    try { $dossiers['{088e3905-0323-4b02-9826-5d99428e115f}'] = "$((New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path)" } catch { }
+    $icones = @(foreach ($g in $McieIconesSysteme.Keys) {
+        $v = "$(Get-McieReg $np $g)"
+        if ($(if ($g -like '{645FF040*') { $v -ne '1' } else { $v -eq '0' })) {
+            [pscustomobject]@{ Chemin = "::$g"; Nom = $McieIconesSysteme[$g]; Public = $false; Systeme = $true; Vivant = $true; Exe = ''; Client = $false
+                Cle = $(if ($dossiers.Contains($g)) { ConvertTo-McieCleBureau $dossiers[$g] '' $true } else { "::$g".ToLowerInvariant() }) }
+        }
+    })
+    $ailleurs = $Bureau -and $Bureau.TrimEnd('\') -ne (Join-Path $env:USERPROFILE 'Desktop')
+    foreach ($d in @($Bureau, $Public) | Where-Object { $_ } | Select-Object -Unique) {
+        foreach ($f in @(Get-ChildItem -LiteralPath $d -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.lnk', '.url' })) {
+            $c = Get-McieCibleRaccourci $f.FullName
+            $icones += [pscustomobject]@{ Chemin = $f.FullName; Nom = $f.BaseName; Public = ($d -eq $Public); Systeme = $false; Vivant = $c.Vivant; Exe = $c.Exe; Cle = $c.Cle
+                Client = ($ailleurs -and $d -eq $Bureau) }
+        }
+    }
+    if ($SurPlace) {
+        $releve = Join-Path $McieLogs 'bureau-avant.txt'
+        $existe = Test-Path -LiteralPath $releve
+        $lignes = @(if ($existe) { [IO.File]::ReadAllLines($releve, [Text.Encoding]::UTF8) | Where-Object { $_.Trim() } })
+        # Par son chemin ; par son nom si ce chemin n'est plus au bureau (ou ancien releve, sans chemin). Meme regle que Icones.ps1
+        $ici = @{}; foreach ($i in $icones) { $ici[$i.Chemin] = 1 }
+        $chemins = @{}; $noms = @{}
+        foreach ($l in $lignes) { $t = $l.IndexOf("`t"); $c = if ($t -ge 0) { $l.Substring($t + 1).Trim() } else { '' }; if ($c -and $ici.Contains($c)) { $chemins[$c] = 1 } else { $noms[$(if ($t -ge 0) { $l.Substring(0, $t) } else { $l }).Trim()] = 1 } }
+        foreach ($i in $icones) { if (-not $existe -or $chemins.Contains($i.Chemin) -or $noms.Contains($i.Nom)) { $i.Client = $true } }
+    }
+    return $icones
+}
+# Icones a retirer pour qu'il n'en reste qu'une par cible. Une icone du client (Client) n'est jamais retiree : c'est celle ajoutee en double qui part.
+# On garde l'icone systeme, puis celle du client, puis celle du bureau Public (posee par l'installeur ou par MCIE), puis le nom le plus court.
+# Seuls les doublons d'une de ces icones de reference, ou du meme nom, partent : deux raccourcis recopies d'un ancien PC vers le meme programme
+# (« Compta societe A » et « Compta societe B ») restent tous les deux. Installation neuve : un raccourci casse (cible absente du disque, recopie d'un ancien PC) qui
+# porte le nom ou le programme d'une icone de reference qui marche part aussi.
+function Select-McieDoublonsBureau($Icones, [switch]$SurPlace) {
+    $liste = @($Icones | Where-Object { $_ })
+    $reference = { param($i) $i.Systeme -or $i.Client -or $i.Public -or ($SurPlace -and -not $i.Client) -or $i.Nom -in 'Documents', 'Téléchargements' }
+    $retirees = [Collections.Generic.List[object]]::new()
+    foreach ($g in @($liste | Where-Object { $_.Cle } | Group-Object Cle | Where-Object Count -gt 1)) {
+        $tri = @($g.Group | Sort-Object @{ Expression = { if ($_.Systeme) { 0 } elseif ($_.Client) { 1 } elseif ($_.Public) { 2 } else { 3 } } }, @{ Expression = { $_.Nom.Length } }, Chemin)
+        # Pas d'icone de reference : seuls partent ceux qui portent aussi le meme nom (« AnyDesk (ancien PC) » a cote d'« AnyDesk »)
+        $ref = & $reference $tri[0]; $nom0 = Get-McieNomSimple $tri[0].Nom
+        foreach ($x in $tri) { if ($x -ne $tri[0] -and -not $x.Systeme -and -not $x.Client -and ($ref -or (Get-McieNomSimple $x.Nom) -eq $nom0)) { $retirees.Add([pscustomobject]@{ Chemin = $x.Chemin; Nom = $x.Nom; Garde = $tri[0].Nom; Raison = 'meme cible' }) } }
+    }
+    if (-not $SurPlace) {
+        $partis = @($retirees | ForEach-Object Chemin)
+        $vivantes = @($liste | Where-Object { $_.Vivant -and $partis -notcontains $_.Chemin -and (& $reference $_) })
+        foreach ($x in @($liste | Where-Object { -not $_.Vivant -and -not $_.Systeme -and -not $_.Client -and $partis -notcontains $_.Chemin })) {
+            $nom = Get-McieNomSimple $x.Nom
+            $pareille = @($vivantes | Where-Object { $_ -ne $x -and ((Get-McieNomSimple $_.Nom) -eq $nom -or ($x.Exe -and $_.Exe -eq $x.Exe)) } | Select-Object -First 1)
+            if ($pareille) { $retirees.Add([pscustomobject]@{ Chemin = $x.Chemin; Nom = $x.Nom; Garde = $pareille[0].Nom; Raison = 'raccourci casse, meme logiciel' }) }
+        }
+    }
+    return $retirees
+}
+# Doublons qui restent (meme cible, ou meme nom affiche), pour le rapport : seulement ceux ou entre une icone de MCIE (icone systeme, bureau Public,
+# Documents, Telechargements ; mise a niveau : une icone ajoutee). Ceux du client entre eux ne sont pas juges.
+function Get-McieDoublonsBureau($Icones, [switch]$SurPlace) {
+    $l = @($Icones | Where-Object { $_ })
+    $vus = @{}
+    foreach ($g in @(@($l | Where-Object { $_.Cle } | Group-Object Cle) + @($l | Group-Object { Get-McieNomSimple $_.Nom }))) {
+        $notres = @($g.Group | Where-Object { if ($SurPlace) { -not $_.Client } else { $_.Systeme -or $_.Public -or $_.Nom -in 'Documents', 'Téléchargements' } })
+        if ($g.Count -lt 2 -or -not $notres.Count) { continue }
+        $texte = @($g.Group | Group-Object Nom | Sort-Object Name | ForEach-Object { if ($_.Count -gt 1) { "$($_.Name) (x$($_.Count))" } else { $_.Name } }) -join ' = '
+        if (-not $vus.Contains($texte)) { $vus[$texte] = 1; $texte }
+    }
+}
+# Retire les doublons (voir Select-McieDoublonsBureau) : avant le rapport et a chaque rangement des icones (Icones.ps1). Renvoie leur nombre.
+# Icone de Windows (Ce PC, Corbeille) ajoutee par MCIE alors que le client en a un raccourci qui ne peut pas partir (bureau dans OneDrive, arrive
+# apres la premiere ouverture de session) : c'est l'icone de Windows qui est masquee (Icones.ps1 la laisse alors de cote, son raccourci prend sa place).
+function Remove-McieDoublonsBureau([string]$Bureau = [Environment]::GetFolderPath('Desktop'), [string]$Public = [Environment]::GetFolderPath('CommonDesktopDirectory')) {
+    # releve du bureau du client present : mise a niveau, meme si les reponses manquent (jamais un raccourci du client pris pour un des notres)
+    $surPlace = (Get-McieAnswers).MODE -eq 'MISEANIVEAU' -or (Test-Path -LiteralPath (Join-Path $McieLogs 'bureau-avant.txt'))
+    $n = 0; $icones = @(Get-McieIconesBureau -SurPlace:$surPlace -Bureau $Bureau -Public $Public)
+    foreach ($s in @($icones | Where-Object { $_.Systeme -and -not $_.Client })) {
+        $sien = @($icones | Where-Object { $_.Client -and -not $_.Systeme -and $_.Cle -eq $s.Cle } | Select-Object -First 1)
+        if ($sien) {
+            try { Set-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel' $s.Chemin.Substring(2) 1; $n++; Write-McieLog "Icone $($s.Nom) de Windows masquee : le raccourci du client $($sien[0].Nom) en tient lieu" }
+            catch { Write-McieLog "Icone $($s.Nom) en double : $_" ERREUR }
+        }
+    }
+    foreach ($x in @(Select-McieDoublonsBureau $icones -SurPlace:$surPlace)) {
+        try { Remove-Item -LiteralPath $x.Chemin -Force -ErrorAction Stop; $n++; Write-McieLog "Icone en double retiree du bureau : $($x.Nom) ($($x.Raison) que $($x.Garde), gardee)" }
+        catch { Write-McieLog "Icone en double $($x.Nom) : $_" ERREUR }
+    }
+    return $n
+}
+
 function Get-McieSpiBool([uint32]$SetAction) {
     $v = 0
     [void][McieSpi]::SystemParametersInfo($SetAction - 1, 0, [ref]$v, 0)

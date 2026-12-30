@@ -9,7 +9,10 @@ $surPlace = $a.MODE -eq 'MISEANIVEAU'   # mise a niveau d'un PC client : ses com
 # Lance seul a l'ouverture de session : PC coupe pendant la derniere minute de l'installation (PostInstall.ps1). Une coupure peut faire perdre
 # les derniers changements : le nettoyage est refait avant de controler.
 $repris = "$((Get-ScheduledTask -TaskName 'MCIE-Suite-Installation' -ErrorAction SilentlyContinue).Actions.Arguments)" -like '*Verify.ps1*' -and $Open
-if ($repris) { Write-McieLog 'PC coupe pendant la derniere minute : nettoyage refait, puis rapport'; Clear-McieSecrets $surPlace }
+if ($repris) {
+    Write-McieLog 'PC coupe pendant la derniere minute : nettoyage refait, puis rapport'; Clear-McieSecrets $surPlace
+    try { [void](Remove-McieDoublonsBureau) } catch { Write-McieLog "Icones en double : $_" ERREUR }   # fait juste avant le rapport par PostInstall.ps1
+}
 $checks = [System.Collections.Generic.List[object]]::new()
 function Check($Categorie, $Nom, $Etat, $Attendu, $Constate) {
     # Etat : OK, ATTENTION ou ERREUR
@@ -143,13 +146,26 @@ Check-Eq 'Windows' 'Widgets desactives' 0 (Get-McieReg 'HKLM:\SOFTWARE\Policies\
 Check-Eq 'Windows' 'Applis liees au materiel bloquees' 1 (Get-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Device Metadata' 'PreventDeviceMetadataFromNetwork')
 Check-Eq 'Windows' 'Recherche en grand dans la barre des taches' 2 (Get-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' 'SearchboxTaskbarMode')
 $np = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel'
-Check-Eq 'Windows' 'Icone Ce PC' 0 (Get-McieReg $np '{20D04FE0-3AEA-1069-A2D8-08002B30309D}')
+$iconesBureau = @(try { Get-McieIconesBureau -SurPlace:$surPlace } catch { })
+# Un raccourci du client vers Ce PC ou la Corbeille en tient lieu : mise a niveau (l'icone de Windows n'est alors pas ajoutee, voir PostInstall.ps1),
+# bureau dans OneDrive (l'icone de Windows est masquee, voir Remove-McieDoublonsBureau)
+foreach ($sys in @('Icone Ce PC', '{20D04FE0-3AEA-1069-A2D8-08002B30309D}'), @('Icone Corbeille', '{645FF040-5081-101B-9F08-00AA002F954E}')) {
+    if (@($iconesBureau | Where-Object { ($surPlace -or $_.Client) -and -not $_.Systeme -and $_.Cle -eq "::$($sys[1])".ToLowerInvariant() }).Count) { Check 'Windows' $sys[0] 'OK' 0 'Raccourci du client' }
+    else { Check-Eq 'Windows' $sys[0] 0 (Get-McieReg $np $sys[1]) }
+}
 Check-Eq 'Windows' 'Menu Demarrer ferme a l''arrivee sur le bureau' 1 (Get-McieReg $adv 'StartShownOnUpgrade')
-Check-Eq 'Windows' 'Icone Corbeille' 0 (Get-McieReg $np '{645FF040-5081-101B-9F08-00AA002F954E}')
 $veille = Get-McieVeille
 Check 'Windows' 'Mise en veille' ($(if ($veille) { 'ATTENTION' } else { 'OK' })) 'Jamais, secteur et batterie' ($(if ($veille) { $veille } else { 'Jamais, secteur et batterie' }))
 $bureau = [Environment]::GetFolderPath('Desktop')
-foreach ($n in 'Documents', 'Téléchargements') { $ok = Test-Path (Join-Path $bureau "$n.lnk"); Check 'Windows' "Raccourci $n sur le bureau" ($(if ($ok) { 'OK' } else { 'ATTENTION' })) 'Present' ($(if ($ok) { 'Present' } else { 'Absent' })) }
+# Mise a niveau : un raccourci du client vers ce dossier, sous un autre nom, en tient lieu (le notre n'est alors pas ajoute)
+foreach ($n in 'Documents', 'Téléchargements') {
+    $cle = ConvertTo-McieCleBureau $(if ($n -eq 'Documents') { [Environment]::GetFolderPath('MyDocuments') } else { "$((New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path)" }) '' $true
+    $ok = (Test-Path (Join-Path $bureau "$n.lnk")) -or ($surPlace -and @($iconesBureau | Where-Object Cle -eq $cle).Count)
+    Check 'Windows' "Raccourci $n sur le bureau" ($(if ($ok) { 'OK' } else { 'ATTENTION' })) 'Present' ($(if ($ok) { 'Present' } else { 'Absent' }))
+}
+# Une seule icone par logiciel ou dossier (meme cible, ou meme nom). Mise a niveau : seulement les doublons ou entre une icone ajoutee par MCIE
+$doubles = @(Get-McieDoublonsBureau $iconesBureau -SurPlace:$surPlace)
+Check 'Windows' 'Icones du bureau sans doublon' ($(if ($doubles) { 'ATTENTION' } else { 'OK' })) 'Une par logiciel ou dossier' ($(if ($doubles) { $doubles -join ', ' } else { 'Aucun doublon' }))
 if (-not $surPlace) {
 Check-Eq 'Windows' 'Barre des taches : programmes par defaut retires (fichier OEM)' 'C:\Windows\OEM\TaskbarLayoutModification.xml' (Get-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer' 'LayoutXMLPath')
 $epingles = @(Get-ChildItem (Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar') -Filter *.lnk -ErrorAction SilentlyContinue | ForEach-Object BaseName)
@@ -417,8 +433,9 @@ Send-McieEnvoiGlpi $pourGlpi $codeAnyDesk
 if ($repris) {
     if ($cfg.EDITION -eq 'Famille') { Remove-McieWifi $cfg.WIFI_SSID }
     Unregister-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Confirm:$false -ErrorAction SilentlyContinue
-    # Le PC a ete coupe avant le rangement des icones du bureau (fait en dernier par PostInstall.ps1)
-    if (-not $surPlace -and (Test-Path "$PSScriptRoot\Icones.ps1")) {
+    # Le PC a ete coupe avant le rangement des icones du bureau (fait en dernier par PostInstall.ps1). Mise a niveau : Icones.ps1 ne range que
+    # les icones ajoutees, d'apres le releve fait sous Windows 10
+    if (Test-Path "$PSScriptRoot\Icones.ps1") {
         $p = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList "-NoProfile -ExecutionPolicy Bypass -STA -File `"$PSScriptRoot\Icones.ps1`""
         [void]$p.WaitForExit(60000)
     }

@@ -339,6 +339,97 @@ Resultat 'Rien d''efface a tort par la creation de cle' @(
     }
 )
 
+# Icones du bureau en double (Common.ps1) : une seule par logiciel ou dossier, comparees par leur cible ; une icone du client (mise a niveau,
+# bureau dans OneDrive) n'est jamais retiree ; relance, rien ne change. Raccourcis simules d'abord, puis de vrais raccourcis sous Windows.
+Resultat 'Icones du bureau sans doublon' @(& {
+    $arbre = [Management.Automation.Language.Parser]::ParseFile((Join-Path $repo ('MCIE\Scripts\Common.ps1' -replace '\\', [IO.Path]::DirectorySeparatorChar)), [ref]$null, [ref]$null)
+    $charger = { param($n) . ([scriptblock]::Create(($arbre.FindAll({ param($x) $x -is [Management.Automation.Language.FunctionDefinitionAst] -and $x.Name -eq $n }, $true) | Select-Object -First 1).Extent.Text)) }
+    foreach ($n in 'ConvertTo-McieCleBureau', 'Get-McieNomSimple', 'Get-McieIconesBureau', 'Select-McieDoublonsBureau', 'Get-McieDoublonsBureau', 'Remove-McieDoublonsBureau') { . $charger $n }
+    . ([scriptblock]::Create(($arbre.FindAll({ param($x) $x -is [Management.Automation.Language.AssignmentStatementAst] -and $x.Left.Extent.Text -eq '$Global:McieIconesSysteme' }, $true) | Select-Object -First 1).Extent.Text))
+    function Write-McieLog { }
+    function Get-McieReg { param($Chemin, $Nom) $registre[$Nom] }
+    function Set-McieReg { param($Chemin, $Nom, $Valeur) $registre[$Nom] = $Valeur }
+    function Get-McieAnswers { @{ MODE = $mode } }
+    # Raccourci simule : cle, vivant et programme ecrits dans le fichier
+    function Get-McieCibleRaccourci([string]$Chemin) { $c = [IO.File]::ReadAllText($Chemin).Split("`t"); [pscustomobject]@{ Cle = $c[0]; Vivant = $c[1] -eq '1'; Exe = $c[2] } }
+    $sep = [IO.Path]::DirectorySeparatorChar; $profil = $env:USERPROFILE
+    $essai = Join-Path ([IO.Path]::GetTempPath()) "mcie-bureau-$PID"
+    $poser = { param($Dossier, $Nom, $Cle, $Vivant = '1', $Exe = '') New-Item -ItemType Directory -Force $Dossier | Out-Null; [IO.File]::WriteAllText((Join-Path $Dossier $Nom), "$Cle`t$Vivant`t$Exe") }
+    $reste = { param($Dossier) @(Get-ChildItem -LiteralPath $Dossier -File | ForEach-Object Name | Sort-Object) -join ', ' }
+    $cePC = '::{20d04fe0-3aea-1069-a2d8-08002b30309d}'; $excel = 'c:\program files\microsoft office\root\office16\excel.exe|'; $chrome = 'c:\program files\google\chrome\application\chrome.exe|'
+    try {
+        $env:USERPROFILE = $essai; $McieLogs = Join-Path $essai 'Logs'; New-Item -ItemType Directory -Force $McieLogs | Out-Null
+        $bureau = Join-Path $essai 'Desktop'; $public = Join-Path $essai 'Public'
+        # 1. Installation neuve (Pro, Famille) apres un transfert de donnees : Public d'abord, Ce PC systeme, raccourcis casses de l'ancien PC
+        $mode = ''; $registre = @{ '{20D04FE0-3AEA-1069-A2D8-08002B30309D}' = 0 }
+        & $poser $public 'Google Chrome.lnk' $chrome; & $poser $public 'Excel.lnk' $excel '1' 'excel.exe|'; & $poser $public 'Outlook.lnk' 'outlook|'; & $poser $public 'Outlook (classique).lnk' 'outlook|'
+        & $poser $bureau 'Google Chrome.lnk' $chrome; & $poser $bureau 'Microsoft Excel.lnk' $excel '1' 'excel.exe|'; & $poser $bureau 'Ce PC.lnk' $cePC
+        & $poser $bureau 'Excel (ancien PC).lnk' 'c:\program files (x86)\microsoft office\office16\excel.exe|' '0' 'excel.exe|'; & $poser $bureau 'Sauvegarde.lnk' 'dossier|e:\sauvegarde'
+        & $poser $bureau 'Vieux logiciel.lnk' 'c:\old\app.exe|' '0' 'app.exe|'; & $poser $bureau 'Documents.lnk' 'dossier|c:\users\val\documents'; & $poser $bureau 'Mon site.url' 'url|https://exemple.fr'
+        # deux raccourcis du client vers le meme logiciel metier (pas encore reinstalle) : ce ne sont pas des doublons d'une icone de MCIE
+        & $poser $bureau 'Compta societe A.lnk' 'c:\compta\compta.exe|' '0' 'compta.exe|'; & $poser $bureau 'Compta societe B.lnk' 'c:\compta\compta.exe|' '0' 'compta.exe|'
+        # celui pose par l'installeur sur le bureau de l'utilisateur, et le meme recopie de l'ancien PC sous « (ancien PC) » : un seul reste
+        & $poser $bureau 'AnyDesk.lnk' 'c:\program files (x86)\anydesk\anydesk.exe|'; & $poser $bureau 'AnyDesk (ancien PC).lnk' 'c:\program files (x86)\anydesk\anydesk.exe|'
+        $avant = @(Get-McieDoublonsBureau @(Get-McieIconesBureau -Bureau $bureau -Public $public)).Count
+        $n = Remove-McieDoublonsBureau $bureau $public; $n2 = Remove-McieDoublonsBureau $bureau $public
+        $lu = "$avant groupes, $n retirees, puis $n2 ; Public : $(& $reste $public) ; bureau : $(& $reste $bureau) ; restants : $(@(Get-McieDoublonsBureau @(Get-McieIconesBureau -Bureau $bureau -Public $public)).Count)"
+        $voulu = '5 groupes, 6 retirees, puis 0 ; Public : Excel.lnk, Google Chrome.lnk, Outlook.lnk ; bureau : AnyDesk.lnk, Compta societe A.lnk, Compta societe B.lnk, Documents.lnk, Mon site.url, Sauvegarde.lnk, Vieux logiciel.lnk ; restants : 0'
+        if ($lu -ne $voulu) { "installation neuve : $lu (attendu : $voulu)" }
+        # 2. Mise a niveau : icones du client relevees sous Windows 10 (nom et chemin), jamais retirees ; la notre en double part, sauf si la
+        # sienne ne mene pas au meme endroit (Excel casse) : signalee. Sans releve, rien n'est retire
+        $mode = 'MISEANIVEAU'
+        foreach ($sansReleve in $false, $true) {
+            Remove-Item $bureau, $public -Recurse -Force -ErrorAction SilentlyContinue
+            & $poser $bureau 'Google Chrome.lnk' $chrome; & $poser $bureau 'Excel.lnk' 'c:\program files (x86)\office\excel.exe|' '0' 'excel.exe|'; & $poser $bureau 'Mes documents.lnk' 'dossier|c:\users\val\documents'
+            & $poser $bureau 'Ce PC.lnk' $cePC; & $poser $bureau 'Compta 1.lnk' 'c:\compta.exe|'; & $poser $bureau 'Compta 2.lnk' 'c:\compta.exe|'
+            $lignes = @(Get-ChildItem -LiteralPath $bureau | ForEach-Object { "$($_.BaseName)`t$($_.FullName)" }) + "Ce PC`t::{20D04FE0-3AEA-1069-A2D8-08002B30309D}"
+            if ($sansReleve) { Remove-Item (Join-Path $McieLogs 'bureau-avant.txt') -ErrorAction SilentlyContinue } else { [IO.File]::WriteAllLines((Join-Path $McieLogs 'bureau-avant.txt'), $lignes, [Text.Encoding]::UTF8) }
+            & $poser $public 'Google Chrome.lnk' $chrome; & $poser $public 'Excel.lnk' $excel '1' 'excel.exe|'; & $poser $public 'Outlook.lnk' 'outlook|'; & $poser $public 'Outlook (classique).lnk' 'outlook|'
+            & $poser $bureau 'Documents.lnk' 'dossier|c:\users\val\documents'
+            $n = Remove-McieDoublonsBureau $bureau $public; $n2 = Remove-McieDoublonsBureau $bureau $public
+            # l'icone Ce PC de Windows que le client affichait deja reste, a cote de son raccourci (rien de ce qu'il avait n'est change)
+            $lu = "$n retirees, puis $n2 ; Public : $(& $reste $public) ; bureau : $(& $reste $bureau) ; signales : $(@(Get-McieDoublonsBureau @(Get-McieIconesBureau -SurPlace -Bureau $bureau -Public $public) -SurPlace) -join ', ') ; Ce PC de Windows : $($registre['{20D04FE0-3AEA-1069-A2D8-08002B30309D}'])"
+            $voulu = if ($sansReleve) { '0 retirees, puis 0 ; Public : Excel.lnk, Google Chrome.lnk, Outlook (classique).lnk, Outlook.lnk ; bureau : Ce PC.lnk, Compta 1.lnk, Compta 2.lnk, Documents.lnk, Excel.lnk, Google Chrome.lnk, Mes documents.lnk ; signales :  ; Ce PC de Windows : 0' }
+                     else { '3 retirees, puis 0 ; Public : Excel.lnk, Outlook.lnk ; bureau : Ce PC.lnk, Compta 1.lnk, Compta 2.lnk, Excel.lnk, Google Chrome.lnk, Mes documents.lnk ; signales : Excel (x2) ; Ce PC de Windows : 0' }
+            if ($lu -ne $voulu) { "mise a niveau$(if ($sansReleve) { ' sans releve' }) : $lu (attendu : $voulu)" }
+        }
+        # 3. Bureau deplace dans OneDrive : ses raccourcis sont aussi sur ses autres PC, c'est celui du bureau Public qui part ; son raccourci
+        # vers Ce PC reste, l'icone Ce PC de Windows est masquee
+        $mode = ''; Remove-Item $bureau, $public -Recurse -Force -ErrorAction SilentlyContinue; $registre = @{ '{20D04FE0-3AEA-1069-A2D8-08002B30309D}' = 0 }
+        $nuage = Join-Path (Join-Path $essai 'OneDrive') 'Bureau'
+        & $poser $nuage 'Excel.lnk' $excel; & $poser $nuage 'Ce PC.lnk' $cePC; & $poser $public 'Excel.lnk' $excel; & $poser $public 'Word.lnk' 'word|'
+        $n = Remove-McieDoublonsBureau $nuage $public; $n2 = Remove-McieDoublonsBureau $nuage $public
+        $lu = "$n, puis $n2 ; Public : $(& $reste $public) ; OneDrive : $(& $reste $nuage) ; icone Ce PC de Windows : $($registre['{20D04FE0-3AEA-1069-A2D8-08002B30309D}'])"
+        if ($lu -ne '2, puis 0 ; Public : Word.lnk ; OneDrive : Ce PC.lnk, Excel.lnk ; icone Ce PC de Windows : 1') { "bureau dans OneDrive : $lu" }
+        # 4. Sous Windows, de vrais raccourcis : meme programme sous deux noms, Explorateur ouvert sur Ce PC, programme d'un ancien PC, dossier
+        if ($env:WINDIR -and (Test-Path "$env:WINDIR\notepad.exe")) {
+            foreach ($n in 'Get-McieCibleRaccourci', 'Get-McieCibleMsi') { . $charger $n }
+            Remove-Item $bureau, $public -Recurse -Force -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force $bureau, $public | Out-Null
+            $registre = @{ '{20D04FE0-3AEA-1069-A2D8-08002B30309D}' = 0 }
+            $wsh = New-Object -ComObject WScript.Shell; Copy-Item "$env:WINDIR\notepad.exe" "$essai\Acrobat.exe"   # Reader 64 bits de la cle, et le 32 bits d'un ancien PC
+            foreach ($r in @(@($public, 'Bloc-notes', "$env:WINDIR\notepad.exe", ''), @($bureau, 'Notepad', "$env:WINDIR\notepad.exe", ''), @($bureau, 'Ce PC', "$env:WINDIR\explorer.exe", '::{20D04FE0-3AEA-1069-A2D8-08002B30309D}'),
+                    @($bureau, 'Ancien', "$env:SystemDrive\Program Files (x86)\MCIE-absent\notepad.exe", ''), @($bureau, 'Dossier', "$env:WINDIR\System32", ''),
+                    @($public, 'Adobe Acrobat', "$essai\Acrobat.exe", ''), @($bureau, 'Acrobat Reader DC', "$env:SystemDrive\Program Files (x86)\MCIE-absent\Reader\AcroRd32.exe", ''))) {
+                $l = $wsh.CreateShortcut((Join-Path $r[0] "$($r[1]).lnk")); $l.TargetPath = $r[2]; $l.Arguments = $r[3]; $l.Save()
+            }
+            # Ce PC glisse sur le bureau depuis l'Explorateur : raccourci sans chemin (lu par son nom d'analyse), s'il a pu etre fait ainsi
+            try { $l = $wsh.CreateShortcut((Join-Path $bureau 'Ce PC glisse.lnk')); $l.TargetPath = '::{20D04FE0-3AEA-1069-A2D8-08002B30309D}'; $l.Save() } catch { }
+            $glisse = (Test-Path (Join-Path $bureau 'Ce PC glisse.lnk')) -and -not $wsh.CreateShortcut((Join-Path $bureau 'Ce PC glisse.lnk')).TargetPath
+            if (-not $glisse) { Remove-Item (Join-Path $bureau 'Ce PC glisse.lnk') -ErrorAction SilentlyContinue }
+            $icones = @(Get-McieIconesBureau -Bureau $bureau -Public $public)
+            $lu = @{}; foreach ($i in $icones) { $lu[$i.Nom] = "$($i.Cle) $($i.Vivant)" }
+            if ($lu['Bloc-notes'] -ne $lu['Notepad'] -or $lu['Bloc-notes'] -notlike '*\notepad.exe| True') { "vrais raccourcis Bloc-notes et Notepad lus : $($lu['Bloc-notes']) / $($lu['Notepad'])" }
+            if ($lu['Ce PC'] -ne "$cePC True") { "vrai raccourci vers Ce PC lu : $($lu['Ce PC'])" }
+            if ($glisse -and $lu['Ce PC glisse'] -ne "$cePC True") { "raccourci Ce PC sans chemin lu : $($lu['Ce PC glisse'])" }
+            if ($lu['Ancien'] -notlike '* False') { "vrai raccourci d'un ancien PC lu : $($lu['Ancien'])" }
+            if ($lu['Dossier'] -notlike 'dossier|*\system32 True') { "vrai raccourci vers un dossier lu : $($lu['Dossier'])" }
+            $partis = @(Select-McieDoublonsBureau $icones | ForEach-Object Nom | Sort-Object) -join ', '
+            $attendu = "Acrobat Reader DC, Ancien, Ce PC, $(if ($glisse) { 'Ce PC glisse, ' })Notepad"
+            if ($partis -ne $attendu) { "vrais raccourcis : $partis retires (attendu : $attendu)" }
+        }
+    } finally { $env:USERPROFILE = $profil; Remove-Item $essai -Recurse -Force -ErrorAction SilentlyContinue }
+})
+
 # Le depot est public
 $secrets = 'ghp_[A-Za-z0-9]{20}', 'github_pat_[A-Za-z0-9_]{20}', '-----BEGIN [A-Z ]*PRIVATE KEY', '(?m)^\s*(WIFI_MDP|MDP_ADMIN2|CLE_WINDOWS|CLE_OFFICE2021|LIEN_BITDEFENDER\w*|GLPI_SERVEUR)[ \t]*=[ \t]*[^\s#;$''")]'
 Resultat 'Aucun secret dans le depot' @(foreach ($f in $fichiers | Where-Object { $_.Extension -in '.ps1', '.cs', '.c', '.ini', '.txt', '.md', '.xml', '.cmd', '.bat', '.sh', '.py', '.nsi', '.yml' -and $_.Name -notin 'Verifier.ps1', 'config-prive.ini' }) {
@@ -359,9 +450,10 @@ if ($env:WINDIR -and (Test-Path $csc)) {
         try { Add-Type -IgnoreWarnings -ReferencedAssemblies System.Windows.Forms, System.Drawing -Path $sources } catch { $err = @("$($_.Exception.Message)") }
         Resultat "Compilation de $($f -join ' ')" $err
     }
-    # C# de Icones.ps1 (compile par Add-Type sur le PC du client) ; mise a niveau : les icones ajoutees ne vont jamais sur une icone du client
+    # C# de Icones.ps1 (compile par Add-Type sur le PC du client) ; mise a niveau : les icones ajoutees ne vont jamais sur une icone du client.
+    # /noconfig : comme Add-Type, seulement les references donnees (pas System.Core : un HashSet empecherait tout rangement)
     [IO.File]::WriteAllText("$sortie\Icones.cs", [regex]::Match((Lire 'MCIE\Scripts\Icones.ps1'), "(?s)-TypeDefinition @'\r?\n(.*?)\r?\n'@").Groups[1].Value)
-    $texte = & $csc /nologo /target:library "/out:$sortie\Icones.dll" /r:System.Windows.Forms.dll /r:System.Drawing.dll "$sortie\Icones.cs"
+    $texte = & $csc /nologo /noconfig /target:library "/out:$sortie\Icones.dll" /r:System.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll "$sortie\Icones.cs"
     Resultat 'Compilation du C# de Icones.ps1' @(if ($LASTEXITCODE) { $texte | Where-Object { $_ -match 'error' } })
     if (-not $LASTEXITCODE) {
         Add-Type -Path "$sortie\Icones.dll"
@@ -370,6 +462,57 @@ if ($env:WINDIR -and (Test-Path $csc)) {
         $vide = [Collections.Generic.List[McPoint]]::new(); $client = [Collections.Generic.List[McPoint]]::new(); $client.Add((& $pt 4 905))
         $d = @([McieIcones]::Decalage($places, $vide, (& $pt 0 800), (& $pt 75 100), 20), [McieIcones]::Decalage($places, $client, (& $pt 0 800), (& $pt 75 100), 20), [McieIcones]::Decalage($places, $client, (& $pt 0 800), (& $pt 75 100), 2))
         Resultat 'Mise a niveau : icones ajoutees a cote de celles du client' @(if ("$d" -ne '0 1 -1') { "places obtenues : $d (attendu : 0 1 -1)" })
+        # Rangement : meme resultat quel que soit l'ordre donne par l'Explorateur ; une icone au meme nom (pas encore retiree) va avec le reste, sans
+        # prendre la place de l'originale ni decaler les colonnes de Val. Mise a niveau : icones du client reconnues par leur chemin, ou par leur nom
+        . ([scriptblock]::Create([regex]::Match((Lire 'MCIE\Scripts\Icones.ps1'), '(?m)^\$voulus = .+$').Value))
+        $ic = { param($i, $nom, $chemin) $x = New-Object 'McieIcones+McIcone'; $x.Index = $i; $x.Nom = $nom; $x.Chemin = $chemin; $x }
+        $pub = 'C:\Users\Public\Desktop'; $usr = 'C:\Users\Val\Desktop'
+        $bureauEssai = @((& $ic 0 'Google Chrome' "$usr\Google Chrome.lnk"), (& $ic 1 'Ce PC' "$usr\Ce PC.lnk"), (& $ic 2 'Excel' "$usr\Excel.lnk"), (& $ic 3 'Corbeille' '::{645FF040-5081-101B-9F08-00AA002F954E}'),
+            (& $ic 4 'Ce PC' '::{20D04FE0-3AEA-1069-A2D8-08002B30309D}'), (& $ic 5 'Google Chrome' "$pub\Google Chrome.lnk"), (& $ic 6 'Excel' "$pub\Excel.lnk"), (& $ic 7 'Word' "$pub\Word.lnk"),
+            (& $ic 8 'PowerPoint' "$pub\PowerPoint.lnk"), (& $ic 9 'Outlook (classique)' "$pub\Outlook (classique).lnk"), (& $ic 10 'Adobe Acrobat' "$pub\Adobe Acrobat.lnk"),
+            (& $ic 11 'VLC media player' "$pub\VLC media player.lnk"), (& $ic 12 'AnyDesk' "$pub\AnyDesk.lnk"), (& $ic 13 'Documents' "$usr\Documents.lnk"), (& $ic 14 'Téléchargements' "$usr\Téléchargements.lnk"))
+        $voulu = 'Google Chrome~2=3,3 Ce PC~2=3,1 Excel~2=3,2 Corbeille=0,3 Ce PC=0,0 Google Chrome=1,1 Excel=2,1 Word=2,0 PowerPoint=2,2 Outlook (classique)=1,2 Adobe Acrobat=1,0 VLC media player=1,3 AnyDesk=3,0 Documents=0,1 Téléchargements=0,2'
+        Resultat 'Rangement des icones : colonnes de Val, toujours les memes' @(foreach ($ordre in @(0..14), @(14..0)) {
+            $l = [Collections.Generic.List[McieIcones+McIcone]]::new(); foreach ($k in $ordre) { $l.Add($bureauEssai[$k]) }
+            [McieIcones]::Trier($l, $pub)
+            $noms = [Collections.Generic.List[string]]::new(); foreach ($x in $l) { $noms.Add($x.Unique) }
+            $lignes = 0; $places = [McieIcones]::Grille($noms, [string[]]$voulus, [ref]$lignes)
+            $lu = @($l | Sort-Object Index | ForEach-Object { "$($_.Unique)=$($places[$_.Unique].X),$($places[$_.Unique].Y)" }) -join ' '
+            if ($lu -ne $voulu -or $lignes -ne 4) { "ordre $($ordre[0]).. : $lu ($lignes lignes)" }
+        })
+        # Bureau recopie d'un ancien PC (60 icones de plus) sur un petit ecran (12 x 7 cases) : tout reste dans l'ecran, sans chevauchement,
+        # les colonnes de Val a leur place (un autre logiciel Adobe ne prend pas la colonne d'Acrobat)
+        $noms = [Collections.Generic.List[string]]::new(); foreach ($x in $bureauEssai) { if ($x.Chemin -notlike "$usr*" -or $x.Nom -in 'Documents', 'Téléchargements') { $noms.Add($x.Nom) } }
+        foreach ($k in 1..60) { $noms.Add("Fichier $k") }; $noms.Add('Adobe Photoshop 2024')
+        $lignes = 0; $places = [McieIcones]::Grille($noms, [string[]]$voulus, 12, 7, [ref]$lignes)
+        $cases = @($places.Values | ForEach-Object { "$($_.X),$($_.Y)" })
+        $lu = "$(@($places.Values | Where-Object { $_.X -ge 12 -or $_.Y -lt -3 -or $_.Y -gt 3 }).Count) hors ecran, $($cases.Count - @($cases | Sort-Object -Unique).Count) chevauchement(s), Ce PC $($places['Ce PC'].X),$($places['Ce PC'].Y), Corbeille $($places['Corbeille'].X),$($places['Corbeille'].Y), Word $($places['Word'].X),$($places['Word'].Y), Photoshop $(if ($places['Adobe Photoshop 2024'].X -ge 3) { 'avec le reste' } else { $places['Adobe Photoshop 2024'].X })"
+        Resultat 'Rangement des icones : petit ecran, beaucoup d''icones' @(if ($lu -ne '0 hors ecran, 0 chevauchement(s), Ce PC 0,0, Corbeille 0,3, Word 2,0, Photoshop avec le reste') { $lu })
+        # Raccourcis d'un ancien Office gardes (bureau dans OneDrive) : « Microsoft Excel » a la place d'Excel, pas avec le reste
+        $noms = [Collections.Generic.List[string]]::new(); foreach ($n in 'AnyDesk', 'Microsoft PowerPoint', 'Word', 'Microsoft Excel', 'Microsoft Outlook', 'Google Chrome', 'Ce PC') { $noms.Add($n) }
+        $lignes = 0; $places = [McieIcones]::Grille($noms, [string[]]$voulus, [ref]$lignes)
+        $lu = @($noms | ForEach-Object { "$_=$($places[$_].X),$($places[$_].Y)" }) -join ' '
+        $voulu = 'AnyDesk=3,0 Microsoft PowerPoint=2,2 Word=2,0 Microsoft Excel=2,1 Microsoft Outlook=1,1 Google Chrome=1,0 Ce PC=0,0'
+        Resultat 'Rangement des icones : Microsoft Excel a la place d''Excel' @(if ($lu -ne $voulu) { "$lu (attendu : $voulu)" })
+        # Une icone par place : un second Acrobat ou Outlook (garde chez le client) va avec le reste, la colonne de Word ne bouge pas.
+        # LibreOffice : Writer, Calc, Impress a la place de Word, Excel, PowerPoint, l'icone LibreOffice a celle d'Outlook
+        foreach ($e in @{ Noms = 'Ce PC', 'Adobe Acrobat', 'Google Chrome', 'Outlook (classique)', 'VLC media player', 'Word', 'Excel', 'PowerPoint', 'AnyDesk', 'Acrobat Reader DC', 'Outlook 2016'
+                          Voulu = 'Ce PC=0,0 Adobe Acrobat=1,0 Google Chrome=1,1 Outlook (classique)=1,2 VLC media player=1,3 Word=2,0 Excel=2,1 PowerPoint=2,2 AnyDesk=3,0 Acrobat Reader DC=3,1 Outlook 2016=3,2' },
+                       @{ Noms = 'Ce PC - Raccourci', 'Documents - Raccourci', 'Ce PC', 'Documents', 'Téléchargements', 'Corbeille', 'AnyDesk'
+                          Voulu = 'Ce PC - Raccourci=1,1 Documents - Raccourci=1,2 Ce PC=0,0 Documents=0,1 Téléchargements=0,2 Corbeille=0,3 AnyDesk=1,0' },
+                       @{ Noms = 'AnyDesk', 'Ce PC - Raccourci', 'Téléchargements', 'Corbeille', 'Documents'
+                          Voulu = 'AnyDesk=1,0 Ce PC - Raccourci=0,0 Téléchargements=0,2 Corbeille=0,3 Documents=0,1' },
+                       @{ Noms = 'Ce PC', 'LibreOffice Impress', 'LibreOffice 24.8', 'LibreOffice Writer', 'LibreOffice Calc', 'Google Chrome', 'AnyDesk'
+                          Voulu = 'Ce PC=0,0 LibreOffice Impress=2,2 LibreOffice 24.8=1,1 LibreOffice Writer=2,0 LibreOffice Calc=2,1 Google Chrome=1,0 AnyDesk=3,0' }) {
+            $noms = [Collections.Generic.List[string]]::new(); foreach ($n in $e.Noms) { $noms.Add($n) }
+            $lignes = 0; $places = [McieIcones]::Grille($noms, [string[]]$voulus, [ref]$lignes)
+            $lu = @($noms | ForEach-Object { "$_=$($places[$_].X),$($places[$_].Y)" }) -join ' '
+            Resultat "Rangement des icones : une icone par place ($($noms[1]))" @(if ($lu -ne $e.Voulu) { "$lu (attendu : $($e.Voulu))" })
+        }
+        $ici = [Collections.Generic.List[McieIcones+McIcone]]::new()
+        foreach ($x in (& $ic 0 'Excel' "$usr\Excel.lnk"), (& $ic 1 'Excel' "$pub\Excel.lnk"), (& $ic 2 'Ce PC' '::{20D04FE0-3AEA-1069-A2D8-08002B30309D}'), (& $ic 3 'Compta' 'C:\Users\Val\OneDrive\Bureau\Compta.lnk')) { $ici.Add($x) }
+        $a = @([McieIcones]::Anciennes($ici, [string[]]@("Excel`t$usr\Excel.lnk", "Compta`t$usr\Compta.lnk", 'Ce PC'))) -join ' '
+        Resultat 'Mise a niveau : icones du client reconnues' @(if ($a -ne 'True False True True') { "$a (attendu : True False True True)" })
     }
     Remove-Item $sortie -Recurse -Force -ErrorAction SilentlyContinue
 }

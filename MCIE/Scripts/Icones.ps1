@@ -2,9 +2,10 @@
 #   Ce PC, Documents, Telechargements, Corbeille ; puis Acrobat, Chrome, Outlook, VLC ; puis Word, Excel, PowerPoint ; puis AnyDesk et le reste.
 #   LibreOffice : Writer, Calc et Impress prennent la place de Word, Excel et PowerPoint, et l'icone blanche LibreOffice celle d'Outlook.
 #   Aide MCIE (cles Pro) : seul, tout en haut a droite de l'ecran.
-# Peut etre relance a tout moment depuis la session de l'utilisateur.
-# Mise a niveau d'un PC client (MiseANiveau.ps1, PostInstall.ps1) : les icones du client ne sont jamais deplacees.
-#   -Releve <fichier> : sous Windows 10, avant la migration, ecrit le nom des icones du client (rien n'est deplace).
+# Peut etre relance a tout moment depuis la session de l'utilisateur : meme resultat a chaque fois. Les icones en double (meme logiciel ou meme
+# dossier sous deux noms, ou aux deux bureaux) sont d'abord retirees, pour qu'il n'en reste qu'une (Remove-McieDoublonsBureau, Common.ps1).
+# Mise a niveau d'un PC client (MiseANiveau.ps1, PostInstall.ps1) : les icones du client ne sont jamais deplacees ni retirees.
+#   -Releve <fichier> : sous Windows 10, avant la migration, ecrit le nom et le chemin des icones du client (rien n'est deplace).
 #   -Avant <fichier>  : a la fin, seules les icones ajoutees depuis ce releve sont rangees, en bas a gauche, sur des places libres.
 param([string]$Releve, [string]$Avant)
 . "$PSScriptRoot\Common.ps1"
@@ -71,16 +72,27 @@ public static class McieIcones
     [DllImport("ole32.dll")] static extern void CoTaskMemFree(IntPtr p);
 
     // Place de chaque icone (colonne, ligne) : groupes cote a cote, 4 lignes au plus par colonne
-    // voulus : un texte par groupe, noms separes par « | » (premier groupe : nom exact ; les autres : debut du nom).
-    // Un nom plus precis passe devant : « LibreOffice Writer » n'est pas pris par « LibreOffice ».
+    // voulus : un texte par groupe, une place par nom, separes par « | » (premier groupe : nom exact ; les autres : debut du nom).
+    // « / » : noms pour la meme place (« Outlook/LibreOffice »). Une seule icone par place : une seconde (« Outlook 2016 » gardee chez le client,
+    // « Acrobat Reader DC » a cote d'« Adobe Acrobat ») va avec le reste, elle ne fait pas deborder la colonne. La premiere vue gagne (Trier :
+    // icones de Windows, puis bureau Public). Un nom plus precis passe devant : « LibreOffice Writer » n'est pas pris par « LibreOffice ».
     // Les icones restantes, par ordre alphabetique, completent le groupe marque « + », sinon forment un groupe a droite.
-    public static Dictionary<string, McPoint> Grille(IList<string> noms, string[] voulus, out int lignes)
+    public static Dictionary<string, McPoint> Grille(IList<string> noms, string[] voulus, out int lignes) { return Grille(noms, voulus, 0, 0, out lignes); }
+    // colonnesMax, lignesMax : taille de l'ecran en cases (0 : sans limite). Trop d'icones pour tenir sur 4 lignes (bureau recopie d'un ancien PC
+    // sur un petit ecran) : les colonnes du dernier groupe montent plus haut, alignees en bas, au lieu de sortir de l'ecran a droite.
+    // Ligne negative : au-dessus des 4 lignes du bas.
+    public static Dictionary<string, McPoint> Grille(IList<string> noms, string[] voulus, int colonnesMax, int lignesMax, out int lignes)
     {
         var groupes = new List<List<string>>(); var libres = new List<string>(noms); List<string> fin = null;
         for (int k = 0; k < voulus.Length; k++)
         {
             var g = new List<string>();
-            foreach (string m in voulus[k].TrimStart('+').Split('|')) foreach (string n in libres.ToArray()) if (k == 0 ? Meme(n, m) : Commence(n, m) && !PlusPrecis(n, m, voulus)) { g.Add(n); libres.Remove(n); }
+            foreach (string place in voulus[k].TrimStart('+').Split('|'))
+            {
+                bool prise = false;   // premier groupe : le nom exact d'abord, puis « Ce PC - Raccourci » (raccourci du client garde, icone de Windows masquee)
+                foreach (string m in place.Split('/')) for (int passe = 0; passe < (k == 0 ? 2 : 1); passe++) foreach (string n in libres.ToArray())
+                    if (!prise && (k == 0 ? Meme(passe == 0 ? n : SansRaccourci(n), m) : Commence(n, m) && !PlusPrecis(n, m, voulus))) { g.Add(n); libres.Remove(n); prise = !voulus[k].StartsWith("+"); }
+            }
             groupes.Add(g); if (voulus[k].StartsWith("+")) fin = g;
         }
         libres.Sort(StringComparer.CurrentCultureIgnoreCase);
@@ -90,14 +102,31 @@ public static class McieIcones
         var places = new Dictionary<string, McPoint>(); int col = 0;
         foreach (var g in groupes)
         {
-            for (int i = 0; i < g.Count; i++) places[g[i]] = new McPoint { X = col + i / 4, Y = i % 4 };
-            col += (g.Count + 3) / 4;
+            int h = 4;
+            if (g == groupes[groupes.Count - 1] && colonnesMax > 0 && col + (g.Count + 3) / 4 > colonnesMax)
+            {
+                int dispo = Math.Max(1, colonnesMax - col);
+                h = Math.Max(4, (g.Count + dispo - 1) / dispo);
+                if (lignesMax > 0) h = Math.Max(4, Math.Min(h, lignesMax));
+            }
+            for (int i = 0; i < g.Count; i++) places[g[i]] = new McPoint { X = col + i / h, Y = h > 4 ? lignes - h + i % h : i % 4 };
+            col += (g.Count + h - 1) / h;
         }
         return places;
     }
-    static bool PlusPrecis(string n, string m, string[] voulus) { foreach (string g in voulus) foreach (string p in g.TrimStart('+').Split('|')) if (p.Length > m.Length && Commence(n, p)) return true; return false; }
+    static bool PlusPrecis(string n, string m, string[] voulus) { foreach (string g in voulus) foreach (string p in g.TrimStart('+').Split('|', '/')) if (p.Length > m.Length && Commence(n, p)) return true; return false; }
     static bool Meme(string a, string b) { return string.Equals(a, b, StringComparison.CurrentCultureIgnoreCase); }
-    static bool Commence(string a, string b) { return Meme(a, b) || a.StartsWith(b + " ", StringComparison.CurrentCultureIgnoreCase); }
+    static string SansRaccourci(string n)
+    {
+        foreach (string s in new[] { " - Raccourci", " - Shortcut" }) { int i = n.IndexOf(s, StringComparison.CurrentCultureIgnoreCase); if (i > 0) return n.Substring(0, i); }
+        return n;
+    }
+    // « Microsoft Excel », « Microsoft Outlook » (raccourcis d'un ancien Office, gardes chez le client) vont a la place d'Excel et d'Outlook
+    static bool Commence(string a, string b)
+    {
+        if (a.StartsWith("Microsoft ", StringComparison.CurrentCultureIgnoreCase) && !b.StartsWith("Microsoft ", StringComparison.CurrentCultureIgnoreCase)) a = a.Substring(10);
+        return Meme(a, b) || a.StartsWith(b + " ", StringComparison.CurrentCultureIgnoreCase);
+    }
 
     static void Poser(IMcFolderView2 vue, int i, McPoint pos)
     {
@@ -118,24 +147,19 @@ public static class McieIcones
         object lieu = 0, racine = null; int hwnd;
         object bureau = fenetres.FindWindowSW(ref lieu, ref racine, 8, out hwnd, 1);
         if (bureau == null) throw new Exception("bureau introuvable");
-        Guid service = new Guid("4C96BE40-915C-11CF-99D3-00AA004AE837"), iidBrowser = typeof(IMcShellBrowser).GUID, iidItem = typeof(IMcShellItem).GUID;
+        Guid service = new Guid("4C96BE40-915C-11CF-99D3-00AA004AE837"), iidBrowser = typeof(IMcShellBrowser).GUID;
         object o, v; ((IMcServiceProvider)bureau).QueryService(ref service, ref iidBrowser, out o);
         ((IMcShellBrowser)o).QueryActiveShellView(out v);
         var vue = (IMcFolderView2)v;
+        var icones = LireAJour(vue, v); int nb = icones.Count;
         vue.SetCurrentFolderFlags(1 | 4, 4);   // reorganisation automatique : non ; aligner sur la grille : oui
-        int nb; vue.ItemCount(2, out nb);
         var noms = new List<string>(); var indices = new Dictionary<string, int>();
-        for (int i = 0; i < nb; i++)
-        {
-            object it; string nom; vue.GetItem(i, ref iidItem, out it); ((IMcShellItem)it).GetDisplayName(0, out nom);
-            if (nom.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase)) nom = nom.Substring(0, nom.Length - 4);
-            while (indices.ContainsKey(nom)) nom += " ";
-            noms.Add(nom); indices[nom] = i;
-        }
+        foreach (var x in icones) { noms.Add(x.Unique); indices[x.Unique] = x.Index; }
         string seul = noms.Find(n => Meme(n, coin)); if (seul != null) noms.Remove(seul);
-        int lignes; var places = Grille(noms, voulus, out lignes);
         var pas = new McPoint(); vue.GetSpacing(ref pas);
+        if (pas.X <= 0 || pas.Y <= 0) throw new Exception("espacement du bureau illisible");
         var zone = Screen.PrimaryScreen.WorkingArea; var tout = SystemInformation.VirtualScreen;
+        int lignes; var places = Grille(noms, voulus, zone.Width / pas.X - (seul != null ? 1 : 0), zone.Height / pas.Y, out lignes);
         int haut = Math.Max(0, zone.Height / pas.Y - lignes);
         // Deux passages : une icone deja posee sur la place voulue peut en deplacer une autre
         for (int passe = 0; passe < 2; passe++)
@@ -143,7 +167,7 @@ public static class McieIcones
             if (seul != null) Poser(vue, indices[seul], HautDroite(zone, tout, pas));
             foreach (var p in places) Poser(vue, indices[p.Key], new McPoint { X = zone.Left - tout.Left + p.Value.X * pas.X, Y = zone.Top - tout.Top + (haut + p.Value.Y) * pas.Y });
         }
-        ((IMcShellView)v).SaveViewState();
+        ((IMcShellView)v).SaveViewState(); Rafraichir(v);
         return nb + " icones, " + lignes + " lignes";
     }
 
@@ -159,17 +183,81 @@ public static class McieIcones
         ((IMcShellBrowser)o).QueryActiveShellView(out v);
         return (IMcFolderView2)v;
     }
-    static string Nom(IMcFolderView2 vue, int i)
+    // Icones du bureau dans un ordre fixe (icones systeme, bureau Public, bureau de l'utilisateur, puis par chemin) : le rangement donne toujours
+    // le meme resultat. Un fichier deja efface (doublon retire) que l'Explorateur montre encore est laisse de cote. Deux icones au meme nom :
+    // la seconde est rangee sous « nom~2 », elle ne prend pas la place de la premiere dans sa colonne.
+    public class McIcone { public int Index; public string Nom, Chemin, Unique; }
+    static List<McIcone> Lire(IMcFolderView2 vue)
     {
-        Guid iidItem = typeof(IMcShellItem).GUID; object it; string nom; vue.GetItem(i, ref iidItem, out it); ((IMcShellItem)it).GetDisplayName(0, out nom);
-        return nom.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) ? nom.Substring(0, nom.Length - 4) : nom;
+        Guid iidItem = typeof(IMcShellItem).GUID; int nb; vue.ItemCount(2, out nb);
+        var l = new List<McIcone>();
+        for (int i = 0; i < nb; i++)
+        {
+            object it; string nom, chemin = ""; vue.GetItem(i, ref iidItem, out it); var si = (IMcShellItem)it;
+            si.GetDisplayName(0, out nom);
+            if (nom.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase)) nom = nom.Substring(0, nom.Length - 4);
+            try { si.GetDisplayName(0x80028000, out chemin); } catch { }   // chemin du fichier, ou ::{...} pour Ce PC, la Corbeille...
+            if (chemin == null) chemin = "";
+            if (chemin.Length > 2 && chemin[1] == ':' && !System.IO.File.Exists(chemin) && !System.IO.Directory.Exists(chemin)) continue;
+            if (Masquee(chemin)) { masquees = true; continue; }
+            l.Add(new McIcone { Index = i, Nom = nom, Chemin = chemin });
+        }
+        Trier(l, Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory));
+        return l;
     }
-    // Noms des icones du bureau, tels que l'Explorateur les affiche
+    // Icone de Windows qui vient d'etre masquee (Ce PC en double d'un raccourci du client, Remove-McieDoublonsBureau) : l'Explorateur la montre
+    // encore. Elle ne prend pas la place du raccourci, et la vue est rafraichie avant de ranger pour qu'elle disparaisse et laisse sa case libre
+    static bool masquees;
+    static List<McIcone> LireAJour(IMcFolderView2 vue, object v)
+    {
+        masquees = false; var l = Lire(vue);
+        if (!masquees) return l;
+        try { ((IMcShellView)v).Refresh(); } catch { return l; }
+        for (int k = 0; k < 10 && masquees; k++) { System.Threading.Thread.Sleep(500); masquees = false; l = Lire(vue); }
+        return l;
+    }
+    static bool Masquee(string chemin)
+    {
+        if (!chemin.StartsWith("::{")) return false;
+        try
+        {
+            using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel"))
+            { object v = k == null ? null : k.GetValue(chemin.Substring(2)); return v is int && (int)v == 1; }
+        }
+        catch { return false; }
+    }
+    static void Rafraichir(object v) { if (masquees) try { ((IMcShellView)v).Refresh(); } catch { } }
+    public static void Trier(List<McIcone> l, string bureauPublic)
+    {
+        l.Sort((a, b) => { int r = Rang(a.Chemin, bureauPublic).CompareTo(Rang(b.Chemin, bureauPublic)); return r != 0 ? r : string.Compare(a.Chemin, b.Chemin, StringComparison.OrdinalIgnoreCase); });
+        var vus = new Dictionary<string, bool>(StringComparer.CurrentCultureIgnoreCase);   // pas de HashSet : Add-Type ne reference pas System.Core
+        foreach (var x in l) { x.Unique = x.Nom; for (int k = 2; vus.ContainsKey(x.Unique); k++) x.Unique = x.Nom + "~" + k; vus[x.Unique] = true; }
+    }
+    static int Rang(string chemin, string bureauPublic)
+    {
+        if (chemin.StartsWith("::")) return 0;
+        return bureauPublic != "" && chemin.StartsWith(bureauPublic.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase) ? 1 : 2;
+    }
+    // Releve du bureau du client : « nom<tabulation>chemin » par icone
     public static string[] Noms()
     {
-        object v; var vue = Bureau(out v); int nb; vue.ItemCount(2, out nb);
-        var l = new List<string>(); for (int i = 0; i < nb; i++) l.Add(Nom(vue, i));
+        object v; var vue = Bureau(out v);
+        var l = new List<string>(); foreach (var x in Lire(vue)) l.Add(x.Nom + "\t" + x.Chemin);
         return l.ToArray();
+    }
+    // Icones du client d'apres le releve : par leur chemin ; par leur nom si ce chemin n'est plus au bureau (ou ancien releve, sans chemin)
+    public static bool[] Anciennes(IList<McIcone> icones, string[] avant)
+    {
+        var ici = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase); foreach (var x in icones) ici[x.Chemin] = true;
+        var chemins = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase); var noms = new Dictionary<string, bool>(StringComparer.CurrentCultureIgnoreCase);
+        foreach (string a in avant)
+        {
+            int t = a.IndexOf('\t'); string chemin = t < 0 ? "" : a.Substring(t + 1).Trim(), nom = (t < 0 ? a : a.Substring(0, t)).Trim();
+            if (chemin != "" && ici.ContainsKey(chemin)) chemins[chemin] = true; else if (nom != "") noms[nom] = true;
+        }
+        var r = new bool[icones.Count];
+        for (int i = 0; i < icones.Count; i++) r[i] = chemins.ContainsKey(icones[i].Chemin) || noms.ContainsKey(icones[i].Nom.Trim());
+        return r;
     }
     // Places libres pour le groupe : aucune icone du client sur ces cases (a 3/4 de case pres, la grille peut etre un peu decalee).
     // Decale vers la droite s'il le faut ; -1 s'il n'y a pas la place
@@ -193,20 +281,17 @@ public static class McieIcones
         object v; var vue = Bureau(out v);
         uint drapeaux; vue.GetCurrentFolderFlags(out drapeaux);
         if ((drapeaux & 1) != 0) return "reorganisation automatique choisie par le client : rien deplace";
-        var vieux = new HashSet<string>(StringComparer.CurrentCultureIgnoreCase); foreach (string a in avant) if (a.Trim() != "") vieux.Add(a.Trim());
-        int nb; vue.ItemCount(2, out nb);
+        var icones = LireAJour(vue, v); int nb = icones.Count; var anciennes = Anciennes(icones, avant);
         var nouveaux = new List<string>(); var indices = new Dictionary<string, int>(); var occupees = new List<McPoint>();
-        for (int i = 0; i < nb; i++)
+        for (int k = 0; k < nb; k++)
         {
-            string nom = Nom(vue, i);
-            if (vieux.Contains(nom.Trim()))
+            if (anciennes[k])
             {
-                IntPtr pidl; vue.Item(i, out pidl);
+                IntPtr pidl; vue.Item(icones[k].Index, out pidl);
                 try { McPoint p; vue.GetItemPosition(pidl, out p); occupees.Add(p); } finally { CoTaskMemFree(pidl); }
                 continue;
             }
-            while (indices.ContainsKey(nom)) nom += " ";
-            nouveaux.Add(nom); indices[nom] = i;
+            nouveaux.Add(icones[k].Unique); indices[icones[k].Unique] = icones[k].Index;
         }
         if (nouveaux.Count == 0) return "aucune icone ajoutee";
         int lignes; var places = Grille(nouveaux, voulus, out lignes);
@@ -218,12 +303,21 @@ public static class McieIcones
         if (decal < 0) return "pas de place libre en bas a gauche : icones ajoutees laissees ou Windows les a mises, celles du client en place";
         for (int passe = 0; passe < 2; passe++)
             foreach (var p in places) Poser(vue, indices[p.Key], new McPoint { X = origine.X + (decal + p.Value.X) * pas.X, Y = origine.Y + p.Value.Y * pas.Y });
-        ((IMcShellView)v).SaveViewState();
+        ((IMcShellView)v).SaveViewState(); Rafraichir(v);
         return nouveaux.Count + " icone(s) ajoutee(s) rangee(s)" + (decal > 0 ? ", decalees de " + decal + " colonne(s) pour laisser celles du client" : "") + " ; " + (nb - nouveaux.Count) + " du client laissee(s) en place";
     }
 }
 '@
-$voulus = 'Ce PC|Documents|Téléchargements|Corbeille', 'Adobe|Google Chrome|Outlook|LibreOffice|VLC', 'Word|LibreOffice Writer|Excel|LibreOffice Calc|PowerPoint|LibreOffice Impress|OneNote|Publisher', '+AnyDesk'
+$voulus = 'Ce PC|Documents|Téléchargements|Corbeille', 'Adobe Acrobat/Acrobat|Google Chrome|Outlook/LibreOffice|VLC', 'Word/LibreOffice Writer|Excel/LibreOffice Calc|PowerPoint/LibreOffice Impress|OneNote|Publisher', '+AnyDesk'
+# Mise a niveau rangee sans -Avant (apres une coupure, ou a la main) : meme regle, d'apres le releve fait sous Windows 10 ; sans releve, rien ne bouge
+if (-not $Releve -and -not $Avant -and ((Get-McieAnswers).MODE -eq 'MISEANIVEAU' -or (Test-Path -LiteralPath (Join-Path $McieLogs 'bureau-avant.txt')))) {
+    $Avant = Join-Path $McieLogs 'bureau-avant.txt'
+    if (-not (Test-Path -LiteralPath $Avant)) { Write-McieLog 'Icones du bureau : mise a niveau sans releve des icones du client, rien n''est deplace'; return }
+}
+# Une seule icone par logiciel ou dossier, avant de ranger (Common.ps1). Mise a niveau : seulement celles ajoutees en double par l'installation
+if (-not $Releve) {
+    try { $doublons = Remove-McieDoublonsBureau; if ($doublons) { Write-McieLog "Icones en double retirees du bureau : $doublons" OK } } catch { Write-McieLog "Icones en double : $_" ERREUR }
+}
 if ($Releve -or $Avant) {
     for ($i = 1; $i -le 5; $i++) {
         try {
