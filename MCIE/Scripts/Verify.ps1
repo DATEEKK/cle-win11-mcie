@@ -196,6 +196,15 @@ if ($a.OFFICE -eq '2021') {
     Check 'Applications' 'Office 2021 active' ($(if ($actif) { 'OK' } else { 'ATTENTION' })) 'Active' ($(if ($actif) { 'Active' } else { 'Pas encore : avec Internet, Word > Fichier > Compte > Activer (cle a entrer si elle n''a pas ete donnee au debut)' }))
 }
 if ($a.OFFICE -eq 'LIBRE') { Check-App 'LibreOffice' 'LibreOffice \d' }
+# Icones de la bureautique sur le bureau (Office n'en cree pas : copiees du menu Demarrer par PostInstall.ps1). Un nom change par Microsoft ou
+# LibreOffice les ferait manquer sans rien dire
+$bureautiqueLa = if ($a.OFFICE -eq 'LIBRE') { Test-McieInstalle 'LibreOffice \d' } else { $a.OFFICE -in '365', '2021' -and (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Winword.exe') }
+if (-not $surPlace -and $bureautiqueLa) {
+    $icones = @(Get-ChildItem 'C:\Users\Public\Desktop', $bureau -Filter *.lnk -ErrorAction SilentlyContinue | ForEach-Object BaseName)
+    $voulues = if ($a.OFFICE -eq 'LIBRE') { 'LibreOffice Writer', 'LibreOffice Calc', 'LibreOffice Impress' } else { 'Word', 'Excel', 'PowerPoint', 'Outlook*' }
+    $absentes = @($voulues | Where-Object { $m = $_; -not @($icones | Where-Object { $_ -like $m }) } | ForEach-Object { $_.TrimEnd('*') })
+    Check 'Applications' 'Bureautique : icones sur le bureau' ($(if ($absentes) { 'ATTENTION' } else { 'OK' })) (@($voulues | ForEach-Object { $_.TrimEnd('*') }) -join ', ') ($(if ($absentes) { "Absentes : $($absentes -join ', ')" } else { 'Presentes' }))
+}
 # Office 365 : compte connecte dans Word par le technicien ou le client lui-meme (PostInstall.ps1 ouvre Word et attend, bouton « Passer »).
 # Pas connecte : a faire par le client, jamais une erreur
 if ($a.OFFICE -eq '365' -and -not $surPlace -and ($installed | Where-Object { $_ -match 'Microsoft 365|Microsoft Office.*365' })) {
