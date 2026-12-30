@@ -139,8 +139,8 @@ public static class McieIcones
         object o, v; ((IMcServiceProvider)bureau).QueryService(ref service, ref iidBrowser, out o);
         ((IMcShellBrowser)o).QueryActiveShellView(out v);
         var vue = (IMcFolderView2)v;
+        var icones = LireAJour(vue, v); int nb = icones.Count;
         vue.SetCurrentFolderFlags(1 | 4, 4);   // reorganisation automatique : non ; aligner sur la grille : oui
-        var icones = Lire(vue); int nb = icones.Count;
         var noms = new List<string>(); var indices = new Dictionary<string, int>();
         foreach (var x in icones) { noms.Add(x.Unique); indices[x.Unique] = x.Index; }
         string seul = noms.Find(n => Meme(n, coin)); if (seul != null) noms.Remove(seul);
@@ -194,8 +194,16 @@ public static class McieIcones
         return l;
     }
     // Icone de Windows qui vient d'etre masquee (Ce PC en double d'un raccourci du client, Remove-McieDoublonsBureau) : l'Explorateur la montre
-    // encore, elle ne prend pas la place du raccourci ; la vue est rafraichie a la fin pour qu'elle disparaisse
+    // encore. Elle ne prend pas la place du raccourci, et la vue est rafraichie avant de ranger pour qu'elle disparaisse et laisse sa case libre
     static bool masquees;
+    static List<McIcone> LireAJour(IMcFolderView2 vue, object v)
+    {
+        masquees = false; var l = Lire(vue);
+        if (!masquees) return l;
+        try { ((IMcShellView)v).Refresh(); } catch { return l; }
+        for (int k = 0; k < 10 && masquees; k++) { System.Threading.Thread.Sleep(500); masquees = false; l = Lire(vue); }
+        return l;
+    }
     static bool Masquee(string chemin)
     {
         if (!chemin.StartsWith("::{")) return false;
@@ -261,7 +269,7 @@ public static class McieIcones
         object v; var vue = Bureau(out v);
         uint drapeaux; vue.GetCurrentFolderFlags(out drapeaux);
         if ((drapeaux & 1) != 0) return "reorganisation automatique choisie par le client : rien deplace";
-        var icones = Lire(vue); int nb = icones.Count; var anciennes = Anciennes(icones, avant);
+        var icones = LireAJour(vue, v); int nb = icones.Count; var anciennes = Anciennes(icones, avant);
         var nouveaux = new List<string>(); var indices = new Dictionary<string, int>(); var occupees = new List<McPoint>();
         for (int k = 0; k < nb; k++)
         {
