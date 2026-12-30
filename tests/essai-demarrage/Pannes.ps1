@@ -45,7 +45,7 @@ $s = [IO.File]::Create('D:\vm\win.esd'); 0..7 | ForEach-Object { $e = [IO.File]:
 Dire 'Telecharge'
 $images = Get-WindowsImage -ImagePath D:\vm\win.esd; $pro = ($images | Where-Object { $_.ImageIndex -gt 3 -and (Get-WindowsImage -ImagePath D:\vm\win.esd -Index $_.ImageIndex).EditionId -eq 'Professional' } | Select-Object -First 1).ImageIndex; Dire "Edition Pro : $pro"
 
-if ($Quoi -ne 'cle') {
+if ($Quoi -in 'pc', 'usure') {
 # --- Disque du PC, prepare comme par Ask.cmd : memes partitions, meme bcdboot. Windows y est pose pendant que la cle se prepare
 New-VHD D:\vm\pc.vhdx -SizeBytes 64GB -Dynamic | Out-Null; $dp = Mount-VHD D:\vm\pc.vhdx -Passthru | Get-Disk
 @("select disk $($dp.Number)", 'clean', 'convert gpt', 'create partition efi size=300', 'format quick fs=fat32 label="System"', 'assign letter=S', 'create partition msr size=16', 'create partition primary', 'shrink minimum=1500',
@@ -127,6 +127,30 @@ wpeutil reboot
     Get-ChildItem "${l}:\usure-*.txt", "${l}:\bcd-*.txt" | ForEach-Object { Copy-Item $_.FullName $etat }
     bcdedit /store "${l}:\efi\microsoft\boot\bcd" /enum all /v > "$etat\bcd-cle-apres.txt"
     Dismount-VHD D:\vm\cle.vhdx; Publier
+}
+
+if ($Quoi -eq 'grande') {
+# --- Grandes cles, formatees par notre Fat32.cs comme CREER-CLE, puis une cle dont boot.wim a ete remplace apres coup (mise a jour sans formatage)
+Add-Type -Path "$repo\tools\Fat32.cs"
+if (Get-VHD D:\vm\cle.vhdx -ErrorAction SilentlyContinue | Where-Object Attached) { Dismount-VHD D:\vm\cle.vhdx }
+$noms = @()
+foreach ($go in 58, 128, 256, 1000) {
+    $nom = "grande-$go"; $noms += $nom
+    New-VHD "D:\vm\$nom.vhdx" -SizeBytes ($go * 1GB) -Dynamic | Out-Null; $dg = Mount-VHD "D:\vm\$nom.vhdx" -Passthru | Get-Disk; Initialize-Disk -Number $dg.Number -PartitionStyle MBR
+    $pg = New-Partition -DiskNumber $dg.Number -Size (Get-Disk -Number $dg.Number).LargestFreeExtent -IsActive -AssignDriveLetter -MbrType FAT32; Start-Sleep 3; $pg = Get-Partition -DiskNumber $dg.Number -PartitionNumber $pg.PartitionNumber
+    [McieFat32]::Formater($pg.DriveLetter, [int64]$pg.Size, [int64]$pg.Offset, 'WIN11_MCIE'); Start-Sleep 3; Update-HostStorageCache
+    $lg = $pg.DriveLetter; $v = Get-Volume -DriveLetter $lg; Dire ("$nom : $($v.FileSystem) {0:N0} Go" -f ($v.Size / 1GB))
+    & "$media\boot\bootsect.exe" /nt60 "${lg}:" /force /mbr | Out-Null
+    Copy-Item "$media\*" "${lg}:\" -Recurse -Force
+    Dismount-VHD "D:\vm\$nom.vhdx"
+}
+foreach ($nom in $noms) {
+    New-VM -Name $nom -Generation 2 -MemoryStartupBytes 2560MB -Path D:\vm -NoVHD | Out-Null; Set-VMMemory $nom -DynamicMemoryEnabled $false; Set-VMProcessor $nom -Count 2
+    Set-VM $nom -CheckpointType Disabled -AutomaticCheckpointsEnabled $false; Add-VMHardDiskDrive -VMName $nom -Path "D:\vm\$nom.vhdx"
+    Set-VMFirmware $nom -BootOrder (Get-VMHardDiskDrive $nom) -EnableSecureBoot Off; Set-VMVideo $nom -HorizontalResolution 1280 -VerticalResolution 800 -ResolutionType Single
+    Start-VM $nom; Start-Sleep 45; $vm = $nom; try { [void](Save-Ecran "$etat\$nom.jpg") } catch { Dire "   capture $nom : $_" }
+    Stop-VM $nom -TurnOff -Force; Remove-VM $nom -Force; Dire "$nom : vu"; Publier
+}
 }
 
 # --- Les pannes : $l est la lettre de la cle ou de la partition Windows du PC, $d le disque monte
