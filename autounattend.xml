@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Installation automatique Windows 11 Pro - MCIE
-  - avant      : MCIE\WinPE\Ask.cmd (lance par boot.wim) pose les questions, efface le disque 0,
+  - avant      : MCIE\WinPE\Ask.cmd (lance par boot.wim) pose les questions, efface le disque choisi,
                  installe l'image avec DISM et copie ce fichier dans Windows\Panther\unattend.xml.
   - windowsPE  : langue seulement (utilisee si on lance setup.exe a la main).
   - specialize : nom du PC (ecrit par Ask.cmd), puis Specialize.ps1.
   - oobeSystem : compte admin local et ouverture de session automatique (nom ecrit par Ask.cmd).
   - oobeSystem : ecrans d'accueil masques, puis PostInstall.ps1 a la premiere ouverture de session.
-  ATTENTION : la cle efface entierement le disque 0 du PC sur lequel elle demarre.
+  ATTENTION : la cle efface entierement le disque interne choisi du PC sur lequel elle demarre.
 -->
 <unattend xmlns="urn:schemas-microsoft-com:unattend" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
 
