@@ -1,5 +1,6 @@
 ﻿# Pannes de demarrage provoquees une par une, sur une cle reduite et sur un disque prepare comme par Ask.cmd : une photo de l'ecran pour chacune.
 # Seulement sur la branche d'essai. Rien de Windows n'est publie : captures et textes.
+param([string]$Quoi = 'cle')
 $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
 $repo = $env:GITHUB_WORKSPACE; $etat = 'D:\etat'; $t0 = [Diagnostics.Stopwatch]::StartNew(); $vm = ''
 New-Item -ItemType Directory -Force $etat, 'D:\vm', 'D:\suivi' | Out-Null
@@ -9,7 +10,7 @@ function Publier {
     $d = 'D:\pub'; Remove-Item $d -Recurse -Force -ErrorAction SilentlyContinue; New-Item -ItemType Directory $d | Out-Null; Copy-Item "$etat\*" $d
     $ErrorActionPreference = 'Continue'; Push-Location $d
     git init -q . 2>&1 | Out-Null; git config user.name essai; git config user.email essai@users.noreply.github.com; git add -A 2>&1 | Out-Null; git commit -q -m 'etat de l''essai' 2>&1 | Out-Null
-    git push -q -f "https://x-access-token:$env:JETON@github.com/$env:GITHUB_REPOSITORY" HEAD:refs/heads/essai-demarrage-ecrans 2>&1 | Out-Null
+    git push -q -f "https://x-access-token:$env:JETON@github.com/$env:GITHUB_REPOSITORY" HEAD:refs/heads/essai-demarrage-$Quoi-ecrans 2>&1 | Out-Null
     Pop-Location; $ErrorActionPreference = 'Stop'
 }
 function Lettre($Disque) { "$((Get-Partition -DiskNumber $Disque.Number | Where-Object { $_.DriveLetter -and $_.Type -ne 'Reserved' } | Sort-Object Size | Select-Object -Last 1).DriveLetter)" }
@@ -24,15 +25,22 @@ Dire $f.FileName; $taille = [long]$f.Size; $pas = [long][Math]::Ceiling($taille 
 $pr = 0..7 | ForEach-Object { Start-Process $curl "--silent --fail --location --retry 3 --range $($_ * $pas)-$([Math]::Min($taille, ($_ + 1) * $pas) - 1) --output D:\vm\part$_ $($f.FilePath)" -PassThru -WindowStyle Hidden }; $pr | Wait-Process
 $s = [IO.File]::Create('D:\vm\win.esd'); 0..7 | ForEach-Object { $e = [IO.File]::OpenRead("D:\vm\part$_"); $e.CopyTo($s, 4MB); $e.Close(); Remove-Item "D:\vm\part$_" }; $s.Close(); if ((Get-Item D:\vm\win.esd).Length -ne $taille) { throw 'telechargement incomplet' }
 Dire 'Telecharge'
-$images = Get-WindowsImage -ImagePath D:\vm\win.esd; $pro = ($images | Where-Object ImageName -eq 'Windows 11 Pro').ImageIndex
+$images = Get-WindowsImage -ImagePath D:\vm\win.esd; $pro = ($images | Where-Object { $_.ImageIndex -gt 3 -and (Get-WindowsImage -ImagePath D:\vm\win.esd -Index $_.ImageIndex).EditionId -eq 'Professional' } | Select-Object -First 1).ImageIndex; Dire "Edition Pro : $pro"
 
+if ($Quoi -eq 'pc') {
 # --- Disque du PC, prepare comme par Ask.cmd : memes partitions, meme bcdboot. Windows y est pose pendant que la cle se prepare
 New-VHD D:\vm\pc.vhdx -SizeBytes 64GB -Dynamic | Out-Null; $dp = Mount-VHD D:\vm\pc.vhdx -Passthru | Get-Disk
 @("select disk $($dp.Number)", 'clean', 'convert gpt', 'create partition efi size=300', 'format quick fs=fat32 label="System"', 'assign letter=S', 'create partition msr size=16', 'create partition primary', 'shrink minimum=1500',
   'format quick fs=ntfs label="Windows"', 'assign letter=W', 'create partition primary', 'format quick fs=ntfs label="Recovery"', 'assign letter=R', 'set id="de94bba4-06d1-4d40-a16a-bfd50179d6ac"', 'gpt attributes=0x8000000000000001') | Set-Content D:\vm\dp.txt -Encoding ASCII
 diskpart /s D:\vm\dp.txt | Out-Null; if (-not (Test-Path W:\)) { throw 'disque du PC non prepare' }
 $pose = Start-Process dism.exe "/Apply-Image /ImageFile:D:\vm\win.esd /Index:$pro /ApplyDir:W:\" -PassThru -WindowStyle Hidden; $null = $pose.Handle
+$pose.WaitForExit(); Dire "Windows pose sur le disque, code $($pose.ExitCode)"
 
+W:\Windows\System32\bcdboot.exe W:\Windows /l fr-fr /s S: /f UEFI | ForEach-Object { Dire "   $_" }
+Get-ChildItem S:\ -Recurse -Force -File | Where-Object Extension -in '.efi', '.mui', '' | ForEach-Object { Dire ('   {0} {1}' -f $_.FullName.Substring(2), $_.Length) }
+Dire '--- BCD du disque'; bcdedit /store S:\EFI\Microsoft\Boot\BCD /enum all /v | Where-Object { $_.Trim() } | ForEach-Object { Dire "   $_" }
+Dismount-VHD D:\vm\pc.vhdx
+} else {
 # --- Cle reduite : support de Microsoft, boot.wim de l'installeur avec le lanceur MCIE, choix du demarrage comme CREER-CLE
 New-VHD D:\vm\cle.vhdx -SizeBytes 12GB -Dynamic | Out-Null
 $dc = Mount-VHD D:\vm\cle.vhdx -Passthru | Get-Disk; Initialize-Disk -Number $dc.Number -PartitionStyle MBR
@@ -51,11 +59,8 @@ Dire '--- Fichiers de demarrage de la cle'
 Get-ChildItem "${l}:\efi", "${l}:\boot", "${l}:\bootmgr*" -Recurse -Force -File | ForEach-Object { Dire ('   {0} {1}' -f $_.FullName.Substring(2), $_.Length) }
 Dire '--- BCD UEFI de la cle'; bcdedit /store "${l}:\efi\microsoft\boot\bcd" /enum all /v | Where-Object { $_.Trim() } | ForEach-Object { Dire "   $_" }
 Dismount-VHD D:\vm\cle.vhdx; Dire 'Cle prete'
-$pose.WaitForExit(); Dire "Windows pose sur le disque, code $($pose.ExitCode)"
-W:\Windows\System32\bcdboot.exe W:\Windows /l fr-fr /s S: /f UEFI | ForEach-Object { Dire "   $_" }
-Get-ChildItem S:\ -Recurse -Force -File | Where-Object Extension -in '.efi', '.mui', '' | ForEach-Object { Dire ('   {0} {1}' -f $_.FullName.Substring(2), $_.Length) }
-Dire '--- BCD du disque'; bcdedit /store S:\EFI\Microsoft\Boot\BCD /enum all /v | Where-Object { $_.Trim() } | ForEach-Object { Dire "   $_" }
-Dismount-VHD D:\vm\pc.vhdx; Publier
+}
+Publier
 
 # --- Les pannes : $l est la lettre de la cle ou de la partition Windows du PC, $d le disque monte
 $cas = @(
@@ -72,6 +77,7 @@ $cas = @(
     @{ Nom = 'pc-04-sans-winload'; De = 'pc'; Faire = { cmd /c "takeown /f ${l}:\Windows\System32\winload.efi & icacls ${l}:\Windows\System32\winload.efi /grant *S-1-1-0:F & del /f ${l}:\Windows\System32\winload.efi" 2>&1 | Out-Null } }
     @{ Nom = 'pc-05-sans-bcd'; De = 'pc'; Faire = { $e = Get-Partition -DiskNumber $d.Number | Where-Object Size -eq 300MB; Add-PartitionAccessPath -DiskNumber $d.Number -PartitionNumber $e.PartitionNumber -AccessPath T:\; Remove-Item T:\EFI\Microsoft\Boot\BCD* -Force; Remove-PartitionAccessPath -DiskNumber $d.Number -PartitionNumber $e.PartitionNumber -AccessPath T:\ } }
 )
+$cas = @($cas | Where-Object { $_.De -eq $Quoi })
 for ($i = 0; $i -lt $cas.Count; $i += 4) {
     $lot = @($cas[$i..([Math]::Min($i + 3, $cas.Count - 1))])
     foreach ($c in $lot) {
