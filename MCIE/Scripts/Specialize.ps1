@@ -131,8 +131,15 @@ if ($chrome) { Set-McieChrome }
 # --- Installation hors ligne jusqu'au bureau ---
 # Reseau coupe : pas d'ecran "Recherche de mises a jour" ni de telechargement pendant l'accueil Windows.
 # PostInstall.ps1 rallume tout une fois sur le bureau, puis lance la recherche de mises a jour.
-$cartes = @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object Status -ne 'Disabled')
-$cartes | ForEach-Object { Disable-NetAdapter -Name $_.Name -Confirm:$false -ErrorAction SilentlyContinue }
+# A part, 2 minutes au plus : le pilote d'une carte qui ne s'arrete pas (Wi-Fi, 2,5 Gb/s) peut faire attendre Disable-NetAdapter sans fin,
+# et l'installation de Windows attend ce script. Pas fini : les sorties restent bloquees, PostInstall.ps1 rallume les cartes desactivees.
+$r = Start-McieAPart -Secondes 120 -Code {
+    $liste = @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object Status -ne 'Disabled')
+    $liste | ForEach-Object { "CARTE|$($_.Name)" }
+    $liste | ForEach-Object { Disable-NetAdapter -Name $_.Name -Confirm:$false -ErrorAction SilentlyContinue }
+}
+$cartes = @([regex]::Matches("$($r.Sortie)", '(?m)^CARTE\|(.+?)\s*$') | ForEach-Object { [pscustomobject]@{ Name = $_.Groups[1].Value } })
+if (-not $r.Fini) { Write-McieLog 'Hors ligne : une carte reseau ne s''est pas arretee en 2 min (pilote), l''installation continue' ERREUR }
 # Pare-feu : sorties bloquees aussi, pour une carte reseau qui apparaitrait plus tard
 Set-NetFirewallProfile -All -DefaultOutboundAction Block -ErrorAction SilentlyContinue
 # Noms des cartes coupees : une carte desactivee n'est plus listee par Get-NetAdapter -Physical, PostInstall les rallume par leur nom

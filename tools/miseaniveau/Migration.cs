@@ -174,7 +174,7 @@ namespace Mcie
         {
             switch (code)
             {
-                case 0xC1900200: return "Ce PC ne remplit pas les conditions de Windows 11 (TPM, démarrage UEFI ou processeur). Seule une installation complète avec la clé est possible.";
+                case 0xC1900200: return "Ce PC ne remplit pas les conditions de Windows 11 (TPM, démarrage UEFI ou processeur). Puce TPM désactivée dans le BIOS (Intel PTT, AMD fTPM) : activez-la, puis relancez. Sinon, seule une installation complète avec la clé est possible.";
                 case 0xC1900202: return "Ce PC n'a pas assez de mémoire pour Windows 11 (4 Go au minimum).";
                 case 0xC1900201: return "La partition de démarrage de Windows est trop petite ou inutilisable.";
                 case 0xC1900204: return "Microsoft refuse de garder les logiciels : la langue ou l'édition de Windows 10 ne correspond pas à celle de la clé.";

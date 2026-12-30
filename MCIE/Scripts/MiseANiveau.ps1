@@ -63,8 +63,10 @@ switch ($Etape) {
             & "$PSScriptRoot\PostInstall.ps1"
             exit
         }
-        # Session fermee puis rouverte avant le redemarrage : la migration n'a pas encore eu lieu
-        if ("$(Get-Content -LiteralPath $demarrage -ErrorAction SilentlyContinue)".Trim() -eq (Get-Demarrage)) { exit }
+        # Session fermee puis rouverte avant le redemarrage : la migration n'a pas encore eu lieu. Date du demarrage non lue (WMI qui ne
+        # repond pas encore a l'ouverture de session) : rien n'est retire sur un doute, la tache refera le point a la prochaine ouverture.
+        $maintenant = try { Get-Demarrage } catch { '' }
+        if (-not $maintenant -or "$(Get-Content -LiteralPath $demarrage -ErrorAction SilentlyContinue)".Trim() -eq $maintenant) { exit }
         Write-McieLog "La mise a niveau n'a pas abouti : Windows est encore en build $build" ERREUR
         Clear-Migration
         [void](New-Object -ComObject WScript.Shell).Popup("Le passage à Windows 11 n'a pas abouti. Windows a remis le PC comme avant : rien n'est perdu.`n`n" +
