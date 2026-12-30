@@ -45,7 +45,7 @@ $s = [IO.File]::Create('D:\vm\win.esd'); 0..7 | ForEach-Object { $e = [IO.File]:
 Dire 'Telecharge'
 $images = Get-WindowsImage -ImagePath D:\vm\win.esd; $pro = ($images | Where-Object { $_.ImageIndex -gt 3 -and (Get-WindowsImage -ImagePath D:\vm\win.esd -Index $_.ImageIndex).EditionId -eq 'Professional' } | Select-Object -First 1).ImageIndex; Dire "Edition Pro : $pro"
 
-if ($Quoi -in 'pc', 'usure') {
+if ($Quoi -in 'pc', 'usure', 'fin') {
 # --- Disque du PC, prepare comme par Ask.cmd : memes partitions, meme bcdboot. Windows y est pose pendant que la cle se prepare
 New-VHD D:\vm\pc.vhdx -SizeBytes 64GB -Dynamic | Out-Null; $dp = Mount-VHD D:\vm\pc.vhdx -Passthru | Get-Disk
 @("select disk $($dp.Number)", 'clean', 'convert gpt', 'create partition efi size=300', 'format quick fs=fat32 label="System"', 'assign letter=S', 'create partition msr size=16', 'create partition primary', 'shrink minimum=1500',
@@ -151,6 +151,50 @@ foreach ($nom in $noms) {
     Start-VM $nom; Start-Sleep 45; $vm = $nom; try { [void](Save-Ecran "$etat\$nom.jpg") } catch { Dire "   capture $nom : $_" }
     Stop-VM $nom -TurnOff -Force; Remove-VM $nom -Force; Dire "$nom : vu"; Publier
 }
+}
+
+if ($Quoi -eq 'fin') {
+    # La vraie fin d'Ask.cmd (memes lignes) : cle retiree pendant l'attente, puis cle laissee. L'ordre du PC met la cle en premier, comme les PC qui preferent l'USB
+    $ask = [IO.File]::ReadAllText("$repo\MCIE\WinPE\Ask.cmd"); $a = $ask.IndexOf('rem Prochain demarrage sur Windows'); $z = $ask.IndexOf('cmd /c X:\fin.cmd & exit'); if ($a -lt 0 -or $z -lt $a) { throw 'fin d''Ask.cmd introuvable' }
+    $tete = @'
+@echo off
+setlocal EnableExtensions EnableDelayedExpansion
+set "SRC=%~1"
+set "LOG=X:\ask.log"
+set "FW=UEFI"
+set "GUI=1"
+(echo select disk 0
+echo select partition 1
+echo assign letter=S
+echo select partition 3
+echo assign letter=W) > X:\dp.txt
+diskpart /s X:\dp.txt >> "%LOG%" 2>&1
+mkdir W:\MCIE\Logs 2>nul
+copy /y "%SRC%\MCIE\WinPE\MCIE-Demarrage.exe" X:\MCIE-Demarrage.exe >nul
+>X:\suivi.txt echo 5
+start "" X:\MCIE-Demarrage.exe suivi X:\suivi.txt %FW%
+ping -n 8 127.0.0.1 >nul
+W:\Windows\System32\bcdboot.exe W:\Windows /l fr-fr /s S: /f %FW% >> "%LOG%" 2>&1
+
+'@
+    $d = Mount-VHD D:\vm\cle.vhdx -Passthru | Get-Disk; $l = Lettre $d
+    Copy-Item "$repo\MCIE" "${l}:\MCIE" -Recurse -Force; Set-Content "${l}:\sources\install.wim" 'essai' -Encoding ASCII
+    [IO.File]::WriteAllText("${l}:\MCIE\WinPE\Ask.cmd", ($tete -replace "`r?`n", "`r`n") + $ask.Substring($a, $z - $a) + "cmd /c X:\fin.cmd & exit`r`n", [Text.Encoding]::ASCII); Dismount-VHD D:\vm\cle.vhdx
+    foreach ($nom in 'retiree', 'laissee') {
+        $vm = "fin-$nom"; New-VHD "D:\vm\$vm-pc.vhdx" -Differencing -ParentPath D:\vm\pc.vhdx | Out-Null; New-VHD "D:\vm\$vm-cle.vhdx" -Differencing -ParentPath D:\vm\cle.vhdx | Out-Null
+        New-VM -Name $vm -Generation 2 -MemoryStartupBytes 4GB -Path D:\vm -NoVHD | Out-Null; Set-VMMemory $vm -DynamicMemoryEnabled $false; Set-VMProcessor $vm -Count 2
+        Set-VM $vm -CheckpointType Disabled -AutomaticCheckpointsEnabled $false
+        Add-VMHardDiskDrive -VMName $vm -ControllerType SCSI -ControllerNumber 0 -ControllerLocation 0 -Path "D:\vm\$vm-pc.vhdx"; Add-VMHardDiskDrive -VMName $vm -ControllerType SCSI -ControllerNumber 0 -ControllerLocation 1 -Path "D:\vm\$vm-cle.vhdx"
+        Set-VMFirmware $vm -BootOrder (Get-VMHardDiskDrive $vm -ControllerLocation 1), (Get-VMHardDiskDrive $vm -ControllerLocation 0) -EnableSecureBoot Off; Set-VMVideo $vm -HorizontalResolution 1280 -VerticalResolution 800 -ResolutionType Single
+        Start-VM $vm; $c = [Diagnostics.Stopwatch]::StartNew(); $vu = $false; $t = 0
+        while ($c.Elapsed.TotalSeconds -lt 150) {
+            $f = "$etat\$vm-{0:000}.jpg" -f [int]$c.Elapsed.TotalSeconds; try { [void](Save-Ecran $f) } catch { }
+            if (-not $vu -and (Test-Path $f)) { $i = New-Object Drawing.Bitmap $f; $p = $i.GetPixel([int]($i.Width * .2), [int]($i.Height * .05)); $vu = $i.Width -eq 1280 -and $p.B -gt 90 -and $p.R -lt 90 -and $p.G -gt 40; $i.Dispose(); if ($vu) { $t = $c.Elapsed.TotalSeconds; Dire ("   $vm : page affichee a {0:N0} s" -f $t) } }
+            if ($nom -eq 'retiree' -and $vu -and $t -and $c.Elapsed.TotalSeconds - $t -gt 15) { $t = 0; Get-VMHardDiskDrive $vm -ControllerLocation 1 | Remove-VMHardDiskDrive; Dire ("   $vm : cle retiree a {0:N0} s" -f $c.Elapsed.TotalSeconds) }
+            Start-Sleep 2
+        }
+        Dire "$vm : $((Get-VM $vm).State)"; Stop-VM $vm -TurnOff -Force; Remove-VM $vm -Force; Publier
+    }
 }
 
 if ($Quoi -eq 'retrait') {

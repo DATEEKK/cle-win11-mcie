@@ -559,13 +559,26 @@ copy /y "%LOG%" W:\MCIE\Logs\winpe.log >nul
 copy /y X:\mcie-durees.txt W:\MCIE\Logs\durees-cle.txt >nul
 if defined GUI >X:\suivi.txt echo 9
 echo.
-echo   OK, le PC va redemarrer sur Windows (disque interne), la suite est automatique.
-echo   Vous pouvez retirer la cle USB.
-if "%FW%"=="BIOS" echo   Si le PC redemarre quand meme sur la cle, retirez-la : il repartira sur Windows.
-if "%FW%"=="BIOS" (ping -n 11 127.0.0.1 >nul) else ping -n 5 127.0.0.1 >nul
-wpeutil reboot
-endlocal
-exit /b 0
+echo   C'est pret. RETIREZ LA CLE USB : le PC redemarre des qu'elle est retiree.
+echo   Sans rien faire, il redemarre tout seul dans 20 secondes.
+rem Certains PC redemarrent d'abord sur la cle, malgre l'ordre donne plus haut. La retirer a ce moment coupe son demarrage : erreur 0xc000000f,
+rem et il faut redemarrer encore une fois. La cle est donc retiree avant, ou laissee jusqu'a Windows ("Preparation" ne vient que du disque).
+rem L'attente tourne depuis X: (en memoire) : ce fichier-ci est sur la cle et ne peut plus etre lu ensuite.
+(
+echo @echo off
+echo for /l %%%%i in ^(1,1,20^) do ^(
+echo   if not exist %SRC%\sources\boot.wim goto PARTIE
+echo   ping -n 2 127.0.0.1 ^>nul
+echo ^)
+echo ^>X:\suivi.txt echo R
+echo echo.
+echo echo   Le PC redemarre. Ne retirez plus la cle avant que "Preparation" s'affiche.
+echo ping -n 4 127.0.0.1 ^>nul
+echo :PARTIE
+echo wpeutil reboot
+echo ping -n 61 127.0.0.1 ^>nul
+) > X:\fin.cmd
+cmd /c X:\fin.cmd & exit
 
 rem ----------------------------------------------------------------------
 rem  :ENCOURS -> Windows deja installe sur %ENCOURS%, configuration pas finie : redemarrage sur Windows
