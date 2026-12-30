@@ -2,7 +2,8 @@
 #   Ce PC, Documents, Telechargements, Corbeille ; puis Acrobat, Chrome, Outlook, VLC ; puis Word, Excel, PowerPoint ; puis AnyDesk et le reste.
 #   LibreOffice : Writer, Calc et Impress prennent la place de Word, Excel et PowerPoint, et l'icone blanche LibreOffice celle d'Outlook.
 #   Aide MCIE (cles Pro) : seul, tout en haut a droite de l'ecran.
-# Peut etre relance a tout moment depuis la session de l'utilisateur : meme resultat a chaque fois.
+# Peut etre relance a tout moment depuis la session de l'utilisateur : meme resultat a chaque fois. Les icones en double (meme logiciel ou meme
+# dossier sous deux noms, ou aux deux bureaux) sont d'abord retirees, pour qu'il n'en reste qu'une (Remove-McieDoublonsBureau, Common.ps1).
 # Mise a niveau d'un PC client (MiseANiveau.ps1, PostInstall.ps1) : les icones du client ne sont jamais deplacees ni retirees.
 #   -Releve <fichier> : sous Windows 10, avant la migration, ecrit le nom et le chemin des icones du client (rien n'est deplace).
 #   -Avant <fichier>  : a la fin, seules les icones ajoutees depuis ce releve sont rangees, en bas a gauche, sur des places libres.
@@ -260,6 +261,10 @@ $voulus = 'Ce PC|Documents|Téléchargements|Corbeille', 'Adobe|Acrobat|Google C
 if (-not $Releve -and -not $Avant -and (Get-McieAnswers).MODE -eq 'MISEANIVEAU') {
     $Avant = Join-Path $McieLogs 'bureau-avant.txt'
     if (-not (Test-Path -LiteralPath $Avant)) { Write-McieLog 'Icones du bureau : mise a niveau sans releve des icones du client, rien n''est deplace'; return }
+}
+# Une seule icone par logiciel ou dossier, avant de ranger (Common.ps1). Mise a niveau : seulement celles ajoutees en double par l'installation
+if (-not $Releve) {
+    try { $doublons = Remove-McieDoublonsBureau; if ($doublons) { Write-McieLog "Icones en double retirees du bureau : $doublons" OK } } catch { Write-McieLog "Icones en double : $_" ERREUR }
 }
 if ($Releve -or $Avant) {
     for ($i = 1; $i -le 5; $i++) {

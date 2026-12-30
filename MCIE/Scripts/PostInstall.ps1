@@ -272,8 +272,10 @@ $icones = @{
     '{f874310e-b6b7-47dc-bc84-b9e6b38f5903}' = 1   # Accueil
     '{2cc5ca98-6485-489a-920e-b3e88a6ccce3}' = 1   # "En savoir plus sur cette image"
 }
-# Mise a niveau : les icones que le client affiche restent, seules Ce PC et Corbeille sont ajoutees
-foreach ($k in $icones.Keys) { if ($surPlace -and $icones[$k]) { continue }; Set-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel' $k $icones[$k] }
+# Mise a niveau : les icones que le client affiche restent, seules Ce PC et Corbeille sont ajoutees, et pas s'il en a deja un raccourci (ni
+# Documents et Telechargements, plus bas, s'il a deja un raccourci vers ces dossiers, sous n'importe quel nom) : pas d'icone en double
+$clesBureau = @(if ($surPlace) { try { Get-McieIconesBureau | ForEach-Object Cle | Where-Object { $_ } } catch { Write-McieLog "Icones du bureau du client : $_" ERREUR } })
+foreach ($k in $icones.Keys) { if ($surPlace -and ($icones[$k] -or $clesBureau -contains "::$k".ToLowerInvariant())) { continue }; Set-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel' $k $icones[$k] }
 Add-Action 'Bureau et barre des taches' $true 'Recherche en grand, icones Ce PC / Documents / Telechargements'
 
 # Barre des taches : seulement l'Explorateur, et Aide MCIE s'il est installe (epingles par defaut retirees, Taskview / Copilot / Chat masques)
@@ -288,7 +290,7 @@ try {
     $bureau = [Environment]::GetFolderPath('Desktop')
     foreach ($r in @(@{ Nom = 'Téléchargements'; Cible = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path; Icone = 'imageres.dll,175' },
                      @{ Nom = 'Documents'; Cible = [Environment]::GetFolderPath('MyDocuments'); Icone = 'imageres.dll,107' })) {
-        if ($surPlace -and (Test-Path (Join-Path $bureau "$($r.Nom).lnk"))) { continue }
+        if ($surPlace -and ((Test-Path (Join-Path $bureau "$($r.Nom).lnk")) -or $clesBureau -contains (ConvertTo-McieCleBureau $r.Cible '' $true))) { continue }
         $l = $wsh.CreateShortcut((Join-Path $bureau "$($r.Nom).lnk"))
         $l.TargetPath = $r.Cible; $l.IconLocation = "%SystemRoot%\System32\$($r.Icone)"; $l.Save()
     }
@@ -485,12 +487,18 @@ elseif ($a.OFFICE -in '365', '2021' -and -not (Test-McieALaMain "Office $($a.OFF
     } catch { Add-Action "Office $($a.OFFICE)" $false "$_" }
     Set-McieEnCours "Office $($a.OFFICE)" -Fini
 }
-# Raccourcis des applications bureautiques sur le bureau (Office n'en cree pas)
+# Raccourcis des applications bureautiques sur le bureau (Office n'en cree pas). Un logiciel deja au bureau, sous ce nom ou un autre (« Outlook »
+# et « Outlook (classique) », raccourci du client), n'y est pas mis une seconde fois
 $menu = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs'
 $voulus = if ($a.OFFICE -eq 'LIBRE') { 'LibreOffice Writer', 'LibreOffice Calc', 'LibreOffice Impress' } else { 'Word', 'Excel', 'PowerPoint', 'Outlook', 'Outlook (classic)', 'Outlook (classique)' }   # Office 365 en francais : « Outlook (classique) »
 if ($surPlace -and $a.OFFICE -notin '365', '2021', 'LIBRE') { $voulus = @() }
-Get-ChildItem $menu -Recurse -Filter *.lnk -ErrorAction SilentlyContinue | Where-Object { $voulus -contains $_.BaseName } |
-    ForEach-Object { Copy-Item -LiteralPath $_.FullName 'C:\Users\Public\Desktop' -Force -ErrorAction SilentlyContinue }
+$clesBureau = @(if ($voulus) { try { Get-McieIconesBureau | Where-Object { -not ($_.Public -and $voulus -contains $_.Nom) } | ForEach-Object Cle | Where-Object { $_ } } catch { Write-McieLog "Icones du bureau : $_" ERREUR } })
+foreach ($f in @(Get-ChildItem $menu -Recurse -Filter *.lnk -ErrorAction SilentlyContinue | Where-Object { $voulus -contains $_.BaseName } | Sort-Object { [array]::IndexOf($voulus, $_.BaseName) }, FullName)) {
+    $cle = (Get-McieCibleRaccourci $f.FullName).Cle
+    if ($cle -and $clesBureau -contains $cle) { Write-McieLog "Raccourci $($f.BaseName) : ce logiciel est deja au bureau"; continue }
+    Copy-Item -LiteralPath $f.FullName 'C:\Users\Public\Desktop' -Force -ErrorAction SilentlyContinue
+    if ($cle) { $clesBureau += $cle }
+}
 # Fichiers d'installation supprimes du disque (plusieurs Go), sauf si l'installation demandee a echoue : elle peut alors etre refaite a la main
 if (-not ($a.OFFICE -in '365', '2021' -and @($results | Where-Object { $_.Etape -eq "Office $($a.OFFICE)" -and -not $_.Ok }))) {
     Remove-Item (Join-Path $McieRoot 'Office\Office'), (Join-Path $McieRoot 'Office\installation.xml') -Recurse -Force -ErrorAction SilentlyContinue
@@ -976,6 +984,9 @@ Write-McieLog 'Verification finale' ETAPE
 if ($enLigne) { Set-McieProgression 97 98 'Lecture de l''identifiant AnyDesk'; [void](Get-McieAnyDesk 90) }
 Set-McieProgression 98 99 'Vérification finale'
 Start-McieEtape '#FIN'
+# Une seule icone par logiciel ou dossier au bureau (transfert de donnees, raccourcis recopies...) avant le rapport ; refait au rangement des icones
+try { $doublons = Remove-McieDoublonsBureau; if ($doublons) { Add-Action 'Icones en double' $true "$doublons retiree(s) du bureau (voir mcie.log)"; $results | Export-Csv $actionsCsv -NoTypeInformation -Encoding UTF8 } }
+catch { Write-McieLog "Icones en double : $_" ERREUR }
 & "$PSScriptRoot\Verify.ps1"
 if ($cfg.EDITION -eq 'Famille') { Remove-McieWifi $cfg.WIFI_SSID }   # plus besoin d'Internet : le PC part chez le client sans le Wi-Fi de l'atelier
 Unregister-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Confirm:$false -ErrorAction SilentlyContinue

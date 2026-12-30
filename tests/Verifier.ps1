@@ -175,6 +175,82 @@ Resultat 'Debut de l''installation coherent' @(
     if ($ask -notmatch '(?m)^call :PARTS_OK' -or $ask -notmatch '(?m)^if not defined PARTS_OK call :ECHEC') { 'Ask.cmd ne verifie plus que W: et S: sont sur le disque choisi' }
 )
 
+# Icones du bureau en double (Common.ps1) : une seule par logiciel ou dossier, comparees par leur cible ; une icone du client (mise a niveau,
+# bureau dans OneDrive) n'est jamais retiree ; relance, rien ne change. Raccourcis simules d'abord, puis de vrais raccourcis sous Windows.
+Resultat 'Icones du bureau sans doublon' @(& {
+    $arbre = [Management.Automation.Language.Parser]::ParseFile((Join-Path $repo ('MCIE\Scripts\Common.ps1' -replace '\\', [IO.Path]::DirectorySeparatorChar)), [ref]$null, [ref]$null)
+    $charger = { param($n) . ([scriptblock]::Create(($arbre.FindAll({ param($x) $x -is [Management.Automation.Language.FunctionDefinitionAst] -and $x.Name -eq $n }, $true) | Select-Object -First 1).Extent.Text)) }
+    foreach ($n in 'ConvertTo-McieCleBureau', 'Get-McieNomSimple', 'Get-McieIconesBureau', 'Select-McieDoublonsBureau', 'Get-McieDoublonsBureau', 'Remove-McieDoublonsBureau') { . $charger $n }
+    . ([scriptblock]::Create(($arbre.FindAll({ param($x) $x -is [Management.Automation.Language.AssignmentStatementAst] -and $x.Left.Extent.Text -eq '$Global:McieIconesSysteme' }, $true) | Select-Object -First 1).Extent.Text))
+    function Write-McieLog { }
+    function Get-McieReg { param($Chemin, $Nom) $registre[$Nom] }
+    function Get-McieAnswers { @{ MODE = $mode } }
+    # Raccourci simule : cle, vivant et programme ecrits dans le fichier
+    function Get-McieCibleRaccourci([string]$Chemin) { $c = [IO.File]::ReadAllText($Chemin).Split("`t"); [pscustomobject]@{ Cle = $c[0]; Vivant = $c[1] -eq '1'; Exe = $c[2] } }
+    $sep = [IO.Path]::DirectorySeparatorChar; $profil = $env:USERPROFILE
+    $essai = Join-Path ([IO.Path]::GetTempPath()) "mcie-bureau-$PID"
+    $poser = { param($Dossier, $Nom, $Cle, $Vivant = '1', $Exe = '') New-Item -ItemType Directory -Force $Dossier | Out-Null; [IO.File]::WriteAllText((Join-Path $Dossier $Nom), "$Cle`t$Vivant`t$Exe") }
+    $reste = { param($Dossier) @(Get-ChildItem -LiteralPath $Dossier -File | ForEach-Object Name | Sort-Object) -join ', ' }
+    $cePC = '::{20d04fe0-3aea-1069-a2d8-08002b30309d}'; $excel = 'c:\program files\microsoft office\root\office16\excel.exe|'; $chrome = 'c:\program files\google\chrome\application\chrome.exe|'
+    try {
+        $env:USERPROFILE = $essai; $McieLogs = Join-Path $essai 'Logs'; New-Item -ItemType Directory -Force $McieLogs | Out-Null
+        $bureau = Join-Path $essai 'Desktop'; $public = Join-Path $essai 'Public'
+        # 1. Installation neuve (Pro, Famille) apres un transfert de donnees : Public d'abord, Ce PC systeme, raccourcis casses de l'ancien PC
+        $mode = ''; $registre = @{ '{20D04FE0-3AEA-1069-A2D8-08002B30309D}' = 0 }
+        & $poser $public 'Google Chrome.lnk' $chrome; & $poser $public 'Excel.lnk' $excel '1' 'excel.exe|'; & $poser $public 'Outlook.lnk' 'outlook|'; & $poser $public 'Outlook (classique).lnk' 'outlook|'
+        & $poser $bureau 'Google Chrome.lnk' $chrome; & $poser $bureau 'Microsoft Excel.lnk' $excel '1' 'excel.exe|'; & $poser $bureau 'Ce PC.lnk' $cePC
+        & $poser $bureau 'Excel (ancien PC).lnk' 'c:\program files (x86)\microsoft office\office16\excel.exe|' '0' 'excel.exe|'; & $poser $bureau 'Sauvegarde.lnk' 'dossier|e:\sauvegarde'
+        & $poser $bureau 'Vieux logiciel.lnk' 'c:\old\app.exe|' '0' 'app.exe|'; & $poser $bureau 'Documents.lnk' 'dossier|c:\users\val\documents'; & $poser $bureau 'Mon site.url' 'url|https://exemple.fr'
+        $avant = @(Get-McieDoublonsBureau @(Get-McieIconesBureau -Bureau $bureau -Public $public)).Count
+        $n = Remove-McieDoublonsBureau $bureau $public; $n2 = Remove-McieDoublonsBureau $bureau $public
+        $lu = "$avant groupes, $n retirees, puis $n2 ; Public : $(& $reste $public) ; bureau : $(& $reste $bureau) ; restants : $(@(Get-McieDoublonsBureau @(Get-McieIconesBureau -Bureau $bureau -Public $public)).Count)"
+        $voulu = '5 groupes, 5 retirees, puis 0 ; Public : Excel.lnk, Google Chrome.lnk, Outlook.lnk ; bureau : Documents.lnk, Mon site.url, Sauvegarde.lnk, Vieux logiciel.lnk ; restants : 0'
+        if ($lu -ne $voulu) { "installation neuve : $lu (attendu : $voulu)" }
+        # 2. Mise a niveau : icones du client relevees sous Windows 10 (nom et chemin), jamais retirees ; la notre en double part, sauf si la
+        # sienne ne mene pas au meme endroit (Excel casse) : signalee. Sans releve, rien n'est retire
+        $mode = 'MISEANIVEAU'
+        foreach ($sansReleve in $false, $true) {
+            Remove-Item $bureau, $public -Recurse -Force -ErrorAction SilentlyContinue
+            & $poser $bureau 'Google Chrome.lnk' $chrome; & $poser $bureau 'Excel.lnk' 'c:\program files (x86)\office\excel.exe|' '0' 'excel.exe|'; & $poser $bureau 'Mes documents.lnk' 'dossier|c:\users\val\documents'
+            & $poser $bureau 'Ce PC.lnk' $cePC; & $poser $bureau 'Compta 1.lnk' 'c:\compta.exe|'; & $poser $bureau 'Compta 2.lnk' 'c:\compta.exe|'
+            $lignes = @(Get-ChildItem -LiteralPath $bureau | ForEach-Object { "$($_.BaseName)`t$($_.FullName)" }) + "Ce PC`t::{20D04FE0-3AEA-1069-A2D8-08002B30309D}"
+            if ($sansReleve) { Remove-Item (Join-Path $McieLogs 'bureau-avant.txt') -ErrorAction SilentlyContinue } else { [IO.File]::WriteAllLines((Join-Path $McieLogs 'bureau-avant.txt'), $lignes, [Text.Encoding]::UTF8) }
+            & $poser $public 'Google Chrome.lnk' $chrome; & $poser $public 'Excel.lnk' $excel '1' 'excel.exe|'; & $poser $public 'Outlook.lnk' 'outlook|'; & $poser $public 'Outlook (classique).lnk' 'outlook|'
+            & $poser $bureau 'Documents.lnk' 'dossier|c:\users\val\documents'
+            $n = Remove-McieDoublonsBureau $bureau $public; $n2 = Remove-McieDoublonsBureau $bureau $public
+            $lu = "$n retirees, puis $n2 ; Public : $(& $reste $public) ; bureau : $(& $reste $bureau) ; signales : $(@(Get-McieDoublonsBureau @(Get-McieIconesBureau -SurPlace -Bureau $bureau -Public $public) -SurPlace) -join ', ')"
+            $voulu = if ($sansReleve) { '0 retirees, puis 0 ; Public : Excel.lnk, Google Chrome.lnk, Outlook (classique).lnk, Outlook.lnk ; bureau : Ce PC.lnk, Compta 1.lnk, Compta 2.lnk, Documents.lnk, Excel.lnk, Google Chrome.lnk, Mes documents.lnk ; signales : ' }
+                     else { '3 retirees, puis 0 ; Public : Excel.lnk, Outlook.lnk ; bureau : Ce PC.lnk, Compta 1.lnk, Compta 2.lnk, Excel.lnk, Google Chrome.lnk, Mes documents.lnk ; signales : Excel (x2)' }
+            if ($lu -ne $voulu) { "mise a niveau$(if ($sansReleve) { ' sans releve' }) : $lu (attendu : $voulu)" }
+        }
+        # 3. Bureau deplace dans OneDrive : ses raccourcis sont aussi sur ses autres PC, c'est celui du bureau Public qui part
+        $mode = ''; Remove-Item $bureau, $public -Recurse -Force -ErrorAction SilentlyContinue
+        $nuage = Join-Path (Join-Path $essai 'OneDrive') 'Bureau'
+        & $poser $nuage 'Excel.lnk' $excel; & $poser $public 'Excel.lnk' $excel; & $poser $public 'Word.lnk' 'word|'
+        [void](Remove-McieDoublonsBureau $nuage $public)
+        $lu = "Public : $(& $reste $public) ; OneDrive : $(& $reste $nuage)"
+        if ($lu -ne 'Public : Word.lnk ; OneDrive : Excel.lnk') { "bureau dans OneDrive : $lu" }
+        # 4. Sous Windows, de vrais raccourcis : meme programme sous deux noms, Explorateur ouvert sur Ce PC, programme d'un ancien PC, dossier
+        if ($env:WINDIR -and (Test-Path "$env:WINDIR\notepad.exe")) {
+            foreach ($n in 'Get-McieCibleRaccourci', 'Get-McieCibleMsi') { . $charger $n }
+            Remove-Item $bureau, $public -Recurse -Force -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force $bureau, $public | Out-Null
+            $wsh = New-Object -ComObject WScript.Shell
+            foreach ($r in @(@($public, 'Bloc-notes', "$env:WINDIR\notepad.exe", ''), @($bureau, 'Notepad', "$env:WINDIR\notepad.exe", ''), @($bureau, 'Ce PC', "$env:WINDIR\explorer.exe", '::{20D04FE0-3AEA-1069-A2D8-08002B30309D}'),
+                    @($bureau, 'Ancien', "$env:SystemDrive\Program Files (x86)\MCIE-absent\notepad.exe", ''), @($bureau, 'Dossier', "$env:WINDIR\System32", ''))) {
+                $l = $wsh.CreateShortcut((Join-Path $r[0] "$($r[1]).lnk")); $l.TargetPath = $r[2]; $l.Arguments = $r[3]; $l.Save()
+            }
+            $icones = @(Get-McieIconesBureau -Bureau $bureau -Public $public)
+            $lu = @{}; foreach ($i in $icones) { $lu[$i.Nom] = "$($i.Cle) $($i.Vivant)" }
+            if ($lu['Bloc-notes'] -ne $lu['Notepad'] -or $lu['Bloc-notes'] -notlike '*\notepad.exe| True') { "vrais raccourcis Bloc-notes et Notepad lus : $($lu['Bloc-notes']) / $($lu['Notepad'])" }
+            if ($lu['Ce PC'] -ne "$cePC True") { "vrai raccourci vers Ce PC lu : $($lu['Ce PC'])" }
+            if ($lu['Ancien'] -notlike '* False') { "vrai raccourci d'un ancien PC lu : $($lu['Ancien'])" }
+            if ($lu['Dossier'] -notlike 'dossier|*\system32 True') { "vrai raccourci vers un dossier lu : $($lu['Dossier'])" }
+            $partis = @(Select-McieDoublonsBureau $icones | ForEach-Object Nom | Sort-Object) -join ', '
+            if ($partis -ne 'Ancien, Ce PC, Notepad') { "vrais raccourcis : $partis retires (attendu : Ancien, Ce PC, Notepad)" }
+        }
+    } finally { $env:USERPROFILE = $profil; Remove-Item $essai -Recurse -Force -ErrorAction SilentlyContinue }
+})
+
 # Le depot est public
 $secrets = 'ghp_[A-Za-z0-9]{20}', 'github_pat_[A-Za-z0-9_]{20}', '-----BEGIN [A-Z ]*PRIVATE KEY', '(?m)^\s*(WIFI_MDP|MDP_ADMIN2|CLE_WINDOWS|CLE_OFFICE2021|LIEN_BITDEFENDER\w*|GLPI_SERVEUR)[ \t]*=[ \t]*[^\s#;$''")]'
 Resultat 'Aucun secret dans le depot' @(foreach ($f in $fichiers | Where-Object { $_.Extension -in '.ps1', '.cs', '.c', '.ini', '.txt', '.md', '.xml', '.cmd', '.bat', '.sh', '.py', '.nsi', '.yml' -and $_.Name -notin 'Verifier.ps1', 'config-prive.ini' }) {
