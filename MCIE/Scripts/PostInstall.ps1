@@ -905,8 +905,9 @@ if ([int](Read-McieIni $fichierEnCours)['Point de restauration'] -ge 2) {
     Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore' 'SystemRestorePointCreationFrequency' 0   # sinon un seul point par 24 h, sans erreur
     Set-McieEnCours 'Point de restauration'
     $l = Start-McieAPart -SansAttendre -Secondes 600 -Valeurs @{ Description = $cfg.POINT_RESTAURATION } -Code {
-        Checkpoint-Computer -Description $Description -RestorePointType MODIFY_SETTINGS -ErrorAction Stop
-        'FAIT'
+        # Un seul point par 24 h malgre le reglage (strategie de l'entreprise...) : Windows ne cree rien et le dit seulement par un avertissement
+        Checkpoint-Computer -Description $Description -RestorePointType MODIFY_SETTINGS -ErrorAction Stop -WarningAction SilentlyContinue -WarningVariable avis
+        if ($avis) { "NON|$($avis[-1])" } else { 'FAIT' }
     }
     do {   # l'ecran montre que Windows y travaille encore
         $r = Wait-McieAPart $l 5 -Laisser
@@ -916,6 +917,7 @@ if ([int](Read-McieIni $fichierEnCours)['Point de restauration'] -ge 2) {
     if (-not $r.Fini) { $r = Wait-McieAPart $l 0 }   # pas fini a temps : arrete
     Set-McieEnCours 'Point de restauration' -Fini
     if ($r.Fini -and $r.Sortie -match '(?m)^FAIT') { Add-Action 'Point de restauration' $true $cfg.POINT_RESTAURATION }
+    elseif ($r.Sortie -match '(?m)^NON\|(.*)$') { Add-Action 'Point de restauration' $false "Non cree par Windows : $($Matches[1].Trim())" }
     elseif (-not $r.Fini) { Add-Action 'Point de restauration' $false 'Windows ne l''a pas termine en 10 min (cliches instantanes occupes) : a creer a la main s''il manque' }
     else { Add-Action 'Point de restauration' $false "$($r.Sortie -replace '(?s)^.*ERREUR\|')" }
 }
