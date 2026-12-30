@@ -1,0 +1,116 @@
+
+Gestionnaire de d‚marrage du microprogramme
+-------------------------------------------
+identificateur          {a5a30fa2-3d06-4e9f-b5f4-a01df9d1fcba}
+displayorder            {9dea862c-5cdd-4e70-acc1-f32b344d4795}
+                        {6e7796e0-0435-11f2-b320-806e6f6e6963}
+                        {6e7796df-0435-11f2-b320-806e6f6e6963}
+bootsequence            {9dea862c-5cdd-4e70-acc1-f32b344d4795}
+timeout                 0
+
+Gestionnaire de d‚marrage Windows
+---------------------------------
+identificateur          {9dea862c-5cdd-4e70-acc1-f32b344d4795}
+device                  partition=\Device\HarddiskVolume2
+path                    \EFI\Microsoft\Boot\bootmgfw.efi
+description             Windows Boot Manager
+locale                  fr-fr
+inherit                 {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+default                 {94cd88a8-043d-11f2-8ac5-7c1e52d12b90}
+resumeobject            {94cd88a7-043d-11f2-8ac5-7c1e52d12b90}
+displayorder            {94cd88a8-043d-11f2-8ac5-7c1e52d12b90}
+toolsdisplayorder       {b2721d73-1db4-4c62-bf78-c548a880142d}
+timeout                 30
+
+Application logicielle (101fffff)
+--------------------------------
+identificateur          {6e7796de-0435-11f2-b320-806e6f6e6963}
+description             EFI Network
+
+Application logicielle (101fffff)
+--------------------------------
+identificateur          {6e7796df-0435-11f2-b320-806e6f6e6963}
+description             EFI SCSI Device
+
+Application logicielle (101fffff)
+--------------------------------
+identificateur          {6e7796e0-0435-11f2-b320-806e6f6e6963}
+description             EFI SCSI Device
+
+Chargeur de d‚marrage Windows
+-----------------------------
+identificateur          {94cd88a8-043d-11f2-8ac5-7c1e52d12b90}
+device                  partition=C:
+path                    \Windows\system32\winload.efi
+description             Windows 11
+locale                  fr-fr
+inherit                 {6efb52bf-1766-41db-a6b3-0ee5eff72bd7}
+isolatedcontext         Yes
+allowedinmemorysettings 0x15000075
+osdevice                partition=C:
+systemroot              \Windows
+resumeobject            {94cd88a7-043d-11f2-8ac5-7c1e52d12b90}
+nx                      OptIn
+bootmenupolicy          Standard
+
+Reprendre … partir de la mise en veille prolong‚e
+-------------------------------------------------
+identificateur          {94cd88a7-043d-11f2-8ac5-7c1e52d12b90}
+device                  partition=C:
+path                    \Windows\system32\winresume.efi
+description             Windows Resume Application
+locale                  fr-fr
+inherit                 {1afa9c49-16ab-4a5c-901b-212802da9460}
+isolatedcontext         Yes
+allowedinmemorysettings 0x15000075
+filepath                \hiberfil.sys
+bootmenupolicy          Standard
+
+Testeur de m‚moire Windows
+--------------------------
+identificateur          {b2721d73-1db4-4c62-bf78-c548a880142d}
+device                  partition=\Device\HarddiskVolume2
+path                    \EFI\Microsoft\Boot\memtest.efi
+description             Diagnostics m‚moire Windows
+locale                  fr-fr
+inherit                 {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+badmemoryaccess         Yes
+
+ParamŠtres EMS
+--------------
+identificateur          {0ce4991b-e6b3-4b16-b23c-5e0d9250e5d9}
+bootems                 No
+
+ParamŠtres du d‚bogueur
+-----------------------
+identificateur          {4636856e-540f-4170-a130-a84776f4c654}
+debugtype               Local
+
+Erreurs de m‚moire RAM
+----------------------
+identificateur          {5189b25c-5558-4bf2-bca4-289b11bd29e2}
+
+ParamŠtres globaux
+------------------
+identificateur          {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+inherit                 {4636856e-540f-4170-a130-a84776f4c654}
+                        {0ce4991b-e6b3-4b16-b23c-5e0d9250e5d9}
+                        {5189b25c-5558-4bf2-bca4-289b11bd29e2}
+
+ParamŠtres du chargeur de d‚marrage
+-----------------------------------
+identificateur          {6efb52bf-1766-41db-a6b3-0ee5eff72bd7}
+inherit                 {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+                        {7ff607e0-4395-11db-b0de-0800200c9a66}
+
+ParamŠtres de l'hyperviseur
+-------------------
+identificateur          {7ff607e0-4395-11db-b0de-0800200c9a66}
+hypervisordebugtype     Serial
+hypervisordebugport     1
+hypervisorbaudrate      115200
+
+ParamŠtres du chargeur de reprise
+---------------------------------
+identificateur          {1afa9c49-16ab-4a5c-901b-212802da9460}
+inherit                 {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}

@@ -1,0 +1,30 @@
+Demarrage 30/12/2026 10:43:23,31 
+
+Microsoft DiskPart version 10.0.26100.1150
+
+Copyright (C) Microsoft Corporation.
+Sur l'ordinateur : MININT-7362S88
+
+Le disque 0 est maintenant le disque s‚lectionn‚.
+
+La partition 1 est maintenant la partition s‚lectionn‚e.
+
+Aucun volume n'est sp‚cifi‚.
+S‚lectionnez un volume et essayez … nouveau.
+Le chemin d'accŠs sp‚cifi‚ est introuvable.
+Le lecteur sp‚cifi‚ est introuvable.
+L'op‚ration a r‚ussi.
+L'op‚ration a r‚ussi.
+Le chemin d'accŠs sp‚cifi‚ est introuvable.
+Erreurÿ: Erreurÿ: le systŠme n'a pas trouv‚ la cl‚ ou la valeur de Registre sp‚cifi‚e.
+
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\hivelist
+    \REGISTRY\MACHINE\HARDWARE    REG_SZ    
+    \REGISTRY\MACHINE\SECURITY    REG_SZ    \Device\Ramdisk{d9b257fc-684e-4dcb-ab79-03cfa2f6b750}\Windows\System32\config\SECURITY
+    \REGISTRY\USER\.DEFAULT    REG_SZ    \Device\Ramdisk{d9b257fc-684e-4dcb-ab79-03cfa2f6b750}\Windows\System32\config\DEFAULT
+    \REGISTRY\MACHINE\SAM    REG_SZ    \Device\Ramdisk{d9b257fc-684e-4dcb-ab79-03cfa2f6b750}\Windows\System32\config\SAM
+    \REGISTRY\MACHINE\SOFTWARE    REG_SZ    \Device\Ramdisk{d9b257fc-684e-4dcb-ab79-03cfa2f6b750}\Windows\System32\config\SOFTWARE
+    \REGISTRY\MACHINE\DRIVERS    REG_SZ    \Device\Ramdisk{d9b257fc-684e-4dcb-ab79-03cfa2f6b750}\Windows\System32\config\DRIVERS
+    \REGISTRY\USER\S-1-5-20    REG_SZ    \Device\Ramdisk{d9b257fc-684e-4dcb-ab79-03cfa2f6b750}\Windows\ServiceProfiles\NetworkService\NTUSER.DAT
+    \REGISTRY\USER\S-1-5-19    REG_SZ    \Device\Ramdisk{d9b257fc-684e-4dcb-ab79-03cfa2f6b750}\Windows\ServiceProfiles\LocalService\NTUSER.DAT
+

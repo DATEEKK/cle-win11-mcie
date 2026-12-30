@@ -1,0 +1,384 @@
+﻿[   3 s] 26300.10251.261209-2346.26h2_ge_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_fr-fr.esd
+[  63 s] Telecharge
+[  85 s] Edition Pro : 9
+[ 266 s] Windows pose sur le disque, code 0
+[ 267 s]    Boot files successfully created.
+[ 267 s]    \EFI\Boot\bootx64.efi 3087240
+[ 267 s]    \EFI\Microsoft\Boot\bootmgfw.efi 3087240
+[ 267 s]    \EFI\Microsoft\Boot\bootmgr.efi 3072536
+[ 267 s]    \EFI\Microsoft\Boot\memtest.efi 2632072
+[ 267 s]    \EFI\Microsoft\Boot\SecureBootRecovery.efi 174616
+[ 267 s]    \EFI\Microsoft\Boot\BCD 20480
+[ 267 s]    \EFI\Microsoft\Boot\bg-BG\bootmgfw.efi.mui 94760
+[ 267 s]    \EFI\Microsoft\Boot\bg-BG\bootmgr.efi.mui 90096
+[ 267 s]    \EFI\Microsoft\Boot\cs-CZ\bootmgfw.efi.mui 93736
+[ 267 s]    \EFI\Microsoft\Boot\cs-CZ\bootmgr.efi.mui 90096
+[ 267 s]    \EFI\Microsoft\Boot\cs-CZ\memtest.efi.mui 57208
+[ 267 s]    \EFI\Microsoft\Boot\da-DK\bootmgfw.efi.mui 92672
+[ 267 s]    \EFI\Microsoft\Boot\da-DK\bootmgr.efi.mui 90096
+[ 267 s]    \EFI\Microsoft\Boot\da-DK\memtest.efi.mui 57184
+[ 267 s]    \EFI\Microsoft\Boot\de-DE\bootmgfw.efi.mui 97320
+[ 267 s]    \EFI\Microsoft\Boot\de-DE\bootmgr.efi.mui 90096
+[ 267 s]    \EFI\Microsoft\Boot\de-DE\memtest.efi.mui 57720
+[ 267 s]    \EFI\Microsoft\Boot\el-GR\bootmgfw.efi.mui 97792
+[ 267 s]    \EFI\Microsoft\Boot\el-GR\bootmgr.efi.mui 90136
+[ 267 s]    \EFI\Microsoft\Boot\el-GR\memtest.efi.mui 58208
+[ 267 s]    \EFI\Microsoft\Boot\en-GB\bootmgfw.efi.mui 90112
+[ 267 s]    \EFI\Microsoft\Boot\en-GB\bootmgr.efi.mui 90096
+[ 267 s]    \EFI\Microsoft\Boot\en-US\bootmgfw.efi.mui 90112
+[ 267 s]    \EFI\Microsoft\Boot\en-US\bootmgr.efi.mui 90136
+[ 267 s]    \EFI\Microsoft\Boot\en-US\memtest.efi.mui 56672
+[ 267 s]    \EFI\Microsoft\Boot\es-ES\bootmgfw.efi.mui 94720
+[ 267 s]    \EFI\Microsoft\Boot\es-ES\bootmgr.efi.mui 90136
+[ 267 s]    \EFI\Microsoft\Boot\es-ES\memtest.efi.mui 57696
+[ 267 s]    \EFI\Microsoft\Boot\es-MX\bootmgfw.efi.mui 94720
+[ 267 s]    \EFI\Microsoft\Boot\es-MX\bootmgr.efi.mui 90096
+[ 267 s]    \EFI\Microsoft\Boot\et-EE\bootmgfw.efi.mui 91136
+[ 267 s]    \EFI\Microsoft\Boot\et-EE\bootmgr.efi.mui 90136
+[ 267 s]    \EFI\Microsoft\Boot\fi-FI\bootmgfw.efi.mui 93696
+[ 267 s]    \EFI\Microsoft\Boot\fi-FI\bootmgr.efi.mui 90096
+[ 267 s]    \EFI\Microsoft\Boot\fi-FI\memtest.efi.mui 57160
+[ 267 s]    \EFI\Microsoft\Boot\fr-CA\bootmgfw.efi.mui 97320
+[ 267 s]    \EFI\Microsoft\Boot\fr-CA\bootmgr.efi.mui 90096
+[ 267 s]    \EFI\Microsoft\Boot\fr-FR\bootmgfw.efi.mui 96768
+[ 267 s]    \EFI\Microsoft\Boot\fr-FR\bootmgr.efi.mui 90096
+[ 267 s]    \EFI\Microsoft\Boot\fr-FR\memtest.efi.mui 57744
+[ 267 s]    \EFI\Microsoft\Boot\hr-HR\bootmgfw.efi.mui 93696
+[ 267 s]    \EFI\Microsoft\Boot\hr-HR\bootmgr.efi.mui 90136
+[ 267 s]    \EFI\Microsoft\Boot\hu-HU\bootmgfw.efi.mui 96816
+[ 267 s]    \EFI\Microsoft\Boot\hu-HU\bootmgr.efi.mui 90096
+[ 267 s]    \EFI\Microsoft\Boot\hu-HU\memtest.efi.mui 57720
+[ 267 s]    \EFI\Microsoft\Boot\it-IT\bootmgfw.efi.mui 94248
+[ 267 s]    \EFI\Microsoft\Boot\it-IT\bootmgr.efi.mui 90096
+[ 267 s]    \EFI\Microsoft\Boot\it-IT\memtest.efi.mui 57184
+[ 267 s]    \EFI\Microsoft\Boot\ja-JP\bootmgfw.efi.mui 81408
+[ 267 s]    \EFI\Microsoft\Boot\ja-JP\bootmgr.efi.mui 90096
+[ 267 s]    \EFI\Microsoft\Boot\ja-JP\memtest.efi.mui 54592
+[ 267 s]    \EFI\Microsoft\Boot\ko-KR\bootmgfw.efi.mui 80936
+[ 267 s]    \EFI\Microsoft\Boot\ko-KR\bootmgr.efi.mui 90096
+[ 267 s]    \EFI\Microsoft\Boot\ko-KR\memtest.efi.mui 54648
+[ 267 s]    \EFI\Microsoft\Boot\lt-LT\bootmgfw.efi.mui 92672
+[ 267 s]    \EFI\Microsoft\Boot\lt-LT\bootmgr.efi.mui 90096
+[ 267 s]    \EFI\Microsoft\Boot\lv-LV\bootmgfw.efi.mui 92160
+[ 267 s]    \EFI\Microsoft\Boot\lv-LV\bootmgr.efi.mui 90144
+[ 267 s]    \EFI\Microsoft\Boot\nb-NO\bootmgfw.efi.mui 92160
+[ 267 s]    \EFI\Microsoft\Boot\nb-NO\bootmgr.efi.mui 90096
+[ 267 s]    \EFI\Microsoft\Boot\nb-NO\memtest.efi.mui 57208
+[ 267 s]    \EFI\Microsoft\Boot\nl-NL\bootmgfw.efi.mui 94768
+[ 267 s]    \EFI\Microsoft\Boot\nl-NL\bootmgr.efi.mui 90136
+[ 267 s]    \EFI\Microsoft\Boot\nl-NL\memtest.efi.mui 57184
+[ 267 s]    \EFI\Microsoft\Boot\pl-PL\bootmgfw.efi.mui 95792
+[ 267 s]    \EFI\Microsoft\Boot\pl-PL\bootmgr.efi.mui 90096
+[ 267 s]    \EFI\Microsoft\Boot\pl-PL\memtest.efi.mui 57672
+[ 267 s]    \EFI\Microsoft\Boot\pt-BR\bootmgfw.efi.mui 93696
+[ 267 s]    \EFI\Microsoft\Boot\pt-BR\bootmgr.efi.mui 90096
+[ 267 s]    \EFI\Microsoft\Boot\pt-BR\memtest.efi.mui 57160
+[ 267 s]    \EFI\Microsoft\Boot\pt-PT\bootmgfw.efi.mui 94208
+[ 267 s]    \EFI\Microsoft\Boot\pt-PT\bootmgr.efi.mui 90096
+[ 267 s]    \EFI\Microsoft\Boot\pt-PT\memtest.efi.mui 57696
+[ 267 s]    \EFI\Microsoft\Boot\qps-ploc\memtest.efi.mui 65904
+[ 267 s]    \EFI\Microsoft\Boot\qps-plocm\memtest.efi.mui 65400
+[ 267 s]    \EFI\Microsoft\Boot\ro-RO\bootmgfw.efi.mui 93184
+[ 267 s]    \EFI\Microsoft\Boot\ro-RO\bootmgr.efi.mui 90096
+[ 267 s]    \EFI\Microsoft\Boot\ru-RU\bootmgfw.efi.mui 94208
+[ 267 s]    \EFI\Microsoft\Boot\ru-RU\bootmgr.efi.mui 90096
+[ 267 s]    \EFI\Microsoft\Boot\ru-RU\memtest.efi.mui 56696
+[ 267 s]    \EFI\Microsoft\Boot\sk-SK\bootmgfw.efi.mui 94248
+[ 267 s]    \EFI\Microsoft\Boot\sk-SK\bootmgr.efi.mui 90096
+[ 267 s]    \EFI\Microsoft\Boot\sl-SI\bootmgfw.efi.mui 93224
+[ 267 s]    \EFI\Microsoft\Boot\sl-SI\bootmgr.efi.mui 90136
+[ 267 s]    \EFI\Microsoft\Boot\sr-Latn-RS\bootmgfw.efi.mui 94208
+[ 267 s]    \EFI\Microsoft\Boot\sr-Latn-RS\bootmgr.efi.mui 90136
+[ 267 s]    \EFI\Microsoft\Boot\sv-SE\bootmgfw.efi.mui 93184
+[ 267 s]    \EFI\Microsoft\Boot\sv-SE\bootmgr.efi.mui 90096
+[ 267 s]    \EFI\Microsoft\Boot\sv-SE\memtest.efi.mui 56672
+[ 267 s]    \EFI\Microsoft\Boot\tr-TR\bootmgfw.efi.mui 92672
+[ 267 s]    \EFI\Microsoft\Boot\tr-TR\bootmgr.efi.mui 90136
+[ 267 s]    \EFI\Microsoft\Boot\tr-TR\memtest.efi.mui 57184
+[ 267 s]    \EFI\Microsoft\Boot\uk-UA\bootmgfw.efi.mui 93736
+[ 267 s]    \EFI\Microsoft\Boot\uk-UA\bootmgr.efi.mui 90096
+[ 267 s]    \EFI\Microsoft\Boot\zh-CN\bootmgfw.efi.mui 76328
+[ 267 s]    \EFI\Microsoft\Boot\zh-CN\bootmgr.efi.mui 90096
+[ 267 s]    \EFI\Microsoft\Boot\zh-CN\memtest.efi.mui 54104
+[ 267 s]    \EFI\Microsoft\Boot\zh-TW\bootmgfw.efi.mui 76800
+[ 267 s]    \EFI\Microsoft\Boot\zh-TW\bootmgr.efi.mui 90096
+[ 267 s]    \EFI\Microsoft\Boot\zh-TW\memtest.efi.mui 54112
+[ 267 s]    \EFI\Microsoft\Boot\Resources\fr-FR\bootres.dll.mui 14296
+[ 267 s]    \EFI\Microsoft\Recovery\BCD 12288
+[ 267 s] --- BCD du disque
+[ 267 s]    Windows Boot Manager
+[ 267 s]    --------------------
+[ 267 s]    identifier              {9dea862c-5cdd-4e70-acc1-f32b344d4795}
+[ 267 s]    device                  partition=S:
+[ 267 s]    path                    \EFI\Microsoft\Boot\bootmgfw.efi
+[ 267 s]    description             Windows Boot Manager
+[ 267 s]    locale                  fr-fr
+[ 267 s]    inherit                 {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+[ 267 s]    default                 {94cd88a8-043d-11f2-8ac5-7c1e52d12b90}
+[ 267 s]    resumeobject            {94cd88a7-043d-11f2-8ac5-7c1e52d12b90}
+[ 267 s]    displayorder            {94cd88a8-043d-11f2-8ac5-7c1e52d12b90}
+[ 267 s]    toolsdisplayorder       {b2721d73-1db4-4c62-bf78-c548a880142d}
+[ 267 s]    timeout                 30
+[ 267 s]    Windows Boot Loader
+[ 267 s]    -------------------
+[ 267 s]    identifier              {94cd88a8-043d-11f2-8ac5-7c1e52d12b90}
+[ 267 s]    device                  partition=W:
+[ 267 s]    path                    \Windows\system32\winload.efi
+[ 267 s]    description             Windows 11
+[ 267 s]    locale                  fr-fr
+[ 267 s]    inherit                 {6efb52bf-1766-41db-a6b3-0ee5eff72bd7}
+[ 267 s]    isolatedcontext         Yes
+[ 267 s]    allowedinmemorysettings 0x15000075
+[ 267 s]    osdevice                partition=W:
+[ 267 s]    systemroot              \Windows
+[ 267 s]    resumeobject            {94cd88a7-043d-11f2-8ac5-7c1e52d12b90}
+[ 267 s]    nx                      OptIn
+[ 267 s]    bootmenupolicy          Standard
+[ 267 s]    Resume from Hibernate
+[ 267 s]    ---------------------
+[ 267 s]    identifier              {94cd88a7-043d-11f2-8ac5-7c1e52d12b90}
+[ 267 s]    device                  partition=W:
+[ 267 s]    path                    \Windows\system32\winresume.efi
+[ 267 s]    description             Windows Resume Application
+[ 267 s]    locale                  fr-fr
+[ 267 s]    inherit                 {1afa9c49-16ab-4a5c-901b-212802da9460}
+[ 267 s]    isolatedcontext         Yes
+[ 267 s]    allowedinmemorysettings 0x15000075
+[ 267 s]    filepath                \hiberfil.sys
+[ 267 s]    bootmenupolicy          Standard
+[ 267 s]    Windows Memory Tester
+[ 267 s]    ---------------------
+[ 267 s]    identifier              {b2721d73-1db4-4c62-bf78-c548a880142d}
+[ 267 s]    device                  partition=S:
+[ 267 s]    path                    \EFI\Microsoft\Boot\memtest.efi
+[ 267 s]    description             Diagnostics mémoire Windows
+[ 267 s]    locale                  fr-fr
+[ 267 s]    inherit                 {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+[ 267 s]    badmemoryaccess         Yes
+[ 267 s]    EMS Settings
+[ 267 s]    ------------
+[ 267 s]    identifier              {0ce4991b-e6b3-4b16-b23c-5e0d9250e5d9}
+[ 267 s]    bootems                 No
+[ 267 s]    Debugger Settings
+[ 267 s]    -----------------
+[ 267 s]    identifier              {4636856e-540f-4170-a130-a84776f4c654}
+[ 267 s]    debugtype               Local
+[ 267 s]    RAM Defects
+[ 267 s]    -----------
+[ 267 s]    identifier              {5189b25c-5558-4bf2-bca4-289b11bd29e2}
+[ 267 s]    Global Settings
+[ 267 s]    ---------------
+[ 267 s]    identifier              {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+[ 267 s]    inherit                 {4636856e-540f-4170-a130-a84776f4c654}
+[ 267 s]                            {0ce4991b-e6b3-4b16-b23c-5e0d9250e5d9}
+[ 267 s]                            {5189b25c-5558-4bf2-bca4-289b11bd29e2}
+[ 267 s]    Boot Loader Settings
+[ 267 s]    --------------------
+[ 267 s]    identifier              {6efb52bf-1766-41db-a6b3-0ee5eff72bd7}
+[ 267 s]    inherit                 {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+[ 267 s]                            {7ff607e0-4395-11db-b0de-0800200c9a66}
+[ 267 s]    Hypervisor Settings
+[ 267 s]    -------------------
+[ 267 s]    identifier              {7ff607e0-4395-11db-b0de-0800200c9a66}
+[ 267 s]    hypervisordebugtype     Serial
+[ 267 s]    hypervisordebugport     1
+[ 267 s]    hypervisorbaudrate      115200
+[ 267 s]    Resume Loader Settings
+[ 267 s]    ----------------------
+[ 267 s]    identifier              {1afa9c49-16ab-4a5c-901b-212802da9460}
+[ 267 s]    inherit                 {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+[ 349 s] --- Fichiers de demarrage de la cle
+[ 349 s]    \efi\boot\bootx64.efi 3086848
+[ 349 s]    \efi\mcie\2011\boot.stl 12521
+[ 349 s]    \efi\mcie\2011\bootmgr.efi 3072536
+[ 349 s]    \efi\mcie\2011\bootx64.efi 3086848
+[ 349 s]    \efi\mcie\2011\fonts\chs_boot.ttf 3696752
+[ 349 s]    \efi\mcie\2011\fonts\cht_boot.ttf 3879448
+[ 349 s]    \efi\mcie\2011\fonts\jpn_boot.ttf 1986904
+[ 349 s]    \efi\mcie\2011\fonts\kor_boot.ttf 2374036
+[ 349 s]    \efi\mcie\2011\fonts\malgunn_boot.ttf 199444
+[ 349 s]    \efi\mcie\2011\fonts\malgun_boot.ttf 201992
+[ 349 s]    \efi\mcie\2011\fonts\malgun_console.ttf 83368
+[ 349 s]    \efi\mcie\2011\fonts\meiryon_boot.ttf 174080
+[ 349 s]    \efi\mcie\2011\fonts\meiryo_boot.ttf 176020
+[ 349 s]    \efi\mcie\2011\fonts\meiryo_console.ttf 92556
+[ 349 s]    \efi\mcie\2011\fonts\msjhn_boot.ttf 199204
+[ 349 s]    \efi\mcie\2011\fonts\msjh_boot.ttf 201260
+[ 349 s]    \efi\mcie\2011\fonts\msjh_console.ttf 204872
+[ 349 s]    \efi\mcie\2011\fonts\msyhn_boot.ttf 187956
+[ 349 s]    \efi\mcie\2011\fonts\msyh_boot.ttf 189856
+[ 349 s]    \efi\mcie\2011\fonts\msyh_console.ttf 98568
+[ 349 s]    \efi\mcie\2011\fonts\segmono_boot.ttf 45896
+[ 349 s]    \efi\mcie\2011\fonts\segoen_slboot.ttf 102640
+[ 349 s]    \efi\mcie\2011\fonts\segoe_slboot.ttf 103024
+[ 349 s]    \efi\mcie\2011\fonts\wgl4_boot.ttf 50124
+[ 349 s]    \efi\mcie\2023\boot.stl 12521
+[ 349 s]    \efi\mcie\2023\bootx64.efi 3087240
+[ 349 s]    \efi\mcie\2023\fonts\chs_boot.ttf 3696816
+[ 349 s]    \efi\mcie\2023\fonts\cht_boot.ttf 3879404
+[ 349 s]    \efi\mcie\2023\fonts\jpn_boot.ttf 1986884
+[ 349 s]    \efi\mcie\2023\fonts\kor_boot.ttf 2374004
+[ 349 s]    \efi\mcie\2023\fonts\malgunn_boot.ttf 199428
+[ 349 s]    \efi\mcie\2023\fonts\malgun_boot.ttf 201948
+[ 349 s]    \efi\mcie\2023\fonts\meiryon_boot.ttf 174172
+[ 349 s]    \efi\mcie\2023\fonts\meiryo_boot.ttf 176000
+[ 349 s]    \efi\mcie\2023\fonts\msjhn_boot.ttf 199160
+[ 349 s]    \efi\mcie\2023\fonts\msjh_boot.ttf 201336
+[ 349 s]    \efi\mcie\2023\fonts\msyhn_boot.ttf 187988
+[ 349 s]    \efi\mcie\2023\fonts\msyh_boot.ttf 190028
+[ 349 s]    \efi\mcie\2023\fonts\segmono_boot.ttf 45876
+[ 349 s]    \efi\mcie\2023\fonts\segoen_slboot.ttf 102708
+[ 349 s]    \efi\mcie\2023\fonts\segoe_slboot.ttf 103024
+[ 349 s]    \efi\mcie\2023\fonts\wgl4_boot.ttf 50120
+[ 349 s]    \efi\microsoft\boot\bcd 16384
+[ 349 s]    \efi\microsoft\boot\boot.stl 12521
+[ 349 s]    \efi\microsoft\boot\cdboot.efi 1037120
+[ 349 s]    \efi\microsoft\boot\cdboot_noprompt.efi 1037216
+[ 349 s]    \efi\microsoft\boot\efisys.bin 1474560
+[ 349 s]    \efi\microsoft\boot\efisys_noprompt.bin 1474560
+[ 349 s]    \efi\microsoft\boot\memtest.efi 2506656
+[ 349 s]    \efi\microsoft\boot\winsipolicy.p7b 10341
+[ 349 s]    \efi\microsoft\boot\cipolicies\active\{5dac656c-21ad-4a02-ab49-649917162e70}.cip 10564
+[ 349 s]    \efi\microsoft\boot\cipolicies\active\{82443e1e-8a39-4b4a-96a8-f40ddc00b9f3}.cip 31409
+[ 349 s]    \efi\microsoft\boot\cipolicies\active\{cdd5cb55-db68-4d71-aa38-3df2b6473a52}.cip 10972
+[ 349 s]    \efi\microsoft\boot\fonts\chs_boot.ttf 3696752
+[ 349 s]    \efi\microsoft\boot\fonts\cht_boot.ttf 3879448
+[ 349 s]    \efi\microsoft\boot\fonts\jpn_boot.ttf 1986904
+[ 349 s]    \efi\microsoft\boot\fonts\kor_boot.ttf 2374036
+[ 349 s]    \efi\microsoft\boot\fonts\malgunn_boot.ttf 199444
+[ 349 s]    \efi\microsoft\boot\fonts\malgun_boot.ttf 201992
+[ 349 s]    \efi\microsoft\boot\fonts\malgun_console.ttf 83368
+[ 349 s]    \efi\microsoft\boot\fonts\meiryon_boot.ttf 174080
+[ 349 s]    \efi\microsoft\boot\fonts\meiryo_boot.ttf 176020
+[ 349 s]    \efi\microsoft\boot\fonts\meiryo_console.ttf 92556
+[ 349 s]    \efi\microsoft\boot\fonts\msjhn_boot.ttf 199204
+[ 349 s]    \efi\microsoft\boot\fonts\msjh_boot.ttf 201260
+[ 349 s]    \efi\microsoft\boot\fonts\msjh_console.ttf 204872
+[ 349 s]    \efi\microsoft\boot\fonts\msyhn_boot.ttf 187956
+[ 349 s]    \efi\microsoft\boot\fonts\msyh_boot.ttf 189856
+[ 349 s]    \efi\microsoft\boot\fonts\msyh_console.ttf 98568
+[ 349 s]    \efi\microsoft\boot\fonts\segmono_boot.ttf 45896
+[ 349 s]    \efi\microsoft\boot\fonts\segoen_slboot.ttf 102640
+[ 349 s]    \efi\microsoft\boot\fonts\segoe_slboot.ttf 103024
+[ 349 s]    \efi\microsoft\boot\fonts\wgl4_boot.ttf 50124
+[ 349 s]    \efi\microsoft\boot\resources\bootres.dll 169376
+[ 349 s]    \efi\microsoft\boot\resources\bootres_hci.dll 111920
+[ 349 s]    \boot\bcd 16384
+[ 349 s]    \boot\boot.sdi 3170304
+[ 349 s]    \boot\bootfix.bin 1024
+[ 349 s]    \boot\bootsect.exe 112048
+[ 349 s]    \boot\etfsboot.com 4096
+[ 349 s]    \boot\memtest.exe 1161024
+[ 349 s]    \boot\fonts\chs_boot.ttf 3696752
+[ 349 s]    \boot\fonts\cht_boot.ttf 3879448
+[ 349 s]    \boot\fonts\jpn_boot.ttf 1986904
+[ 349 s]    \boot\fonts\kor_boot.ttf 2374036
+[ 349 s]    \boot\fonts\malgunn_boot.ttf 199444
+[ 349 s]    \boot\fonts\malgun_boot.ttf 201992
+[ 349 s]    \boot\fonts\malgun_console.ttf 83368
+[ 349 s]    \boot\fonts\meiryon_boot.ttf 174080
+[ 349 s]    \boot\fonts\meiryo_boot.ttf 176020
+[ 349 s]    \boot\fonts\meiryo_console.ttf 92556
+[ 349 s]    \boot\fonts\msjhn_boot.ttf 199204
+[ 349 s]    \boot\fonts\msjh_boot.ttf 201260
+[ 349 s]    \boot\fonts\msjh_console.ttf 204872
+[ 349 s]    \boot\fonts\msyhn_boot.ttf 187956
+[ 349 s]    \boot\fonts\msyh_boot.ttf 189856
+[ 349 s]    \boot\fonts\msyh_console.ttf 98568
+[ 349 s]    \boot\fonts\segmono_boot.ttf 45896
+[ 349 s]    \boot\fonts\segoen_slboot.ttf 102640
+[ 349 s]    \boot\fonts\segoe_slboot.ttf 103024
+[ 349 s]    \boot\fonts\wgl4_boot.ttf 50124
+[ 349 s]    \boot\fr-FR\bootsect.exe.mui 19456
+[ 349 s]    \boot\resources\bootres.dll 169264
+[ 349 s]    \boot\resources\bootres_hci.dll 111920
+[ 349 s]    \efi\mcie\2011\bootmgr.efi 3072536
+[ 349 s]    \bootmgr 473364
+[ 349 s]    \bootmgr.efi 3072536
+[ 349 s] --- BCD UEFI de la cle
+[ 349 s]    Windows Boot Manager
+[ 349 s]    --------------------
+[ 349 s]    identifier              {9dea862c-5cdd-4e70-acc1-f32b344d4795}
+[ 349 s]    description             Windows Boot Manager
+[ 349 s]    locale                  en-US
+[ 349 s]    inherit                 {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+[ 349 s]    default                 {7619dcc9-fafe-11d9-b411-000476eba25f}
+[ 349 s]    displayorder            {7619dcc9-fafe-11d9-b411-000476eba25f}
+[ 349 s]    toolsdisplayorder       {b2721d73-1db4-4c62-bf78-c548a880142d}
+[ 349 s]    timeout                 30
+[ 349 s]    Windows Boot Loader
+[ 349 s]    -------------------
+[ 349 s]    identifier              {7619dcc9-fafe-11d9-b411-000476eba25f}
+[ 349 s]    device                  ramdisk=[boot]\sources\boot.wim,{7619dcc8-fafe-11d9-b411-000476eba25f}
+[ 349 s]    path                    \windows\system32\boot\winload.efi
+[ 349 s]    description             Windows Setup
+[ 349 s]    locale                  en-US
+[ 349 s]    inherit                 {6efb52bf-1766-41db-a6b3-0ee5eff72bd7}
+[ 349 s]    isolatedcontext         Yes
+[ 349 s]    osdevice                ramdisk=[boot]\sources\boot.wim,{7619dcc8-fafe-11d9-b411-000476eba25f}
+[ 349 s]    systemroot              \windows
+[ 349 s]    bootmenupolicy          Standard
+[ 349 s]    detecthal               Yes
+[ 349 s]    winpe                   Yes
+[ 349 s]    ems                     No
+[ 349 s]    Windows Memory Tester
+[ 349 s]    ---------------------
+[ 349 s]    identifier              {b2721d73-1db4-4c62-bf78-c548a880142d}
+[ 349 s]    device                  boot
+[ 349 s]    path                    \efi\microsoft\boot\memtest.efi
+[ 349 s]    description             Windows Memory Diagnostic
+[ 349 s]    locale                  en-US
+[ 349 s]    inherit                 {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+[ 349 s]    EMS Settings
+[ 349 s]    ------------
+[ 349 s]    identifier              {0ce4991b-e6b3-4b16-b23c-5e0d9250e5d9}
+[ 349 s]    bootems                 No
+[ 349 s]    Debugger Settings
+[ 349 s]    -----------------
+[ 349 s]    identifier              {4636856e-540f-4170-a130-a84776f4c654}
+[ 349 s]    debugtype               Serial
+[ 349 s]    debugport               1
+[ 349 s]    baudrate                115200
+[ 349 s]    Global Settings
+[ 349 s]    ---------------
+[ 349 s]    identifier              {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+[ 349 s]    inherit                 {4636856e-540f-4170-a130-a84776f4c654}
+[ 349 s]                            {0ce4991b-e6b3-4b16-b23c-5e0d9250e5d9}
+[ 349 s]    Boot Loader Settings
+[ 349 s]    --------------------
+[ 349 s]    identifier              {6efb52bf-1766-41db-a6b3-0ee5eff72bd7}
+[ 349 s]    inherit                 {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+[ 349 s]                            {7ff607e0-4395-11db-b0de-0800200c9a66}
+[ 349 s]    Hypervisor Settings
+[ 349 s]    -------------------
+[ 349 s]    identifier              {7ff607e0-4395-11db-b0de-0800200c9a66}
+[ 349 s]    description             Hypervisor Settings
+[ 349 s]    hypervisordebugtype     Serial
+[ 349 s]    hypervisordebugport     1
+[ 349 s]    hypervisorbaudrate      115200
+[ 349 s]    Device options
+[ 349 s]    --------------
+[ 349 s]    identifier              {7619dcc8-fafe-11d9-b411-000476eba25f}
+[ 349 s]    ramdisksdidevice        boot
+[ 349 s]    ramdisksdipath          \boot\boot.sdi
+[ 352 s] Cle prete
+[ 356 s] BCD de la cle avant : C392C7478134A03478DE02D85553E4C265DC2F7A280C697993607E43F94FCD26
+[ 506 s]    ordre du PC : File Windows Boot Manager HD(2,GPT,686FBF2E-E9AC-436D-B26D-1DF8051E5798,0x8000,0x96000)/\EFI\Microsoft\Boot\bootmgfw.efi
+[ 506 s]    ordre du PC : Drive EFI SCSI Device AcpiEx(VMBus,0,0)/VenHw(9B17E5A2-0891-42DD-B653-80B5C22809BA,D96361BAA104294DB60572E2FFB1DC7F8FC0B9C2E8037349A4CE88BF4173E035)/Scsi(0,1)
+[ 506 s]    ordre du PC : Drive EFI SCSI Device AcpiEx(VMBus,0,0)/VenHw(9B17E5A2-0891-42DD-B653-80B5C22809BA,D96361BAA104294DB60572E2FFB1DC7F8FC0B9C2E8037349A4CE88BF4173E035)/Scsi(0,0)
+[ 507 s] BCD de la cle apres : C392C7478134A03478DE02D85553E4C265DC2F7A280C697993607E43F94FCD26
+[ 507 s]    cipolicies 1 12/30/2026 10:42:56
+[ 507 s]    fonts 1 12/30/2026 10:42:56
+[ 507 s]    resources 1 12/30/2026 10:42:56
+[ 507 s]    bcd 20480 12/30/2026 10:42:58
+[ 507 s]    boot.stl 12521 12/10/2026 01:48:54
+[ 507 s]    cdboot.efi 1037120 12/10/2026 01:48:54
+[ 507 s]    cdboot_noprompt.efi 1037216 12/10/2026 01:48:54
+[ 507 s]    efisys.bin 1474560 12/10/2026 01:48:54
+[ 507 s]    efisys_noprompt.bin 1474560 12/10/2026 01:48:54
+[ 507 s]    memtest.efi 2506656 12/10/2026 01:48:54
+[ 507 s]    winsipolicy.p7b 10341 12/10/2026 01:48:54
+[ 507 s]    bcd.LOG 32768 12/30/2026 10:42:58
+[ 507 s]    bcd.LOG1 0 12/30/2026 10:42:58
+[ 507 s]    bcd.LOG2 0 12/30/2026 10:42:58
+[ 508 s] Fini
