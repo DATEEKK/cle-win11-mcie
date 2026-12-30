@@ -6,6 +6,11 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 ## Pro
 
 ### 30 décembre 2026
+- Fin d'installation : un son et le message « Le PC est prêt pour vous » préviennent le technicien, puis toutes ses actions s'enchaînent : tests, Microsoft 365, PowerShell, transfert
+- Nouvelle page de tests : haut-parleurs, casque et caméra, validés par le technicien (bouton « Passer les tests »). Le résultat est dans le rapport
+- Si Windows attend encore un redémarrage, le PC redémarre seul avant le rapport : plus aucune mise à jour en attente à la fin
+- Rapport : UUID du PC (lu dans le BIOS)
+- Compatibilité AMD et Intel : RAID Intel RST et AMD expliqués, eMMC, 49 cartes Wi-Fi et réseau de plus, clé de licence du BIOS posée quand Windows n'est pas activé
 - Icônes du bureau : une seule icône par logiciel ou dossier, même si « Microsoft Excel » ou « Ce PC - Raccourci » existait déjà, et les colonnes restent en place
 - Point de restauration : 10 minutes au plus, puis l'installation continue et le rapport le signale
 - Defender : sa mise à jour se fait à part, en arrière-plan, et ne bloque plus l'installation
@@ -94,6 +99,11 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 ## Famille
 
 ### 30 décembre 2026
+- Fin d'installation : un son et le message « Le PC est prêt pour vous » préviennent le technicien, puis toutes ses actions s'enchaînent : tests, Microsoft 365, PowerShell, transfert
+- Nouvelle page de tests : haut-parleurs, casque et caméra, validés par le technicien (bouton « Passer les tests »). Le résultat est dans le rapport
+- Si Windows attend encore un redémarrage, le PC redémarre seul avant le rapport : plus aucune mise à jour en attente à la fin
+- Rapport : UUID du PC (lu dans le BIOS)
+- Compatibilité AMD et Intel : RAID Intel RST et AMD expliqués, eMMC, 49 cartes Wi-Fi et réseau de plus, clé de licence du BIOS posée quand Windows n'est pas activé
 - Icônes du bureau : une seule icône par logiciel ou dossier, même si « Microsoft Excel » ou « Ce PC - Raccourci » existait déjà, et les colonnes restent en place
 - Point de restauration : 10 minutes au plus, puis l'installation continue et le rapport le signale
 - Defender : sa mise à jour se fait à part, en arrière-plan, et ne bloque plus l'installation
@@ -164,6 +174,9 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 ## Mise à niveau
 
 ### 30 décembre 2026
+- Si Windows attend encore un redémarrage, le PC redémarre seul avant le rapport : plus aucune mise à jour en attente à la fin
+- Rapport : UUID du PC (lu dans le BIOS)
+- PC AMD et Intel : message clair sur la puce TPM (Intel PTT, AMD fTPM), un doute de Windows sur le matériel ne bloque plus la mise à niveau
 - Nos icônes sont rangées dans les mêmes colonnes que sur les clés, sans effacer ni déplacer celles du client. La Corbeille de Windows 10 n'est plus notée absente
 - PC impossible (processeur ARM, édition non prise en charge, Windows pas sur C:, stratégie d'entreprise qui interdit les scripts) refusé avant toute modification, avec un message clair
 - Erreurs de l'installateur de Microsoft expliquées (logiciel incompatible, pilote ou antivirus, autre installation en cours)
