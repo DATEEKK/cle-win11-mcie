@@ -647,20 +647,22 @@ function Wait-McieInstalleur($Lance) {
 # Rend @{ Fini ; Code ; Sortie } : Fini = $false si elle a ete arretee ; Sortie = ce qu'elle a affiche (ce qui a eu le temps de s'afficher).
 # -SansAttendre : rend la main tout de suite, Wait-McieAPart attend (ou regarde) plus tard.
 function Start-McieAPart([string]$Code, [int]$Secondes = 300, [hashtable]$Valeurs = @{}, [switch]$Common, [switch]$SansAttendre) {
-    $sortie = Join-Path ([IO.Path]::GetTempPath()) "mcie-apart-$([guid]::NewGuid().ToString('N')).txt"
+    $base = Join-Path ([IO.Path]::GetTempPath()) "mcie-apart-$([guid]::NewGuid().ToString('N'))"; $sortie = "$base.txt"
     $texte = @('$ErrorActionPreference = ''Continue''; $ProgressPreference = ''SilentlyContinue''')
     if ($Common) { $texte += ". '$("$PSScriptRoot\Common.ps1" -replace "['\u2018\u2019\u201A\u201B]", '$0$0')' *>`$null" }
     foreach ($k in $Valeurs.Keys) { $texte += "`$$k = '$("$($Valeurs[$k])" -replace "['\u2018\u2019\u201A\u201B]", '$0$0')'" }
-    $texte += "`$McieSortieAPart = '$($sortie -replace "'", "''")'", '$McieCodeAPart = 0',
+    $texte += "`$McieSortieAPart = '$($sortie -replace "['\u2018\u2019\u201A\u201B]", '$0$0')'", '$McieCodeAPart = 0',
         'try { & {', $Code, '} *>&1 | ForEach-Object { [IO.File]::AppendAllText($McieSortieAPart, "$_`r`n", [Text.Encoding]::UTF8) } }',
         'catch { $McieCodeAPart = 1; [IO.File]::AppendAllText($McieSortieAPart, "ERREUR|$_`r`n", [Text.Encoding]::UTF8) }', 'exit $McieCodeAPart'
     $exe = Join-Path $PSHOME 'powershell.exe'; if (-not (Test-Path $exe)) { $exe = (Get-Process -Id $PID).Path }   # (essais hors Windows : pwsh)
-    $h = @{ FilePath = $exe; PassThru = $true; ErrorAction = 'Stop'
-            ArgumentList = '-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand ' + [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($texte -join "`r`n")) }
+    # Script dans un fichier (avec marque UTF-8 pour les accents) : une longue ligne de commande peut etre coupee par Windows
+    $h = @{ FilePath = $exe; PassThru = $true; ErrorAction = 'Stop'; ArgumentList = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$base.ps1`"" }
     if ($env:OS -eq 'Windows_NT') { $h.WindowStyle = 'Hidden' }
-    $lance = @{ Sortie = $sortie; Limite = (Get-Date).AddSeconds($Secondes); Secondes = $Secondes; P = $null; Erreur = '' }
-    try { $lance.P = Start-Process @h; $null = $lance.P.Handle }   # sans cela, PowerShell 5.1 ne donne pas le code de fin
-    catch { $lance.Erreur = "$_" }
+    $lance = @{ Sortie = $sortie; Script = "$base.ps1"; Limite = (Get-Date).AddSeconds($Secondes); Secondes = $Secondes; P = $null; Erreur = '' }
+    try {
+        [IO.File]::WriteAllText("$base.ps1", ($texte -join "`r`n"), (New-Object Text.UTF8Encoding $true))
+        $lance.P = Start-Process @h; $null = $lance.P.Handle   # sans cela, PowerShell 5.1 ne donne pas le code de fin
+    } catch { $lance.Erreur = "$_" }
     if ($SansAttendre) { return $lance }
     return Wait-McieAPart $lance
 }
@@ -680,7 +682,7 @@ function Wait-McieAPart($Lance, [int]$Secondes = -1, [switch]$Laisser) {
         }
     }
     $texte = "$(Get-Content -LiteralPath $Lance.Sortie -Raw -Encoding UTF8 -ErrorAction SilentlyContinue)".Trim()
-    if ($fini -or $arrete) { Remove-Item -LiteralPath $Lance.Sortie -Force -ErrorAction SilentlyContinue }
+    if ($fini -or $arrete) { Remove-Item -LiteralPath $Lance.Sortie, $Lance.Script -Force -ErrorAction SilentlyContinue }
     if ($Lance.Erreur) { $texte = "ERREUR|$($Lance.Erreur)" }
     return [pscustomobject]@{ Fini = $fini; Code = $(if ($fini) { try { $p.ExitCode } catch { $null } } else { $null }); Sortie = $texte }
 }
