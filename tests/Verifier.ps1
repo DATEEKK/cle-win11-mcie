@@ -187,12 +187,13 @@ Resultat 'Connexion Microsoft 365 jamais bloquante' @(& {
     function Start-McieCommeClient { $s.Word = -not $s.WordMuet }
     function Get-Process { if ($s.Word) { [pscustomobject]@{ Name = 'WINWORD' } | Add-Member ScriptMethod CloseMainWindow { $s.Word = $false } -PassThru } }
     function Stop-Process { $s.Word = $false }
-    function Get-McieCompte365 { $c = $null -ne $s.ConnecteA -and $s.T -ge $s.ConnecteA; [pscustomobject]@{ Licences = [int]$c; Comptes = [int]$c; Adresses = @(if ($c) { 'client@exemple.fr' }); Connecte = $c } }
+    function Get-McieCompte365 { $c = $null -ne $s.ConnecteA -and $s.T -ge $s.ConnecteA; [pscustomobject]@{ Licences = [int]($c -or $s.LicenceSeule); Comptes = [int]$c; Adresses = @(if ($c) { 'client@exemple.fr' }); Connecte = $c } }
     try {
         foreach ($cas in @(@{ Nom = 'connexion apres 3 min'; S = @{ ConnecteA = 180 }; Voulu = 'CONNECTE True, Word ferme, 3 min' },
                 @{ Nom = 'bouton Passer'; S = @{ Passer = 60 }; Voulu = 'PASSE True, Word ferme, 1 min' }, @{ Nom = 'Word ferme sans connexion'; S = @{ FermeA = 120 }; Voulu = 'FERME True, Word ferme, 2 min' },
                 @{ Nom = 'pas d''Internet'; S = @{ SansInternet = $true }; Voulu = 'SANS_INTERNET True, Word ferme, 10 min' }, @{ Nom = 'pas d''Internet ni d''ecran'; S = @{ SansInternet = $true }; SansEcran = $true; Voulu = 'SANS_INTERNET True, Word ferme, 0 min' },
                 @{ Nom = 'Word ne s''ouvre pas'; S = @{ WordMuet = $true }; Voulu = 'ERREUR False, Word ferme, 15 min' }, @{ Nom = 'Word ouvert a la main apres 2 essais'; S = @{ WordMuet = $true; OuvertA = 400; ConnecteA = 600 }; Voulu = 'CONNECTE True, Word ferme, 10 min' },
+                @{ Nom = 'licence sans compte lisible, Word ferme'; S = @{ LicenceSeule = $true; FermeA = 240 }; Voulu = 'CONNECTE True, Word ferme, 4 min' },
                 @{ Nom = 'personne pendant 2 h'; S = @{ }; Voulu = 'DELAI True, Word ferme, 120 min' },
                 @{ Nom = 'deja connecte (reprise)'; S = @{ ConnecteA = 0 }; Voulu = 'CONNECTE True, Word ferme, 0 min' }, @{ Nom = 'deja fait avant une coupure'; S = @{ }; Fait = $true; Voulu = 'PASSE , Word ferme, 0 min' },
                 @{ Nom = 'Office 2021'; S = @{ }; Office = '2021'; Voulu = ' , Word ferme, 0 min' }, @{ Nom = 'mise a niveau'; S = @{ }; SurPlace = $true; Voulu = ' , Word ferme, 0 min' },

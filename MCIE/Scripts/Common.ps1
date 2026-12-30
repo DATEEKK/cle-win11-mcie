@@ -385,6 +385,7 @@ function Start-McieCommeClient([string]$Exe, [string]$Options = '') {
 # passe). Lu dans la session de l'utilisateur, aux endroits que Microsoft donne pour remettre a zero l'activation de Microsoft 365 Apps
 # (learn.microsoft.com, « Reset Microsoft 365 Apps for enterprise activation state » et « vnextdiag ») : licence de l'abonnement, un fichier par
 # licence dans %LOCALAPPDATA%\Microsoft\Office\Licenses, et comptes connectes dans HKCU\...\Office\16.0\Common\Identity\Identities.
+# Connecte : les deux (l'attente de PostInstall.ps1 ne s'arrete que la-dessus). La licence seule suffit a dire qu'Office est active.
 function Get-McieCompte365 {
     $licences = @(Get-ChildItem -LiteralPath (Join-Path $env:LOCALAPPDATA 'Microsoft\Office\Licenses') -Recurse -File -Force -ErrorAction SilentlyContinue).Count
     $comptes = @(Get-ChildItem 'HKCU:\Software\Microsoft\Office\16.0\Common\Identity\Identities' -ErrorAction SilentlyContinue)

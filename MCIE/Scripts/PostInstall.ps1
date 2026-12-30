@@ -902,13 +902,16 @@ if (-not $surPlace -and $a.OFFICE -eq '365' -and -not $officeRate -and $exeWord 
         if ($lance) { Set-McieProgression 96 96 'Fermeture de Word' 'reglage'; Close-McieWord }   # seulement le Word ouvert ici
         $c = Get-McieCompte365   # lu apres la fermeture : le technicien a pu se connecter puis fermer Word lui-meme
         $adresse = if ($c.Adresses) { $c.Adresses -join ', ' } else { 'adresse non lue' }
-        if ($c.Connecte) { $statut = 'CONNECTE'; $detail = "compte connecte ($adresse)" }
-        elseif ($c.Comptes) { $detail = "compte $adresse connecte, mais sans licence Microsoft 365 ; $detail" }
-        elseif ($c.Licences) { $detail = "licence Microsoft 365 presente, mais aucun compte lu dans Office ; $detail" }
+        # Licence la : Office est active, meme si le compte n'a pas pu etre lu (le technicien a alors ferme Word ou passe lui-meme)
+        if ($c.Licences) { $statut = 'CONNECTE'; $detail = $(if ($c.Comptes) { "compte connecte ($adresse)" } else { 'Office active (licence Microsoft 365), adresse du compte non lue' }) }
+        else {
+            if ($statut -eq 'CONNECTE') { $statut = 'FERME' }   # licence disparue entre-temps
+            if ($c.Comptes) { $detail = "compte $adresse connecte, mais sans licence Microsoft 365 ; $detail" }
+        }
     } catch { $statut = 'ERREUR'; $detail = "$detail $_".Trim() }
-    @("STATUT=$statut", "COMPTE=$(if ($c.Connecte) { $adresse })", "DETAIL=$detail", "DATE=$(Get-Date -Format 'dd/MM/yyyy HH:mm')") | Set-Content $statut365 -Encoding UTF8
+    @("STATUT=$statut", "COMPTE=$(if ($statut -eq 'CONNECTE' -and $c.Adresses) { $adresse })", "DETAIL=$detail", "DATE=$(Get-Date -Format 'dd/MM/yyyy HH:mm')") | Set-Content $statut365 -Encoding UTF8
     Remove-Item $passer365 -Force -ErrorAction SilentlyContinue
-    Add-Action 'Compte Microsoft 365' ($statut -ne 'ERREUR') $(if ($c.Connecte) { $detail } else { "non connecte, a faire par le client : $detail" })
+    Add-Action 'Compte Microsoft 365' ($statut -ne 'ERREUR') $(if ($statut -eq 'CONNECTE') { $detail } else { "non connecte, a faire par le client : $detail" })
 }
 
 # ---------------------------------------------------------------- 10 bis. Fin de la derniere recherche de mises a jour, juste avant la fin
