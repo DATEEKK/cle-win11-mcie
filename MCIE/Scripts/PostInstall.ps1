@@ -743,7 +743,7 @@ function Stop-McieDefender($Lance, [int]$Secondes) {
     if ($l.VEILLE) { return }   # un autre antivirus le remplace
     $apres = "$(@($l.APRES)[-1])".Split('|')
     $faites = @($l.MAJ | Where-Object { $_ -match '^[23]\|' } | ForEach-Object { ($_ -split '\|', 2)[1] })
-    $minutes = [int][Math]::Ceiling(((Get-Date) - $Lance.Limite.AddSeconds(-$Lance.Secondes)).TotalMinutes)
+    $minutes = [int][Math]::Min([Math]::Ceiling($Lance.Secondes / 60), [Math]::Ceiling(((Get-Date) - $Lance.Limite.AddSeconds(-$Lance.Secondes)).TotalMinutes))   # fenetre PowerShell restee ouverte : sa limite
     $texte = if ($Lance.Erreur) { "mise a jour non lancee ($($Lance.Erreur)) : Windows la fera tout seul" }
              elseif (-not $r.Fini) { "mise a jour pas finie en $minutes min, arretee : Windows la termine tout seul" }
              elseif ($apres.Count -ge 4 -and $apres[1] -and [int]"0$($apres[3])" -lt 1) { "a jour (definitions $($apres[1]), version $($apres[2]))" }
