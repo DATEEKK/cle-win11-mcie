@@ -174,12 +174,17 @@ Check 'Windows' 'Applications Windows retirees' ($(if ($restantes.Count -eq 0) {
 }
 
 # ------------------------------------------------------------ Sauvegarde
-$points = @(Get-ComputerRestorePoint -ErrorAction SilentlyContinue)
+# Lu a part, avec une limite de temps : Windows peut faire attendre sans fin la lecture des points et des cliches instantanes (VSS occupe)
+$lecture = Get-McieRestaurations 120
+$points = @($lecture.Points)
 $rp = $points | Where-Object Description -eq $cfg.POINT_RESTAURATION | Select-Object -Last 1
-Check 'Sauvegarde' 'Protection du systeme sur C:' ($(if ($points) { 'OK' } else { 'ERREUR' })) 'Activee' ($(if ($points) { 'Activee' } else { 'Aucun point / desactivee' }))
-$storage = (vssadmin list shadowstorage /for=C: 2>$null | Select-String 'Maximum|maximal') -join ' '
+if (-not $lecture.Lu) { Check 'Sauvegarde' 'Protection du systeme sur C:' 'ATTENTION' 'Activee' 'Pas de reponse de Windows en 2 min (cliches instantanes occupes) : verifier dans Creer un point de restauration' }
+else { Check 'Sauvegarde' 'Protection du systeme sur C:' ($(if ($points) { 'OK' } else { 'ERREUR' })) 'Activee' ($(if ($points) { 'Activee' } else { 'Aucun point / desactivee' })) }
+$storage = (Start-McieAPart -Secondes 60 -Code { vssadmin.exe list shadowstorage /for=C: 2>$null | Select-String 'Maximum|maximal' }).Sortie -replace '\s+', ' '
 Check 'Sauvegarde' 'Espace max points de restauration' ($(if ($storage) { 'OK' } else { 'ATTENTION' })) $cfg.PROTECTION_MAX ($storage.Trim())
-Check 'Sauvegarde' 'Point de restauration final' ($(if ($rp) { 'OK' } else { 'ERREUR' })) $cfg.POINT_RESTAURATION ($(if ($rp) { "Cree le $($rp.ConvertToDateTime($rp.CreationTime).ToString('dd/MM/yyyy HH:mm'))" } else { 'Absent' }))
+# Pas cree a temps pendant l'installation : la raison notee par PostInstall.ps1
+$raisonRp = "$(@(Import-Csv (Join-Path $McieLogs 'actions.csv') -ErrorAction SilentlyContinue | Where-Object Etape -eq 'Point de restauration')[-1].Detail)"
+Check 'Sauvegarde' 'Point de restauration final' ($(if ($rp) { 'OK' } elseif (-not $lecture.Lu) { 'ATTENTION' } else { 'ERREUR' })) $cfg.POINT_RESTAURATION ($(if ($rp) { "Cree le $($rp.Date)" } elseif (-not $lecture.Lu) { 'Non lu (Windows occupe)' } elseif ($raisonRp -and $raisonRp -ne $cfg.POINT_RESTAURATION) { "Absent : $raisonRp" } else { 'Absent' }))
 
 # ------------------------------------------------------------ Applications
 $installed = @(Get-McieInstalles)

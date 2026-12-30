@@ -127,6 +127,24 @@ function Test-McieALaMain([string]$Nom) {
     Add-Action $Nom $false "Le PC s'est arrete deux fois pendant son installation : a installer a la main"
     return $true
 }
+# Protection du systeme sur C: (points de restauration), avec la taille de config.ini. A part, 3 minutes au plus : les cliches instantanes (VSS)
+# peuvent attendre sans fin (service occupe, disque lent, pilote de stockage). Pas finie : refaite juste avant le point de restauration.
+function Set-McieProtection {
+    Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore' 'SystemRestorePointCreationFrequency' 0   # pas de limite d'un point par 24 h
+    $r = Start-McieAPart -Secondes 180 -Valeurs @{ Max = $cfg.PROTECTION_MAX; SurPlace = [int]$surPlace } -Code {
+        Enable-ComputerRestore -Drive 'C:\' -ErrorAction Stop
+        # Mise a niveau : une reserve deja reglee reste (la reduire effacerait des points de restauration ou des sauvegardes)
+        if ($Max -and ($SurPlace -eq '0' -or -not (Get-CimInstance Win32_ShadowStorage -OperationTimeoutSec 60 -ErrorAction SilentlyContinue))) {
+            $t = @(vssadmin.exe Resize ShadowStorage /For=C: /On=C: "/MaxSize=$Max" 2>&1 | ForEach-Object { "$_".Trim() } | Where-Object { $_ })
+            if ($LASTEXITCODE) { "TAILLE|code $LASTEXITCODE : $($t[-1])" }
+        }
+        'FAIT'
+    }
+    $taille = if ($r.Sortie -match '(?m)^TAILLE\|(.*)$') { " ; taille non reglee ($($Matches[1].Trim()))" } else { " (max $($cfg.PROTECTION_MAX))" }
+    if ($r.Fini -and $r.Sortie -match '(?m)^FAIT') { Add-Action 'Protection du systeme' $true "Activee sur C:$taille" }
+    elseif (-not $r.Fini) { Add-Action 'Protection du systeme' $false 'Windows n''a pas repondu en 3 min (cliches instantanes occupes) : nouvel essai avant le point de restauration' }
+    else { Add-Action 'Protection du systeme' $false "$($r.Sortie -replace '(?s)^.*ERREUR\|')" }
+}
 
 # ---------------------------------------------------------------- 0. Compte administrateur de secours (Pro)
 # Verifie aussi apres chaque redemarrage. Groupe par SID, independant de la langue.
@@ -298,13 +316,7 @@ try {
 # ---------------------------------------------------------------- 2. Protection du systeme
 Set-McieProgression 2 4 'Protection du système'
 Write-McieLog 'Protection du systeme' ETAPE
-try {
-    Enable-ComputerRestore -Drive 'C:\' -ErrorAction Stop
-    # Mise a niveau : une reserve deja reglee reste (la reduire effacerait des points de restauration ou des sauvegardes)
-    if (-not $surPlace -or -not (Get-CimInstance Win32_ShadowStorage -ErrorAction SilentlyContinue)) { vssadmin Resize ShadowStorage /For=C: /On=C: /MaxSize=$($cfg.PROTECTION_MAX) | Out-Null }
-    Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore' 'SystemRestorePointCreationFrequency' 0
-    Add-Action 'Protection du systeme' $true "Activee sur C: (max $($cfg.PROTECTION_MAX))"
-} catch { Add-Action 'Protection du systeme' $false "$_" }
+Set-McieProtection
 
 # ---------------------------------------------------------------- 3. Activation Windows
 if ($cfg.CLE_WINDOWS) {
@@ -808,10 +820,9 @@ if ($tagGlpi -and $a.CLIENT -ne 'CONTRAT' -and @(Get-Content -LiteralPath $McieE
 # Derniere recherche de mises a jour : un pilote peut n'etre propose qu'une fois celui d'un autre composant en place, ou quelques minutes apres le
 # reste. Elle se fait en arriere-plan pendant le point de restauration et la fenetre PowerShell (elle ne change rien au PC), et sert au 10 bis.
 # 10 secondes d'abord : la recherche de la page Windows Update, lancee plus haut, passe la premiere et celle-ci en voit le resultat.
+# A part (PowerShell sans fenetre) : elle est arretee si elle n'a pas fini a temps, sans jamais bloquer la suite.
 if ($majVerifiees) {
-    $recherche = Start-Job -ArgumentList $PSScriptRoot -ScriptBlock {
-        param($dossier)
-        . "$dossier\Common.ps1"
+    $recherche = Start-McieAPart -Common -SansAttendre -Secondes 21600 -Code {
         Start-Sleep 10
         $s = New-Object -ComObject Microsoft.Update.Session; $s.ClientApplicationID = 'MCIE'
         $liste = @(Get-McieMisesAJour $s | Select-Object Titre, Bloquee, Importante, Essais, DejaInstallee)
@@ -821,10 +832,24 @@ if ($majVerifiees) {
 Write-McieLog 'Point de restauration' ETAPE
 Set-McieProgression 93 96 'Création du point de restauration'
 Start-McieEtape 'Point de restauration'
-try {
-    Checkpoint-Computer -Description $cfg.POINT_RESTAURATION -RestorePointType MODIFY_SETTINGS -ErrorAction Stop
-    Add-Action 'Point de restauration' $true $cfg.POINT_RESTAURATION
-} catch { Add-Action 'Point de restauration' $false "$_" }
+# Fait a part, 10 minutes au plus : Windows peut attendre sans fin les cliches instantanes (service VSS occupe ou arrete, disque lent, Defender
+# qui analyse, pilote de stockage). Pas fini a temps : l'installation continue et le rapport le dit ; Windows peut encore le finir seul (relu
+# avant le rapport). PC coupe ou redemarre deux fois pendant cette etape : elle est laissee de cote, la reprise ne bloque jamais ici.
+if ([int](Read-McieIni $fichierEnCours)['Point de restauration'] -ge 2) {
+    Add-Action 'Point de restauration' $false 'Le PC s''est arrete deux fois pendant sa creation : a creer a la main (Panneau de configuration > Recuperation)'
+} else {
+    if (-not @($results | Where-Object { $_.Etape -eq 'Protection du systeme' -and $_.Ok })) { Set-McieProtection }
+    Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore' 'SystemRestorePointCreationFrequency' 0   # sinon un seul point par 24 h, sans erreur
+    Set-McieEnCours 'Point de restauration'
+    $r = Start-McieAPart -Secondes 600 -Valeurs @{ Description = $cfg.POINT_RESTAURATION } -Code {
+        Checkpoint-Computer -Description $Description -RestorePointType MODIFY_SETTINGS -ErrorAction Stop
+        'FAIT'
+    }
+    Set-McieEnCours 'Point de restauration' -Fini
+    if ($r.Fini -and $r.Sortie -match '(?m)^FAIT') { Add-Action 'Point de restauration' $true $cfg.POINT_RESTAURATION }
+    elseif (-not $r.Fini) { Add-Action 'Point de restauration' $false 'Windows ne l''a pas termine en 10 min (cliches instantanes occupes) : a creer a la main s''il manque' }
+    else { Add-Action 'Point de restauration' $false "$($r.Sortie -replace '(?s)^.*ERREUR\|')" }
+}
 
 # ---------------------------------------------------------------- 10. Fenetre PowerShell administrateur pour le technicien
 # Seulement si la case a ete cochee au debut. Vide, sur toutes les editions. L'installation attend qu'elle soit fermee, puis fait la verification et le rapport.
@@ -850,10 +875,10 @@ if ($majVerifiees) {
     $utiles = { -not $_.Bloquee -and ($_.Importante -or $_.Essais -lt 2) }
     $fond = $null
     try {
-        if (-not (Wait-Job $recherche -Timeout 240)) { throw 'pas finie au bout de 4 minutes' }
-        $fond = Receive-Job $recherche -ErrorAction Stop | Where-Object { "$_" -like '{*' } | Select-Object -Last 1 | ConvertFrom-Json
+        $r = Wait-McieAPart $recherche 240
+        if (-not $r.Fini) { throw 'pas finie au bout de 4 minutes' }
+        $fond = @($r.Sortie -split "`r?`n" | Where-Object { "$_" -like '{*' })[-1] | ConvertFrom-Json
     } catch { Write-McieLog "Derniere recherche en arriere-plan : $_" }
-    Remove-Job $recherche -Force -ErrorAction SilentlyContinue
     $rien = $fond -and $fond.Facultatifs -eq 'oui' -and -not @($fond.Liste | Where-Object $utiles)
     try {
         for ($i = 1; $i -le 3; $i++) {
@@ -973,6 +998,11 @@ $results | Export-Csv $actionsCsv -NoTypeInformation -Encoding UTF8
 
 # ---------------------------------------------------------------- 12. Verification + rapport (a la toute fin)
 Write-McieLog 'Verification finale' ETAPE
+# Point de restauration pas fini a temps : Windows a pu le terminer depuis
+if (@($results | Where-Object Etape -eq 'Point de restauration')[-1].Detail -like '*pas termine en*') {
+    $lecture = Get-McieRestaurations 60
+    if (@($lecture.Points | Where-Object Description -eq $cfg.POINT_RESTAURATION)) { Add-Action 'Point de restauration' $true "$($cfg.POINT_RESTAURATION) (termine par Windows apres le delai)" }
+}
 if ($enLigne) { Set-McieProgression 97 98 'Lecture de l''identifiant AnyDesk'; [void](Get-McieAnyDesk 90) }
 Set-McieProgression 98 99 'Vérification finale'
 Start-McieEtape '#FIN'

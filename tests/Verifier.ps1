@@ -109,6 +109,29 @@ Resultat 'Rien de ce que Windows retire' @(foreach ($f in $fichiers | Where-Obje
         if ($nom -match '^(wmic|bitsadmin|dsget)(\.exe)?$|^Get-WmiObject$') { "$($f.Name) ligne $($a.Extent.StartLineNumber) : $nom n'existe plus partout" }
     }
 })
+# Commandes de Windows qui peuvent attendre sans fin (point de restauration et cliches instantanes, disques derriere certains pilotes RAID, travail
+# en arriere-plan) : jamais directement dans les scripts du PC, seulement dans un PowerShell a part arrete au bout d'un temps (Start-McieAPart)
+Resultat 'Rien qui attend sans limite' @(foreach ($f in $fichiers | Where-Object { $_.Extension -eq '.ps1' -and $_.FullName -match '[\\/]MCIE[\\/]Scripts[\\/]' }) {
+    $arbre = [Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$null, [ref]$null)
+    foreach ($a in $arbre.FindAll({ param($x) $x -is [Management.Automation.Language.CommandAst] }, $true)) {
+        $nom = "$($a.GetCommandName())"
+        if ($nom -notmatch '^(Checkpoint-Computer|Enable-ComputerRestore|Disable-ComputerRestore|Get-ComputerRestorePoint|vssadmin(\.exe)?|Start-Job|Wait-Job|Receive-Job|Remove-Job|Stop-Job)$') { continue }
+        $p = $a.Parent; $aPart = $false
+        while ($p -and -not $aPart) { $aPart = $p -is [Management.Automation.Language.ScriptBlockExpressionAst] -and $p.Parent -is [Management.Automation.Language.CommandAst] -and $p.Parent.GetCommandName() -eq 'Start-McieAPart'; $p = $p.Parent }
+        if (-not $aPart) { "$($f.Name) ligne $($a.Extent.StartLineNumber) : $nom en direct (peut attendre sans fin : Start-McieAPart)" }
+    }
+})
+# Ce PowerShell a part : sa sortie est rendue, et il est arrete (avec ce qu'il a lance) une fois son temps passe, sans attendre plus
+Resultat 'Commande arretee au bout de son temps' @(& {
+    $arbre = [Management.Automation.Language.Parser]::ParseFile((Join-Path $repo ('MCIE\Scripts\Common.ps1' -replace '\\', [IO.Path]::DirectorySeparatorChar)), [ref]$null, [ref]$null)
+    foreach ($nom in 'Start-McieAPart', 'Wait-McieAPart') { . ([scriptblock]::Create(($arbre.FindAll({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $nom }, $true) | Select-Object -First 1).Extent.Text)) }
+    function Write-McieLog { }
+    $chrono = [Diagnostics.Stopwatch]::StartNew()
+    $r = Start-McieAPart "'debut'; `$Nom; Start-Sleep 60; 'fin'" 5 @{ Nom = "l'essai ‘é’" }
+    if ($r.Fini -or $r.Sortie -ne "debut`r`nl'essai ‘é’" -or $chrono.Elapsed.TotalSeconds -gt 30) { "bloque : fini $($r.Fini), sortie [$($r.Sortie)], $([int]$chrono.Elapsed.TotalSeconds) s" }
+    $r = Start-McieAPart "'ok'; throw 'panne'" 60
+    if (-not $r.Fini -or $r.Code -ne 1 -or $r.Sortie -notmatch '(?s)^ok.*ERREUR\|panne$') { "erreur : fini $($r.Fini), code $($r.Code), sortie [$($r.Sortie)]" }
+})
 # Installation d'une mise a jour refusee parce que Windows en installe deja une autre (0x80240016) : on attend son tour, sans compter un
 # echec ; si Windows attend un redemarrage, il est demande tout de suite ; une vraie erreur n'est pas retentee sans fin.
 Resultat 'Mise a jour refusee puis reprise' @(& {

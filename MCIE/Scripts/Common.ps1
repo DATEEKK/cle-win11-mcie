@@ -625,6 +625,59 @@ function Wait-McieInstalleur($Lance) {
     return [pscustomobject]@{ ExitCode = $(if ($p.HasExited) { $p.ExitCode } else { "absent, encore en cours apres $Minutes min" }) }
 }
 
+# Commande de Windows qui peut attendre sans fin (point de restauration et cliches instantanes, disques derriere certains pilotes RAID, Defender,
+# applications Windows, service qui ne demarre pas...) : lancee dans un PowerShell a part, sans fenetre, et arretee avec ce qu'elle a lance au bout
+# de $Secondes. L'installation continue toujours. $Valeurs : variables donnees a la commande (texte). -Common : fonctions de Common.ps1 chargees.
+# Rend @{ Fini ; Code ; Sortie } : Fini = $false si elle a ete arretee ; Sortie = ce qu'elle a affiche (ce qui a eu le temps de s'afficher).
+# -SansAttendre : rend la main tout de suite, Wait-McieAPart attend (ou regarde) plus tard.
+function Start-McieAPart([string]$Code, [int]$Secondes = 300, [hashtable]$Valeurs = @{}, [switch]$Common, [switch]$SansAttendre) {
+    $sortie = Join-Path ([IO.Path]::GetTempPath()) "mcie-apart-$([guid]::NewGuid().ToString('N')).txt"
+    $texte = @('$ErrorActionPreference = ''Continue''; $ProgressPreference = ''SilentlyContinue''')
+    if ($Common) { $texte += ". '$("$PSScriptRoot\Common.ps1" -replace "['\u2018\u2019\u201A\u201B]", '$0$0')'" }
+    foreach ($k in $Valeurs.Keys) { $texte += "`$$k = '$("$($Valeurs[$k])" -replace "['\u2018\u2019\u201A\u201B]", '$0$0')'" }
+    $texte += "`$McieSortieAPart = '$($sortie -replace "'", "''")'", '$McieCodeAPart = 0',
+        'try { & {', $Code, '} *>&1 | ForEach-Object { [IO.File]::AppendAllText($McieSortieAPart, "$_`r`n", [Text.Encoding]::UTF8) } }',
+        'catch { $McieCodeAPart = 1; [IO.File]::AppendAllText($McieSortieAPart, "ERREUR|$_`r`n", [Text.Encoding]::UTF8) }', 'exit $McieCodeAPart'
+    $exe = Join-Path $PSHOME 'powershell.exe'; if (-not (Test-Path $exe)) { $exe = (Get-Process -Id $PID).Path }   # (essais hors Windows : pwsh)
+    $h = @{ FilePath = $exe; PassThru = $true; ErrorAction = 'Stop'
+            ArgumentList = '-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand ' + [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($texte -join "`r`n")) }
+    if ($env:OS -eq 'Windows_NT') { $h.WindowStyle = 'Hidden' }
+    $lance = @{ Sortie = $sortie; Limite = (Get-Date).AddSeconds($Secondes); Secondes = $Secondes; P = $null; Erreur = '' }
+    try { $lance.P = Start-Process @h; $null = $lance.P.Handle }   # sans cela, PowerShell 5.1 ne donne pas le code de fin
+    catch { $lance.Erreur = "$_" }
+    if ($SansAttendre) { return $lance }
+    return Wait-McieAPart $lance
+}
+# Attend la fin, au plus jusqu'a la limite donnee au lancement ($Secondes : moins longtemps ; 0 = tout de suite). Pas finie : arretee, sauf avec
+# -Laisser (elle continue, Fini = $false, et pourra etre attendue de nouveau).
+function Wait-McieAPart($Lance, [int]$Secondes = -1, [switch]$Laisser) {
+    $p = $Lance.P; $fini = $false; $arrete = -not $p
+    if ($p) {
+        $reste = [int][Math]::Max(0, ($Lance.Limite - (Get-Date)).TotalMilliseconds)
+        if ($Secondes -ge 0) { $reste = [Math]::Min($reste, 1000 * $Secondes) }
+        try { $fini = $p.WaitForExit($reste) } catch { $fini = $true }
+        if (-not $fini -and -not $Laisser) {
+            $arrete = $true
+            if ($env:OS -eq 'Windows_NT') { try { & "$env:SystemRoot\System32\taskkill.exe" /PID $p.Id /T /F 2>&1 | Out-Null } catch { } }
+            try { $p.Kill(); [void]$p.WaitForExit(5000) } catch { }
+            Write-McieLog "Arrete au bout de $([int]((Get-Date) - $Lance.Limite).TotalSeconds + $Lance.Secondes) s (Windows ne repondait pas) : $(@(Get-Content -LiteralPath $Lance.Sortie -Encoding UTF8 -ErrorAction SilentlyContinue)[-1])"
+        }
+    }
+    $texte = "$(Get-Content -LiteralPath $Lance.Sortie -Raw -Encoding UTF8 -ErrorAction SilentlyContinue)".Trim()
+    if ($fini -or $arrete) { Remove-Item -LiteralPath $Lance.Sortie -Force -ErrorAction SilentlyContinue }
+    if ($Lance.Erreur) { $texte = "ERREUR|$($Lance.Erreur)" }
+    return [pscustomobject]@{ Fini = $fini; Code = $(if ($fini) { try { $p.ExitCode } catch { $null } } else { $null }); Sortie = $texte }
+}
+# Points de restauration de Windows : @{ Lu ; Points (Description, Date) }. A part : la lecture attend tant qu'un point est en cours de creation.
+function Get-McieRestaurations([int]$Secondes = 120) {
+    $r = Start-McieAPart -Secondes $Secondes -Code {
+        foreach ($p in @(Get-ComputerRestorePoint -ErrorAction SilentlyContinue)) { "POINT|$($p.ConvertToDateTime($p.CreationTime).ToString('dd/MM/yyyy HH:mm'))|$($p.Description)" }
+        'LU'
+    }
+    [pscustomobject]@{ Lu = $r.Fini -and $r.Sortie -match '(?m)^LU\s*$'
+        Points = @(foreach ($l in $r.Sortie -split "`r?`n") { if ($l -match '^POINT\|([^|]*)\|(.*)$') { [pscustomobject]@{ Date = $Matches[1]; Description = $Matches[2].Trim() } } }) }
+}
+
 # Outil "Aide MCIE" : formulaire de demande d'aide, sur les PC des cles Pro (pas Famille), avec ses raccourcis (bureau et menu Demarrer).
 # L'adresse qui recoit les demandes depend du type de client choisi au debut (Ask.cmd). Renvoie le texte du journal.
 # Mis de cote avec AIDE_MCIE=NON dans config.ini : rien n'est alors installe, epingle ni verifie.
