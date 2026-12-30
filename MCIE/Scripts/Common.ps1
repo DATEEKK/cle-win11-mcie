@@ -165,7 +165,7 @@ function Clear-McieSecrets([bool]$MiseANiveau) {
 # Autre antivirus que celui de Windows et que Bitdefender, d'apres le Centre de securite ('' s'il n'y en a pas) : deux antivirus se genent
 function Get-McieAutreAntivirus {
     @(Get-CimInstance -Namespace 'root\SecurityCenter2' -ClassName AntiVirusProduct -ErrorAction SilentlyContinue | ForEach-Object { "$($_.displayName)" } |
-        Where-Object { $_ -and $_ -notmatch 'Windows Defender|Microsoft Defender|Bitdefender' } | Select-Object -Unique) -join ', '
+        Where-Object { $_ -and $_ -notmatch 'Windows Defender|Microsoft Defender|Bitdefender Endpoint Security' } | Select-Object -Unique) -join ', '   # un Bitdefender grand public compte comme un autre antivirus
 }
 
 # Acces a SystemParametersInfo (effets visuels).

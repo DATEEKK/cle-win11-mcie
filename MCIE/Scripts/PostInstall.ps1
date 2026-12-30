@@ -961,9 +961,11 @@ Start-McieEtape '#FIN'
 & "$PSScriptRoot\Verify.ps1"
 if ($cfg.EDITION -eq 'Famille') { Remove-McieWifi $cfg.WIFI_SSID }   # plus besoin d'Internet : le PC part chez le client sans le Wi-Fi de l'atelier
 Unregister-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Confirm:$false -ErrorAction SilentlyContinue
-# Icones rangees en dernier : la resolution de l'ecran est definitive. Mise a niveau : le bureau du client garde son rangement
-if (-not $surPlace) {
-    $p = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList "-NoProfile -ExecutionPolicy Bypass -STA -File `"$PSScriptRoot\Icones.ps1`""
+# Icones rangees en dernier : la resolution de l'ecran est definitive. Mise a niveau : les icones du client restent ou elles sont, seules celles
+# ajoutees (Ce PC, Documents, Telechargements, Corbeille, nos logiciels) sont rangees de la meme facon, sur des places libres (releve fait sous Windows 10)
+$releveBureau = Join-Path $McieLogs 'bureau-avant.txt'
+if (-not $surPlace -or (Test-Path -LiteralPath $releveBureau)) {
+    $p = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList ("-NoProfile -ExecutionPolicy Bypass -STA -File `"$PSScriptRoot\Icones.ps1`"" + $(if ($surPlace) { " -Avant `"$releveBureau`"" }))
     [void]$p.WaitForExit(60000)
 }
 Set-McieProgression 100 100 'Terminé'

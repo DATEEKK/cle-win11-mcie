@@ -233,9 +233,11 @@ if ($a.CLIENT -eq 'PRO' -and ($installed | Where-Object { $_ -match '^GLPI Agent
 if ($a.ENTREPRISE -and $a.ENTREPRISE -ne 'LISTE') {
     Check 'Applications' 'Entreprise dans GLPI' 'ATTENTION' 'Oui' ($(if ($a.ENTREPRISE -eq 'ABSENTE') { 'Absente de la liste : a creer dans GLPI, avec un TAG' } else { 'Pas verifiee : pas d''Internet au debut de l''installation' }))
 }
-if (-not $surPlace -and ($installed | Where-Object { $_ -match 'Google Chrome' })) {
+# Mise a niveau : seulement le Chrome installe par MCIE pendant la mise a niveau (celui du client n'est pas regle), et le navigateur par defaut du client reste
+$chromeMcie = -not $surPlace -or @(Import-Csv (Join-Path $McieLogs 'actions.csv') -ErrorAction SilentlyContinue | Where-Object { $_.Etape -eq 'Google Chrome' -and $_.Detail -like 'installeur*' -and $_.Ok -eq 'True' }).Count -gt 0
+if ($chromeMcie -and ($installed | Where-Object { $_ -match 'Google Chrome' })) {
     $nav = Get-McieReg 'HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice' 'ProgId'
-    Check 'Applications' 'Chrome navigateur par defaut' ($(if ($nav -eq 'ChromeHTML') { 'OK' } else { 'ATTENTION' })) 'ChromeHTML' $nav
+    if (-not $surPlace) { Check 'Applications' 'Chrome navigateur par defaut' ($(if ($nav -eq 'ChromeHTML') { 'OK' } else { 'ATTENTION' })) 'ChromeHTML' $nav }
     Check-Eq 'Applications' 'Chrome : barre de favoris toujours visible' 1 (Get-McieReg 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'BookmarkBarEnabled')
     $adb = Test-McieChromeRegle
     Check 'Applications' 'AdBlock dans Chrome' ($(if ($adb) { 'OK' } else { 'ERREUR' })) 'Installe et visible en haut' ($(if ($adb) { 'Regle en place' } else { 'Regle absente' }))
