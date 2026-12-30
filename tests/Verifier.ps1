@@ -179,7 +179,7 @@ Resultat 'Connexion Microsoft 365 jamais bloquante' @(& {
     $bloc = [scriptblock]::Create($texte.Substring($i, $j - $i))
     $McieLogs = Join-Path ([IO.Path]::GetTempPath()) "mcie-365-$PID"
     function Get-Date { param([string]$Format) $d = ([datetime]'2026-12-30').AddSeconds($s.T); if ($Format) { $d.ToString($Format) } else { $d } }
-    function Start-Sleep { param([double]$Seconds) $s.T += $Seconds; if ($s.Passer -and $s.T -ge $s.Passer) { Set-Content (Join-Path $McieLogs 'office365-passer.txt') 'x' }; if ($s.FermeA -and $s.T -ge $s.FermeA) { $s.Word = $false } }
+    function Start-Sleep { param([double]$Seconds) $s.T += $Seconds; if ($s.Passer -and $s.T -ge $s.Passer) { Set-Content (Join-Path $McieLogs 'office365-passer.txt') 'x' }; if ($s.FermeA -and $s.T -ge $s.FermeA) { $s.Word = $false }; if ($s.OuvertA -and $s.T -ge $s.OuvertA -and -not $s.Ouvert) { $s.Word = $s.Ouvert = $true } }
     function Get-ItemProperty { [pscustomobject]@{ '(default)' = (Join-Path $McieLogs 'WINWORD.EXE') } }
     function Test-McieInternet { -not $s.SansInternet }
     function Set-McieProgression { }; function Save-McieReprise { }; function Write-McieLog { }; function Start-McieEtape { }; function Start-Process { }
@@ -192,7 +192,8 @@ Resultat 'Connexion Microsoft 365 jamais bloquante' @(& {
         foreach ($cas in @(@{ Nom = 'connexion apres 3 min'; S = @{ ConnecteA = 180 }; Voulu = 'CONNECTE True, Word ferme, 3 min' },
                 @{ Nom = 'bouton Passer'; S = @{ Passer = 60 }; Voulu = 'PASSE True, Word ferme, 1 min' }, @{ Nom = 'Word ferme sans connexion'; S = @{ FermeA = 120 }; Voulu = 'FERME True, Word ferme, 2 min' },
                 @{ Nom = 'pas d''Internet'; S = @{ SansInternet = $true }; Voulu = 'SANS_INTERNET True, Word ferme, 10 min' }, @{ Nom = 'pas d''Internet ni d''ecran'; S = @{ SansInternet = $true }; SansEcran = $true; Voulu = 'SANS_INTERNET True, Word ferme, 0 min' },
-                @{ Nom = 'Word ne s''ouvre pas'; S = @{ WordMuet = $true }; Voulu = 'ERREUR False, Word ferme, 3 min' }, @{ Nom = 'personne pendant 2 h'; S = @{ }; Voulu = 'DELAI True, Word ferme, 120 min' },
+                @{ Nom = 'Word ne s''ouvre pas'; S = @{ WordMuet = $true }; Voulu = 'ERREUR False, Word ferme, 15 min' }, @{ Nom = 'Word ouvert a la main apres 2 essais'; S = @{ WordMuet = $true; OuvertA = 400; ConnecteA = 600 }; Voulu = 'CONNECTE True, Word ferme, 10 min' },
+                @{ Nom = 'personne pendant 2 h'; S = @{ }; Voulu = 'DELAI True, Word ferme, 120 min' },
                 @{ Nom = 'deja connecte (reprise)'; S = @{ ConnecteA = 0 }; Voulu = 'CONNECTE True, Word ferme, 0 min' }, @{ Nom = 'deja fait avant une coupure'; S = @{ }; Fait = $true; Voulu = 'PASSE , Word ferme, 0 min' },
                 @{ Nom = 'Office 2021'; S = @{ }; Office = '2021'; Voulu = ' , Word ferme, 0 min' }, @{ Nom = 'mise a niveau'; S = @{ }; SurPlace = $true; Voulu = ' , Word ferme, 0 min' },
                 @{ Nom = 'Office 365 en echec (deja dans le rapport)'; S = @{ }; Rate = $true; Voulu = ' , Word ferme, 0 min' })) {

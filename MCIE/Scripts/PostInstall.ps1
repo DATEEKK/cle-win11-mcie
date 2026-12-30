@@ -886,11 +886,14 @@ if (-not $surPlace -and $a.OFFICE -eq '365' -and -not $officeRate -and $exeWord 
             elseif ($vu) {
                 # Word ferme : la licence peut encore s'ecrire quelques secondes, puis l'installation continue
                 if (-not $ferme) { $ferme = Get-Date } elseif (((Get-Date) - $ferme).TotalSeconds -ge 15) { $statut = 'FERME'; $detail = 'Word ferme sans connexion'; break }
-            } elseif (((Get-Date) - $lance).TotalSeconds -ge 90) {
-                if ($relance) { $statut = 'ERREUR'; $detail = 'Word ne s''est pas ouvert'; break }
-                Write-McieLog 'Compte Microsoft 365 : Word ne s''est pas ouvert, deuxieme essai' ERREUR
-                Start-Process -FilePath $exeWord -ErrorAction SilentlyContinue; $lance = Get-Date; $relance = $true
-            }
+            } elseif (-not $relance) {
+                if (((Get-Date) - $lance).TotalSeconds -ge 90) {
+                    Write-McieLog 'Compte Microsoft 365 : Word ne s''est pas ouvert, deuxieme essai' ERREUR
+                    Start-Process -FilePath $exeWord -ErrorAction SilentlyContinue; $relance = Get-Date
+                }
+            } elseif (((Get-Date) - $lance).TotalMinutes -ge 15) { $statut = 'ERREUR'; $detail = 'Word ne s''est pas ouvert'; break }
+            # Toujours rien (Office peut finir une mise a jour avant d'ouvrir Word) : le technicien peut l'ouvrir lui-meme, 15 min au plus
+            elseif (((Get-Date) - $relance).TotalSeconds -ge 90) { Set-McieProgression 96 96 'Word ne s''ouvre pas : ouvrez-le depuis le bureau, ou cliquez sur « Passer »' 'office' }
             Start-Sleep 2
         }
     } catch { $statut = 'ERREUR'; $detail = "$_" }
