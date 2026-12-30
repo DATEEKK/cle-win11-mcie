@@ -1,0 +1,407 @@
+﻿=== BCD
+
+Gestionnaire de démarrage du microprogramme
+-------------------------------------------
+identificateur          {a5a30fa2-3d06-4e9f-b5f4-a01df9d1fcba}
+displayorder            {9dea862c-5cdd-4e70-acc1-f32b344d4795}
+                        {e241e219-043e-11f2-9000-00155d000a01}
+timeout                 0
+
+Gestionnaire de démarrage Windows
+---------------------------------
+identificateur          {9dea862c-5cdd-4e70-acc1-f32b344d4795}
+device                  partition=\Device\HarddiskVolume1
+path                    \EFI\Microsoft\Boot\bootmgfw.efi
+description             Windows Boot Manager
+locale                  fr-FR
+inherit                 {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+default                 {e030314f-043e-11f2-9000-00155d000a01}
+resumeobject            {e030314e-043e-11f2-9000-00155d000a01}
+displayorder            {e030314f-043e-11f2-9000-00155d000a01}
+toolsdisplayorder       {b2721d73-1db4-4c62-bf78-c548a880142d}
+timeout                 0
+
+Application logicielle (101fffff)
+--------------------------------
+identificateur          {e241e218-043e-11f2-9000-00155d000a01}
+description             EFI Network
+
+Application logicielle (101fffff)
+--------------------------------
+identificateur          {e241e219-043e-11f2-9000-00155d000a01}
+description             EFI SCSI Device
+
+Chargeur de démarrage Windows
+-----------------------------
+identificateur          {e030314f-043e-11f2-9000-00155d000a01}
+device                  partition=C:
+path                    \Windows\system32\winload.efi
+description             Windows 11
+locale                  fr-FR
+inherit                 {6efb52bf-1766-41db-a6b3-0ee5eff72bd7}
+recoverysequence        {e241e21b-043e-11f2-9000-00155d000a01}
+displaymessageoverride  Recovery
+recoveryenabled         Yes
+isolatedcontext         Yes
+allowedinmemorysettings 0x15000075
+osdevice                partition=C:
+systemroot              \Windows
+resumeobject            {e030314e-043e-11f2-9000-00155d000a01}
+nx                      OptIn
+bootmenupolicy          Standard
+
+Chargeur de démarrage Windows
+-----------------------------
+identificateur          {e241e21b-043e-11f2-9000-00155d000a01}
+device                  ramdisk=[\Device\HarddiskVolume4]\Recovery\WindowsRE\Winre.wim,{e241e21c-043e-11f2-9000-00155d000a01}
+path                    \windows\system32\winload.efi
+description             Windows Recovery Environment
+locale                  fr-fr
+inherit                 {6efb52bf-1766-41db-a6b3-0ee5eff72bd7}
+displaymessage          Recovery
+osdevice                ramdisk=[\Device\HarddiskVolume4]\Recovery\WindowsRE\Winre.wim,{e241e21c-043e-11f2-9000-00155d000a01}
+systemroot              \windows
+nx                      OptIn
+bootmenupolicy          Standard
+winpe                   Yes
+custom:46000010         Yes
+
+Reprendre à partir de la mise en veille prolongée
+-------------------------------------------------
+identificateur          {e030314e-043e-11f2-9000-00155d000a01}
+device                  partition=C:
+path                    \Windows\system32\winresume.efi
+description             Windows Resume Application
+locale                  fr-FR
+inherit                 {1afa9c49-16ab-4a5c-901b-212802da9460}
+recoverysequence        {e241e21b-043e-11f2-9000-00155d000a01}
+recoveryenabled         Yes
+isolatedcontext         Yes
+allowedinmemorysettings 0x15000075
+filedevice              partition=C:
+custom:21000026         partition=C:
+filepath                \hiberfil.sys
+bootmenupolicy          Standard
+debugoptionenabled      No
+
+Testeur de mémoire Windows
+--------------------------
+identificateur          {b2721d73-1db4-4c62-bf78-c548a880142d}
+device                  partition=\Device\HarddiskVolume1
+path                    \EFI\Microsoft\Boot\memtest.efi
+description             Diagnostics mémoire Windows
+locale                  fr-FR
+inherit                 {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+badmemoryaccess         Yes
+
+Paramètres EMS
+--------------
+identificateur          {0ce4991b-e6b3-4b16-b23c-5e0d9250e5d9}
+bootems                 No
+
+Paramètres du débogueur
+-----------------------
+identificateur          {4636856e-540f-4170-a130-a84776f4c654}
+debugtype               Local
+
+Erreurs de mémoire RAM
+----------------------
+identificateur          {5189b25c-5558-4bf2-bca4-289b11bd29e2}
+
+Paramètres globaux
+------------------
+identificateur          {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+inherit                 {4636856e-540f-4170-a130-a84776f4c654}
+                        {0ce4991b-e6b3-4b16-b23c-5e0d9250e5d9}
+                        {5189b25c-5558-4bf2-bca4-289b11bd29e2}
+highestmode             Yes
+
+Paramètres du chargeur de démarrage
+-----------------------------------
+identificateur          {6efb52bf-1766-41db-a6b3-0ee5eff72bd7}
+inherit                 {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+                        {7ff607e0-4395-11db-b0de-0800200c9a66}
+
+Paramètres de l'hyperviseur
+-------------------
+identificateur          {7ff607e0-4395-11db-b0de-0800200c9a66}
+hypervisordebugtype     Serial
+hypervisordebugport     1
+hypervisorbaudrate      115200
+
+Paramètres du chargeur de reprise
+---------------------------------
+identificateur          {1afa9c49-16ab-4a5c-901b-212802da9460}
+inherit                 {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+
+Options de périphérique
+-----------------------
+identificateur          {e241e21c-043e-11f2-9000-00155d000a01}
+description             Windows Recovery
+ramdisksdidevice        partition=\Device\HarddiskVolume4
+ramdisksdipath          \Recovery\WindowsRE\boot.sdi
+=== microprogramme
+
+Gestionnaire de démarrage du microprogramme
+-------------------------------------------
+identificateur          {a5a30fa2-3d06-4e9f-b5f4-a01df9d1fcba}
+displayorder            {9dea862c-5cdd-4e70-acc1-f32b344d4795}
+                        {e241e219-043e-11f2-9000-00155d000a01}
+timeout                 0
+
+Gestionnaire de démarrage Windows
+---------------------------------
+identificateur          {9dea862c-5cdd-4e70-acc1-f32b344d4795}
+device                  partition=\Device\HarddiskVolume1
+path                    \EFI\Microsoft\Boot\bootmgfw.efi
+description             Windows Boot Manager
+locale                  fr-FR
+inherit                 {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+default                 {e030314f-043e-11f2-9000-00155d000a01}
+resumeobject            {e030314e-043e-11f2-9000-00155d000a01}
+displayorder            {e030314f-043e-11f2-9000-00155d000a01}
+toolsdisplayorder       {b2721d73-1db4-4c62-bf78-c548a880142d}
+timeout                 0
+
+Application logicielle (101fffff)
+--------------------------------
+identificateur          {e241e218-043e-11f2-9000-00155d000a01}
+description             EFI Network
+
+Application logicielle (101fffff)
+--------------------------------
+identificateur          {e241e219-043e-11f2-9000-00155d000a01}
+description             EFI SCSI Device
+=== reagentc
+Informations sur la configuration de l'Environnement de récupération
+Information :
+
+    État WinRE :        Enabled
+    Emplacement WinRE :       \\?\GLOBALROOT\device\harddisk0\partition4\Recovery\WindowsRE
+    Identificateur des données de configuration de démarrage (BCD) : e241e21b-043e-11f2-9000-00155d000a01
+    Emplacement de l'image de récupération :   
+    Index de l'image de récupération :       0
+    Emplacement de l'image personnalisée :   
+    Index de l'image personnalisée :         0
+    Version de Windows RE :        10.0.26100.10247
+
+REAGENTC.EXE : opération réussie.
+    
+=== EFI
+S:\EFI\Boot\bootx64.efi 3087240 2026-12-10T01:31:20
+S:\EFI\Microsoft\Boot\bootmgfw.efi 3087240 2026-12-10T01:31:20
+S:\EFI\Microsoft\Boot\bootmgr.efi 3072536 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\kdnet_uart16550.dll 58776 2026-12-10T01:31:34
+S:\EFI\Microsoft\Boot\kdstub.dll 87536 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\kd_02_10df.dll 71072 2026-12-10T01:31:32
+S:\EFI\Microsoft\Boot\kd_02_10ec.dll 562592 2026-12-10T01:30:58
+S:\EFI\Microsoft\Boot\kd_02_1137.dll 71064 2026-12-10T01:31:32
+S:\EFI\Microsoft\Boot\kd_02_1414.dll 99752 2026-12-10T01:31:32
+S:\EFI\Microsoft\Boot\kd_02_14e4.dll 284048 2026-12-10T01:31:30
+S:\EFI\Microsoft\Boot\kd_02_15ad.dll 58792 2026-12-10T01:31:32
+S:\EFI\Microsoft\Boot\kd_02_15b3.dll 91552 2026-12-10T01:31:32
+S:\EFI\Microsoft\Boot\kd_02_1969.dll 83328 2026-12-10T01:31:32
+S:\EFI\Microsoft\Boot\kd_02_19a2.dll 71056 2026-12-10T01:31:32
+S:\EFI\Microsoft\Boot\kd_02_1af4.dll 62864 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\kd_02_1d0f.dll 83328 2026-12-10T01:31:32
+S:\EFI\Microsoft\Boot\kd_02_8086.dll 361872 2026-12-10T01:31:26
+S:\EFI\Microsoft\Boot\kd_07_1415.dll 58784 2026-12-10T01:31:34
+S:\EFI\Microsoft\Boot\kd_0C_8086.dll 87440 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\memtest.efi 2632072 2026-12-10T01:30:50
+S:\EFI\Microsoft\Boot\SecureBootRecovery.efi 174616 2026-12-10T01:31:26
+S:\EFI\Microsoft\Boot\winsipolicy.p7b 10341 2024-04-01T09:22:46
+S:\EFI\Microsoft\Boot\boot.stl 12521 2026-12-10T01:31:32
+S:\EFI\Microsoft\Boot\BOOTSTAT.DAT 65536 2026-12-30T13:14:34
+S:\EFI\Microsoft\Boot\BCD 28672 2026-12-30T13:14:40
+S:\EFI\Microsoft\Boot\BCD.LOG 32768 2026-12-30T11:50:52
+S:\EFI\Microsoft\Boot\BCD.LOG1 0 2026-12-30T11:50:52
+S:\EFI\Microsoft\Boot\BCD.LOG2 0 2026-12-30T11:50:52
+S:\EFI\Microsoft\Boot\bg-BG\bootmgfw.efi.mui 94760 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\bg-BG\bootmgr.efi.mui 90096 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\CIPolicies\Active\{5DAC656C-21AD-4A02-AB49-649917162E70}.cip 10564 2024-04-01T09:22:36
+S:\EFI\Microsoft\Boot\CIPolicies\Active\{82443e1e-8a39-4b4a-96a8-f40ddc00b9f3}.cip 32508 2026-12-10T01:31:00
+S:\EFI\Microsoft\Boot\CIPolicies\Active\{CDD5CB55-DB68-4D71-AA38-3DF2B6473A52}.cip 10972 2024-04-01T09:22:42
+S:\EFI\Microsoft\Boot\cs-CZ\bootmgfw.efi.mui 93736 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\cs-CZ\bootmgr.efi.mui 90096 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\cs-CZ\memtest.efi.mui 57208 2026-12-10T01:30:58
+S:\EFI\Microsoft\Boot\da-DK\bootmgfw.efi.mui 92672 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\da-DK\bootmgr.efi.mui 90096 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\da-DK\memtest.efi.mui 57184 2026-12-10T01:30:58
+S:\EFI\Microsoft\Boot\de-DE\bootmgfw.efi.mui 97320 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\de-DE\bootmgr.efi.mui 90096 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\de-DE\memtest.efi.mui 57720 2026-12-10T01:30:58
+S:\EFI\Microsoft\Boot\el-GR\bootmgfw.efi.mui 97792 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\el-GR\bootmgr.efi.mui 90136 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\el-GR\memtest.efi.mui 58208 2026-12-10T01:30:58
+S:\EFI\Microsoft\Boot\en-GB\bootmgfw.efi.mui 90112 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\en-GB\bootmgr.efi.mui 90096 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\en-US\bootmgfw.efi.mui 90112 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\en-US\bootmgr.efi.mui 90136 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\en-US\memtest.efi.mui 56672 2026-12-10T01:30:58
+S:\EFI\Microsoft\Boot\es-ES\bootmgfw.efi.mui 94720 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\es-ES\bootmgr.efi.mui 90136 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\es-ES\memtest.efi.mui 57696 2026-12-10T01:30:58
+S:\EFI\Microsoft\Boot\es-MX\bootmgfw.efi.mui 94720 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\es-MX\bootmgr.efi.mui 90096 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\et-EE\bootmgfw.efi.mui 91136 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\et-EE\bootmgr.efi.mui 90136 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\fi-FI\bootmgfw.efi.mui 93696 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\fi-FI\bootmgr.efi.mui 90096 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\fi-FI\memtest.efi.mui 57160 2026-12-10T01:30:58
+S:\EFI\Microsoft\Boot\fr-CA\bootmgfw.efi.mui 97320 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\fr-CA\bootmgr.efi.mui 90096 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\fr-FR\bootmgfw.efi.mui 96768 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\fr-FR\bootmgr.efi.mui 90096 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\fr-FR\memtest.efi.mui 57744 2026-12-10T01:30:58
+S:\EFI\Microsoft\Boot\hr-HR\bootmgfw.efi.mui 93696 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\hr-HR\bootmgr.efi.mui 90136 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\hu-HU\bootmgfw.efi.mui 96816 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\hu-HU\bootmgr.efi.mui 90096 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\hu-HU\memtest.efi.mui 57720 2026-12-10T01:30:58
+S:\EFI\Microsoft\Boot\it-IT\bootmgfw.efi.mui 94248 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\it-IT\bootmgr.efi.mui 90096 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\it-IT\memtest.efi.mui 57184 2026-12-10T01:30:58
+S:\EFI\Microsoft\Boot\ja-JP\bootmgfw.efi.mui 81408 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\ja-JP\bootmgr.efi.mui 90096 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\ja-JP\memtest.efi.mui 54592 2026-12-10T01:30:58
+S:\EFI\Microsoft\Boot\ko-KR\bootmgfw.efi.mui 80936 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\ko-KR\bootmgr.efi.mui 90096 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\ko-KR\memtest.efi.mui 54648 2026-12-10T01:30:58
+S:\EFI\Microsoft\Boot\lt-LT\bootmgfw.efi.mui 92672 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\lt-LT\bootmgr.efi.mui 90096 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\lv-LV\bootmgfw.efi.mui 92160 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\lv-LV\bootmgr.efi.mui 90144 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\nb-NO\bootmgfw.efi.mui 92160 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\nb-NO\bootmgr.efi.mui 90096 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\nb-NO\memtest.efi.mui 57208 2026-12-10T01:30:58
+S:\EFI\Microsoft\Boot\nl-NL\bootmgfw.efi.mui 94768 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\nl-NL\bootmgr.efi.mui 90136 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\nl-NL\memtest.efi.mui 57184 2026-12-10T01:30:58
+S:\EFI\Microsoft\Boot\pl-PL\bootmgfw.efi.mui 95792 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\pl-PL\bootmgr.efi.mui 90096 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\pl-PL\memtest.efi.mui 57672 2026-12-10T01:30:58
+S:\EFI\Microsoft\Boot\pt-BR\bootmgfw.efi.mui 93696 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\pt-BR\bootmgr.efi.mui 90096 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\pt-BR\memtest.efi.mui 57160 2026-12-10T01:30:58
+S:\EFI\Microsoft\Boot\pt-PT\bootmgfw.efi.mui 94208 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\pt-PT\bootmgr.efi.mui 90096 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\pt-PT\memtest.efi.mui 57696 2026-12-10T01:30:58
+S:\EFI\Microsoft\Boot\qps-ploc\memtest.efi.mui 65904 2026-12-10T01:30:58
+S:\EFI\Microsoft\Boot\qps-plocm\memtest.efi.mui 65400 2026-12-10T01:30:58
+S:\EFI\Microsoft\Boot\ro-RO\bootmgfw.efi.mui 93184 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\ro-RO\bootmgr.efi.mui 90096 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\ru-RU\bootmgfw.efi.mui 94208 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\ru-RU\bootmgr.efi.mui 90096 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\ru-RU\memtest.efi.mui 56696 2026-12-10T01:30:58
+S:\EFI\Microsoft\Boot\sk-SK\bootmgfw.efi.mui 94248 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\sk-SK\bootmgr.efi.mui 90096 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\sl-SI\bootmgfw.efi.mui 93224 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\sl-SI\bootmgr.efi.mui 90136 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\sr-Latn-RS\bootmgfw.efi.mui 94208 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\sr-Latn-RS\bootmgr.efi.mui 90136 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\sv-SE\bootmgfw.efi.mui 93184 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\sv-SE\bootmgr.efi.mui 90096 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\sv-SE\memtest.efi.mui 56672 2026-12-10T01:30:58
+S:\EFI\Microsoft\Boot\tr-TR\bootmgfw.efi.mui 92672 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\tr-TR\bootmgr.efi.mui 90136 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\tr-TR\memtest.efi.mui 57184 2026-12-10T01:30:58
+S:\EFI\Microsoft\Boot\uk-UA\bootmgfw.efi.mui 93736 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\uk-UA\bootmgr.efi.mui 90096 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\zh-CN\bootmgfw.efi.mui 76328 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\zh-CN\bootmgr.efi.mui 90096 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\zh-CN\memtest.efi.mui 54104 2026-12-10T01:30:58
+S:\EFI\Microsoft\Boot\zh-TW\bootmgfw.efi.mui 76800 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\zh-TW\bootmgr.efi.mui 90096 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\zh-TW\memtest.efi.mui 54112 2026-12-10T01:30:58
+S:\EFI\Microsoft\Boot\Fonts\chs_boot.ttf 3696816 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\Fonts\cht_boot.ttf 3879404 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\Fonts\jpn_boot.ttf 1986884 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\Fonts\kor_boot.ttf 2374004 2026-12-10T01:31:22
+S:\EFI\Microsoft\Boot\Fonts\malgunn_boot.ttf 199428 2026-12-10T01:31:32
+S:\EFI\Microsoft\Boot\Fonts\malgun_boot.ttf 201948 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\Fonts\meiryon_boot.ttf 174172 2026-12-10T01:31:32
+S:\EFI\Microsoft\Boot\Fonts\meiryo_boot.ttf 176000 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\Fonts\msjhn_boot.ttf 199160 2026-12-10T01:31:32
+S:\EFI\Microsoft\Boot\Fonts\msjh_boot.ttf 201336 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\Fonts\msyhn_boot.ttf 187988 2026-12-10T01:31:32
+S:\EFI\Microsoft\Boot\Fonts\msyh_boot.ttf 190028 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\Fonts\segmono_boot.ttf 45876 2026-12-10T01:31:28
+S:\EFI\Microsoft\Boot\Fonts\segoen_slboot.ttf 102708 2026-12-10T01:31:32
+S:\EFI\Microsoft\Boot\Fonts\segoe_slboot.ttf 103024 2026-12-10T01:31:32
+S:\EFI\Microsoft\Boot\Fonts\wgl4_boot.ttf 50120 2026-12-10T01:31:20
+S:\EFI\Microsoft\Boot\Resources\bootres.dll 169424 2026-12-10T01:30:48
+S:\EFI\Microsoft\Boot\Resources\fr-FR\bootres.dll.mui 14296 2026-12-10T01:31:08
+S:\EFI\Microsoft\Recovery\BCD 16384 2026-12-30T12:56:00
+S:\EFI\Microsoft\Recovery\BCD.LOG 16384 2026-12-30T11:50:52
+S:\EFI\Microsoft\Recovery\BCD.LOG1 0 2026-12-30T11:50:52
+S:\EFI\Microsoft\Recovery\BCD.LOG2 0 2026-12-30T11:50:52
+=== recuperation
+partition 4 1572864000
+R:\Recovery\WindowsRE\boot.sdi 3170304
+R:\Recovery\WindowsRE\ReAgent.xml 1137
+R:\Recovery\WindowsRE\SrSettings.ini 0
+R:\Recovery\WindowsRE\Winre.wim 895535006
+=== Setup
+
+
+CmdLine               : 
+OOBEInProgress        : 0
+OsLoaderPath          : \
+RespecializeCmdLine   : Sysprep\sysprep.exe /respecialize /quiet
+RestartSetup          : 0
+SetupPhase            : 0
+SetupSupported        : 1
+SetupType             : 0
+SystemPartition       : \Device\HarddiskVolume1
+SystemSetupInProgress : 0
+CloneTag              : {Mon Apr 01 07:29:24 2024}
+WorkingDirectory      : C:\Windows\Panther
+PSPath                : Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\SYSTEM\Setup
+PSParentPath          : Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\SYSTEM
+PSChildName           : Setup
+PSDrive               : HKLM
+PSProvider            : Microsoft.PowerShell.Core\Registry
+
+
+
+
+2026-12-30T13:14:35 32 Le gestionnaire de démarrage a attendu 0 ms l’entrée utilisateur.
+2026-12-30T13:14:35 18 Ce système dispose de 0x1 options de démarrage.
+2026-12-30T13:14:35 27 Le type de démarrage était 0x0.
+2026-12-30T13:14:35 25 La stratégie de menu de démarrage était 0x1.
+2026-12-30T13:14:35 238 Décalage du fuseau horaire EFI : 2047. Indicateurs d’heure d’été : 0. Durée du microprogramme : ‎2026‎-‎12‎-‎30T13:14:34.000000000Z. 
+2026-12-30T13:14:35 20 L’état de réussite du dernier arrêt était true. L’état de réussite du dernier démarrage était true.
+2026-12-30T13:14:35 153 La sécurité basée sur la virtualisation (stratégies : 0) est disabled.
+2026-12-30T13:13:18 32 Le gestionnaire de démarrage a attendu 0 ms l’entrée utilisateur.
+2026-12-30T13:13:18 18 Ce système dispose de 0x1 options de démarrage.
+2026-12-30T13:13:18 27 Le type de démarrage était 0x0.
+2026-12-30T13:13:18 25 La stratégie de menu de démarrage était 0x1.
+2026-12-30T13:13:18 238 Décalage du fuseau horaire EFI : 2047. Indicateurs d’heure d’été : 0. Durée du microprogramme : ‎2026‎-‎12‎-‎30T13:13:18.000000000Z. 
+2026-12-30T13:13:18 20 L’état de réussite du dernier arrêt était true. L’état de réussite du dernier démarrage était true.
+2026-12-30T13:13:18 153 La sécurité basée sur la virtualisation (stratégies : 0) est disabled.
+2026-12-30T13:12:05 32 Le gestionnaire de démarrage a attendu 0 ms l’entrée utilisateur.
+2026-12-30T13:12:05 18 Ce système dispose de 0x1 options de démarrage.
+2026-12-30T13:12:05 27 Le type de démarrage était 0x0.
+2026-12-30T13:12:05 25 La stratégie de menu de démarrage était 0x1.
+2026-12-30T13:12:05 238 Décalage du fuseau horaire EFI : 2047. Indicateurs d’heure d’été : 0. Durée du microprogramme : ‎2026‎-‎12‎-‎30T13:12:05.000000000Z. 
+2026-12-30T13:12:05 20 L’état de réussite du dernier arrêt était true. L’état de réussite du dernier démarrage était true.
+2026-12-30T13:12:05 153 La sécurité basée sur la virtualisation (stratégies : 0) est disabled.
+2026-12-30T13:10:44 32 Le gestionnaire de démarrage a attendu 0 ms l’entrée utilisateur.
+2026-12-30T13:10:44 18 Ce système dispose de 0x1 options de démarrage.
+2026-12-30T13:10:44 27 Le type de démarrage était 0x0.
+2026-12-30T13:10:44 25 La stratégie de menu de démarrage était 0x1.
+2026-12-30T13:10:44 238 Décalage du fuseau horaire EFI : 2047. Indicateurs d’heure d’été : 0. Durée du microprogramme : ‎2026‎-‎12‎-‎30T13:10:44.000000000Z. 
+2026-12-30T13:10:44 20 L’état de réussite du dernier arrêt était true. L’état de réussite du dernier démarrage était true.
+2026-12-30T13:10:44 153 La sécurité basée sur la virtualisation (stratégies : 0) est disabled.
+2026-12-30T12:57:36 1281 Cet événement déclenche la génération d'identificateur de périphérique TBS.
+2026-12-30T12:56:08 32 Le gestionnaire de démarrage a attendu 0 ms l’entrée utilisateur.
+2026-12-30T12:56:08 18 Ce système dispose de 0x1 options de démarrage.
+2026-12-30T12:56:08 27 Le type de démarrage était 0x0.
+2026-12-30T12:56:08 25 La stratégie de menu de démarrage était 0x1.
+2026-12-30T12:56:08 238 Décalage du fuseau horaire EFI : 2047. Indicateurs d’heure d’été : 0. Durée du microprogramme : ‎2026‎-‎12‎-‎30T12:56:07.000000000Z. 
+2026-12-30T12:56:08 20 L’état de réussite du dernier arrêt était true. L’état de réussite du dernier démarrage était true.
+2026-12-30T12:56:08 153 La sécurité basée sur la virtualisation (stratégies : 0) est disabled.
+2026-12-30T11:51:21 32 Le gestionnaire de démarrage a attendu 0 ms l’entrée utilisateur.
+2026-12-30T11:51:21 18 Ce système dispose de 0x1 options de démarrage.
+2026-12-30T11:51:21 27 Le type de démarrage était 0x0.
+2026-12-30T11:51:21 25 La stratégie de menu de démarrage était 0x1.
