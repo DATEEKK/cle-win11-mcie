@@ -536,8 +536,8 @@ function Get-McieIconesBureau([switch]$SurPlace, [string]$Bureau = [Environment]
 }
 # Icones a retirer pour qu'il n'en reste qu'une par cible. Une icone du client (Client) n'est jamais retiree : c'est celle ajoutee en double qui part.
 # On garde l'icone systeme, puis celle du client, puis celle du bureau Public (posee par l'installeur ou par MCIE), puis le nom le plus court.
-# Seuls les doublons d'une de ces icones de reference partent : deux raccourcis recopies d'un ancien PC vers le meme programme (« Compta societe A »
-# et « Compta societe B ») restent tous les deux. Installation neuve : un raccourci casse (cible absente du disque, recopie d'un ancien PC) qui
+# Seuls les doublons d'une de ces icones de reference, ou du meme nom, partent : deux raccourcis recopies d'un ancien PC vers le meme programme
+# (« Compta societe A » et « Compta societe B ») restent tous les deux. Installation neuve : un raccourci casse (cible absente du disque, recopie d'un ancien PC) qui
 # porte le nom ou le programme d'une icone de reference qui marche part aussi.
 function Select-McieDoublonsBureau($Icones, [switch]$SurPlace) {
     $liste = @($Icones | Where-Object { $_ })
@@ -545,8 +545,9 @@ function Select-McieDoublonsBureau($Icones, [switch]$SurPlace) {
     $retirees = [Collections.Generic.List[object]]::new()
     foreach ($g in @($liste | Where-Object { $_.Cle } | Group-Object Cle | Where-Object Count -gt 1)) {
         $tri = @($g.Group | Sort-Object @{ Expression = { if ($_.Systeme) { 0 } elseif ($_.Client) { 1 } elseif ($_.Public) { 2 } else { 3 } } }, @{ Expression = { $_.Nom.Length } }, Chemin)
-        if (-not (& $reference $tri[0])) { continue }
-        foreach ($x in $tri) { if ($x -ne $tri[0] -and -not $x.Systeme -and -not $x.Client) { $retirees.Add([pscustomobject]@{ Chemin = $x.Chemin; Nom = $x.Nom; Garde = $tri[0].Nom; Raison = 'meme cible' }) } }
+        # Pas d'icone de reference : seuls partent ceux qui portent aussi le meme nom (« AnyDesk (ancien PC) » a cote d'« AnyDesk »)
+        $ref = & $reference $tri[0]; $nom0 = Get-McieNomSimple $tri[0].Nom
+        foreach ($x in $tri) { if ($x -ne $tri[0] -and -not $x.Systeme -and -not $x.Client -and ($ref -or (Get-McieNomSimple $x.Nom) -eq $nom0)) { $retirees.Add([pscustomobject]@{ Chemin = $x.Chemin; Nom = $x.Nom; Garde = $tri[0].Nom; Raison = 'meme cible' }) } }
     }
     if (-not $SurPlace) {
         $partis = @($retirees | ForEach-Object Chemin)

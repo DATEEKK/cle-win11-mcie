@@ -203,10 +203,12 @@ Resultat 'Icones du bureau sans doublon' @(& {
         & $poser $bureau 'Vieux logiciel.lnk' 'c:\old\app.exe|' '0' 'app.exe|'; & $poser $bureau 'Documents.lnk' 'dossier|c:\users\val\documents'; & $poser $bureau 'Mon site.url' 'url|https://exemple.fr'
         # deux raccourcis du client vers le meme logiciel metier (pas encore reinstalle) : ce ne sont pas des doublons d'une icone de MCIE
         & $poser $bureau 'Compta societe A.lnk' 'c:\compta\compta.exe|' '0' 'compta.exe|'; & $poser $bureau 'Compta societe B.lnk' 'c:\compta\compta.exe|' '0' 'compta.exe|'
+        # celui pose par l'installeur sur le bureau de l'utilisateur, et le meme recopie de l'ancien PC sous « (ancien PC) » : un seul reste
+        & $poser $bureau 'AnyDesk.lnk' 'c:\program files (x86)\anydesk\anydesk.exe|'; & $poser $bureau 'AnyDesk (ancien PC).lnk' 'c:\program files (x86)\anydesk\anydesk.exe|'
         $avant = @(Get-McieDoublonsBureau @(Get-McieIconesBureau -Bureau $bureau -Public $public)).Count
         $n = Remove-McieDoublonsBureau $bureau $public; $n2 = Remove-McieDoublonsBureau $bureau $public
         $lu = "$avant groupes, $n retirees, puis $n2 ; Public : $(& $reste $public) ; bureau : $(& $reste $bureau) ; restants : $(@(Get-McieDoublonsBureau @(Get-McieIconesBureau -Bureau $bureau -Public $public)).Count)"
-        $voulu = '5 groupes, 5 retirees, puis 0 ; Public : Excel.lnk, Google Chrome.lnk, Outlook.lnk ; bureau : Compta societe A.lnk, Compta societe B.lnk, Documents.lnk, Mon site.url, Sauvegarde.lnk, Vieux logiciel.lnk ; restants : 0'
+        $voulu = '5 groupes, 6 retirees, puis 0 ; Public : Excel.lnk, Google Chrome.lnk, Outlook.lnk ; bureau : AnyDesk.lnk, Compta societe A.lnk, Compta societe B.lnk, Documents.lnk, Mon site.url, Sauvegarde.lnk, Vieux logiciel.lnk ; restants : 0'
         if ($lu -ne $voulu) { "installation neuve : $lu (attendu : $voulu)" }
         # 2. Mise a niveau : icones du client relevees sous Windows 10 (nom et chemin), jamais retirees ; la notre en double part, sauf si la
         # sienne ne mene pas au meme endroit (Excel casse) : signalee. Sans releve, rien n'est retire
