@@ -65,6 +65,8 @@ function Write-Bilan([string]$Titre, [bool]$Ok) {
         $code = { param($t) "$t" -replace '%', '%25' -replace "`r", '%0D' -replace "`n", '%0A' }
         $rapport = Get-ChildItem "$etat\pc-Rapport*.html", "$etat\Rapport*.html" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
         $compte = if ($rapport) { $h = [IO.File]::ReadAllText($rapport.FullName); ' ; rapport : ' + (@('OK', 'ATTENTION', 'ERREUR' | ForEach-Object { "$([regex]::Matches($h, "<tr class='$_'>").Count) $_" }) -join ', ') } else { ' ; pas de rapport' }
+        # Duree des etapes, tableau du rapport : ce qui a pris du temps (Defender, point de restauration, mises a jour...)
+        if ($rapport) { $t = [regex]::Match($h, "(?s)<table class='durees'>(.*?)</table>").Groups[1].Value; $compte += "`nDurees : " + (@([regex]::Matches($t, '(?s)<tr><td>(.*?)</td><td>(.*?)</td></tr>') | ForEach-Object { [Net.WebUtility]::HtmlDecode("$($_.Groups[1].Value) $($_.Groups[2].Value)") }) -join ' ; ') }
         $titreCode = (& $code $Titre) -replace ':', '%3A' -replace ',', '%2C'
         Write-Host "::$(if ($Ok) { 'notice' } else { 'error' }) title=$titreCode::$(& $code "$Titre$compte $(if ($chrono) { " ; $([int]$chrono.Elapsed.TotalMinutes) min en tout" })")"
         $journal = "$(Get-Content "$etat\essai.txt" -Raw -Encoding UTF8 -ErrorAction SilentlyContinue)"
