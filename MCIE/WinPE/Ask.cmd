@@ -50,6 +50,15 @@ rem --- Securite : la cle USB est reperee pour ne jamais l'effacer ---
 diskpart /s X:\dp-usb.txt > X:\dp-usb-out.txt
 set "USBDISK="
 for /f "usebackq tokens=1-3" %%a in ("X:\dp-usb-out.txt") do if "%%a"=="*" set "USBDISK=%%c"
+rem ISO de la cle (DVD, machine virtuelle) : un lecteur de CD n'est sur aucun disque, il n'y a rien a proteger
+if not defined USBDISK (
+  echo list volume> X:\dp-vol.txt
+  diskpart /s X:\dp-vol.txt > X:\dp-vol-out.txt
+  for /f "usebackq tokens=1-3*" %%a in ("X:\dp-vol-out.txt") do if /i "%%c"=="%SRC:~0,1%" (
+    set "V_LIGNE=%%d"
+    if not "!V_LIGNE:-ROM=!"=="!V_LIGNE!" set "USBDISK=CD"
+  )
+)
 echo Cle USB sur le disque [%USBDISK%] >> "%LOG%"
 if not defined USBDISK (
   color 4F
