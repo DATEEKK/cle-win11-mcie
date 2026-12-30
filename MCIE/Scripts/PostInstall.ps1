@@ -927,6 +927,15 @@ if (-not $surPlace -and $a.OFFICE -eq '365' -and -not $officeRate -and $exeWord 
     Remove-Item $passer365 -Force -ErrorAction SilentlyContinue
     Add-Action 'Compte Microsoft 365' ($statut -ne 'ERREUR') $(if ($statut -eq 'CONNECTE') { $detail } else { "non connecte, a faire par le client : $detail" })
 }
+# Office 2021 : cle donnee au debut mais pas entree, faute d'Internet a l'etape Reseau. answers.ini, seul endroit ou elle est gardee, est efface
+# a la fin : elle est posee maintenant, et activee si Internet est revenu entre-temps (cable branche pendant l'installation)
+if (-not $surPlace -and $a.OFFICE -eq '2021' -and $cleOffice -and @($results | Where-Object { $_.Etape -eq 'Cle Office 2021' } | Select-Object -Last 1 | Where-Object { -not $_.Ok -and $_.Detail -like 'pas d''Internet*' }).Count) {
+    Set-McieProgression 96 96 'Clé Office 2021'
+    $enLigneFin = Test-McieInternet
+    $raison = try { if ($enLigneFin) { Set-McieCleOffice $cleOffice } else { Set-McieCleOffice $cleOffice -SansActiver } } catch { "$_" }
+    if (-not $enLigneFin -and -not $raison) { $raison = 'cle entree, pas d''Internet : activer avec Internet dans Word, Fichier > Compte' }
+    Add-Action 'Cle Office 2021' (-not $raison) $(if ($raison) { $raison } else { 'Entree et activee a la fin (Internet revenu)' })
+}
 
 # ---------------------------------------------------------------- 10 bis. Fin de la derniere recherche de mises a jour, juste avant la fin
 # Faite en arriere-plan depuis le point de restauration. Rien a installer : c'est fini. Sinon, ou si elle n'a pas abouti : recherche et installation ici.

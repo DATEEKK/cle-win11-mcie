@@ -226,6 +226,24 @@ Resultat 'Rapport Office 365 jamais en erreur' @(& {
         if ($script:etat -ne $cas.Voulu) { "licence $($cas.L), compte $($cas.C), office365.ini $($cas.I) : $($script:etat) au lieu de $($cas.Voulu)" }
     }
 })
+# Office 2021 sans Internet a l'etape Reseau : la cle donnee au debut (effacee avec answers.ini a la fin) est posee avant la fin, et activee si
+# Internet est revenu
+Resultat 'Cle Office 2021 jamais perdue' @(& {
+    $texte = Lire 'MCIE\Scripts\PostInstall.ps1'
+    $i = $texte.IndexOf('# Office 2021 : cle donnee au debut mais pas entree'); $j = $texte.IndexOf('# ---------------------------------------------------------------- 10 bis.')
+    if ($i -lt 0 -or $j -lt $i) { 'reprise de la cle Office 2021 introuvable dans PostInstall.ps1'; return }
+    $bloc = [scriptblock]::Create($texte.Substring($i, $j - $i))
+    function Set-McieProgression { }; function Test-McieInternet { $cas.Net }
+    function Set-McieCleOffice { param($Cle, [switch]$SansActiver) $script:appel = "$Cle $(if ($SansActiver) { 'sans activer' } else { 'activee' })"; '' }
+    function Add-Action($Etape, $Ok, $Detail) { $script:action = "$Ok" }
+    $surPlace = $false; $a = @{ OFFICE = '2021' }; $cleOffice = 'CLE'
+    foreach ($cas in @(@{ D = 'pas d''Internet : entrer la cle dans Word, Fichier > Compte'; Net = $true; Voulu = 'CLE activee True' },
+            @{ D = 'pas d''Internet : entrer la cle dans Word, Fichier > Compte'; Net = $false; Voulu = 'CLE sans activer False' }, @{ D = 'Entree et activee'; Ok = $true; Net = $true; Voulu = ' ' })) {
+        $results = @([pscustomobject]@{ Etape = 'Cle Office 2021'; Ok = [bool]$cas.Ok; Detail = $cas.D }); $script:appel = ''; $script:action = ''
+        & $bloc
+        if ("$($script:appel) $($script:action)" -ne $cas.Voulu) { "$($cas.D), Internet $($cas.Net) : '$($script:appel) $($script:action)' au lieu de '$($cas.Voulu)'" }
+    }
+})
 # Puces lues dans les pilotes : ce que contient l'index de la cle, compare par Ask.cmd aux puces du PC. Un composant de la carte mere (ACPI)
 # doit y etre, sinon son pilote irait sur tous les PC ; un numero commun a tous les PC (PNP) n'y est jamais.
 Resultat 'Puces lues dans les pilotes' @(

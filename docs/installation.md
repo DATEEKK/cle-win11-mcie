@@ -14,7 +14,7 @@ Retour au [sommaire](../README.md)
    - la bureautique (Microsoft 365, Office 2021, LibreOffice ou aucune),
    - les applications à installer (toutes cochées au départ, sauf Bitdefender),
    - le disque à effacer, seulement si le PC a plusieurs disques internes, ou si son seul disque est une mémoire eMMC,
-   - facultatif, bouton « Ignorer », avec Office 2021 : sa clé, si `CLE_OFFICE2021` n'est pas déjà renseignée. Le compte Microsoft 365 du client n'est pas demandé ici : on s'y connecte à la fin, dans Word (voir plus bas),
+   - facultatif, bouton « Ignorer », avec Office 2021 : sa clé, si `CLE_OFFICE2021` n'est pas déjà renseignée (sans Internet, elle est quand même entrée dans Office avant la fin : il ne reste qu'à activer dans Word une fois le PC connecté). Le compte Microsoft 365 du client n'est pas demandé ici : on s'y connecte à la fin, dans Word (voir plus bas),
 
    Un récapitulatif demande confirmation avant d'effacer le disque, puis la même page montre l'avancement de l'installation de Windows (pourcentage, barre, étapes). La touche **F8** affiche à la place les questions en mode texte ; c'est aussi ce qui s'affiche tout seul si la page ne peut pas s'ouvrir sur un PC.
 2. **Installation de Windows** sans aucun clic et **sans Internet** : le disque interne est effacé (la clé et les disques USB ne sont jamais proposés), en UEFI ou en BIOS selon le PC, les pilotes de la clé sont ajoutés (stockage Intel RST/VMD et AMD RAID, carte graphique Intel / AMD / NVIDIA, Wi-Fi, Ethernet, pavé tactile, processeur de sécurité et audio AMD, composants Intel, chipset Intel et AMD ; seulement ceux qui correspondent au PC), Windows est installé en français (clavier AZERTY, fuseau de Paris), sans compte Microsoft, et les écrans d'accueil sont sautés.
