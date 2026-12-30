@@ -6,14 +6,14 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: essai-demarrage-usure
+  group: essai-demarrage-b
   cancel-in-progress: true
 jobs:
   essai:
     strategy:
       fail-fast: false
       matrix:
-        quoi: [usure]
+        quoi: [cle, pc]
     runs-on: windows-latest
     timeout-minutes: 60
     steps:

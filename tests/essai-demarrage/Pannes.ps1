@@ -127,12 +127,12 @@ $cas = @(
     @{ Nom = 'pc-05-sans-bcd'; De = 'pc'; Faire = { $e = Get-Partition -DiskNumber $d.Number | Where-Object Size -eq 300MB; Add-PartitionAccessPath -DiskNumber $d.Number -PartitionNumber $e.PartitionNumber -AccessPath T:\; Remove-Item T:\EFI\Microsoft\Boot\BCD* -Force; Remove-PartitionAccessPath -DiskNumber $d.Number -PartitionNumber $e.PartitionNumber -AccessPath T:\ } }
 )
 $cas = @($cas | Where-Object { $_.De -eq $Quoi })
-for ($i = 0; $i -lt $cas.Count; $i += 4) {
-    $lot = @($cas[$i..([Math]::Min($i + 3, $cas.Count - 1))])
+for ($i = 0; $i -lt $cas.Count; $i += 3) {
+    $lot = @($cas[$i..([Math]::Min($i + 2, $cas.Count - 1))])
     foreach ($c in $lot) {
         $c.Vhd = "D:\vm\$($c.Nom).vhdx"; New-VHD $c.Vhd -Differencing -ParentPath "D:\vm\$($c.De).vhdx" | Out-Null
         try { $d = Mount-VHD $c.Vhd -Passthru | Get-Disk; Start-Sleep 2; $l = Lettre $d; & $c.Faire } catch { Dire "   $($c.Nom) : $_" } finally { Dismount-VHD $c.Vhd }
-        New-VM -Name $c.Nom -Generation 2 -MemoryStartupBytes 3GB -Path D:\vm -NoVHD | Out-Null; Set-VMMemory $c.Nom -DynamicMemoryEnabled $false; Set-VMProcessor $c.Nom -Count 2
+        New-VM -Name $c.Nom -Generation 2 -MemoryStartupBytes 2560MB -Path D:\vm -NoVHD | Out-Null; Set-VMMemory $c.Nom -DynamicMemoryEnabled $false; Set-VMProcessor $c.Nom -Count 2
         Set-VM $c.Nom -CheckpointType Disabled -AutomaticCheckpointsEnabled $false; Add-VMHardDiskDrive -VMName $c.Nom -Path $c.Vhd
         Set-VMFirmware $c.Nom -BootOrder (Get-VMHardDiskDrive $c.Nom) -EnableSecureBoot Off
     }
