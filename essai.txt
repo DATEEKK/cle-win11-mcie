@@ -1,0 +1,225 @@
+﻿[   3 s] 26300.10251.261209-2346.26h2_ge_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_fr-fr.esd
+[  63 s] Telecharge
+[  85 s] Edition Pro : 9
+[ 153 s] --- Fichiers de demarrage de la cle
+[ 153 s]    \efi\boot\bootx64.efi 3086848
+[ 153 s]    \efi\mcie\2011\boot.stl 12521
+[ 153 s]    \efi\mcie\2011\bootmgr.efi 3072536
+[ 153 s]    \efi\mcie\2011\bootx64.efi 3086848
+[ 153 s]    \efi\mcie\2011\fonts\chs_boot.ttf 3696752
+[ 153 s]    \efi\mcie\2011\fonts\cht_boot.ttf 3879448
+[ 153 s]    \efi\mcie\2011\fonts\jpn_boot.ttf 1986904
+[ 153 s]    \efi\mcie\2011\fonts\kor_boot.ttf 2374036
+[ 153 s]    \efi\mcie\2011\fonts\malgunn_boot.ttf 199444
+[ 153 s]    \efi\mcie\2011\fonts\malgun_boot.ttf 201992
+[ 153 s]    \efi\mcie\2011\fonts\malgun_console.ttf 83368
+[ 153 s]    \efi\mcie\2011\fonts\meiryon_boot.ttf 174080
+[ 153 s]    \efi\mcie\2011\fonts\meiryo_boot.ttf 176020
+[ 153 s]    \efi\mcie\2011\fonts\meiryo_console.ttf 92556
+[ 153 s]    \efi\mcie\2011\fonts\msjhn_boot.ttf 199204
+[ 153 s]    \efi\mcie\2011\fonts\msjh_boot.ttf 201260
+[ 153 s]    \efi\mcie\2011\fonts\msjh_console.ttf 204872
+[ 153 s]    \efi\mcie\2011\fonts\msyhn_boot.ttf 187956
+[ 153 s]    \efi\mcie\2011\fonts\msyh_boot.ttf 189856
+[ 153 s]    \efi\mcie\2011\fonts\msyh_console.ttf 98568
+[ 153 s]    \efi\mcie\2011\fonts\segmono_boot.ttf 45896
+[ 153 s]    \efi\mcie\2011\fonts\segoen_slboot.ttf 102640
+[ 153 s]    \efi\mcie\2011\fonts\segoe_slboot.ttf 103024
+[ 153 s]    \efi\mcie\2011\fonts\wgl4_boot.ttf 50124
+[ 153 s]    \efi\mcie\2023\boot.stl 12521
+[ 153 s]    \efi\mcie\2023\bootx64.efi 3087240
+[ 153 s]    \efi\mcie\2023\fonts\chs_boot.ttf 3696816
+[ 153 s]    \efi\mcie\2023\fonts\cht_boot.ttf 3879404
+[ 153 s]    \efi\mcie\2023\fonts\jpn_boot.ttf 1986884
+[ 153 s]    \efi\mcie\2023\fonts\kor_boot.ttf 2374004
+[ 153 s]    \efi\mcie\2023\fonts\malgunn_boot.ttf 199428
+[ 153 s]    \efi\mcie\2023\fonts\malgun_boot.ttf 201948
+[ 153 s]    \efi\mcie\2023\fonts\meiryon_boot.ttf 174172
+[ 153 s]    \efi\mcie\2023\fonts\meiryo_boot.ttf 176000
+[ 153 s]    \efi\mcie\2023\fonts\msjhn_boot.ttf 199160
+[ 153 s]    \efi\mcie\2023\fonts\msjh_boot.ttf 201336
+[ 153 s]    \efi\mcie\2023\fonts\msyhn_boot.ttf 187988
+[ 153 s]    \efi\mcie\2023\fonts\msyh_boot.ttf 190028
+[ 153 s]    \efi\mcie\2023\fonts\segmono_boot.ttf 45876
+[ 153 s]    \efi\mcie\2023\fonts\segoen_slboot.ttf 102708
+[ 153 s]    \efi\mcie\2023\fonts\segoe_slboot.ttf 103024
+[ 153 s]    \efi\mcie\2023\fonts\wgl4_boot.ttf 50120
+[ 153 s]    \efi\microsoft\boot\bcd 16384
+[ 153 s]    \efi\microsoft\boot\boot.stl 12521
+[ 153 s]    \efi\microsoft\boot\cdboot.efi 1037120
+[ 153 s]    \efi\microsoft\boot\cdboot_noprompt.efi 1037216
+[ 153 s]    \efi\microsoft\boot\efisys.bin 1474560
+[ 153 s]    \efi\microsoft\boot\efisys_noprompt.bin 1474560
+[ 153 s]    \efi\microsoft\boot\memtest.efi 2506656
+[ 153 s]    \efi\microsoft\boot\winsipolicy.p7b 10341
+[ 153 s]    \efi\microsoft\boot\cipolicies\active\{5dac656c-21ad-4a02-ab49-649917162e70}.cip 10564
+[ 153 s]    \efi\microsoft\boot\cipolicies\active\{82443e1e-8a39-4b4a-96a8-f40ddc00b9f3}.cip 31409
+[ 153 s]    \efi\microsoft\boot\cipolicies\active\{cdd5cb55-db68-4d71-aa38-3df2b6473a52}.cip 10972
+[ 153 s]    \efi\microsoft\boot\fonts\chs_boot.ttf 3696752
+[ 153 s]    \efi\microsoft\boot\fonts\cht_boot.ttf 3879448
+[ 153 s]    \efi\microsoft\boot\fonts\jpn_boot.ttf 1986904
+[ 153 s]    \efi\microsoft\boot\fonts\kor_boot.ttf 2374036
+[ 153 s]    \efi\microsoft\boot\fonts\malgunn_boot.ttf 199444
+[ 153 s]    \efi\microsoft\boot\fonts\malgun_boot.ttf 201992
+[ 153 s]    \efi\microsoft\boot\fonts\malgun_console.ttf 83368
+[ 153 s]    \efi\microsoft\boot\fonts\meiryon_boot.ttf 174080
+[ 153 s]    \efi\microsoft\boot\fonts\meiryo_boot.ttf 176020
+[ 153 s]    \efi\microsoft\boot\fonts\meiryo_console.ttf 92556
+[ 153 s]    \efi\microsoft\boot\fonts\msjhn_boot.ttf 199204
+[ 153 s]    \efi\microsoft\boot\fonts\msjh_boot.ttf 201260
+[ 153 s]    \efi\microsoft\boot\fonts\msjh_console.ttf 204872
+[ 153 s]    \efi\microsoft\boot\fonts\msyhn_boot.ttf 187956
+[ 153 s]    \efi\microsoft\boot\fonts\msyh_boot.ttf 189856
+[ 153 s]    \efi\microsoft\boot\fonts\msyh_console.ttf 98568
+[ 153 s]    \efi\microsoft\boot\fonts\segmono_boot.ttf 45896
+[ 153 s]    \efi\microsoft\boot\fonts\segoen_slboot.ttf 102640
+[ 153 s]    \efi\microsoft\boot\fonts\segoe_slboot.ttf 103024
+[ 153 s]    \efi\microsoft\boot\fonts\wgl4_boot.ttf 50124
+[ 153 s]    \efi\microsoft\boot\resources\bootres.dll 169376
+[ 153 s]    \efi\microsoft\boot\resources\bootres_hci.dll 111920
+[ 153 s]    \boot\bcd 16384
+[ 153 s]    \boot\boot.sdi 3170304
+[ 153 s]    \boot\bootfix.bin 1024
+[ 153 s]    \boot\bootsect.exe 112048
+[ 153 s]    \boot\etfsboot.com 4096
+[ 153 s]    \boot\memtest.exe 1161024
+[ 153 s]    \boot\fonts\chs_boot.ttf 3696752
+[ 153 s]    \boot\fonts\cht_boot.ttf 3879448
+[ 153 s]    \boot\fonts\jpn_boot.ttf 1986904
+[ 153 s]    \boot\fonts\kor_boot.ttf 2374036
+[ 153 s]    \boot\fonts\malgunn_boot.ttf 199444
+[ 153 s]    \boot\fonts\malgun_boot.ttf 201992
+[ 153 s]    \boot\fonts\malgun_console.ttf 83368
+[ 153 s]    \boot\fonts\meiryon_boot.ttf 174080
+[ 153 s]    \boot\fonts\meiryo_boot.ttf 176020
+[ 153 s]    \boot\fonts\meiryo_console.ttf 92556
+[ 153 s]    \boot\fonts\msjhn_boot.ttf 199204
+[ 153 s]    \boot\fonts\msjh_boot.ttf 201260
+[ 153 s]    \boot\fonts\msjh_console.ttf 204872
+[ 153 s]    \boot\fonts\msyhn_boot.ttf 187956
+[ 153 s]    \boot\fonts\msyh_boot.ttf 189856
+[ 153 s]    \boot\fonts\msyh_console.ttf 98568
+[ 153 s]    \boot\fonts\segmono_boot.ttf 45896
+[ 153 s]    \boot\fonts\segoen_slboot.ttf 102640
+[ 153 s]    \boot\fonts\segoe_slboot.ttf 103024
+[ 153 s]    \boot\fonts\wgl4_boot.ttf 50124
+[ 153 s]    \boot\fr-FR\bootsect.exe.mui 19456
+[ 153 s]    \boot\resources\bootres.dll 169264
+[ 153 s]    \boot\resources\bootres_hci.dll 111920
+[ 153 s]    \efi\mcie\2011\bootmgr.efi 3072536
+[ 153 s]    \bootmgr 473364
+[ 153 s]    \bootmgr.efi 3072536
+[ 153 s] --- BCD UEFI de la cle
+[ 154 s]    Windows Boot Manager
+[ 154 s]    --------------------
+[ 154 s]    identifier              {9dea862c-5cdd-4e70-acc1-f32b344d4795}
+[ 154 s]    description             Windows Boot Manager
+[ 154 s]    locale                  en-US
+[ 154 s]    inherit                 {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+[ 154 s]    default                 {7619dcc9-fafe-11d9-b411-000476eba25f}
+[ 154 s]    displayorder            {7619dcc9-fafe-11d9-b411-000476eba25f}
+[ 154 s]    toolsdisplayorder       {b2721d73-1db4-4c62-bf78-c548a880142d}
+[ 154 s]    timeout                 30
+[ 154 s]    Windows Boot Loader
+[ 154 s]    -------------------
+[ 154 s]    identifier              {7619dcc9-fafe-11d9-b411-000476eba25f}
+[ 154 s]    device                  ramdisk=[boot]\sources\boot.wim,{7619dcc8-fafe-11d9-b411-000476eba25f}
+[ 154 s]    path                    \windows\system32\boot\winload.efi
+[ 154 s]    description             Windows Setup
+[ 154 s]    locale                  en-US
+[ 154 s]    inherit                 {6efb52bf-1766-41db-a6b3-0ee5eff72bd7}
+[ 154 s]    isolatedcontext         Yes
+[ 154 s]    osdevice                ramdisk=[boot]\sources\boot.wim,{7619dcc8-fafe-11d9-b411-000476eba25f}
+[ 154 s]    systemroot              \windows
+[ 154 s]    bootmenupolicy          Standard
+[ 154 s]    detecthal               Yes
+[ 154 s]    winpe                   Yes
+[ 154 s]    ems                     No
+[ 154 s]    Windows Memory Tester
+[ 154 s]    ---------------------
+[ 154 s]    identifier              {b2721d73-1db4-4c62-bf78-c548a880142d}
+[ 154 s]    device                  boot
+[ 154 s]    path                    \efi\microsoft\boot\memtest.efi
+[ 154 s]    description             Windows Memory Diagnostic
+[ 154 s]    locale                  en-US
+[ 154 s]    inherit                 {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+[ 154 s]    EMS Settings
+[ 154 s]    ------------
+[ 154 s]    identifier              {0ce4991b-e6b3-4b16-b23c-5e0d9250e5d9}
+[ 154 s]    bootems                 No
+[ 154 s]    Debugger Settings
+[ 154 s]    -----------------
+[ 154 s]    identifier              {4636856e-540f-4170-a130-a84776f4c654}
+[ 154 s]    debugtype               Serial
+[ 154 s]    debugport               1
+[ 154 s]    baudrate                115200
+[ 154 s]    Global Settings
+[ 154 s]    ---------------
+[ 154 s]    identifier              {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+[ 154 s]    inherit                 {4636856e-540f-4170-a130-a84776f4c654}
+[ 154 s]                            {0ce4991b-e6b3-4b16-b23c-5e0d9250e5d9}
+[ 154 s]    Boot Loader Settings
+[ 154 s]    --------------------
+[ 154 s]    identifier              {6efb52bf-1766-41db-a6b3-0ee5eff72bd7}
+[ 154 s]    inherit                 {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+[ 154 s]                            {7ff607e0-4395-11db-b0de-0800200c9a66}
+[ 154 s]    Hypervisor Settings
+[ 154 s]    -------------------
+[ 154 s]    identifier              {7ff607e0-4395-11db-b0de-0800200c9a66}
+[ 154 s]    description             Hypervisor Settings
+[ 154 s]    hypervisordebugtype     Serial
+[ 154 s]    hypervisordebugport     1
+[ 154 s]    hypervisorbaudrate      115200
+[ 154 s]    Device options
+[ 154 s]    --------------
+[ 154 s]    identifier              {7619dcc8-fafe-11d9-b411-000476eba25f}
+[ 154 s]    ramdisksdidevice        boot
+[ 154 s]    ramdisksdipath          \boot\boot.sdi
+[ 159 s] Cle prete
+[ 198 s]    cle-01-intacte.jpg : 1280x800=0/2048004
+[ 199 s]    cle-02-sans-boot-wim.jpg : 1024x768=0/1572868
+[ 200 s]    cle-03-sans-boot-sdi.jpg : 1024x768=0/1572868
+[ 221 s]    cle-01-intacte.jpg : 1280x800=0/2048004
+[ 222 s]    cle-02-sans-boot-wim.jpg : 1024x768=0/1572868
+[ 223 s]    cle-03-sans-boot-sdi.jpg : 1024x768=0/1572868
+[ 254 s]    cle-01-intacte.jpg : 1280x800=0/2048004
+[ 254 s]    cle-02-sans-boot-wim.jpg : 1280x800=32775/1 1024x768=32775/1 800x600=32775/1 640x480=32775/1 320x240=32775/1
+[ 255 s]    cle-03-sans-boot-sdi.jpg : 1280x800=32775/1 1024x768=32775/1 800x600=32775/1 640x480=32775/1 320x240=32775/1
+[ 256 s]    vue cle-01-intacte : This command cannot be run due to the error: The system cannot find the file specified.
+[ 256 s]    vue cle-02-sans-boot-wim : This command cannot be run due to the error: The system cannot find the file specified.
+[ 256 s]    vue cle-03-sans-boot-sdi : This command cannot be run due to the error: The system cannot find the file specified.
+[ 256 s] cle-01-intacte : vu
+[ 256 s] cle-02-sans-boot-wim : vu
+[ 257 s] cle-03-sans-boot-sdi : vu
+[ 289 s]    cle-04-sans-bcd.jpg : 1024x768=0/1572868
+[ 290 s]    cle-05-sans-polices.jpg : 1024x768=0/1572868
+[ 291 s]    cle-06-boot-wim-coupe.jpg : 1024x768=0/1572868
+[ 312 s]    cle-04-sans-bcd.jpg : 1024x768=0/1572868
+[ 313 s]    cle-05-sans-polices.jpg : 1024x768=0/1572868
+[ 314 s]    cle-06-boot-wim-coupe.jpg : 1024x768=0/1572868
+[ 345 s]    cle-04-sans-bcd.jpg : 1024x768=0/1572868
+[ 345 s]    cle-05-sans-polices.jpg : 1280x800=32775/1 1024x768=32775/1 800x600=32775/1 640x480=32775/1 320x240=32775/1
+[ 345 s]    cle-06-boot-wim-coupe.jpg : 1280x800=32775/1 1024x768=32775/1 800x600=32775/1 640x480=32775/1 320x240=32775/1
+[ 346 s]    vue cle-04-sans-bcd : This command cannot be run due to the error: The system cannot find the file specified.
+[ 346 s]    vue cle-05-sans-polices : This command cannot be run due to the error: The system cannot find the file specified.
+[ 346 s]    vue cle-06-boot-wim-coupe : This command cannot be run due to the error: The system cannot find the file specified.
+[ 346 s] cle-04-sans-bcd : vu
+[ 346 s] cle-05-sans-polices : vu
+[ 347 s] cle-06-boot-wim-coupe : vu
+[ 379 s]    cle-08-menu.jpg : 1024x768=0/1572868
+[ 397 s]    cle-07-boot-wim-abime.jpg : 1280x800=32775/1 1024x768=32775/1 800x600=32775/1 640x480=32775/1 320x240=32775/1
+[ 398 s]    cle-08-retiree.jpg : 1024x768=0/1572868
+[ 399 s]    cle-09-entree-sans-disque.jpg : 1024x768=0/1572868
+[ 419 s]    cle-07-boot-wim-abime.jpg : 1280x800=32775/1 1024x768=32775/1 800x600=32775/1 640x480=32775/1 320x240=32775/1
+[ 420 s]    cle-08-retiree.jpg : 1024x768=0/1572868
+[ 421 s]    cle-09-entree-sans-disque.jpg : 1024x768=0/1572868
+[ 451 s]    cle-07-boot-wim-abime.jpg : 1280x800=32775/1 1024x768=32775/1 800x600=32775/1 640x480=32775/1 320x240=32775/1
+[ 452 s]    cle-08-retiree.jpg : 1280x800=32775/1 1024x768=32775/1 800x600=32775/1 640x480=32775/1 320x240=32775/1
+[ 452 s]    cle-09-entree-sans-disque.jpg : 1280x800=32775/1 1024x768=32775/1 800x600=32775/1 640x480=32775/1 320x240=32775/1
+[ 452 s]    vue cle-07-boot-wim-abime : This command cannot be run due to the error: The system cannot find the file specified.
+[ 452 s]    vue cle-08-retiree : This command cannot be run due to the error: The system cannot find the file specified.
+[ 453 s]    vue cle-09-entree-sans-disque : This command cannot be run due to the error: The system cannot find the file specified.
+[ 453 s] cle-07-boot-wim-abime : vu
+[ 453 s] cle-08-retiree : vu
+[ 453 s] cle-09-entree-sans-disque : vu
+[ 455 s] Fini
