@@ -140,6 +140,7 @@ try {
     elseif ($pc.Tag -or $envois.Count -ne 1 -or $envois[0].tag -ne 'ESSAI3' -or $envois[0].content.hardware.name -ne $pc.Nom -or $envois[0].content.bios.ssn -ne "MCIE-$($envois[0].content.hardware.uuid)" -or -not $envois[0].content.remote_mgmt.id) { $erreurs += 'envoi a GLPI d''un client sans contrat incorrect' }
     if ($reglages -notmatch '(?m)^AIDE_MCIE=OUI' -and $pc.Aide) { $erreurs += "Aide MCIE devait rester de cote : $($pc.Aide -join ', ')" }
     if ($pc.Restes) { $erreurs += "reste sur le PC : $($pc.Restes -join ', ')" }
+    . "$PSScriptRoot\Demarrage.ps1"
     # Sans vraie licence, une machine virtuelle n'est jamais activee : ce seul point est normal
     $autres = @($attentions | Where-Object { $_ -notmatch 'Activation Windows' })
     $detail = "cle en $([int]$debutPc.TotalMinutes) min, PC en $dureePc min, $($erreurs.Count) erreur(s)$(if ($erreurs) { ' : ' + ($erreurs -join ' ; ') })$(if ($autres) { ", a voir : $($autres -join ' ; ')" })"
