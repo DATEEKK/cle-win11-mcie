@@ -6,6 +6,24 @@ $repo = $env:GITHUB_WORKSPACE; $etat = 'D:\etat'; $t0 = [Diagnostics.Stopwatch]:
 New-Item -ItemType Directory -Force $etat, 'D:\vm', 'D:\suivi' | Out-Null
 function Dire($t) { $l = "[{0,4:N0} s] {1}" -f $t0.Elapsed.TotalSeconds, $t; Write-Host $l; Add-Content "$etat\essai.txt" $l -Encoding UTF8 }
 . "$repo\tests\controle\Machine.ps1"
+# Avant Windows, l'ecran de la machine est plus petit : une image plus grande que lui est refusee. Plusieurs tailles sont essayees, puis l'ecran complet de vmconnect
+function Save-Ecran([string]$Fichier) {
+    $vsd = Get-CimAssociatedInstance (Get-Vmw) -ResultClassName Msvm_VirtualSystemSettingData | Where-Object VirtualSystemType -eq 'Microsoft:Hyper-V:System:Realized'
+    $tete = Get-CimAssociatedInstance (Get-Vmw) -ResultClassName Msvm_VideoHead -ErrorAction SilentlyContinue | Select-Object -First 1
+    $ms = Get-CimInstance -Namespace $ns -ClassName Msvm_VirtualSystemManagementService; $codes = @()
+    $tailles = @(); if ($tete.CurrentHorizontalResolution) { $tailles += , @([int]$tete.CurrentHorizontalResolution, [int]$tete.CurrentVerticalResolution) }
+    foreach ($t in $tailles + @(, @(1280, 800)) + @(, @(1024, 768)) + @(, @(800, 600)) + @(, @(640, 480)) + @(, @(320, 240))) {
+        $w, $h = $t
+        $r = Invoke-CimMethod $ms -MethodName GetVirtualSystemThumbnailImage -Arguments @{ TargetSystem = $vsd; WidthPixels = [uint16]$w; HeightPixels = [uint16]$h }
+        $codes += "${w}x${h}=$($r.ReturnValue)/$(@($r.ImageData).Count)"
+        if (-not $r.ImageData) { continue }
+        $octets = [byte[]]$r.ImageData; $bmp = New-Object Drawing.Bitmap $w, $h, ([Drawing.Imaging.PixelFormat]::Format16bppRgb565)
+        $bd = $bmp.LockBits((New-Object Drawing.Rectangle 0, 0, $w, $h), 'WriteOnly', $bmp.PixelFormat)
+        [Runtime.InteropServices.Marshal]::Copy($octets, 0, $bd.Scan0, [Math]::Min($octets.Length, $bd.Stride * $h)); $bmp.UnlockBits($bd)
+        $bmp.Save($Fichier, [Drawing.Imaging.ImageFormat]::Jpeg); $bmp.Dispose(); break
+    }
+    Dire "   $([IO.Path]::GetFileName($Fichier)) : $($codes -join ' ')"; return 0.0
+}
 function Publier {
     $d = 'D:\pub'; Remove-Item $d -Recurse -Force -ErrorAction SilentlyContinue; New-Item -ItemType Directory $d | Out-Null; Copy-Item "$etat\*" $d
     $ErrorActionPreference = 'Continue'; Push-Location $d
@@ -145,6 +163,14 @@ for ($i = 0; $i -lt $cas.Count; $i += 3) {
     foreach ($c in $lot) { Start-VM $c.Nom }
     foreach ($c in $lot) { if ($c.Pendant) { $vm = $c.Nom; try { & $c.Pendant } catch { Dire "   $($c.Nom) : $_" } } }
     foreach ($attente in 15, 20, 30) { Start-Sleep $attente; foreach ($c in $lot) { $vm = $c.Nom; try { [void](Save-Ecran "$etat\$($c.Nom).jpg") } catch { Dire "   capture $($c.Nom) : $_" } } }
+    # Seconde vue de chaque machine : la fenetre de vmconnect, telle qu'une personne la verrait
+    foreach ($c in $lot) {
+        try {
+            $p = Start-Process vmconnect.exe "localhost $($c.Nom)" -PassThru; Start-Sleep 5; Add-Type -AssemblyName System.Windows.Forms
+            $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $img = New-Object Drawing.Bitmap $b.Width, $b.Height; $g = [Drawing.Graphics]::FromImage($img); $g.CopyFromScreen(0, 0, 0, 0, $img.Size)
+            $img.Save("$etat\$($c.Nom)-vue.jpg", [Drawing.Imaging.ImageFormat]::Jpeg); $g.Dispose(); $img.Dispose(); Stop-Process -Id $p.Id -Force
+        } catch { Dire "   vue $($c.Nom) : $_" }
+    }
     foreach ($c in $lot) { Dire "$($c.Nom) : vu"; Stop-VM $c.Nom -TurnOff -Force; Remove-VM $c.Nom -Force; Remove-Item $c.Vhd -Force }
     Publier
 }
