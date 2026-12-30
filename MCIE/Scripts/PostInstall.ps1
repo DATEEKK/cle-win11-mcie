@@ -923,6 +923,14 @@ Set-McieEffets
 Set-McieVeille
 # Messages de « Sécurité et maintenance » : toutes les cases decochees (Interface.ps1), et pas de notification de sa part
 Set-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.SystemToast.SecurityAndMaintenance' 'Enabled' 0
+# Mise a niveau : apres un redemarrage des mises a jour, Windows peut rouvrir la session du client toute seule mais verrouillee (mot de passe).
+# Les reglages qui suivent se font a l'ecran : on attend qu'elle soit ouverte (30 min au plus, puis on essaie quand meme)
+if ($surPlace) {
+    $sessionPs = (Get-Process -Id $PID).SessionId; $limite = (Get-Date).AddMinutes(30)
+    while ((Get-Process LogonUI -ErrorAction SilentlyContinue | Where-Object SessionId -eq $sessionPs) -and (Get-Date) -lt $limite) {
+        Set-McieProgression 97 97 "Ouvrez la session « $($a.UTILISATEUR) » pour terminer les réglages."; Start-Sleep 5
+    }
+}
 Set-McieProgression 97 97 'Réglage de « Sécurité et maintenance »' 'reglage'
 $r = Invoke-McieInterface 'Messages' 240
 Add-Action 'Messages de securite et maintenance' $r.Ok $r.Detail
