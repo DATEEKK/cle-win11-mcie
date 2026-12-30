@@ -577,7 +577,8 @@ function Get-McieDoublonsBureau($Icones, [switch]$SurPlace) {
 # Icone de Windows (Ce PC, Corbeille) ajoutee par MCIE alors que le client en a un raccourci qui ne peut pas partir (bureau dans OneDrive, arrive
 # apres la premiere ouverture de session) : c'est l'icone de Windows qui est masquee (Icones.ps1 la laisse alors de cote, son raccourci prend sa place).
 function Remove-McieDoublonsBureau([string]$Bureau = [Environment]::GetFolderPath('Desktop'), [string]$Public = [Environment]::GetFolderPath('CommonDesktopDirectory')) {
-    $surPlace = (Get-McieAnswers).MODE -eq 'MISEANIVEAU'
+    # releve du bureau du client present : mise a niveau, meme si les reponses manquent (jamais un raccourci du client pris pour un des notres)
+    $surPlace = (Get-McieAnswers).MODE -eq 'MISEANIVEAU' -or (Test-Path -LiteralPath (Join-Path $McieLogs 'bureau-avant.txt'))
     $n = 0; $icones = @(Get-McieIconesBureau -SurPlace:$surPlace -Bureau $Bureau -Public $Public)
     foreach ($s in @($icones | Where-Object { $_.Systeme -and -not $_.Client })) {
         $sien = @($icones | Where-Object { $_.Client -and -not $_.Systeme -and $_.Cle -eq $s.Cle } | Select-Object -First 1)
