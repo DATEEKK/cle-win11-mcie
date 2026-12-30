@@ -116,3 +116,27 @@ Options, en PowerShell administrateur :
 - Écran noir « Windows Boot Manager », erreur **0xc000000f**, « A required device isn't connected » : le PC a commencé à démarrer sur la clé, puis n'arrive plus à la lire. Retirer la clé et redémarrer si Windows vient d'être copié. Sinon, essayer un autre port USB du PC (à l'arrière, sans rallonge ni hub), puis « Mettre à jour la clé » dans MCIE-CLE : chaque fichier est relu et ceux qui sont abîmés sont remplacés. Si l'erreur revient, changer de clé.
 - Un installeur bloqué n'arrête plus tout : au bout de 20 à 30 minutes (90 pour Office), l'installation continue et le rapport le signale. Une mise à jour Windows bloquée fait redémarrer le PC, et l'installation reprend ; après quatre blocages de ce genre, les mises à jour s'arrêtent là et le rapport sort, marqué PROVISOIRE (à terminer dans Paramètres > Windows Update). Si l'horloge du PC est fausse (pile du BIOS vide), elle est remise à l'heure dès qu'Internet est branché.
 - WinRAR est un logiciel payant pour une utilisation en entreprise.
+
+## Démarrer sur la clé selon la marque du PC
+
+Touches à appuyer plusieurs fois dès l'allumage. Elles changent parfois d'un modèle à l'autre : essayer la suivante si rien ne s'ouvre.
+
+| Marque | Menu de démarrage | BIOS | À savoir |
+|---|---|---|---|
+| Dell | F12 | F2 | Stockage « SATA/NVMe Operation » en **RAID On** au départ (Intel VMD) : la clé a ses pilotes, ne rien changer. Seulement si le disque n'est pas vu : **AHCI/NVMe**. Jamais sur un PC dont on garde Windows (clé de mise à niveau) : écran bleu 0x7B au démarrage suivant |
+| HP | Échap puis F9 | Échap puis F10 (ou F10) | « Secure Boot Violation » : BIOS à jour, puis dans F10 couper « Sure Start Secure Boot Keys Protection » et Secure Boot, remettre les clés Secure Boot d'usine, puis réactiver Secure Boot |
+| Lenovo | F12 ; IdeaPad : bouton Novo | ThinkPad, ThinkCentre : Entrée puis F1 ; IdeaPad : F2 ou bouton Novo | |
+| Asus | Échap (portables), F8 (PC de bureau) | F2 ou Suppr | Sur certains modèles, couper Fast Boot pour que la touche marche. Disque absent malgré les pilotes de la clé : F7 > Advanced > VMD setup menu > Enable VMD controller : **Disabled** (une grappe RAID existante est perdue) |
+| Acer | F12, à activer d'abord : F2 > Main > « F12 Boot Menu » : Enabled | F2 (Suppr sur quelques modèles) | |
+| MSI | F11 | Suppr | BIOS à jour : il apporte les certificats Secure Boot de 2023 (sans eux, la clé « Démarrage pour PC très récent » est refusée) |
+| Gigabyte | F12 | Suppr | |
+| ASRock | F11 | F2 ou Suppr | |
+| Microsoft Surface | PC éteint, clé branchée : maintenir Volume bas, appuyer sur Marche, relâcher Volume bas aux points qui tournent | Volume haut maintenu à l'allumage | Dans l'UEFI : « Enable Boot from USB devices » sur On. Les Surface à processeur ARM ne sont pas prises en charge |
+| PC monté (carte mère seule) | Touche de la marque de la carte mère ci-dessus | | |
+
+- **Aucune touche ne marche** (démarrage rapide de Windows, écran sans logo) : depuis Windows, Paramètres > Système > Récupération > Démarrage avancé > Redémarrer maintenant, puis « Utiliser un périphérique » et la clé USB.
+- **Clé absente du menu** : dans le BIOS, réactiver le démarrage USB (« USB Boot », « Boot from USB », « USB Storage Boot » selon la marque) ; brancher la clé sur un port du PC lui-même, sans hub.
+- **Disque absent** (écran rouge « Aucun disque interne trouvé ») : RAID, RST, Optane ou VMD ne se passe en AHCI qu'en dernier recours, quand la clé n'a pas le pilote. Le PC à installer est effacé de toute façon : sans conséquence pour lui.
+- **Secure Boot** : le certificat Microsoft de 2011 a expiré le 19 octobre 2026. Une clé normale démarre toujours sur les PC qui l'acceptent encore. Un PC qui ne connaît que celui de 2023 la refuse (« Secure Boot Violation », écran rouge ou bleu) : clé « Démarrage pour PC très récent ». À l'inverse, cette clé est refusée par un PC dont le BIOS n'a pas le certificat de 2023 : mettre son BIOS à jour, ou utiliser une clé normale. Désactiver Secure Boot le temps de l'installation reste le dernier recours ; le réactiver ensuite.
+
+Sources : [Dell 000188116](https://www.dell.com/support/kbdoc/000188116) et [000216532](https://www.dell.com/support/kbdoc/000216532), [HP](https://h30434.www3.hp.com/t5/Desktop-Knowledge-Base/Secure-Boot-Violation-Error-on-HP-Commercial-Products/ta-p/9618247), [Asus VMD](https://www.asus.com/support/FAQ/1044458), [Acer F12](https://community.acer.com/en/kb/articles/563), [MSI](https://www.msi.com/faq/11365), [Surface](https://support.microsoft.com/help/4023511), [Microsoft KB5132953](https://support.microsoft.com/help/5132953), [université du Wisconsin](https://kb.wisc.edu/58779) pour les touches.
