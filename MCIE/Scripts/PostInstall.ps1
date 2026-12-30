@@ -132,7 +132,7 @@ function Test-McieALaMain([string]$Nom) {
 }
 # Protection du systeme sur C: (points de restauration), avec la taille de config.ini. A part, 3 minutes au plus : les cliches instantanes (VSS)
 # peuvent attendre sans fin (service occupe, disque lent, pilote de stockage). Pas finie : refaite juste avant le point de restauration.
-function Set-McieProtection {
+function Set-McieProtection([switch]$Dernier) {
     Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore' 'SystemRestorePointCreationFrequency' 0   # pas de limite d'un point par 24 h
     $r = Start-McieAPart -Secondes 180 -Valeurs @{ Max = $cfg.PROTECTION_MAX; SurPlace = [int]$surPlace } -Code {
         Enable-ComputerRestore -Drive 'C:\' -ErrorAction Stop
@@ -145,8 +145,9 @@ function Set-McieProtection {
     }
     $taille = if ($r.Sortie -match '(?m)^TAILLE\|(.*)$') { " ; taille non reglee ($($Matches[1].Trim()))" } else { " (max $($cfg.PROTECTION_MAX))" }
     if ($r.Fini -and $r.Sortie -match '(?m)^FAIT') { Add-Action 'Protection du systeme' $true "Activee sur C:$taille" }
-    elseif (-not $r.Fini) { Add-Action 'Protection du systeme' $false 'Windows n''a pas repondu en 3 min (cliches instantanes occupes) : nouvel essai avant le point de restauration' }
+    elseif (-not $r.Fini) { Add-Action 'Protection du systeme' $false "Windows n'a pas repondu en 3 min (cliches instantanes occupes) : $(if ($Dernier) { 'a activer a la main (Creer un point de restauration)' } else { 'nouvel essai avant le point de restauration' })" }
     else { Add-Action 'Protection du systeme' $false "$($r.Sortie -replace '(?s)^.*ERREUR\|')" }
+    return [bool]$r.Fini   # $false : Windows n'a pas repondu a temps
 }
 
 # ---------------------------------------------------------------- 0. Compte administrateur de secours (Pro)
@@ -322,7 +323,7 @@ try {
 # ---------------------------------------------------------------- 2. Protection du systeme
 Set-McieProgression 2 4 'Protection du système'
 Write-McieLog 'Protection du systeme' ETAPE
-Set-McieProtection
+[void](Set-McieProtection)
 
 # ---------------------------------------------------------------- 3. Activation Windows
 if ($cfg.CLE_WINDOWS) {
@@ -897,8 +898,10 @@ Start-McieEtape 'Point de restauration'
 # avant le rapport). PC coupe ou redemarre deux fois pendant cette etape : elle est laissee de cote, la reprise ne bloque jamais ici.
 if ([int](Read-McieIni $fichierEnCours)['Point de restauration'] -ge 2) {
     Add-Action 'Point de restauration' $false 'Le PC s''est arrete deux fois pendant sa creation : a creer a la main (Panneau de configuration > Recuperation)'
+} elseif (-not @($results | Where-Object { $_.Etape -eq 'Protection du systeme' -and $_.Ok }) -and -not (Set-McieProtection -Dernier)) {
+    # Windows n'a pas repondu non plus pour la protection du systeme : le point de restauration attendrait de meme, 10 minutes pour rien
+    Add-Action 'Point de restauration' $false 'Non cree : Windows ne repondait pas pour la protection du systeme (cliches instantanes) : a creer a la main'
 } else {
-    if (-not @($results | Where-Object { $_.Etape -eq 'Protection du systeme' -and $_.Ok })) { Set-McieProtection }
     Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore' 'SystemRestorePointCreationFrequency' 0   # sinon un seul point par 24 h, sans erreur
     Set-McieEnCours 'Point de restauration'
     $l = Start-McieAPart -SansAttendre -Secondes 600 -Valeurs @{ Description = $cfg.POINT_RESTAURATION } -Code {
