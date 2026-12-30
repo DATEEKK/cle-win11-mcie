@@ -95,14 +95,22 @@ namespace Mcie
             else if (p.Build < 10240 || (client != "" && client != "Client")) non.Add("Ce mode est prévu pour Windows 10. Ce PC a : " + (p.Windows != "" ? p.Windows : "un autre système") + ".");
             else
             {
-                if (Lire("PROCESSEUR", () => Machine(@"SYSTEM\CurrentControlSet\Control\Session Manager\Environment", "PROCESSOR_ARCHITECTURE")) != "AMD64") non.Add("Ce Windows 10 n'est pas en 64 bits. Il faut une installation complète avec la clé.");
+                var archi = Lire("PROCESSEUR", () => Machine(@"SYSTEM\CurrentControlSet\Control\Session Manager\Environment", "PROCESSOR_ARCHITECTURE"));
+                if (archi == "ARM64") non.Add("Ce PC a un processeur ARM : la clé ne contient que Windows 11 pour processeurs Intel et AMD (64 bits). Rien n'est possible avec la clé sur ce PC.");
+                else if (archi != "AMD64") non.Add("Ce Windows 10 n'est pas en 64 bits. Il faut une installation complète avec la clé.");
                 else if (cle.Index(p.Edition) == 0)
                     non.Add(p.Edition == "Core" || p.Edition == "Professional" ? "Cette clé ne contient pas Windows 11 " + p.NomEdition + ". Recréez-la avec MCIE-CLE, bloc « Mise à niveau »."
-                        : "L'édition de ce Windows (" + p.Edition + ") n'est pas prise en charge : seulement Pro et Famille.");
+                        : "L'édition de ce Windows 10 (" + NomEditionAutre(p.Edition) + ") n'est pas sur la clé, qui n'a que Pro et Famille : Microsoft ne garde les logiciels que vers la même édition. Il faut une installation complète avec la clé.");
+                // Les scripts de la suite travaillent dans C:\MCIE
+                if (!Essai && !string.Equals(Path.GetPathRoot(Environment.SystemDirectory), @"C:\", StringComparison.OrdinalIgnoreCase)) non.Add("Windows n'est pas sur le disque C: de ce PC : la mise à niveau avec la clé n'est pas prévue pour ce cas.");
                 if (Lire("LANGUE", () => GetSystemDefaultUILanguage().ToString("X4")) != "040C") non.Add("Windows n'a pas été installé en français sur ce PC : Microsoft refuse alors de garder les logiciels avec une clé en français.");
                 var session = Lire("OUVERTE", () => InfoSession(7) + "\\" + InfoSession(5));
-                if (session.Length > 1 && !session.Equals(p.Compte, StringComparison.OrdinalIgnoreCase))
+                // Compare par SID quand c'est possible : un compte Microsoft ou de domaine n'a pas toujours le meme nom des deux cotes
+                if (session.Length > 1 && !session.Equals(p.Compte, StringComparison.OrdinalIgnoreCase) && Lire("OUVERTE_SID", () => new NTAccount(session).Translate(typeof(SecurityIdentifier)).Value) != p.Sid)
                     non.Add("La session « " + session.Substring(session.LastIndexOf('\\') + 1) + " » n'est pas administrateur. Passez ce compte en administrateur le temps de la migration, fermez puis rouvrez sa session, et relancez.");
+                // Strategie d'entreprise (GPO) : elle passe avant le « -ExecutionPolicy Bypass » des scripts de la mise a niveau, qui ne se lanceraient pas
+                var strategie = Lire("STRATEGIE_PS", () => Machine(@"SOFTWARE\Policies\Microsoft\Windows\PowerShell", "ExecutionPolicy") + " " + Utilisateur(@"SOFTWARE\Policies\Microsoft\Windows\PowerShell", "ExecutionPolicy"));
+                if (Regex.IsMatch(strategie, @"\b(AllSigned|Restricted)\b", RegexOptions.IgnoreCase)) non.Add("Une stratégie de l'entreprise (GPO) interdit les scripts PowerShell de la clé sur ce PC (" + strategie.Trim() + "). Faites-la lever pour ce PC le temps de la migration, puis relancez.");
                 var redemarrage = Lire("REDEMARRAGE", Redemarrage);
                 if (redemarrage == "oui") non.Add("Windows attend un redémarrage pour finir une mise à jour. Redémarrez le PC (« Redémarrer », pas « Arrêter »), puis relancez.");
                 else if (redemarrage == "ancien") p.ASavoir.Add("Windows réclame encore un redémarrage déjà fait : la mise à niveau est tentée quand même.");
@@ -122,6 +130,8 @@ namespace Mcie
             double ram; if (double.TryParse(Lire("RAM", () => { var o = Wmi(@"root\cimv2", "SELECT TotalVisibleMemorySize FROM Win32_OperatingSystem").First(); return (Convert.ToInt64(o["TotalVisibleMemorySize"]) / 1048576).ToString(); }), out ram) && ram < 3) materiel.Add("moins de 4 Go de mémoire");
             if (p.Build >= 19041 && Lire("SSE42", () => IsProcessorFeaturePresent(38) ? "oui" : "non") == "non") materiel.Add("processeur trop ancien");
             if (materiel.Count > 0) p.ASavoir.Add("Ce PC ne remplit pas tout ce que demande Windows 11 (" + string.Join(", ", materiel) + ") : l'installateur de Microsoft peut le refuser. Rien n'est alors modifié.");
+            // Avant Windows 10 2004 (build 19041), l'installateur de Microsoft refuse parfois de garder les logiciels
+            if (p.Build >= 10240 && p.Build < 19041 && non.Count == 0) p.ASavoir.Add("Windows 10 ancien (" + p.Windows + ") : si l'installateur de Microsoft refuse, mettez d'abord Windows 10 à jour (version 22H2) par Windows Update, puis relancez.");
             if (Lire("BITLOCKER", () => Wmi(@"root\cimv2\Security\MicrosoftVolumeEncryption", "SELECT ProtectionStatus FROM Win32_EncryptableVolume WHERE DriveLetter='C:'").Any(v => Convert.ToInt32(v["ProtectionStatus"]) == 1) ? "oui" : "") == "oui")
                 p.ASavoir.Add("Le disque est chiffré par BitLocker : ayez la clé de récupération sous la main.");
             if (Lire("ANYDESK", () => CleLa(@"SYSTEM\CurrentControlSet\Services\AnyDesk") ? "oui" : "") == "oui") p.AnyDesk = true;
@@ -133,11 +143,27 @@ namespace Mcie
             p.Bitdefender = programmes.Any(x => x.IndexOf("Bitdefender", StringComparison.OrdinalIgnoreCase) >= 0);
             if (Lire("WORD", () => Machine(@"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Winword.exe", "")) != "") p.Bureautique = "Office";
             else if (programmes.Any(x => Regex.IsMatch(x, @"^LibreOffice \d"))) p.Bureautique = "LibreOffice";
-            var antivirus = Lire("ANTIVIRUS", () => string.Join(", ", Wmi(@"root\SecurityCenter2", "SELECT displayName FROM AntiVirusProduct").Select(x => Convert.ToString(x["displayName"])).Where(x => !Regex.IsMatch(x, "Windows Defender|Microsoft Defender|Bitdefender", RegexOptions.IgnoreCase)).Distinct()));
+            var antivirus = Lire("ANTIVIRUS", () => string.Join(", ", Wmi(@"root\SecurityCenter2", "SELECT displayName FROM AntiVirusProduct").Select(x => Convert.ToString(x["displayName"])).Where(x => !Regex.IsMatch(x, "Windows Defender|Microsoft Defender|Bitdefender Endpoint Security", RegexOptions.IgnoreCase)).Distinct()));
             p.AutreAntivirus = antivirus;
             if (cle.CompteSecours != "") p.SessionSecours = Lire("SECOURS", () => { try { new NTAccount(Environment.MachineName, cle.CompteSecours).Translate(typeof(SecurityIdentifier)); return "oui"; } catch (IdentityNotMappedException) { return ""; } }) == "oui";
             AnalyserFond(p);
             return p;
+        }
+        static string NomEditionAutre(string e)
+        {
+            switch (e)
+            {
+                case "CoreSingleLanguage": return "Famille Langue unique";
+                case "CoreN": return "Famille N";
+                case "CoreCountrySpecific": return "Famille Chine";
+                case "ProfessionalN": return "Pro N";
+                case "ProfessionalWorkstation": return "Pro pour les stations de travail";
+                case "ProfessionalEducation": return "Pro Éducation";
+                case "Education": case "EducationN": return "Éducation";
+                case "Enterprise": case "EnterpriseN": case "EnterpriseS": case "EnterpriseSN": return "Entreprise";
+                case "": return "inconnue";
+                default: return e;
+            }
         }
         static List<string> Programmes()
         {
@@ -222,6 +248,9 @@ namespace Mcie
             Racine = racine; Mcie = Path.Combine(racine, "MCIE"); Windows = Path.Combine(racine, "Windows11");
             if (!File.Exists(Path.Combine(Mcie, "config.ini")) || !File.Exists(Path.Combine(Mcie, "Scripts", "MiseANiveau.ps1")) || !File.Exists(Path.Combine(Windows, "setup.exe")) || ImageWindows == null)
             { Manques.Add("Ce programme se lance depuis une clé de mise à niveau MCIE. Des fichiers manquent ici : recréez-la avec MCIE-CLE, bloc « Mise à niveau »."); return; }
+            // Copie de la cle sur le disque du PC : il faudrait « retirer la cle » sans fin, et C:\MCIE serait efface en meme temps que copie
+            if (!Poste.Essai && string.Equals(Path.GetPathRoot(Path.GetFullPath(racine)), Path.GetPathRoot(Environment.SystemDirectory), StringComparison.OrdinalIgnoreCase))
+            { Manques.Add("Lancez ce programme depuis la clé USB de mise à niveau, pas depuis une copie sur le disque de Windows."); return; }
             var c = Lire(Path.Combine(Mcie, "config.ini"));
             CompteSecours = Val(c, "COMPTE_ADMIN2"); MotSecours = Val(c, "MDP_ADMIN2"); ServeurGlpi = Val(c, "GLPI_SERVEUR"); CleOffice = Val(c, "CLE_OFFICE2021");
             // Fichier fait par CREER-CLE, jamais copie sur les PC : editions de Windows de la cle, lien Bitdefender des particuliers

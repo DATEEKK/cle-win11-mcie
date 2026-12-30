@@ -195,6 +195,18 @@ if ($env:WINDIR -and (Test-Path $csc)) {
         try { Add-Type -IgnoreWarnings -ReferencedAssemblies System.Windows.Forms, System.Drawing -Path $sources } catch { $err = @("$($_.Exception.Message)") }
         Resultat "Compilation de $($f -join ' ')" $err
     }
+    # C# de Icones.ps1 (compile par Add-Type sur le PC du client) ; mise a niveau : les icones ajoutees ne vont jamais sur une icone du client
+    [IO.File]::WriteAllText("$sortie\Icones.cs", [regex]::Match((Lire 'MCIE\Scripts\Icones.ps1'), "(?s)-TypeDefinition @'\r?\n(.*?)\r?\n'@").Groups[1].Value)
+    $texte = & $csc /nologo /target:library "/out:$sortie\Icones.dll" /r:System.Windows.Forms.dll /r:System.Drawing.dll "$sortie\Icones.cs"
+    Resultat 'Compilation du C# de Icones.ps1' @(if ($LASTEXITCODE) { $texte | Where-Object { $_ -match 'error' } })
+    if (-not $LASTEXITCODE) {
+        Add-Type -Path "$sortie\Icones.dll"
+        $pt = { param($x, $y) $p = New-Object McPoint; $p.X = $x; $p.Y = $y; $p }
+        $places = [Collections.Generic.List[McPoint]]::new(); foreach ($c in (0, 0), (0, 1), (1, 0)) { $places.Add((& $pt $c[0] $c[1])) }
+        $vide = [Collections.Generic.List[McPoint]]::new(); $client = [Collections.Generic.List[McPoint]]::new(); $client.Add((& $pt 4 905))
+        $d = @([McieIcones]::Decalage($places, $vide, (& $pt 0 800), (& $pt 75 100), 20), [McieIcones]::Decalage($places, $client, (& $pt 0 800), (& $pt 75 100), 20), [McieIcones]::Decalage($places, $client, (& $pt 0 800), (& $pt 75 100), 2))
+        Resultat 'Mise a niveau : icones ajoutees a cote de celles du client' @(if ("$d" -ne '0 1 -1') { "places obtenues : $d (attendu : 0 1 -1)" })
+    }
     Remove-Item $sortie -Recurse -Force -ErrorAction SilentlyContinue
 }
 if ($script:ko) { Write-Host "`n$script:ko probleme(s)" -ForegroundColor Red; exit 1 }

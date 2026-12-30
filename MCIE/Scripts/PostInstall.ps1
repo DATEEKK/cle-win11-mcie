@@ -164,6 +164,8 @@ function Install-McieMsi([string]$Fichier, [string]$Options) {
 # Chrome installe par MCIE : premier lancement fait ici (moteur Google, AdBlock visible). Jamais dans le Chrome qu'un client avait deja.
 # Fait pendant l'installation d'Office s'il y a deja Internet. -Dernier : a la fin, seulement si ce n'est pas encore bon.
 function Set-McieChromePret([switch]$Dernier) {
+    # Mise a niveau : seulement si Chrome vient d'etre installe par la cle (un PC deja installe par MCIE a aussi la regle AdBlock, dans le Chrome du client)
+    if ($surPlace -and -not @($results | Where-Object { $_.Etape -eq 'Google Chrome' -and $_.Ok -and $_.Detail -like 'installeur*' })) { return }
     if (-not (Test-McieChromeRegle) -or -not (Test-McieInstalle 'Google Chrome') -or @($results | Where-Object { $_.Etape -eq 'Google Chrome' -and $_.Ok -and $_.Detail -notlike 'installeur*' -and $_.Detail -notlike 'deja*' })) { return }
     Set-McieProgression $script:pctMax $script:pctMax 'Réglage de Google Chrome' 'reglage'
     $r = Invoke-McieInterface 'Chrome' 180
@@ -931,6 +933,14 @@ Set-McieEffets
 Set-McieVeille
 # Messages de « Sécurité et maintenance » : toutes les cases decochees (Interface.ps1), et pas de notification de sa part
 Set-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.SystemToast.SecurityAndMaintenance' 'Enabled' 0
+# Mise a niveau : apres un redemarrage des mises a jour, Windows peut rouvrir la session du client toute seule mais verrouillee (mot de passe).
+# Les reglages qui suivent se font a l'ecran : on attend qu'elle soit ouverte (30 min au plus, puis on essaie quand meme)
+if ($surPlace) {
+    $sessionPs = (Get-Process -Id $PID).SessionId; $limite = (Get-Date).AddMinutes(30)
+    while ((Get-Process LogonUI -ErrorAction SilentlyContinue | Where-Object SessionId -eq $sessionPs) -and (Get-Date) -lt $limite) {
+        Set-McieProgression 97 97 "Ouvrez la session « $($a.UTILISATEUR) » pour terminer les réglages."; Start-Sleep 5
+    }
+}
 Set-McieProgression 97 97 'Réglage de « Sécurité et maintenance »' 'reglage'
 $r = Invoke-McieInterface 'Messages' 240
 Add-Action 'Messages de securite et maintenance' $r.Ok $r.Detail
@@ -969,9 +979,11 @@ Start-McieEtape '#FIN'
 & "$PSScriptRoot\Verify.ps1"
 if ($cfg.EDITION -eq 'Famille') { Remove-McieWifi $cfg.WIFI_SSID }   # plus besoin d'Internet : le PC part chez le client sans le Wi-Fi de l'atelier
 Unregister-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Confirm:$false -ErrorAction SilentlyContinue
-# Icones rangees en dernier : la resolution de l'ecran est definitive. Mise a niveau : le bureau du client garde son rangement
-if (-not $surPlace) {
-    $p = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList "-NoProfile -ExecutionPolicy Bypass -STA -File `"$PSScriptRoot\Icones.ps1`""
+# Icones rangees en dernier : la resolution de l'ecran est definitive. Mise a niveau : les icones du client restent ou elles sont, seules celles
+# ajoutees (Ce PC, Documents, Telechargements, Corbeille, nos logiciels) sont rangees de la meme facon, sur des places libres (releve fait sous Windows 10)
+$releveBureau = Join-Path $McieLogs 'bureau-avant.txt'
+if (-not $surPlace -or (Test-Path -LiteralPath $releveBureau)) {
+    $p = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList ("-NoProfile -ExecutionPolicy Bypass -STA -File `"$PSScriptRoot\Icones.ps1`"" + $(if ($surPlace) { " -Avant `"$releveBureau`"" }))
     [void]$p.WaitForExit(60000)
 }
 Set-McieProgression 100 100 'Terminé'

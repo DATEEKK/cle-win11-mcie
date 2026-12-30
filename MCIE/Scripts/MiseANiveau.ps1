@@ -30,6 +30,13 @@ switch ($Etape) {
                 Set-Content -LiteralPath (Join-Path $McieLogs 'attendu.ini') -Encoding UTF8 -ErrorAction Stop
             Get-McieEtatClient | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $McieEtatAvant -Encoding UTF8 -ErrorAction Stop
             Get-Demarrage | Set-Content -LiteralPath $demarrage -Encoding ASCII -ErrorAction Stop
+            # Icones du bureau du client : a la fin, seules celles ajoutees par MCIE sont rangees (Icones.ps1). Sans ce releve, rien n'est range
+            $releve = Join-Path $McieLogs 'bureau-avant.txt'
+            Remove-Item -LiteralPath $releve -Force -ErrorAction SilentlyContinue
+            try {
+                $p = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList "-NoProfile -ExecutionPolicy Bypass -STA -File `"$PSScriptRoot\Icones.ps1`" -Releve `"$releve`""
+                if (-not $p.WaitForExit(90000)) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; Remove-Item -LiteralPath $releve -Force -ErrorAction SilentlyContinue }
+            } catch { Write-McieLog "Releve des icones du bureau : $_" }
             # Reglage documente par Microsoft : accepte un processeur hors liste ou un TPM 1.2 (deja pose par les cles MCIE)
             Set-McieReg 'HKLM:\SYSTEM\Setup\MoSetup' 'AllowUpgradesWithUnsupportedTPMOrCPU' 1
             $dossier = Join-Path $McieRoot 'MiseANiveau'
