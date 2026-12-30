@@ -125,7 +125,7 @@ namespace Mcie
             // Processeur hors liste : accepte (reglage documente par Microsoft). Sans TPM ou en mode BIOS, l'installateur de Microsoft peut refuser.
             var materiel = new List<string>();
             var tpm = Lire("TPM", () => { var t = Wmi(@"root\cimv2\Security\MicrosoftTpm", "SELECT SpecVersion FROM Win32_Tpm").FirstOrDefault(); return t == null ? "aucun" : Convert.ToString(t["SpecVersion"]); });
-            if (tpm == "aucun" || tpm == "") materiel.Add("pas de puce TPM active");
+            if (tpm == "aucun" || tpm == "") materiel.Add("pas de puce TPM active, souvent à activer dans le BIOS sous le nom Intel PTT ou AMD fTPM");
             if (Lire("UEFI", () => CleLa(@"SYSTEM\CurrentControlSet\Control\SecureBoot\State") ? "oui" : "non") == "non") materiel.Add("démarrage en mode BIOS");
             double ram; if (double.TryParse(Lire("RAM", () => { var o = Wmi(@"root\cimv2", "SELECT TotalVisibleMemorySize FROM Win32_OperatingSystem").First(); return (Convert.ToInt64(o["TotalVisibleMemorySize"]) / 1048576).ToString(); }), out ram) && ram < 3) materiel.Add("moins de 4 Go de mémoire");
             if (p.Build >= 19041 && Lire("SSE42", () => IsProcessorFeaturePresent(38) ? "oui" : "non") == "non") materiel.Add("processeur trop ancien");
