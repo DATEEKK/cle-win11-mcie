@@ -867,9 +867,10 @@ if (-not $surPlace -and $a.OFFICE -eq '365' -and -not $officeRate -and $exeWord 
     try { Save-McieReprise 1 $(if ($a.POWERSHELL -eq 'OUI') { 'fait' } else { "$($etat.POWERSHELL)" }) } catch { Write-McieLog "Reprise automatique indisponible : $_" ERREUR }
     try {
         $limite = (Get-Date).AddHours(2); $limiteReseau = (Get-Date).AddMinutes(10)
-        $vu = $false; $relance = $false; $ferme = $null
+        $vu = $false; $relance = $false; $ferme = $null; $sansLicence = $null
         while (-not $statut) {
-            if ((Get-McieCompte365).Connecte) { $statut = 'CONNECTE'; if ($lance) { Start-Sleep 10 }; break }   # Office finit d'enregistrer le compte
+            $lu = Get-McieCompte365
+            if ($lu.Connecte) { $statut = 'CONNECTE'; if ($lance) { Start-Sleep 10 }; break }   # Office finit d'enregistrer le compte
             if (Test-Path $passer365) { $statut = 'PASSE'; $detail = 'passe par le technicien'; break }
             if ((Get-Date) -gt $limite) { $statut = 'DELAI'; $detail = 'pas de connexion au bout de 2 h'; break }
             if (-not $lance) {
@@ -882,7 +883,13 @@ if (-not $surPlace -and $a.OFFICE -eq '365' -and -not $officeRate -and $exeWord 
                 # Sans ecran de progression, personne ne verrait la demande
                 elseif ((Get-Date) -gt $limiteReseau -or -not $ecranProgression -or $ecranProgression.HasExited) { $statut = 'SANS_INTERNET'; $detail = 'pas d''Internet'; break }
                 else { Set-McieProgression 96 96 'Pas d''Internet : branchez un câble pour connecter Microsoft 365' 'office' }
-            } elseif (Get-Process WINWORD -ErrorAction SilentlyContinue) { $vu = $true; $ferme = $null }
+            } elseif (Get-Process WINWORD -ErrorAction SilentlyContinue) {
+                $vu = $true; $ferme = $null
+                # Compte connecte, mais toujours pas de licence au bout d'une minute (pas d'abonnement, ou d'un autre type) : le bandeau le dit
+                if (-not ($lu.Comptes -and -not $lu.Licences)) { $sansLicence = $null }
+                elseif (-not $sansLicence) { $sansLicence = Get-Date }
+                elseif (((Get-Date) - $sansLicence).TotalSeconds -ge 60) { Set-McieProgression 96 96 'Compte connecté, mais sans licence Microsoft 365' 'office' }
+            }
             elseif ($vu) {
                 # Word ferme : la licence peut encore s'ecrire quelques secondes, puis l'installation continue
                 if (-not $ferme) { $ferme = Get-Date } elseif (((Get-Date) - $ferme).TotalSeconds -ge 15) { $statut = 'FERME'; $detail = 'Word ferme sans connexion'; break }
