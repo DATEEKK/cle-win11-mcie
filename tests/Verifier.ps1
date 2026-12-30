@@ -114,13 +114,14 @@ Resultat 'Rien de ce que Windows retire' @(foreach ($f in $fichiers | Where-Obje
 Resultat 'Mise a jour refusee puis reprise' @(& {
     $arbre = [Management.Automation.Language.Parser]::ParseFile((Join-Path $repo ('MCIE\Scripts\Common.ps1' -replace '\\', [IO.Path]::DirectorySeparatorChar)), [ref]$null, [ref]$null)
     . ([scriptblock]::Create(($arbre.FindAll({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Install-McieMaj' }, $true) | Select-Object -First 1).Extent.Text))
-    function Write-McieLog { }; function Add-McieEssai { }; function Start-McieGarde { }; function Stop-McieGarde { }
+    function Write-McieLog { }; function Add-McieEssai { }; function Start-McieGarde { }; function Stop-McieGarde { }; function Test-McieGardeEpuisee { [bool]$etat.Epuisee }
     function Start-Sleep { $etat.Attente++ }
     function New-Object { param([string]$ComObject) if ($ComObject -like '*SystemInfo') { [pscustomobject]@{ RebootRequired = $etat.Redemarrer } } else { [pscustomobject]@{} | Add-Member ScriptMethod Add { param($m) 0 } -PassThru } }
     $occupe = -2145124330; $refus = -2147024891
     foreach ($cas in @(@{ Nom = 'occupe deux fois'; Suite = $occupe, $occupe, 0; Voulu = 'True False 3 essais 2 attentes' }, @{ Nom = 'redemarrage attendu'; Suite = @($occupe); Redemarrer = $true; Voulu = 'False True 1 essais 0 attentes' },
-            @{ Nom = 'toujours occupe'; Suite = @($occupe) * 30; Voulu = 'False False 19 essais 18 attentes' }, @{ Nom = 'vraie erreur'; Suite = $refus, 0; Voulu = 'False False 1 essais 0 attentes' })) {
-        $etat = @{ N = 0; Attente = 0; Redemarrer = [bool]$cas.Redemarrer; Suite = @($cas.Suite) }
+            @{ Nom = 'toujours occupe'; Suite = @($occupe) * 30; Voulu = 'False False 19 essais 18 attentes' }, @{ Nom = 'vraie erreur'; Suite = $refus, 0; Voulu = 'False False 1 essais 0 attentes' },
+            @{ Nom = 'garde-temps epuise (4 blocages) : rien n''est lance, rien n''attend'; Suite = @(0); Epuisee = $true; Voulu = 'False False 0 essais 0 attentes' })) {
+        $etat = @{ N = 0; Attente = 0; Redemarrer = [bool]$cas.Redemarrer; Suite = @($cas.Suite); Epuisee = [bool]$cas.Epuisee }
         $installeur = [pscustomobject]@{ Updates = $null; ForceQuiet = $false } | Add-Member ScriptMethod Install {
             $h = $etat.Suite[$etat.N]; $etat.N++
             [pscustomobject]@{ ResultCode = $(if ($h) { 4 } else { 2 }); RebootRequired = $false; H = $h } | Add-Member ScriptMethod GetUpdateResult { param($i) [pscustomobject]@{ HResult = $this.H } } -PassThru
