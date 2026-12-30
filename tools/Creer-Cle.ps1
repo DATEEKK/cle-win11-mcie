@@ -479,15 +479,17 @@ function Copy-Fichiers([object[]]$Liste, [string]$Libelle, [double]$De, [double]
 function Get-GrosFichier([string]$Url, [string]$Cible, [double]$Octets, [string]$Libelle, [double]$De, [double]$A, [int]$Patience = 600) {
     Remove-Item $Cible -Force -ErrorAction SilentlyContinue
     $job = Start-BitsTransfer -Source $Url -Destination $Cible -DisplayName $Libelle -Priority Foreground -Asynchronous
-    $fini = $false; $arret = 0; $chrono = [Diagnostics.Stopwatch]::StartNew()
+    $fini = $false; $arret = 0; $avant = -1.0; $chrono = [Diagnostics.Stopwatch]::StartNew()
     try {
         while ($true) {
             $job = Get-BitsTransfer -JobId $job.JobId
             $etat = "$($job.JobState)"
             if ($etat -eq 'Transferred') { break }
             if ($etat -in 'Error', 'Cancelled') { throw "téléchargement interrompu : $($job.ErrorDescription)" }
-            if ($etat -eq 'TransientError') { $arret++; if ($arret -gt $Patience) { throw "téléchargement impossible : $($job.ErrorDescription)" } } else { $arret = 0 }
             $fait = [double]$job.BytesTransferred
+            # Rien recu pendant $Patience secondes, quel que soit l'etat : BITS peut rester "Queued" ou "Connecting" sans erreur (connexion limitee, proxy)
+            if ($etat -eq 'TransientError' -or $fait -le $avant) { $arret++; if ($arret -gt $Patience) { throw "téléchargement impossible : $(if ($job.ErrorDescription) { $job.ErrorDescription } else { "rien reçu depuis $Patience s ($etat)" })" } } else { $arret = 0 }
+            $avant = $fait
             $vitesse = $fait / [math]::Max($chrono.Elapsed.TotalSeconds, 1.0)
             $detail = if ($arret -gt 5) { 'Connexion perdue, nouvel essai...' } else { '{0:N2} Go sur {1:N2} Go - {2:N0} Mo/s - reste {3}' -f ($fait / 1GB), ($Octets / 1GB), ($vitesse / 1MB), (Format-Duree (($Octets - $fait) / [math]::Max($vitesse, 1.0))) }
             $frac = [math]::Min(1.0, $fait / [math]::Max($Octets, 1.0))
@@ -908,7 +910,22 @@ if ($prete -or ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.imag
             # L'ancien fichier n'est remplace qu'une fois le nouveau telecharge et verifie
             $neufEsd = "$esd.neuf"
             Step 'Téléchargement de Windows 11' windows 0 0.92
-            Get-GrosFichier $file.FilePath $neufEsd ([double]$file.Size) 'Téléchargement de Windows 11' (Get-Pct windows 0) (Get-Pct windows 0.92)
+            try { Get-GrosFichier $file.FilePath $neufEsd ([double]$file.Size) 'Téléchargement de Windows 11' (Get-Pct windows 0) (Get-Pct windows 0.92) }
+            catch {
+                # BITS arrete ou bloque sur ce PC (service desactive par un outil de nettoyage, proxy) : curl de Windows, qui reprend apres une coupure
+                $curlWin = "$env:SystemRoot\System32\curl.exe"
+                if ("$_" -eq 'ANNULE' -or -not (Test-Path $curlWin)) { throw }
+                Write-Host "BITS : $_, telechargement par curl" -ForegroundColor Yellow
+                Step 'Téléchargement de Windows 11' windows 0 0.92 $neufEsd ([double]$file.Size)
+                Remove-Item $neufEsd -Force -ErrorAction SilentlyContinue
+                for ($essai = 1; $true; $essai++) {
+                    $dl = Start-Process $curlWin -ArgumentList "--location --fail --silent --show-error --continue-at - --speed-limit 1024 --speed-time 120 --output `"$neufEsd`" `"$($file.FilePath)`"" -WindowStyle Hidden -PassThru; $null = $dl.Handle   # sans cela, ExitCode reste vide en PowerShell 5.1
+                    try { while (-not $dl.HasExited) { Test-Annulation; Start-Sleep 1 } } finally { if (-not $dl.HasExited) { try { $dl.Kill() } catch { } } }
+                    if ($dl.ExitCode -eq 0) { break }
+                    if ($essai -ge 5) { throw "Téléchargement de Windows impossible (curl code $($dl.ExitCode)). Vérifiez la connexion Internet, puis réessayez." }
+                    Write-Host "curl code $($dl.ExitCode), nouvel essai dans 10 s"; Start-Sleep 10
+                }
+            }
             Step 'Vérification du fichier téléchargé' windows 0.92 1
             if ((Get-FileHash $neufEsd -Algorithm $algo).Hash -ne $expected) { Remove-Item $neufEsd -Force; throw 'Fichier Windows corrompu (empreinte incorrecte), recommencez.' }
             Write-Host 'Empreinte correcte.' -ForegroundColor Green
