@@ -485,8 +485,8 @@ function Get-McieCibleRaccourci([string]$Chemin) {
             $cible = $msi[1]; $r.Cle = ''   # programme lisible : meme cle qu'un raccourci ordinaire vers lui (copie a la main d'un ancien PC)
         } elseif ($cible -like "$env:SystemRoot\Installer\*") { return $r }   # raccourci d'installeur illisible : jamais pris pour un doublon
         if (-not $cible) {
-            # raccourci vers Ce PC, la Corbeille... (pas de chemin) : son nom d'analyse « ::{...} »
-            $cible = "$((New-Object -ComObject Shell.Application).NameSpace((Split-Path -LiteralPath $Chemin)).ParseName((Split-Path -LiteralPath $Chemin -Leaf)).GetLink.Target.Path)"
+            # raccourci vers Ce PC, la Corbeille... (pas de chemin) : son nom d'analyse « ::{...} » (Split-Path n'accepte pas -LiteralPath avec -Leaf)
+            $cible = "$((New-Object -ComObject Shell.Application).NameSpace([IO.Path]::GetDirectoryName($Chemin)).ParseName([IO.Path]::GetFileName($Chemin)).GetLink.Target.Path)"
         }
         $local = $cible -match '^[a-zA-Z]:\\' -and $cible.Substring(0, 2) -eq $env:SystemDrive
         if ($local) { $r.Vivant = Test-Path -LiteralPath $cible }

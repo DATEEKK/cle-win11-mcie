@@ -247,14 +247,20 @@ Resultat 'Icones du bureau sans doublon' @(& {
                     @($public, 'Adobe Acrobat', "$essai\Acrobat.exe", ''), @($bureau, 'Acrobat Reader DC', "$env:SystemDrive\Program Files (x86)\MCIE-absent\Reader\AcroRd32.exe", ''))) {
                 $l = $wsh.CreateShortcut((Join-Path $r[0] "$($r[1]).lnk")); $l.TargetPath = $r[2]; $l.Arguments = $r[3]; $l.Save()
             }
+            # Ce PC glisse sur le bureau depuis l'Explorateur : raccourci sans chemin (lu par son nom d'analyse), s'il a pu etre fait ainsi
+            try { $l = $wsh.CreateShortcut((Join-Path $bureau 'Ce PC glisse.lnk')); $l.TargetPath = '::{20D04FE0-3AEA-1069-A2D8-08002B30309D}'; $l.Save() } catch { }
+            $glisse = (Test-Path (Join-Path $bureau 'Ce PC glisse.lnk')) -and -not $wsh.CreateShortcut((Join-Path $bureau 'Ce PC glisse.lnk')).TargetPath
+            if (-not $glisse) { Remove-Item (Join-Path $bureau 'Ce PC glisse.lnk') -ErrorAction SilentlyContinue }
             $icones = @(Get-McieIconesBureau -Bureau $bureau -Public $public)
             $lu = @{}; foreach ($i in $icones) { $lu[$i.Nom] = "$($i.Cle) $($i.Vivant)" }
             if ($lu['Bloc-notes'] -ne $lu['Notepad'] -or $lu['Bloc-notes'] -notlike '*\notepad.exe| True') { "vrais raccourcis Bloc-notes et Notepad lus : $($lu['Bloc-notes']) / $($lu['Notepad'])" }
             if ($lu['Ce PC'] -ne "$cePC True") { "vrai raccourci vers Ce PC lu : $($lu['Ce PC'])" }
+            if ($glisse -and $lu['Ce PC glisse'] -ne "$cePC True") { "raccourci Ce PC sans chemin lu : $($lu['Ce PC glisse'])" }
             if ($lu['Ancien'] -notlike '* False') { "vrai raccourci d'un ancien PC lu : $($lu['Ancien'])" }
             if ($lu['Dossier'] -notlike 'dossier|*\system32 True') { "vrai raccourci vers un dossier lu : $($lu['Dossier'])" }
             $partis = @(Select-McieDoublonsBureau $icones | ForEach-Object Nom | Sort-Object) -join ', '
-            if ($partis -ne 'Acrobat Reader DC, Ancien, Ce PC, Notepad') { "vrais raccourcis : $partis retires (attendu : Acrobat Reader DC, Ancien, Ce PC, Notepad)" }
+            $attendu = "Acrobat Reader DC, Ancien, Ce PC, $(if ($glisse) { 'Ce PC glisse, ' })Notepad"
+            if ($partis -ne $attendu) { "vrais raccourcis : $partis retires (attendu : $attendu)" }
         }
     } finally { $env:USERPROFILE = $profil; Remove-Item $essai -Recurse -Force -ErrorAction SilentlyContinue }
 })
