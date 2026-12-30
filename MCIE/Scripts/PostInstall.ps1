@@ -695,6 +695,54 @@ function Install-McieBitdefender {
     } catch { Add-Action 'Bitdefender' $false "$_" }
     Remove-Item -LiteralPath $dossier -Recurse -Force -ErrorAction SilentlyContinue
 }
+# Microsoft Defender (definitions et plateforme) : a part, en arriere-plan, 10 minutes au plus. Dans la boucle, une de ses mises a jour a bloque
+# 15 minutes une installation Famille : des que le reseau revient, Defender se met deja a jour tout seul et analyse ce qui vient d'etre installe.
+# D'abord par Windows Update, sinon directement aupres de Microsoft (MpCmdRun). Rien ne l'attend ; pas finie a temps : Windows la termine tout
+# seul ensuite, ce n'est pas une erreur. Jamais desactive : un autre antivirus (Bitdefender) le met lui-meme en veille, il n'y a alors rien a faire.
+function Start-McieDefender {
+    Start-McieAPart -SansAttendre -Secondes 600 -Valeurs @{ Motif = $McieMotifDefender } -Code {
+        $etat = { try { $m = Get-MpComputerStatus -ErrorAction Stop; "$($m.AMRunningMode)|$($m.AntivirusSignatureVersion)|$($m.AMProductVersion)|$([int]$m.AntivirusSignatureAge)" } catch { 'absent|||' } }
+        $avant = & $etat; "AVANT|$avant"
+        if ($avant -notmatch '^Normal') { "VEILLE|$avant"; return }   # remplace par un autre antivirus
+        try {
+            $session = New-Object -ComObject Microsoft.Update.Session; $session.ClientApplicationID = 'MCIE'
+            $trouvees = $session.CreateUpdateSearcher().Search("IsInstalled=0 and IsHidden=0 and Type='Software'")
+            # Definitions d'abord, plateforme ensuite
+            foreach ($u in @(@($trouvees.Updates) | Where-Object { "$(@($_.KBArticleIDs) -join ' ') $($_.Title)" -match $Motif } | Sort-Object { "$(@($_.KBArticleIDs) -join ' ')" -match '4052623' })) {
+                if (-not $u.EulaAccepted) { $u.AcceptEula() }
+                $lot = New-Object -ComObject Microsoft.Update.UpdateColl; [void]$lot.Add($u)
+                if (-not $u.IsDownloaded) { $d = $session.CreateUpdateDownloader(); $d.Updates = $lot; [void]$d.Download() }
+                $i = $session.CreateUpdateInstaller(); $i.Updates = $lot; try { $i.ForceQuiet = $true } catch { }
+                "MAJ|$($i.Install().ResultCode)|$($u.Title)"
+            }
+        } catch { "WU|$_" }
+        # Definitions encore anciennes (Windows Update refuse ou occupe) : directement aupres de Microsoft, comme Defender le fait seul
+        if ([int]"0$((& $etat).Split('|')[3])" -ge 1) {
+            $outil = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'
+            if (Test-Path $outil) { $t = @(& $outil -SignatureUpdate -MMPC 2>&1 | Where-Object { "$_".Trim() }); "MMPC|$LASTEXITCODE|$("$($t[-1])".Trim())" }
+        }
+        "APRES|$(& $etat)"
+    }
+}
+# Attend sa fin $Secondes au plus (-1 : jusqu'a sa limite), l'arrete sinon, et met le resultat dans le rapport, sans erreur : Defender se met a
+# jour tout seul ensuite.
+function Stop-McieDefender($Lance, [int]$Secondes) {
+    if (-not $Lance -or $Lance.Vu) { return }
+    $Lance.Vu = $true
+    $r = Wait-McieAPart $Lance $Secondes
+    $l = @{}; foreach ($x in $r.Sortie -split "`r?`n") { if ($x -match '^(\w+)\|(.*)$') { $l[$Matches[1]] += @($Matches[2]) } }
+    Write-McieLog "Microsoft Defender : $($r.Sortie -replace "`r?`n", ' ; ')"
+    if ($l.VEILLE) { return }   # un autre antivirus le remplace
+    $apres = "$(@($l.APRES)[-1])".Split('|')
+    $faites = @($l.MAJ | Where-Object { $_ -match '^[23]\|' } | ForEach-Object { ($_ -split '\|', 2)[1] })
+    $minutes = [int][Math]::Ceiling(((Get-Date) - $Lance.Limite.AddSeconds(-$Lance.Secondes)).TotalMinutes)
+    $texte = if ($Lance.Erreur) { "mise a jour non lancee ($($Lance.Erreur)) : Windows la fera tout seul" }
+             elseif (-not $r.Fini) { "mise a jour pas finie en $minutes min, arretee : Windows la termine tout seul" }
+             elseif ($apres.Count -ge 4 -and $apres[1] -and [int]"0$($apres[3])" -lt 1) { "a jour (definitions $($apres[1]), version $($apres[2]))" }
+             else { "pas encore a jour$(if ($apres.Count -ge 4 -and $apres[1]) { " (definitions $($apres[1]))" }) : Windows le fera tout seul des que possible" }
+    if ($faites) { $texte += " ; installees : $($faites -join ' / ')" }
+    Add-Action 'Microsoft Defender' $true $texte
+}
 
 # La premiere partie est finie : a partir d'ici, un PC coupe ou redemarre reprend aux mises a jour, sans refaire les applications
 if (-not $Reprise) { try { Save-McieReprise 0 "$($etat.POWERSHELL)" } catch { Write-McieLog "Reprise automatique indisponible : $_" ERREUR } }
@@ -738,8 +786,8 @@ if ($enLigne) {
             Start-McieEtape 'Mises à jour : recherche'
             $toutes = @(Find-McieMaj)
             $tour++
-            # Celles du jour (definitions, outil de suppression) : deux essais au plus, elles ne doivent pas faire tourner la boucle
-            $aFaire = @($toutes | Where-Object { -not $_.Bloquee -and ($_.Importante -or $_.Essais -lt 2) })
+            # Celles du jour (outil de suppression) : deux essais au plus, elles ne doivent pas faire tourner la boucle. Defender : a part (9 bis)
+            $aFaire = @($toutes | Where-Object { -not $_.Bloquee -and -not $_.Defender -and ($_.Importante -or $_.Essais -lt 2) })
             if ($aFaire.Count -eq 0) {
                 # Plus rien a installer. Un redemarrage en attente peut cacher la suite : on redemarre et on recherche encore.
                 if ((New-Object -ComObject Microsoft.Update.SystemInfo).RebootRequired -and $etat.ATTENTE -ne '1') { Restart-McieInstallation -Attente }
@@ -825,7 +873,7 @@ if ($majVerifiees) {
     $recherche = Start-McieAPart -Common -SansAttendre -Secondes 21600 -Code {
         Start-Sleep 10
         $s = New-Object -ComObject Microsoft.Update.Session; $s.ClientApplicationID = 'MCIE'
-        $liste = @(Get-McieMisesAJour $s | Select-Object Titre, Bloquee, Importante, Essais, DejaInstallee)
+        $liste = @(Get-McieMisesAJour $s | Select-Object Titre, Bloquee, Importante, Essais, DejaInstallee, Defender)
         @{ Liste = $liste; Facultatifs = "$McieFacultatifs"; Date = (Get-Date).ToString('s') } | ConvertTo-Json -Depth 3 -Compress
     }
 }
@@ -850,6 +898,8 @@ if ([int](Read-McieIni $fichierEnCours)['Point de restauration'] -ge 2) {
     elseif (-not $r.Fini) { Add-Action 'Point de restauration' $false 'Windows ne l''a pas termine en 10 min (cliches instantanes occupes) : a creer a la main s''il manque' }
     else { Add-Action 'Point de restauration' $false "$($r.Sortie -replace '(?s)^.*ERREUR\|')" }
 }
+# ---------------------------------------------------------------- 9 bis. Microsoft Defender, en arriere-plan (apres le point de restauration)
+$defender = if ($enLigne) { Start-McieDefender }
 
 # ---------------------------------------------------------------- 10. Fenetre PowerShell administrateur pour le technicien
 # Seulement si la case a ete cochee au debut. Vide, sur toutes les editions. L'installation attend qu'elle soit fermee, puis fait la verification et le rapport.
@@ -872,7 +922,7 @@ if ($a.POWERSHELL -eq 'OUI' -and $etat.POWERSHELL -ne 'fait') {
 if ($majVerifiees) {
     Set-McieProgression 96 96 'Dernière recherche de mises à jour et de pilotes'
     Start-McieEtape 'Mises à jour : dernière recherche'
-    $utiles = { -not $_.Bloquee -and ($_.Importante -or $_.Essais -lt 2) }
+    $utiles = { -not $_.Bloquee -and -not $_.Defender -and ($_.Importante -or $_.Essais -lt 2) }   # Defender : a part (9 bis)
     $fond = $null
     try {
         $r = Wait-McieAPart $recherche 240
@@ -885,6 +935,7 @@ if ($majVerifiees) {
             $toutes = @(if ($rien) { $fond.Liste } else { Find-McieMaj })
             $aFaire = @($toutes | Where-Object $utiles)
             if (-not $aFaire) { break }
+            Stop-McieDefender $defender -1   # Windows n'installe qu'une mise a jour a la fois
             $r = Install-McieListe $aFaire 96 96
             Add-Action 'Mises a jour Windows et pilotes (derniere recherche)' ($r.Echecs.Count -eq 0) ("{0} installee(s) sur {1} : {2}" -f $r.Installees, $aFaire.Count, (@($aFaire | ForEach-Object Titre) -join ' / '))
             if ($r.Redemarrage) { Restart-McieInstallation }
@@ -998,6 +1049,7 @@ $results | Export-Csv $actionsCsv -NoTypeInformation -Encoding UTF8
 
 # ---------------------------------------------------------------- 12. Verification + rapport (a la toute fin)
 Write-McieLog 'Verification finale' ETAPE
+if ($defender -and -not $defender.Vu) { Set-McieProgression 97 98 'Fin de la mise à jour de Microsoft Defender'; Stop-McieDefender $defender 120 }
 # Point de restauration pas fini a temps : Windows a pu le terminer depuis
 if (@($results | Where-Object Etape -eq 'Point de restauration')[-1].Detail -like '*pas termine en*') {
     $lecture = Get-McieRestaurations 60

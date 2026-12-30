@@ -758,15 +758,17 @@ public static class McieAssoc {
 
 # Mises a jour a faire : logiciels Windows (cumulatives, securite, .NET, nouvelle version de Windows) et tous les pilotes,
 # meme "facultatifs" (page Mises a jour facultatives de Windows Update). Pas les preversions (BrowseOnly). Les pilotes graphiques passent en premier (resolution de l'ecran).
-# Importante = compte pour le feu vert du rapport ; les definitions antivirus (2267602) et l'outil de suppression de logiciels
-# malveillants (890830) reviennent chaque jour, ils sont installes mais ne bloquent pas le rapport. La plateforme de Defender (4052623) et
-# celle de Securite Windows (5007651) n'en font pas partie : elles arrivent souvent a la deuxieme recherche et restaient dans Windows Update.
+# Importante = compte pour le feu vert du rapport ; l'outil de suppression de logiciels malveillants (890830) revient chaque jour, il est installe
+# mais ne bloque pas le rapport. La plateforme de Securite Windows (5007651) en fait partie : elle arrive souvent a la deuxieme recherche.
+# Defender = definitions (2267602) et plateforme (4052623) de Microsoft Defender : jamais installees dans la boucle des mises a jour (l'une d'elles
+# a bloque 15 minutes une installation Famille), mais a part, en arriere-plan et avec une limite de temps (Update-McieDefender, PostInstall.ps1).
 # Bloquee = deja essayee 3 fois sans disparaitre de la liste (DejaInstallee : Windows dit pourtant l'avoir installee) : signalee dans le
 # rapport au lieu de tourner en boucle. Un logiciel qui poserait une question a l'ecran n'est pas essaye non plus ; pour un pilote, Windows
 # met cette mention sur presque tous ceux d'Intel et d'AMD pour le chipset alors qu'ils s'installent sans rien demander.
 # Une version de Windows plus recente que celle validee par MCIE (WINDOWS_NOM de config.ini) n'est pas installee non plus : le PC sort avec la version
 # essayee, et Windows Update proposera l'autre au client plus tard.
 $Global:McieEssaisMaj = Join-Path $McieLogs 'maj-essais.txt'
+$Global:McieMotifDefender = '\b(KB)?(2267602|4052623)\b|Defender Antivirus'
 function Get-McieMisesAJour($Session) {
     $nomMax = "$((Get-McieConfig).WINDOWS_NOM)"
     $nomPc = "$(Get-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' 'DisplayVersion')"
@@ -795,9 +797,10 @@ function Get-McieMisesAJour($Session) {
         $versions = @(if (-not $pilote -and $nomMax) { [regex]::Matches("$($u.Title)", '(?i)Windows 1\d,? version (\d\dH\d)') | ForEach-Object { $_.Groups[1].Value.ToUpper() } })
         if ($versions -and -not ($versions | Where-Object { $_ -le $nomMax })) { Write-McieLog "Laissee a Windows Update (version pas encore validee par MCIE, $nomMax au plus) : $($u.Title)"; continue }
         $quotidienne = -not $pilote -and "$(@($u.KBArticleIDs) -join ' ') $($u.Title)" -match '\b(KB)?(2267602|890830)\b'
+        $defender = -not $pilote -and "$(@($u.KBArticleIDs) -join ' ') $($u.Title)" -match $McieMotifDefender
         $classe = if ($pilote) { "$($u.DriverClass)" } else { '' }
         [pscustomobject]@{
-            Maj = $u; Id = "$($u.Identity.UpdateID)"; Titre = "$($u.Title)"; Pilote = $pilote; Importante = -not $quotidienne
+            Maj = $u; Id = "$($u.Identity.UpdateID)"; Titre = "$($u.Title)"; Pilote = $pilote; Importante = -not ($quotidienne -or $defender); Defender = $defender
             Bloquee = ([int]$essais["$($u.Identity.UpdateID)"] -ge 3) -or (-not $pilote -and $u.InstallationBehavior.CanRequestUserInput)
             DejaInstallee = [int]$essais["$($u.Identity.UpdateID)-ok"] -ge 1; Essais = [int]$essais["$($u.Identity.UpdateID)"]
             Taille = [Math]::Max(1.0, [double]$u.MaxDownloadSize)

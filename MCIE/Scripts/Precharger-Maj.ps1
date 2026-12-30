@@ -13,7 +13,7 @@ while (-not (Test-McieInternet)) {
 }
 try {
     $session = New-Object -ComObject Microsoft.Update.Session; $session.ClientApplicationID = 'MCIE'
-    $liste = @(Get-McieMisesAJour $session | Where-Object { -not $_.Bloquee })
+    $liste = @(Get-McieMisesAJour $session | Where-Object { -not $_.Bloquee -and -not $_.Defender })   # Defender : a part, a la fin (PostInstall.ps1)
 } catch { Write-McieLog "Telechargement d'avance : $_"; exit }
 $total = $liste.Count
 $partage = [hashtable]::Synchronized(@{ Installe = $false; Notes = '' })   # Installe : l'autre fil n'ecrit plus l'avancement

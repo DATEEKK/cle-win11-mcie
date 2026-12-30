@@ -69,6 +69,7 @@ Resultat 'Version du logiciel' @(
 Resultat 'Tri des mises a jour' @(
     $arbre = [Management.Automation.Language.Parser]::ParseFile((Join-Path $repo ('MCIE\Scripts\Common.ps1' -replace '\\', [IO.Path]::DirectorySeparatorChar)), [ref]$null, [ref]$null)
     . ([scriptblock]::Create(($arbre.FindAll({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Get-McieMisesAJour' }, $true) | Select-Object -First 1).Extent.Text))
+    . ([scriptblock]::Create(($arbre.FindAll({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and "$($n.Left)" -eq '$Global:McieMotifDefender' }, $true) | Select-Object -First 1).Extent.Text))
     function Write-McieLog { }
     function Get-McieConfig { @{ WINDOWS_NOM = '26H2' } }; function Get-McieReg { '26H2' }
     $essaisFaits = @{ 'f' = 3; 'g' = 3; 'g-ok' = 3 }
@@ -86,8 +87,9 @@ Resultat 'Tri des mises a jour' @(
         (& $maj 'm' 1 '2026-12 .NET Framework 4.8.1 pour Windows 11, version 26H2 et Windows 11, version 27H2 (KB5000005)' '5000005' $false))
     $chercheur = [pscustomobject]@{} | Add-Member ScriptMethod Search { param($c) [pscustomobject]@{ ResultCode = 2; Updates = $(if ($c -match 'Optional') { @() } else { $proposees }) } } -PassThru
     $r = Get-McieMisesAJour ([pscustomobject]@{} | Add-Member ScriptMethod CreateUpdateSearcher { $chercheur } -PassThru)
-    $lu = @{}; foreach ($x in $r) { $lu[$x.Id] = "$(if ($x.Bloquee) { 'laissee' } else { 'a installer' })$(if (-not $x.Importante) { ', du jour' })$(if ($x.DejaInstallee) { ', deja installee' })" }
-    $voulu = @{ a = 'a installer'; b = 'a installer'; c = 'a installer'; d = 'a installer'; e = 'a installer, du jour'; f = 'laissee'; g = 'laissee, deja installee'; h = 'laissee'; i = $null; j = $null; k = 'a installer'; l = 'a installer'; m = 'a installer' }
+    # Defender (definitions et plateforme) : jamais dans la boucle des mises a jour, a part avec une limite de temps, et sans bloquer le rapport
+    $lu = @{}; foreach ($x in $r) { $lu[$x.Id] = "$(if ($x.Defender) { 'Defender a part' } elseif ($x.Bloquee) { 'laissee' } else { 'a installer' })$(if (-not $x.Importante -and -not $x.Defender) { ', du jour' } elseif ($x.Importante -and $x.Defender) { ', importante' })$(if ($x.DejaInstallee) { ', deja installee' })" }
+    $voulu = @{ a = 'a installer'; b = 'a installer'; c = 'Defender a part'; d = 'a installer'; e = 'Defender a part'; f = 'laissee'; g = 'laissee, deja installee'; h = 'laissee'; i = $null; j = $null; k = 'a installer'; l = 'a installer'; m = 'a installer' }
     foreach ($k in $voulu.Keys | Sort-Object) { if ($lu[$k] -ne $voulu[$k]) { "$(($proposees | Where-Object { $_.Identity.UpdateID -eq $k }).Title) : $($lu[$k]) au lieu de $($voulu[$k])" } }
 )
 # Une seule version de Windows validee, dans config.ini : la creation des cles, les PC et le logiciel la lisent la
@@ -115,7 +117,7 @@ Resultat 'Rien qui attend sans limite' @(foreach ($f in $fichiers | Where-Object
     $arbre = [Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$null, [ref]$null)
     foreach ($a in $arbre.FindAll({ param($x) $x -is [Management.Automation.Language.CommandAst] }, $true)) {
         $nom = "$($a.GetCommandName())"
-        if ($nom -notmatch '^(Checkpoint-Computer|Enable-ComputerRestore|Disable-ComputerRestore|Get-ComputerRestorePoint|vssadmin(\.exe)?|Start-Job|Wait-Job|Receive-Job|Remove-Job|Stop-Job)$') { continue }
+        if ($nom -notmatch '^(Checkpoint-Computer|Enable-ComputerRestore|Disable-ComputerRestore|Get-ComputerRestorePoint|vssadmin(\.exe)?|Update-MpSignature|Get-MpComputerStatus|Start-Job|Wait-Job|Receive-Job|Remove-Job|Stop-Job)$') { continue }
         $p = $a.Parent; $aPart = $false
         while ($p -and -not $aPart) { $aPart = $p -is [Management.Automation.Language.ScriptBlockExpressionAst] -and $p.Parent -is [Management.Automation.Language.CommandAst] -and $p.Parent.GetCommandName() -eq 'Start-McieAPart'; $p = $p.Parent }
         if (-not $aPart) { "$($f.Name) ligne $($a.Extent.StartLineNumber) : $nom en direct (peut attendre sans fin : Start-McieAPart)" }
