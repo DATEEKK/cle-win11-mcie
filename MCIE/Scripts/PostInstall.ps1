@@ -989,7 +989,6 @@ try { $doublons = Remove-McieDoublonsBureau; if ($doublons) { Add-Action 'Icones
 catch { Write-McieLog "Icones en double : $_" ERREUR }
 & "$PSScriptRoot\Verify.ps1"
 if ($cfg.EDITION -eq 'Famille') { Remove-McieWifi $cfg.WIFI_SSID }   # plus besoin d'Internet : le PC part chez le client sans le Wi-Fi de l'atelier
-Unregister-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Confirm:$false -ErrorAction SilentlyContinue
 # Icones rangees en dernier : la resolution de l'ecran est definitive. Mise a niveau : les icones du client restent ou elles sont, seules celles
 # ajoutees (Ce PC, Documents, Telechargements, Corbeille, nos logiciels) sont rangees de la meme facon, sur des places libres (releve fait sous Windows 10)
 $releveBureau = Join-Path $McieLogs 'bureau-avant.txt'
@@ -997,6 +996,8 @@ if (-not $surPlace -or (Test-Path -LiteralPath $releveBureau)) {
     $p = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList ("-NoProfile -ExecutionPolicy Bypass -STA -File `"$PSScriptRoot\Icones.ps1`"" + $(if ($surPlace) { " -Avant `"$releveBureau`"" }))
     [void]$p.WaitForExit(60000)
 }
+# Apres le rangement : PC coupe pendant celui-ci, la tache (Verify.ps1 -Open) refait le rapport puis le rangement a la session suivante
+Unregister-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Confirm:$false -ErrorAction SilentlyContinue
 Set-McieProgression 100 100 'Terminé'
 Start-Sleep 4   # l'ecran de progression se ferme, puis le rapport s'ouvre
 $rapport = Get-ChildItem $McieLogs -Filter 'Rapport-MCIE-*.html' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
