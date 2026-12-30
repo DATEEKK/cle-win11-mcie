@@ -153,7 +153,7 @@ try {
 } catch {
     $detail = "$($_.Exception.Message)"
     Dire "ECHEC : $detail (ligne $($_.InvocationInfo.ScriptLineNumber))"
-    try { [void](Save-Ecran "$etat\echec.jpg") } catch { }
+    try { [void](Save-Ecran "$etat\echec.jpg"); Dire "   ecran a l'echec : $(Read-TexteEcran "$etat\echec.jpg")" } catch { }
 }
 Remove-Job $faux -Force
 Copy-Item "$repo\cache\journaux\*.txt" $etat -ErrorAction SilentlyContinue

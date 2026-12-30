@@ -83,3 +83,27 @@ function Get-DemarrageCle([string]$Racine) {
         "efi\boot\bootx64.efi signe $(& $annee (Join-Path $Racine 'efi\boot\bootx64.efi')) ; jeux efi\mcie : $(if ($jeux) { $jeux -join ', ' } else { 'aucun' })"
     } catch { "non lu : $_" }
 }
+# Texte d'une capture d'ecran, lu par la reconnaissance de caracteres de Windows (Windows.Media.Ocr) : dit dans le journal ce que la machine
+# affichait (message d'erreur d'un logiciel...), sans telecharger les captures. '' si Windows n'a pas cette reconnaissance.
+function Read-TexteEcran([string]$Fichier) {
+    try {
+        Add-Type -AssemblyName System.Runtime.WindowsRuntime
+        $null = [Windows.Storage.StorageFile, Windows.Storage, ContentType = WindowsRuntime]
+        $null = [Windows.Storage.Streams.IRandomAccessStream, Windows.Storage.Streams, ContentType = WindowsRuntime]
+        $null = [Windows.Graphics.Imaging.BitmapDecoder, Windows.Graphics, ContentType = WindowsRuntime]
+        $null = [Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType = WindowsRuntime]
+        $null = [Windows.Globalization.Language, Windows.Globalization, ContentType = WindowsRuntime]
+        $asTask = @([WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]
+        $attendre = { param($Op, [Type]$Type) $t = $asTask.MakeGenericMethod($Type).Invoke($null, @($Op)); [void]$t.Wait(10000); $t.Result }
+        $f = & $attendre ([Windows.Storage.StorageFile]::GetFileFromPathAsync((Resolve-Path -LiteralPath $Fichier).ProviderPath)) ([Windows.Storage.StorageFile])
+        $s = & $attendre ($f.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
+        $d = & $attendre ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($s)) ([Windows.Graphics.Imaging.BitmapDecoder])
+        $b = & $attendre ($d.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
+        $moteur = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
+        if (-not $moteur) { $moteur = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage([Windows.Globalization.Language]::new('en-US')) }
+        if (-not $moteur) { return '' }
+        $r = & $attendre ($moteur.RecognizeAsync($b)) ([Windows.Media.Ocr.OcrResult])
+        $s.Dispose()
+        (@($r.Lines | ForEach-Object { $_.Text }) -join ' / ')
+    } catch { "texte non lu : $($_.Exception.Message)" }
+}

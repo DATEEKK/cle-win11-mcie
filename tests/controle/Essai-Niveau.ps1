@@ -114,17 +114,20 @@ try {
     # Premiere ouverture de session parfois longue : attend le bureau, puis la fenetre du logiciel
     $limite = (Get-Date).AddMinutes(8); $la = $false
     while (-not $la -and (Get-Date) -lt $limite) { Start-Sleep 6; $la = try { Dans-Vm { [bool](Get-Process MISE* -EA 0) -and [bool](Get-Process ShellExperienceHost, StartMenuExperienceHost -EA 0) } } catch { $false } }
-    Start-Sleep 60; [void](Save-Ecran "$etat\etape-1.jpg")
+    Start-Sleep 60; [void](Save-Ecran "$etat\etape-1.jpg"); Dire "   ecran 1 : $(Read-TexteEcran "$etat\etape-1.jpg")"
     Souris 1197 392; Start-Sleep 2
     Souris 304 230; Souris 407 316; Texte 'menuiserie'; Start-Sleep 1; [void](Save-Ecran "$etat\etape-2.jpg")
     Souris 706 587; Start-Sleep 12; [void](Save-Ecran "$etat\etape-3.jpg"); Souris 800 587
     Souris 772 229; Souris 512 458; Start-Sleep 1; [void](Save-Ecran "$etat\etape-4.jpg")
-    Souris 875 674; Start-Sleep 5; [void](Save-Ecran "$etat\etape-5.jpg")
+    Souris 875 674; Start-Sleep 5; [void](Save-Ecran "$etat\etape-5.jpg"); Dire "   ecran 5 : $(Read-TexteEcran "$etat\etape-5.jpg")"
     foreach ($y in 575, 562, 549, 536) { Souris 726 $y }
-    Start-Sleep 5; [void](Save-Ecran "$etat\etape-6.jpg")
+    Start-Sleep 5; [void](Save-Ecran "$etat\etape-6.jpg"); Dire "   ecran 6 : $(Read-TexteEcran "$etat\etape-6.jpg")"
     $limite = (Get-Date).AddMinutes(4); $parti = $false
     while (-not $parti -and (Get-Date) -lt $limite) { Start-Sleep 5; $parti = try { Dans-Vm { Test-Path C:\MCIE-W11 } } catch { $false } }
-    if (-not $parti) { throw 'la mise a niveau n''a pas demarre (voir les captures)' }
+    if (-not $parti) {
+        try { Dire "   dans la machine : $(Dans-Vm { "logiciel ouvert : $(@(Get-Process MISE* -EA 0).Count) ; cle visible : $(@(Get-Volume | Where-Object { $_.DriveLetter -and (Test-Path "$($_.DriveLetter):\MISE-A-NIVEAU-WIN11.exe") }).DriveLetter) ; journal : $(@(Get-Content C:\MCIE\Logs\mise-a-niveau.log, C:\MCIE\Logs\mcie.log -Tail 5 -EA 0) -join ' / ')" })" } catch { }
+        throw 'la mise a niveau n''a pas demarre (voir les captures)'
+    }
     Dire 'Mise a niveau commencee'; $debut = Get-Date; $avant = ''; $l = ''
     # Tout copie, le logiciel continue depuis C: et attend que la cle soit retiree
     $copie = $false; while (-not $copie -and ((Get-Date) - $debut).TotalMinutes -lt 30) { Start-Sleep 8; [void](Save-Ecran "$etat\ecran.jpg"); $copie = try { Dans-Vm { [bool](Get-Process MISE* -EA 0 | Where-Object { $_.Path -like 'C:\*' }) } } catch { $false } }
@@ -161,7 +164,7 @@ try {
     $fini = $true; Dire "Resultat : $(if ($erreurs) { "KO : $($erreurs -join ' ; ')" } else { 'OK' })"
 } catch {
     Dire "ECHEC : $_ (ligne $($_.InvocationInfo.ScriptLineNumber) : $($_.InvocationInfo.Line.Trim()))"
-    try { [void](Save-Ecran "$etat\echec.jpg") } catch { }
+    try { [void](Save-Ecran "$etat\echec.jpg"); Dire "   ecran a l'echec : $(Read-TexteEcran "$etat\echec.jpg")" } catch { }
 }
 Remove-Job $faux -Force -ErrorAction SilentlyContinue
 Copy-Item "$repo\cache\journaux\*.txt" $etat -ErrorAction SilentlyContinue

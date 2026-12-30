@@ -144,7 +144,7 @@ try {
 } catch {
     $detail = "$($_.Exception.Message)$(if ($erreurs) { ' ; ' + ($erreurs -join ' ; ') })"
     Dire "ECHEC : $detail (ligne $($_.InvocationInfo.ScriptLineNumber))"
-    try { [void](Save-Ecran "$etat\echec.jpg") } catch { }
+    try { [void](Save-Ecran "$etat\echec.jpg"); Dire "   ecran a l'echec : $(Read-TexteEcran "$etat\echec.jpg")" } catch { }
 }
 Copy-Item "$repo\cache\journaux\*.txt" $etat -ErrorAction SilentlyContinue
 $detail = ($detail -replace '\s+', ' ').Trim(); if ($detail.Length -gt 600) { $detail = $detail.Substring(0, 600) + '...' }
