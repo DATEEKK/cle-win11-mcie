@@ -73,3 +73,11 @@ function Write-Bilan([string]$Titre, [bool]$Ok) {
         for ($i = 0; $i -lt $n; $i++) { Write-Host "::notice title=Journal $($i + 1) sur $n::$(& $code $journal.Substring(3800 * $i, [Math]::Min(3800, $journal.Length - 3800 * $i)))" }
     } catch { Write-Host "Bilan pour GitHub non ecrit : $_" }   # jamais une raison d'echouer
 }
+# Signature Secure Boot du demarrage de la cle (certificat Microsoft de 2011 ou de 2023) et jeux gardes dans efi\mcie : dit ce que contient le Windows du moment
+function Get-DemarrageCle([string]$Racine) {
+    try {
+        $annee = { param($f) try { $e = [Security.Cryptography.X509Certificates.X509Certificate]::CreateFromSignedFile($f).Issuer; if ($e -match 'UEFI CA 2023') { '2023' } elseif ($e -match 'PCA 2011') { '2011' } else { "autre ($e)" } } catch { 'illisible' } }
+        $jeux = @(Get-ChildItem -LiteralPath (Join-Path $Racine 'efi\mcie') -ErrorAction SilentlyContinue | Where-Object PSIsContainer | ForEach-Object { "$($_.Name) = $(& $annee (Join-Path $_.FullName 'bootx64.efi'))" })
+        "efi\boot\bootx64.efi signe $(& $annee (Join-Path $Racine 'efi\boot\bootx64.efi')) ; jeux efi\mcie : $(if ($jeux) { $jeux -join ', ' } else { 'aucun' })"
+    } catch { "non lu : $_" }
+}

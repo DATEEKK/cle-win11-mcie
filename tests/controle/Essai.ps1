@@ -58,6 +58,7 @@ try {
     if ($pr.ExitCode) { throw "creation de la cle en echec : $($s.MESSAGE)" }
     $l = (Get-Partition -DiskNumber $disque.Number | Where-Object DriveLetter | Select-Object -First 1).DriveLetter
     $versionCle = "$(Get-Content "${l}:\MCIE\version.txt" -Raw)".Trim(); Dire "Cle creee en $([int]$chrono.Elapsed.TotalMinutes) min : $versionCle"
+    Dire "Demarrage de la cle : $(Get-DemarrageCle "${l}:\")"
     if ($nouvelle -and $versionCle -notmatch "(?<!\d)$Numero\.") { throw "la cle ne contient pas la version $Nom ($Numero)" }
     # Separation des cles : rien du programme de mise a niveau sur une cle Pro
     $separation = @('MISE-A-NIVEAU-WIN11.exe', 'Windows11', 'MCIE\mise-a-niveau.ini', 'MCIE\Scripts\MiseANiveau.ps1' | Where-Object { Test-Path "${l}:\$_" } | ForEach-Object { "sur la cle Pro : $_" })

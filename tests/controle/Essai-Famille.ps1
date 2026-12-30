@@ -48,6 +48,7 @@ try {
     $l = (Get-Partition -DiskNumber $disque.Number | Where-Object DriveLetter | Select-Object -First 1).DriveLetter
     Get-ChildItem "${l}:\" -Recurse -File -Force | ForEach-Object { '{0,14:N0}  {1}' -f $_.Length, $_.FullName } | Set-Content "$etat\contenu-cle.txt" -Encoding UTF8
     $versionCle = "$(Get-Content "${l}:\MCIE\version.txt" -Raw)".Trim(); Dire "Cle creee en $([int]$chrono.Elapsed.TotalMinutes) min : $versionCle"
+    Dire "Demarrage de la cle : $(Get-DemarrageCle "${l}:\")"
     # Separation des cles : la cle Famille demarre, a son image et rien du compte de secours, de GLPI ni de la mise a niveau
     $iniCle = [IO.File]::ReadAllText("${l}:\MCIE\config.ini")
     $manque = @('efi\boot\bootx64.efi', 'boot\bcd', 'boot\boot.sdi', 'sources\boot.wim', 'autounattend.xml', 'MCIE\Scripts\PostInstall.ps1' | Where-Object { -not (Test-Path "${l}:\$_") })
