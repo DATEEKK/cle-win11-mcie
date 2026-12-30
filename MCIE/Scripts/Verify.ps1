@@ -144,13 +144,16 @@ Check-Eq 'Windows' 'Widgets desactives' 0 (Get-McieReg 'HKLM:\SOFTWARE\Policies\
 Check-Eq 'Windows' 'Applis liees au materiel bloquees' 1 (Get-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Device Metadata' 'PreventDeviceMetadataFromNetwork')
 Check-Eq 'Windows' 'Recherche en grand dans la barre des taches' 2 (Get-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' 'SearchboxTaskbarMode')
 $np = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel'
-Check-Eq 'Windows' 'Icone Ce PC' 0 (Get-McieReg $np '{20D04FE0-3AEA-1069-A2D8-08002B30309D}')
+$iconesBureau = @(try { Get-McieIconesBureau -SurPlace:$surPlace } catch { })
+# Mise a niveau : un raccourci du client vers Ce PC ou la Corbeille en tient lieu (l'icone de Windows n'est alors pas ajoutee, voir PostInstall.ps1)
+foreach ($sys in @('Icone Ce PC', '{20D04FE0-3AEA-1069-A2D8-08002B30309D}'), @('Icone Corbeille', '{645FF040-5081-101B-9F08-00AA002F954E}')) {
+    if ($surPlace -and @($iconesBureau | Where-Object { -not $_.Systeme -and $_.Cle -eq "::$($sys[1])".ToLowerInvariant() }).Count) { Check 'Windows' $sys[0] 'OK' 0 'Raccourci du client' }
+    else { Check-Eq 'Windows' $sys[0] 0 (Get-McieReg $np $sys[1]) }
+}
 Check-Eq 'Windows' 'Menu Demarrer ferme a l''arrivee sur le bureau' 1 (Get-McieReg $adv 'StartShownOnUpgrade')
-Check-Eq 'Windows' 'Icone Corbeille' 0 (Get-McieReg $np '{645FF040-5081-101B-9F08-00AA002F954E}')
 $veille = Get-McieVeille
 Check 'Windows' 'Mise en veille' ($(if ($veille) { 'ATTENTION' } else { 'OK' })) 'Jamais, secteur et batterie' ($(if ($veille) { $veille } else { 'Jamais, secteur et batterie' }))
 $bureau = [Environment]::GetFolderPath('Desktop')
-$iconesBureau = @(try { Get-McieIconesBureau -SurPlace:$surPlace } catch { })
 # Mise a niveau : un raccourci du client vers ce dossier, sous un autre nom, en tient lieu (le notre n'est alors pas ajoute)
 foreach ($n in 'Documents', 'Téléchargements') {
     $cle = ConvertTo-McieCleBureau $(if ($n -eq 'Documents') { [Environment]::GetFolderPath('MyDocuments') } else { "$((New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path)" }) '' $true
