@@ -334,6 +334,10 @@ if ($env:WINDIR -and (Test-Path $csc)) {
         # LibreOffice : Writer, Calc, Impress a la place de Word, Excel, PowerPoint, l'icone LibreOffice a celle d'Outlook
         foreach ($e in @{ Noms = 'Ce PC', 'Adobe Acrobat', 'Google Chrome', 'Outlook (classique)', 'VLC media player', 'Word', 'Excel', 'PowerPoint', 'AnyDesk', 'Acrobat Reader DC', 'Outlook 2016'
                           Voulu = 'Ce PC=0,0 Adobe Acrobat=1,0 Google Chrome=1,1 Outlook (classique)=1,2 VLC media player=1,3 Word=2,0 Excel=2,1 PowerPoint=2,2 AnyDesk=3,0 Acrobat Reader DC=3,1 Outlook 2016=3,2' },
+                       @{ Noms = 'Ce PC - Raccourci', 'Documents - Raccourci', 'Ce PC', 'Documents', 'Téléchargements', 'Corbeille', 'AnyDesk'
+                          Voulu = 'Ce PC - Raccourci=1,1 Documents - Raccourci=1,2 Ce PC=0,0 Documents=0,1 Téléchargements=0,2 Corbeille=0,3 AnyDesk=1,0' },
+                       @{ Noms = 'AnyDesk', 'Ce PC - Raccourci', 'Téléchargements', 'Corbeille', 'Documents'
+                          Voulu = 'AnyDesk=1,0 Ce PC - Raccourci=0,0 Téléchargements=0,2 Corbeille=0,3 Documents=0,1' },
                        @{ Noms = 'Ce PC', 'LibreOffice Impress', 'LibreOffice 24.8', 'LibreOffice Writer', 'LibreOffice Calc', 'Google Chrome', 'AnyDesk'
                           Voulu = 'Ce PC=0,0 LibreOffice Impress=2,2 LibreOffice 24.8=1,1 LibreOffice Writer=2,0 LibreOffice Calc=2,1 Google Chrome=1,0 AnyDesk=3,0' }) {
             $noms = [Collections.Generic.List[string]]::new(); foreach ($n in $e.Noms) { $noms.Add($n) }

@@ -89,9 +89,9 @@ public static class McieIcones
             var g = new List<string>();
             foreach (string place in voulus[k].TrimStart('+').Split('|'))
             {
-                bool prise = false;
-                foreach (string m in place.Split('/')) foreach (string n in libres.ToArray())
-                    if (!prise && (k == 0 ? Meme(n, m) : Commence(n, m) && !PlusPrecis(n, m, voulus))) { g.Add(n); libres.Remove(n); prise = k > 0 && !voulus[k].StartsWith("+"); }
+                bool prise = false;   // premier groupe : le nom exact d'abord, puis « Ce PC - Raccourci » (raccourci du client garde, icone de Windows masquee)
+                foreach (string m in place.Split('/')) for (int passe = 0; passe < (k == 0 ? 2 : 1); passe++) foreach (string n in libres.ToArray())
+                    if (!prise && (k == 0 ? Meme(passe == 0 ? n : SansRaccourci(n), m) : Commence(n, m) && !PlusPrecis(n, m, voulus))) { g.Add(n); libres.Remove(n); prise = !voulus[k].StartsWith("+"); }
             }
             groupes.Add(g); if (voulus[k].StartsWith("+")) fin = g;
         }
@@ -116,6 +116,11 @@ public static class McieIcones
     }
     static bool PlusPrecis(string n, string m, string[] voulus) { foreach (string g in voulus) foreach (string p in g.TrimStart('+').Split('|', '/')) if (p.Length > m.Length && Commence(n, p)) return true; return false; }
     static bool Meme(string a, string b) { return string.Equals(a, b, StringComparison.CurrentCultureIgnoreCase); }
+    static string SansRaccourci(string n)
+    {
+        foreach (string s in new[] { " - Raccourci", " - Shortcut" }) { int i = n.IndexOf(s, StringComparison.CurrentCultureIgnoreCase); if (i > 0) return n.Substring(0, i); }
+        return n;
+    }
     // « Microsoft Excel », « Microsoft Outlook » (raccourcis d'un ancien Office, gardes chez le client) vont a la place d'Excel et d'Outlook
     static bool Commence(string a, string b)
     {
