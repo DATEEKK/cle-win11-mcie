@@ -6,6 +6,9 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 ## Pro
 
 ### 30 décembre 2026
+- Microsoft 365 : à la fin, Word s'ouvre pour que le technicien ou le client se connecte lui-même à son compte, puis l'installation reprend toute seule (bouton « Passer »). Le rapport dit si le compte est connecté
+- Rapport Office plus précis : clé Office 2021 refusée (faute de frappe, ou clé d'une autre édition), compte Microsoft 365 connecté mais sans licence, compte Windows devenu compte Microsoft pendant la connexion
+- Office 2021 sans Internet : la clé donnée au début n'est plus perdue, elle est entrée dans Office avant la fin (activée si Internet est revenu)
 - Fin de la copie : le PC attend que la clé soit retirée (20 secondes au plus) avant de redémarrer. Retirée pendant le redémarrage, elle pouvait provoquer l'erreur 0xc000000f
 - Création : la présence de tous les fichiers de démarrage est contrôlée avant de toucher à la clé
 - Création : un disque USB qui porte Windows ou MCIE-CLE n'est jamais proposé ni effacé, et une clé sans lettre garde son dossier Rapports
@@ -85,6 +88,9 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 ## Famille
 
 ### 30 décembre 2026
+- Microsoft 365 : à la fin, Word s'ouvre pour que le technicien ou le client se connecte lui-même à son compte, puis l'installation reprend toute seule (bouton « Passer »). Le rapport dit si le compte est connecté
+- Rapport Office plus précis : clé Office 2021 refusée (faute de frappe, ou clé d'une autre édition), compte Microsoft 365 connecté mais sans licence, compte Windows devenu compte Microsoft pendant la connexion
+- Office 2021 sans Internet : la clé donnée au début n'est plus perdue, elle est entrée dans Office avant la fin (activée si Internet est revenu)
 - Fin de la copie : le PC attend que la clé soit retirée (20 secondes au plus) avant de redémarrer. Retirée pendant le redémarrage, elle pouvait provoquer l'erreur 0xc000000f
 - Création : la présence de tous les fichiers de démarrage est contrôlée avant de toucher à la clé
 - Création : un disque USB qui porte Windows ou MCIE-CLE n'est jamais proposé ni effacé, et une clé sans lettre garde son dossier Rapports
@@ -144,6 +150,9 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 - Première version de la clé Windows 11 Famille, sans compte de secours
 
 ## Mise à niveau
+
+### 30 décembre 2026
+- Rapport : l'Office déjà présent chez le client (laissé tel quel) n'est plus signalé « Microsoft 365 : non trouvé »
 
 ### 27 décembre 2026
 - Mise à niveau plus rapide : mises à jour et réglages du bureau faits pendant qu'Office s'installe

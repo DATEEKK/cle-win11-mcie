@@ -42,6 +42,8 @@ else { Check 'Systeme' 'Nom NetBIOS' 'ERREUR' $expectedPc $env:COMPUTERNAME }
 if (-not $surPlace) {
 $u = Get-LocalUser -Name $a.UTILISATEUR -ErrorAction SilentlyContinue
 Check 'Systeme' 'Compte utilisateur' ($(if ($u -and $u.Enabled) { 'OK' } else { 'ERREUR' })) $a.UTILISATEUR ($(if ($u) { "$($u.Name) (actif : $($u.Enabled))" } else { 'introuvable' }))
+# Compte local devenu compte Microsoft (Windows le propose a la connexion a Office) : son mot de passe est demande a l'ouverture de session
+if ("$($u.PrincipalSource)" -eq 'MicrosoftAccount') { Check 'Systeme' 'Compte utilisateur : compte local' 'ATTENTION' 'Compte local, sans mot de passe' 'Lie a un compte Microsoft (connexion a Office ?) : son mot de passe est demande a l''ouverture de session' }
 $isAdmin = Test-McieAdmin $a.UTILISATEUR
 Check 'Systeme' 'Compte administrateur' ($(if ($isAdmin) { 'OK' } else { 'ERREUR' })) 'Membre des Administrateurs' ($(if ($isAdmin) { 'Oui' } else { 'Non' }))
 }
@@ -198,13 +200,45 @@ function Check-App($Nom, $Pattern) {
 }
 $wanted = @(("$($a.APPS)" -split '\s+') | Where-Object { $_ })
 foreach ($app in Get-McieApps | Where-Object { $wanted -contains $_.Num }) { Check-App $app.Nom $app.Detection }
+# Mise a niveau : la bureautique deja sur le PC du client est laissee telle quelle (PostInstall.ps1, etape 5). Elle n'est pas jugee ici : son
+# Office 2016 donnait « Microsoft 365 : non trouvee » (ERREUR) quand Office 365 avait ete choisi
+if ($surPlace -and @(Import-Csv (Join-Path $McieLogs 'actions.csv') -ErrorAction SilentlyContinue | Where-Object { $_.Etape -eq 'Bureautique' -and $_.Detail -like 'deja presente*' }).Count) { $a.OFFICE = 'AUCUNE' }
 if ($a.OFFICE -eq '365')  { Check-App 'Microsoft 365' 'Microsoft 365|Microsoft Office.*365' }
 if ($a.OFFICE -eq '2021') {
     Check-App 'Office 2021' 'Office.*2021'
     $actif = Test-McieOfficeActive
-    Check 'Applications' 'Office 2021 active' ($(if ($actif) { 'OK' } else { 'ATTENTION' })) 'Active' ($(if ($actif) { 'Active' } else { 'Pas encore : entrer la cle dans Word, Fichier > Compte' }))
+    Check 'Applications' 'Office 2021 active' ($(if ($actif) { 'OK' } else { 'ATTENTION' })) 'Active' ($(if ($actif) { 'Active' } else { 'Pas encore : avec Internet, Word > Fichier > Compte (entrer la cle si Word la demande)' }))
 }
 if ($a.OFFICE -eq 'LIBRE') { Check-App 'LibreOffice' 'LibreOffice \d' }
+# Icones de la bureautique sur le bureau (Office n'en cree pas : copiees du menu Demarrer par PostInstall.ps1). Un nom change par Microsoft ou
+# LibreOffice les ferait manquer sans rien dire
+$bureautiqueLa = if ($a.OFFICE -eq 'LIBRE') { Test-McieInstalle 'LibreOffice \d' } else { $a.OFFICE -in '365', '2021' -and (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Winword.exe') }
+if (-not $surPlace -and $bureautiqueLa) {
+    # Reconnues a leur nom ou au programme vise : quand le client a deja la sienne (autre nom, recopiee d'un ancien PC), c'est elle qui reste
+    # (rangement des doublons, Common.ps1)
+    $shell = try { New-Object -ComObject WScript.Shell } catch { $null }
+    $icones = @(Get-ChildItem 'C:\Users\Public\Desktop', $bureau -Filter *.lnk -ErrorAction SilentlyContinue | ForEach-Object {
+        [pscustomobject]@{ Nom = $_.BaseName; Exe = $(try { [IO.Path]::GetFileName($shell.CreateShortcut($_.FullName).TargetPath) } catch { '' }) }
+    })
+    $voulues = if ($a.OFFICE -eq 'LIBRE') { [ordered]@{ 'LibreOffice Writer' = 'swriter.exe'; 'LibreOffice Calc' = 'scalc.exe'; 'LibreOffice Impress' = 'simpress.exe' } }
+               else { [ordered]@{ Word = 'WINWORD.EXE'; Excel = 'EXCEL.EXE'; PowerPoint = 'POWERPNT.EXE'; Outlook = 'OUTLOOK.EXE' } }
+    $absentes = @($voulues.Keys | Where-Object { $n = $_; $e = $voulues[$_]; -not @($icones | Where-Object { $_.Nom -like "*$n*" -or ($_.Exe -and $_.Exe -eq $e) }) })
+    Check 'Applications' 'Bureautique : icones sur le bureau' ($(if ($absentes) { 'ATTENTION' } else { 'OK' })) (@($voulues.Keys) -join ', ') ($(if ($absentes) { "Absentes : $($absentes -join ', ')" } else { 'Presentes' }))
+}
+# Office 365 : compte connecte dans Word par le technicien ou le client lui-meme (PostInstall.ps1 ouvre Word et attend, bouton « Passer »).
+# Pas connecte : a faire par le client, jamais une erreur
+if ($a.OFFICE -eq '365' -and -not $surPlace -and ($installed | Where-Object { $_ -match 'Microsoft 365|Microsoft Office.*365' })) {
+    $c365 = Get-McieCompte365; $s365 = Read-McieIni (Join-Path $McieLogs 'office365.ini')
+    $adresse365 = if ($c365.Adresses) { $c365.Adresses -join ', ' } else { 'adresse non lue' }
+    if ($c365.Licences) { Check 'Applications' 'Office 365 : compte' 'OK' 'Connecte' $(if ($c365.Comptes) { "Compte connecte ($adresse365)" } else { 'Office active (licence Microsoft 365), adresse du compte non lue' }) }
+    # Rapport relance depuis un autre compte Windows (il lit alors ce compte-la) : ce qui a ete lu dans la session du client a la fin de l'installation
+    elseif ($s365.STATUT -eq 'CONNECTE') { Check 'Applications' 'Office 365 : compte' 'OK' 'Connecte' "$($s365.DETAIL) (lu le $($s365.DATE))" }
+    else {
+        # Compte sans licence : sans abonnement, ou abonnement d'un autre type que l'Office installe (« mauvais ID de produit » pour Microsoft)
+        Check 'Applications' 'Office 365 : compte' 'ATTENTION' 'Connecte' $(if ($c365.Comptes) { "Compte $adresse365 connecte, mais sans licence Microsoft 365 (pas d'abonnement, ou abonnement qui ne couvre pas Microsoft 365 Apps pour les entreprises)" }
+            else { 'Non connecte, a faire par le client (Word > Se connecter)' + $(if ($s365.STATUT -and $s365.STATUT -ne 'CONNECTE') { " : $($s365.DETAIL)" }) })
+    }
+}
 Check-App 'AnyDesk' '^AnyDesk'
 $codeAnyDesk = Get-McieAnyDesk
 $ligneAnyDesk = "$env:COMPUTERNAME : $(if ($codeAnyDesk) { $codeAnyDesk } else { 'code AnyDesk non attribue' })"
@@ -301,6 +335,7 @@ foreach ($g in $actions | Group-Object Etape) {
     # Mise a jour refusee a un tour puis installee au suivant : la derniere recherche (controle « Windows et pilotes ») a le dernier mot
     if ($majOk -and $r.Etape -like 'Mises a jour Windows et pilotes (*') { continue }
     if ($r.Etape -eq 'Transfert de donnees') { continue }   # deja dans son propre controle, ci-dessus
+    if ($r.Etape -eq 'Compte Microsoft 365') { continue }   # controle « Office 365 : compte », jamais une erreur
     if ($r.Ok -ne 'True') { Check 'Installation' $r.Etape 'ATTENTION' 'Reussi' $r.Detail }
 }
 

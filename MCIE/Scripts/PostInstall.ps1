@@ -941,6 +941,101 @@ if ($a.POWERSHELL -eq 'OUI' -and $etat.POWERSHELL -ne 'fait') {
     } catch { Add-Action 'Fenetre PowerShell' $false "$_" }
 }
 
+# ---------------------------------------------------------------- 10 a. Compte Microsoft 365 (Office 365 choisi au debut, et installe)
+# Le technicien ou le client se connecte lui-meme a son compte, dans Word, sur la page officielle de Microsoft : le script n'entre jamais d'adresse
+# ni de mot de passe (connexion automatique abandonnee par Val le 22/12). L'ecran de progression se reduit en un bandeau avec un bouton « Passer »,
+# et l'installation reprend toute seule des qu'Office a sa licence (Get-McieCompte365), ou si Word est ferme. Pas d'Internet : le bandeau le dit,
+# et Word s'ouvre des qu'il revient (10 min au plus). PC coupe pendant l'attente : la session suivante revient ici, sans rouvrir la fenetre
+# PowerShell. Resultat dans Logs\office365.ini et dans le rapport (Verify.ps1) : jamais une erreur, au pire « a faire par le client ».
+function Close-McieWord {
+    if (-not (Get-Process WINWORD -ErrorAction SilentlyContinue)) { return }
+    foreach ($p in @(Get-Process WINWORD -ErrorAction SilentlyContinue)) { try { [void]$p.CloseMainWindow() } catch { } }   # comme un clic sur la croix
+    $limite = (Get-Date).AddSeconds(20)
+    while ((Get-Process WINWORD -ErrorAction SilentlyContinue) -and (Get-Date) -lt $limite) { Start-Sleep 1 }
+    Get-Process WINWORD -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue   # fenetre de connexion encore ouverte
+}
+$statut365 = Join-Path $McieLogs 'office365.ini'
+$exeWord = "$((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Winword.exe' -ErrorAction SilentlyContinue).'(default)')".Trim().Trim('"')
+$officeRate = @($results | Where-Object { $_.Etape -eq 'Office 365' } | Select-Object -Last 1 | Where-Object { -not $_.Ok }).Count -gt 0   # deja dans le rapport
+if (-not $surPlace -and $a.OFFICE -eq '365' -and -not $officeRate -and $exeWord -and (Test-Path -LiteralPath $exeWord) -and -not (Test-Path $statut365)) {
+    Write-McieLog 'Compte Microsoft 365 : attente de la connexion dans Word' ETAPE
+    Start-McieEtape 'Compte Microsoft 365 (attente du technicien)'
+    $passer365 = Join-Path $McieLogs 'office365-passer.txt'   # ecrit par le bouton « Passer » du bandeau (Progression.cs)
+    Remove-Item $passer365 -Force -ErrorAction SilentlyContinue
+    $statut = ''; $detail = ''; $lance = $null
+    try { Save-McieReprise 1 $(if ($a.POWERSHELL -eq 'OUI') { 'fait' } else { "$($etat.POWERSHELL)" }) } catch { Write-McieLog "Reprise automatique indisponible : $_" ERREUR }
+    try {
+        $limite = (Get-Date).AddHours(2); $limiteReseau = (Get-Date).AddMinutes(10)
+        $vu = $false; $relance = $false; $ferme = $null; $sansLicence = $null
+        while (-not $statut) {
+            $lu = Get-McieCompte365
+            if ($lu.Connecte) { $statut = 'CONNECTE'; if ($lance) { Start-Sleep 10 }; break }   # Office finit d'enregistrer le compte
+            if (Test-Path $passer365) { $statut = 'PASSE'; $detail = 'passe par le technicien'; break }
+            if ((Get-Date) -gt $limite) { $statut = 'DELAI'; $detail = 'pas de connexion au bout de 2 h'; break }
+            if (-not $lance) {
+                if (Test-McieInternet) {
+                    Set-McieProgression 96 96 'Connectez-vous à votre compte Microsoft 365 dans la fenêtre Office' 'office'
+                    Start-Sleep 2   # l'ecran de progression se reduit en un bandeau : il ne cache pas Word
+                    Start-McieCommeClient $exeWord   # droits normaux, comme quand le client ouvre Word
+                    $lance = Get-Date
+                }
+                # Sans ecran de progression, personne ne verrait la demande
+                elseif ((Get-Date) -gt $limiteReseau -or -not $ecranProgression -or $ecranProgression.HasExited) { $statut = 'SANS_INTERNET'; $detail = 'pas d''Internet'; break }
+                else { Set-McieProgression 96 96 'Pas d''Internet : branchez un câble pour connecter Microsoft 365' 'office' }
+            } elseif (Get-Process WINWORD -ErrorAction SilentlyContinue) {
+                $vu = $true; $ferme = $null
+                # Compte connecte, mais toujours pas de licence au bout d'une minute (pas d'abonnement, ou d'un autre type) : le bandeau le dit
+                if (-not ($lu.Comptes -and -not $lu.Licences)) { $sansLicence = $null }
+                elseif (-not $sansLicence) { $sansLicence = Get-Date }
+                elseif (((Get-Date) - $sansLicence).TotalSeconds -ge 60) { Set-McieProgression 96 96 'Compte connecté, mais sans licence Microsoft 365' 'office' }
+            }
+            elseif ($vu) {
+                # Word ferme : la licence peut encore s'ecrire quelques secondes, puis l'installation continue
+                if (-not $ferme) { $ferme = Get-Date } elseif (((Get-Date) - $ferme).TotalSeconds -ge 15) { $statut = 'FERME'; $detail = 'Word ferme sans connexion'; break }
+            } elseif (-not $relance) {
+                if (((Get-Date) - $lance).TotalSeconds -ge 90) {
+                    Write-McieLog 'Compte Microsoft 365 : Word ne s''est pas ouvert, deuxieme essai' ERREUR
+                    # Encore par l'explorateur : lance directement, Word serait administrateur, et la connexion au compte peut y echouer
+                    try { Start-McieCommeClient $exeWord } catch { Start-Process -FilePath $exeWord -ErrorAction SilentlyContinue }
+                    $relance = Get-Date
+                }
+            } elseif (((Get-Date) - $lance).TotalMinutes -ge 15) { $statut = 'ERREUR'; $detail = 'Word ne s''est pas ouvert'; break }
+            # Toujours rien (Office peut finir une mise a jour avant d'ouvrir Word) : le technicien peut l'ouvrir lui-meme, 15 min au plus
+            elseif (((Get-Date) - $relance).TotalSeconds -ge 90) { Set-McieProgression 96 96 'Word ne s''ouvre pas : ouvrez-le depuis le bureau' 'office' }
+            Start-Sleep 2
+        }
+    } catch { $statut = 'ERREUR'; $detail = "$_" }
+    $c = $null
+    try {
+        if ($lance) { Set-McieProgression 96 96 'Fermeture de Word' 'reglage'; Close-McieWord }   # seulement le Word ouvert ici
+        $c = Get-McieCompte365   # lu apres la fermeture : le technicien a pu se connecter puis fermer Word lui-meme
+        $adresse = if ($c.Adresses) { $c.Adresses -join ', ' } else { 'adresse non lue' }
+        # Licence la : Office est active, meme si le compte n'a pas pu etre lu (le technicien a alors ferme Word ou passe lui-meme)
+        if ($c.Licences) { $statut = 'CONNECTE'; $detail = $(if ($c.Comptes) { "compte connecte ($adresse)" } else { 'Office active (licence Microsoft 365), adresse du compte non lue' }) }
+        else {
+            if ($statut -eq 'CONNECTE') { $statut = 'FERME' }   # licence disparue entre-temps
+            if ($c.Comptes) { $detail = "compte $adresse connecte, mais sans licence Microsoft 365 ; $detail" }
+        }
+    } catch { $statut = 'ERREUR'; $detail = "$detail $_".Trim() }
+    try {
+        if ("$((Get-LocalUser -Name $env:USERNAME -ErrorAction Stop).PrincipalSource)" -eq 'MicrosoftAccount') {
+            Write-McieLog 'Compte Windows lie au compte Microsoft pendant la connexion a Office : son mot de passe sera demande a l''ouverture de session' ERREUR
+        }
+    } catch { }
+    @("STATUT=$statut", "COMPTE=$(if ($statut -eq 'CONNECTE' -and $c.Adresses) { $adresse })", "DETAIL=$detail", "DATE=$(Get-Date -Format 'dd/MM/yyyy HH:mm')") | Set-Content $statut365 -Encoding UTF8
+    Remove-Item $passer365 -Force -ErrorAction SilentlyContinue
+    Add-Action 'Compte Microsoft 365' ($statut -ne 'ERREUR') $(if ($statut -eq 'CONNECTE') { $detail } else { "non connecte, a faire par le client : $detail" })
+}
+# Office 2021 : cle donnee au debut mais pas entree, faute d'Internet a l'etape Reseau. answers.ini, seul endroit ou elle est gardee, est efface
+# a la fin : elle est posee maintenant, et activee si Internet est revenu entre-temps (cable branche pendant l'installation)
+if (-not $surPlace -and $a.OFFICE -eq '2021' -and $cleOffice -and @($results | Where-Object { $_.Etape -eq 'Cle Office 2021' } | Select-Object -Last 1 | Where-Object { -not $_.Ok -and $_.Detail -like 'pas d''Internet*' }).Count) {
+    Set-McieProgression 96 96 'Clé Office 2021'
+    $enLigneFin = Test-McieInternet
+    $raison = try { if ($enLigneFin) { Set-McieCleOffice $cleOffice } else { Set-McieCleOffice $cleOffice -SansActiver } } catch { "$_" }
+    if (-not $enLigneFin -and -not $raison) { $raison = 'cle entree, pas d''Internet : activer avec Internet dans Word, Fichier > Compte' }
+    Add-Action 'Cle Office 2021' (-not $raison) $(if ($raison) { $raison } else { 'Entree et activee a la fin (Internet revenu)' })
+}
+
 # ---------------------------------------------------------------- 10 bis. Fin de la derniere recherche de mises a jour, juste avant la fin
 # Faite en arriere-plan depuis le point de restauration. Rien a installer : c'est fini. Sinon, ou si elle n'a pas abouti : recherche et installation ici.
 if ($majVerifiees) {

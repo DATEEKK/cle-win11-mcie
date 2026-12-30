@@ -42,6 +42,18 @@ Resultat 'Fichiers de commandes au format de Windows' @(foreach ($f in $fichiers
     foreach ($m in [regex]::Matches($t, '(?im)\b(?:goto\s+:?|call\s+:)([A-Za-z_][\w-]*)')) { if ($m.Groups[1].Value -ne 'eof' -and $m.Groups[1].Value -notin $etiquettes) { "$($f.Name) : etiquette $($m.Groups[1].Value) absente" } }
 })
 Resultat 'Fichiers XML valides' @(foreach ($f in $fichiers | Where-Object Extension -eq '.xml') { try { $x = New-Object Xml.XmlDocument; $x.Load($f.FullName) } catch { "$($f.Name) : $($_.Exception.Message)" } })
+# Office installe depuis la cle (regles de Val) : en francais, sans Access, sans question ; Office 365 sans le nouvel Outlook ; jamais de cle de
+# produit dans le depot public (elle vient de config-prive.ini ou de la question du debut)
+Resultat 'Office sans Access ni cle' @(foreach ($n in '365', '2021') {
+    $x = [xml](Lire "MCIE\Office\office-$n.xml"); $p = $x.Configuration.Add.Product
+    $exclus = @($p.ExcludeApp | ForEach-Object { $_.ID })
+    if (@($p).Count -ne 1) { "office-$n.xml : un seul produit attendu" }
+    if ($exclus -notcontains 'Access') { "office-$n.xml : Access n'est pas exclu" }
+    if ($n -eq '365' -and $exclus -notcontains 'OutlookForWindows') { "office-$n.xml : le nouvel Outlook n'est pas exclu" }
+    if (@($p.Language | ForEach-Object { $_.ID }) -join ',' -ne 'fr-fr') { "office-$n.xml : langue autre que fr-fr" }
+    if ($p.PIDKEY) { "office-$n.xml : cle de produit dans le depot" }
+    if ($x.Configuration.Display.Level -ne 'None' -or $x.Configuration.Display.AcceptEULA -ne 'TRUE') { "office-$n.xml : l'installation afficherait une fenetre" }
+})
 
 # Listes lues par la creation de la cle
 Resultat 'Liste des pilotes' @(
@@ -201,6 +213,91 @@ Resultat 'Rapport pour GLPI' @(
         if (-not $lu.Contains('"controles":[["Systeme","Edition","OK","",') -or $r.controles[0][4] -ne 'é " \ <b>' -or -not $lu.Contains('"durees":[]') -or -not $lu.Contains("`"actions`":$actions")) { $lu.Substring(0, [Math]::Min(200, $lu.Length)) }
     }
 )
+# Ecran de progression : chaque mode demande par PostInstall.ps1 est connu de Progression.cs, et chaque fichier ecrit par un bouton de l'ecran
+# (« Continuer sans Internet », « Passer ») est lu par PostInstall.ps1. Sinon l'ecran resterait plein ecran devant une fenetre a utiliser.
+Resultat 'Ecran de progression et PostInstall accordes' @(
+    $ecran = Lire 'MCIE\Scripts\Progression.cs'; $post = Lire 'MCIE\Scripts\PostInstall.ps1'
+    $arbre = [Management.Automation.Language.Parser]::ParseInput($post, [ref]$null, [ref]$null)
+    foreach ($c in $arbre.FindAll({ param($x) $x -is [Management.Automation.Language.CommandAst] -and $x.GetCommandName() -eq 'Set-McieProgression' }, $true)) {
+        $m = @($c.CommandElements)[4]
+        if ($m -is [Management.Automation.Language.StringConstantExpressionAst] -and $m.Value -and $ecran -notmatch "mode == `"$([regex]::Escape($m.Value))`"") { "mode $($m.Value) inconnu de Progression.cs (PostInstall.ps1 ligne $($c.Extent.StartLineNumber))" }
+    }
+    foreach ($f in @([regex]::Matches($ecran, 'Path\.Combine\(dossier, "([\w-]+\.txt)"\)') | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique)) { if (-not $post.Contains("'$f'")) { "$f (ecran de progression) jamais lu par PostInstall.ps1" } }
+)
+# Office 365 (PostInstall.ps1, etape 10 a) : Word s'ouvre, le technicien se connecte lui-meme, puis l'installation reprend. Elle ne reste jamais
+# bloquee : bouton « Passer », Word ferme, pas d'Internet, Word qui ne s'ouvre pas, personne pendant 2 h. Rien sans Office 365 ou deja fait.
+Resultat 'Connexion Microsoft 365 jamais bloquante' @(& {
+    $texte = Lire 'MCIE\Scripts\PostInstall.ps1'
+    $i = $texte.IndexOf('# ---------------------------------------------------------------- 10 a.'); $j = $texte.IndexOf('# ---------------------------------------------------------------- 10 bis.')
+    if ($i -lt 0 -or $j -lt $i) { 'etape 10 a introuvable dans PostInstall.ps1'; return }
+    $bloc = [scriptblock]::Create($texte.Substring($i, $j - $i))
+    $McieLogs = Join-Path ([IO.Path]::GetTempPath()) "mcie-365-$PID"
+    function Get-Date { param([string]$Format) $d = ([datetime]'2026-12-30').AddSeconds($s.T); if ($Format) { $d.ToString($Format) } else { $d } }
+    function Start-Sleep { param([double]$Seconds) $s.T += $Seconds; if ($s.Passer -and $s.T -ge $s.Passer) { Set-Content (Join-Path $McieLogs 'office365-passer.txt') 'x' }; if ($s.FermeA -and $s.T -ge $s.FermeA) { $s.Word = $false }; if ($s.OuvertA -and $s.T -ge $s.OuvertA -and -not $s.Ouvert) { $s.Word = $s.Ouvert = $true } }
+    function Get-ItemProperty { [pscustomobject]@{ '(default)' = (Join-Path $McieLogs 'WINWORD.EXE') } }
+    function Test-McieInternet { -not $s.SansInternet }
+    function Set-McieProgression { }; function Save-McieReprise { }; function Write-McieLog { }; function Start-McieEtape { }; function Start-Process { }
+    function Add-Action($Etape, $Ok, $Detail) { $s.Action = "$Ok" }
+    function Start-McieCommeClient { $s.Word = -not $s.WordMuet }
+    function Get-Process { if ($s.Word) { [pscustomobject]@{ Name = 'WINWORD' } | Add-Member ScriptMethod CloseMainWindow { $s.Word = $false } -PassThru } }
+    function Stop-Process { $s.Word = $false }
+    function Get-McieCompte365 { $c = $null -ne $s.ConnecteA -and $s.T -ge $s.ConnecteA; [pscustomobject]@{ Licences = [int]($c -or $s.LicenceSeule); Comptes = [int]$c; Adresses = @(if ($c) { 'client@exemple.fr' }); Connecte = $c } }
+    try {
+        foreach ($cas in @(@{ Nom = 'connexion apres 3 min'; S = @{ ConnecteA = 180 }; Voulu = 'CONNECTE True, Word ferme, 3 min' },
+                @{ Nom = 'bouton Passer'; S = @{ Passer = 60 }; Voulu = 'PASSE True, Word ferme, 1 min' }, @{ Nom = 'Word ferme sans connexion'; S = @{ FermeA = 120 }; Voulu = 'FERME True, Word ferme, 2 min' },
+                @{ Nom = 'pas d''Internet'; S = @{ SansInternet = $true }; Voulu = 'SANS_INTERNET True, Word ferme, 10 min' }, @{ Nom = 'pas d''Internet ni d''ecran'; S = @{ SansInternet = $true }; SansEcran = $true; Voulu = 'SANS_INTERNET True, Word ferme, 0 min' },
+                @{ Nom = 'Word ne s''ouvre pas'; S = @{ WordMuet = $true }; Voulu = 'ERREUR False, Word ferme, 15 min' }, @{ Nom = 'Word ouvert a la main apres 2 essais'; S = @{ WordMuet = $true; OuvertA = 400; ConnecteA = 600 }; Voulu = 'CONNECTE True, Word ferme, 10 min' },
+                @{ Nom = 'licence sans compte lisible, Word ferme'; S = @{ LicenceSeule = $true; FermeA = 240 }; Voulu = 'CONNECTE True, Word ferme, 4 min' },
+                @{ Nom = 'personne pendant 2 h'; S = @{ }; Voulu = 'DELAI True, Word ferme, 120 min' },
+                @{ Nom = 'deja connecte (reprise)'; S = @{ ConnecteA = 0 }; Voulu = 'CONNECTE True, Word ferme, 0 min' }, @{ Nom = 'deja fait avant une coupure'; S = @{ }; Fait = $true; Voulu = 'PASSE , Word ferme, 0 min' },
+                @{ Nom = 'Office 2021'; S = @{ }; Office = '2021'; Voulu = ' , Word ferme, 0 min' }, @{ Nom = 'mise a niveau'; S = @{ }; SurPlace = $true; Voulu = ' , Word ferme, 0 min' },
+                @{ Nom = 'Office 365 en echec (deja dans le rapport)'; S = @{ }; Rate = $true; Voulu = ' , Word ferme, 0 min' })) {
+            Remove-Item $McieLogs -Recurse -Force -ErrorAction SilentlyContinue; New-Item -ItemType Directory $McieLogs | Out-Null; Set-Content (Join-Path $McieLogs 'WINWORD.EXE') 'x'
+            if ($cas.Fait) { Set-Content (Join-Path $McieLogs 'office365.ini') 'STATUT=PASSE' }
+            $s = @{ T = 0.0; Word = $false; Action = '' } + $cas.S
+            $a = @{ OFFICE = $(if ($cas.Office) { $cas.Office } else { '365' }); POWERSHELL = 'OUI' }; $surPlace = [bool]$cas.SurPlace; $etat = @{}
+            $results = @(if ($cas.Rate) { [pscustomobject]@{ Etape = 'Office 365'; Ok = $false; Detail = 'code 30015' } })
+            $ecranProgression = if (-not $cas.SansEcran) { [pscustomobject]@{ HasExited = $false } }
+            & $bloc
+            $lu = "$(@(Get-Content (Join-Path $McieLogs 'office365.ini') -ErrorAction SilentlyContinue) -match '^STATUT=' -replace '^STATUT=') $($s.Action), Word $(if ($s.Word) { 'ouvert' } else { 'ferme' }), $([int][Math]::Floor($s.T / 60)) min"
+            if ($lu -ne $cas.Voulu) { "$($cas.Nom) : $lu au lieu de $($cas.Voulu)" }
+        }
+    } finally { Remove-Item $McieLogs -Recurse -Force -ErrorAction SilentlyContinue }
+})
+# Rapport (Verify.ps1) : le compte Microsoft 365 n'est jamais une erreur, et une licence presente veut dire Office active
+Resultat 'Rapport Office 365 jamais en erreur' @(& {
+    $texte = Lire 'MCIE\Scripts\Verify.ps1'
+    $i = $texte.IndexOf('# Office 365 : compte connecte dans Word'); $j = $texte.IndexOf("Check-App 'AnyDesk'")
+    if ($i -lt 0 -or $j -lt $i) { 'controle « Office 365 : compte » introuvable dans Verify.ps1'; return }
+    $bloc = [scriptblock]::Create($texte.Substring($i, $j - $i))
+    function Check($Categorie, $Nom, $Etat) { $script:etat = $Etat }
+    $McieLogs = [IO.Path]::GetTempPath(); $surPlace = $false; $installed = @('Microsoft 365 Apps pour les entreprises - fr-fr'); $a = @{ OFFICE = '365' }
+    foreach ($cas in @(@{ L = 1; C = 1; Voulu = 'OK' }, @{ L = 1; C = 0; Voulu = 'OK' }, @{ L = 0; C = 1; Voulu = 'ATTENTION' }, @{ L = 0; C = 0; Voulu = 'ATTENTION' },
+            @{ L = 0; C = 0; I = 'CONNECTE'; Voulu = 'OK' }, @{ L = 0; C = 0; I = 'ERREUR'; Voulu = 'ATTENTION' })) {
+        function Get-McieCompte365 { [pscustomobject]@{ Licences = $cas.L; Comptes = $cas.C; Adresses = @(if ($cas.C) { 'client@exemple.fr' }); Connecte = $cas.L -and $cas.C } }
+        function Read-McieIni { @{ STATUT = $cas.I; DETAIL = 'detail'; DATE = '30/12/2026' } }
+        $script:etat = ''; & $bloc
+        if ($script:etat -ne $cas.Voulu) { "licence $($cas.L), compte $($cas.C), office365.ini $($cas.I) : $($script:etat) au lieu de $($cas.Voulu)" }
+    }
+})
+# Office 2021 sans Internet a l'etape Reseau : la cle donnee au debut (effacee avec answers.ini a la fin) est posee avant la fin, et activee si
+# Internet est revenu
+Resultat 'Cle Office 2021 jamais perdue' @(& {
+    $texte = Lire 'MCIE\Scripts\PostInstall.ps1'
+    $i = $texte.IndexOf('# Office 2021 : cle donnee au debut mais pas entree'); $j = $texte.IndexOf('# ---------------------------------------------------------------- 10 bis.')
+    if ($i -lt 0 -or $j -lt $i) { 'reprise de la cle Office 2021 introuvable dans PostInstall.ps1'; return }
+    $bloc = [scriptblock]::Create($texte.Substring($i, $j - $i))
+    function Set-McieProgression { }; function Test-McieInternet { $cas.Net }
+    function Set-McieCleOffice { param($Cle, [switch]$SansActiver) $script:appel = "$Cle $(if ($SansActiver) { 'sans activer' } else { 'activee' })"; '' }
+    function Add-Action($Etape, $Ok, $Detail) { $script:action = "$Ok" }
+    $surPlace = $false; $a = @{ OFFICE = '2021' }; $cleOffice = 'CLE'
+    foreach ($cas in @(@{ D = 'pas d''Internet : entrer la cle dans Word, Fichier > Compte'; Net = $true; Voulu = 'CLE activee True' },
+            @{ D = 'pas d''Internet : entrer la cle dans Word, Fichier > Compte'; Net = $false; Voulu = 'CLE sans activer False' }, @{ D = 'Entree et activee'; Ok = $true; Net = $true; Voulu = ' ' })) {
+        $results = @([pscustomobject]@{ Etape = 'Cle Office 2021'; Ok = [bool]$cas.Ok; Detail = $cas.D }); $script:appel = ''; $script:action = ''
+        & $bloc
+        if ("$($script:appel) $($script:action)" -ne $cas.Voulu) { "$($cas.D), Internet $($cas.Net) : '$($script:appel) $($script:action)' au lieu de '$($cas.Voulu)'" }
+    }
+})
 # Puces lues dans les pilotes : ce que contient l'index de la cle, compare par Ask.cmd aux puces du PC. Un composant de la carte mere (ACPI)
 # doit y etre, sinon son pilote irait sur tous les PC ; un numero commun a tous les PC (PNP) n'y est jamais.
 Resultat 'Puces lues dans les pilotes' @(

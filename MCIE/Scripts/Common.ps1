@@ -346,10 +346,20 @@ function Test-McieOfficeActive {
     if ((Test-McieVbs) -and (Get-McieOspp)) { return (Invoke-McieOspp '/dstatus') -match 'LICENSE STATUS:\s*---LICENSED---' }
     return [bool](Get-McieLicences $McieLicenceOffice | Where-Object LicenseStatus -eq 1)
 }
-function Set-McieCleOffice([string]$Cle) {
-    if (-not (Test-McieVbs) -or -not (Get-McieOspp)) { return Set-McieLicence $McieLicenceOffice $Cle }
+# Cle Office 2021 refusee : cause la plus probable, d'apres le code du service de licences (0xC004F050 : cle invalide ; 0xC004F069 : produit de
+# la cle absent du PC, donc cle d'une autre edition que celle installee par office-2021.xml)
+function Add-McieAideCle([string]$Raison) {
+    if ($Raison -match '0xC004F050') { return "$Raison : cle invalide (faute de frappe ?)" }
+    if ($Raison -match '0xC004F069') { return "$Raison : cle d'une autre edition d'Office que Professionnel Plus 2021 (Famille et Etudiant, Famille et Petite Entreprise ?)" }
+    return $Raison
+}
+# -SansActiver : cle seulement posee, Word s'activera une fois le PC connecte (PostInstall.ps1, fin de l'etape 10 a : pas d'Internet, et answers.ini,
+# seul endroit ou la cle tapee au debut est gardee, est efface a la fin)
+function Set-McieCleOffice([string]$Cle, [switch]$SansActiver) {
+    if (-not (Test-McieVbs) -or -not (Get-McieOspp)) { return Add-McieAideCle (Set-McieLicence $McieLicenceOffice $Cle -SansActiver:$SansActiver) }
     $r = Invoke-McieOspp "/inpkey:$Cle"
-    if ($r -notmatch 'successful') { return "cle refusee par Office$(if ($r -match '0x[0-9A-Fa-f]{8}') { " ($($Matches[0]))" })" }
+    if ($r -notmatch 'successful') { return Add-McieAideCle "cle refusee par Office$(if ($r -match '0x[0-9A-Fa-f]{8}') { " ($($Matches[0]))" })" }
+    if ($SansActiver) { return '' }
     $r = Invoke-McieOspp '/act'
     if (Test-McieOfficeActive) { return '' }
     return "cle acceptee, activation a terminer dans Word$(if ($r -match '0x[0-9A-Fa-f]{8}') { " ($($Matches[0]))" })"
@@ -393,6 +403,21 @@ function Start-McieCommeClient([string]$Exe, [string]$Options = '') {
     $l = (New-Object -ComObject WScript.Shell).CreateShortcut($lien); $l.TargetPath = $Exe; $l.Arguments = $Options; $l.Save()
     Start-Process explorer.exe -ArgumentList "`"$lien`""
     Start-Sleep 4; Remove-Item $lien -Force -ErrorAction SilentlyContinue
+}
+
+# Office 365 : compte Microsoft 365 connecte dans Office par le technicien ou le client lui-meme (le script n'entre jamais d'adresse ni de mot de
+# passe). Lu dans la session de l'utilisateur, aux endroits que Microsoft donne pour remettre a zero l'activation de Microsoft 365 Apps
+# (learn.microsoft.com, « Reset Microsoft 365 Apps for enterprise activation state » et « vnextdiag ») : licence de l'abonnement, un fichier par
+# licence dans %LOCALAPPDATA%\Microsoft\Office\Licenses, et comptes connectes dans HKCU\...\Office\16.0\Common\Identity\Identities.
+# Connecte : les deux (l'attente de PostInstall.ps1 ne s'arrete que la-dessus). La licence seule suffit a dire qu'Office est active.
+function Get-McieCompte365 {
+    $licences = @(Get-ChildItem -LiteralPath (Join-Path $env:LOCALAPPDATA 'Microsoft\Office\Licenses') -Recurse -File -Force -ErrorAction SilentlyContinue).Count
+    $comptes = @(Get-ChildItem 'HKCU:\Software\Microsoft\Office\16.0\Common\Identity\Identities' -ErrorAction SilentlyContinue)
+    $adresses = @(foreach ($c in $comptes) {
+        $p = Get-ItemProperty -LiteralPath $c.PSPath -ErrorAction SilentlyContinue
+        @("$($p.EmailAddress)", "$($p.SignInName)") -match '^[^@\s]+@[^@\s]+\.[^@\s]+$' | Select-Object -First 1
+    }) | Select-Object -Unique
+    [pscustomobject]@{ Licences = $licences; Comptes = $comptes.Count; Adresses = @($adresses); Connecte = $licences -gt 0 -and $comptes.Count -gt 0 }
 }
 
 # Applications Windows retirees : par Specialize.ps1, puis une seconde fois a la fin (Office ou une mise a jour peut en ramener une)
