@@ -535,32 +535,38 @@ function Get-McieIconesBureau([switch]$SurPlace, [string]$Bureau = [Environment]
     return $icones
 }
 # Icones a retirer pour qu'il n'en reste qu'une par cible. Une icone du client (Client) n'est jamais retiree : c'est celle ajoutee en double qui part.
-# Sinon on garde l'icone systeme, puis celle du bureau Public (posee par l'installeur ou par MCIE), puis le nom le plus court.
-# Installation neuve : un raccourci casse (cible absente du disque, recopie d'un ancien PC) qui porte le nom ou le programme d'une icone qui marche part aussi.
+# On garde l'icone systeme, puis celle du client, puis celle du bureau Public (posee par l'installeur ou par MCIE), puis le nom le plus court.
+# Seuls les doublons d'une de ces icones de reference partent : deux raccourcis recopies d'un ancien PC vers le meme programme (« Compta societe A »
+# et « Compta societe B ») restent tous les deux. Installation neuve : un raccourci casse (cible absente du disque, recopie d'un ancien PC) qui
+# porte le nom ou le programme d'une icone de reference qui marche part aussi.
 function Select-McieDoublonsBureau($Icones, [switch]$SurPlace) {
     $liste = @($Icones | Where-Object { $_ })
+    $reference = { param($i) $i.Systeme -or $i.Client -or $i.Public -or ($SurPlace -and -not $i.Client) -or $i.Nom -in 'Documents', 'Téléchargements' }
     $retirees = [Collections.Generic.List[object]]::new()
     foreach ($g in @($liste | Where-Object { $_.Cle } | Group-Object Cle | Where-Object Count -gt 1)) {
         $tri = @($g.Group | Sort-Object @{ Expression = { if ($_.Systeme) { 0 } elseif ($_.Client) { 1 } elseif ($_.Public) { 2 } else { 3 } } }, @{ Expression = { $_.Nom.Length } }, Chemin)
+        if (-not (& $reference $tri[0])) { continue }
         foreach ($x in $tri) { if ($x -ne $tri[0] -and -not $x.Systeme -and -not $x.Client) { $retirees.Add([pscustomobject]@{ Chemin = $x.Chemin; Nom = $x.Nom; Garde = $tri[0].Nom; Raison = 'meme cible' }) } }
     }
     if (-not $SurPlace) {
         $partis = @($retirees | ForEach-Object Chemin)
-        $vivantes = @($liste | Where-Object { $_.Vivant -and $partis -notcontains $_.Chemin })
+        $vivantes = @($liste | Where-Object { $_.Vivant -and $partis -notcontains $_.Chemin -and (& $reference $_) })
         foreach ($x in @($liste | Where-Object { -not $_.Vivant -and -not $_.Systeme -and -not $_.Client -and $partis -notcontains $_.Chemin })) {
             $nom = Get-McieNomSimple $x.Nom
-            $pareille = @($vivantes | Where-Object { (Get-McieNomSimple $_.Nom) -eq $nom -or ($x.Exe -and $_.Exe -eq $x.Exe) } | Select-Object -First 1)
+            $pareille = @($vivantes | Where-Object { $_ -ne $x -and ((Get-McieNomSimple $_.Nom) -eq $nom -or ($x.Exe -and $_.Exe -eq $x.Exe)) } | Select-Object -First 1)
             if ($pareille) { $retirees.Add([pscustomobject]@{ Chemin = $x.Chemin; Nom = $x.Nom; Garde = $pareille[0].Nom; Raison = 'raccourci casse, meme logiciel' }) }
         }
     }
     return $retirees
 }
-# Doublons qui restent (meme cible, ou meme nom affiche), pour le rapport. Mise a niveau : seulement ceux ou entre une icone ajoutee.
+# Doublons qui restent (meme cible, ou meme nom affiche), pour le rapport : seulement ceux ou entre une icone de MCIE (icone systeme, bureau Public,
+# Documents, Telechargements ; mise a niveau : une icone ajoutee). Ceux du client entre eux ne sont pas juges.
 function Get-McieDoublonsBureau($Icones, [switch]$SurPlace) {
     $l = @($Icones | Where-Object { $_ })
     $vus = @{}
     foreach ($g in @(@($l | Where-Object { $_.Cle } | Group-Object Cle) + @($l | Group-Object { Get-McieNomSimple $_.Nom }))) {
-        if ($g.Count -lt 2 -or ($SurPlace -and -not @($g.Group | Where-Object { -not $_.Client }).Count)) { continue }
+        $notres = @($g.Group | Where-Object { if ($SurPlace) { -not $_.Client } else { $_.Systeme -or $_.Public -or $_.Nom -in 'Documents', 'Téléchargements' } })
+        if ($g.Count -lt 2 -or -not $notres.Count) { continue }
         $texte = @($g.Group | Group-Object Nom | Sort-Object Name | ForEach-Object { if ($_.Count -gt 1) { "$($_.Name) (x$($_.Count))" } else { $_.Name } }) -join ' = '
         if (-not $vus.Contains($texte)) { $vus[$texte] = 1; $texte }
     }
