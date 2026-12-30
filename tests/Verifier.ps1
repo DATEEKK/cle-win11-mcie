@@ -210,11 +210,13 @@ Resultat 'Connexion Microsoft 365 jamais bloquante' @(& {
                 @{ Nom = 'pas d''Internet'; S = @{ SansInternet = $true }; Voulu = 'SANS_INTERNET True, Word ferme, 10 min' }, @{ Nom = 'pas d''Internet ni d''ecran'; S = @{ SansInternet = $true }; SansEcran = $true; Voulu = 'SANS_INTERNET True, Word ferme, 0 min' },
                 @{ Nom = 'Word ne s''ouvre pas'; S = @{ WordMuet = $true }; Voulu = 'ERREUR False, Word ferme, 3 min' }, @{ Nom = 'personne pendant 2 h'; S = @{ }; Voulu = 'DELAI True, Word ferme, 120 min' },
                 @{ Nom = 'deja connecte (reprise)'; S = @{ ConnecteA = 0 }; Voulu = 'CONNECTE True, Word ferme, 0 min' }, @{ Nom = 'deja fait avant une coupure'; S = @{ }; Fait = $true; Voulu = 'PASSE , Word ferme, 0 min' },
-                @{ Nom = 'Office 2021'; S = @{ }; Office = '2021'; Voulu = ' , Word ferme, 0 min' }, @{ Nom = 'mise a niveau'; S = @{ }; SurPlace = $true; Voulu = ' , Word ferme, 0 min' })) {
+                @{ Nom = 'Office 2021'; S = @{ }; Office = '2021'; Voulu = ' , Word ferme, 0 min' }, @{ Nom = 'mise a niveau'; S = @{ }; SurPlace = $true; Voulu = ' , Word ferme, 0 min' },
+                @{ Nom = 'Office 365 en echec (deja dans le rapport)'; S = @{ }; Rate = $true; Voulu = ' , Word ferme, 0 min' })) {
             Remove-Item $McieLogs -Recurse -Force -ErrorAction SilentlyContinue; New-Item -ItemType Directory $McieLogs | Out-Null; Set-Content (Join-Path $McieLogs 'WINWORD.EXE') 'x'
             if ($cas.Fait) { Set-Content (Join-Path $McieLogs 'office365.ini') 'STATUT=PASSE' }
             $s = @{ T = 0.0; Word = $false; Action = '' } + $cas.S
             $a = @{ OFFICE = $(if ($cas.Office) { $cas.Office } else { '365' }); POWERSHELL = 'OUI' }; $surPlace = [bool]$cas.SurPlace; $etat = @{}
+            $results = @(if ($cas.Rate) { [pscustomobject]@{ Etape = 'Office 365'; Ok = $false; Detail = 'code 30015' } })
             $ecranProgression = if (-not $cas.SansEcran) { [pscustomobject]@{ HasExited = $false } }
             & $bloc
             $lu = "$(@(Get-Content (Join-Path $McieLogs 'office365.ini') -ErrorAction SilentlyContinue) -match '^STATUT=' -replace '^STATUT=') $($s.Action), Word $(if ($s.Word) { 'ouvert' } else { 'ferme' }), $([int][Math]::Floor($s.T / 60)) min"

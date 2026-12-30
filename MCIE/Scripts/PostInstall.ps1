@@ -859,7 +859,8 @@ function Close-McieWord {
 }
 $statut365 = Join-Path $McieLogs 'office365.ini'
 $exeWord = "$((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Winword.exe' -ErrorAction SilentlyContinue).'(default)')".Trim().Trim('"')
-if (-not $surPlace -and $a.OFFICE -eq '365' -and $exeWord -and (Test-Path -LiteralPath $exeWord) -and -not (Test-Path $statut365)) {
+$officeRate = @($results | Where-Object { $_.Etape -eq 'Office 365' } | Select-Object -Last 1 | Where-Object { -not $_.Ok }).Count -gt 0   # deja dans le rapport
+if (-not $surPlace -and $a.OFFICE -eq '365' -and -not $officeRate -and $exeWord -and (Test-Path -LiteralPath $exeWord) -and -not (Test-Path $statut365)) {
     Write-McieLog 'Compte Microsoft 365 : attente de la connexion dans Word' ETAPE
     Start-McieEtape 'Compte Microsoft 365 (attente du technicien)'
     $passer365 = Join-Path $McieLogs 'office365-passer.txt'   # ecrit par le bouton « Passer » du bandeau (Progression.cs)
