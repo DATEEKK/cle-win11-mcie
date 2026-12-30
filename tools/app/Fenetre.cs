@@ -293,7 +293,7 @@ namespace Mcie
                 {
                     disques = l;
                     // choix automatique seulement s'il n'y a aucun doute : une seule cle, de taille normale
-                    if (!l.Any(d => d.Numero == choixDisque)) choixDisque = l.Count == 1 && l[0].Taille < Outils.GrosDisque && l[0].Taille >= Outils.CleMini ? l[0].Numero : -1;
+                    if (!l.Any(d => d.Numero == choixDisque)) choixDisque = l.Count == 1 && l[0].Taille < Outils.GrosDisque && l[0].Taille >= Outils.CleMini && !l[0].Protege ? l[0].Numero : -1;
                     Invalidate();
                 });
             });
@@ -331,7 +331,7 @@ namespace Mcie
                     }
                     else foreach (var d in disques.Take(3))
                     {
-                        var dd = d; bool oui = d.Numero == choixDisque, petit = d.Taille < Outils.CleMini; var id = "d-" + d.Numero;
+                        var dd = d; bool oui = d.Numero == choixDisque, petit = d.Taille < Outils.CleMini || d.Protege; var id = "d-" + d.Numero;
                         var c = new RectangleF(x, y, w, 58);
                         if (!petit) zones.Add(new Zone { Id = id, R = c, Clic = () => { choixDisque = dd.Numero; Invalidate(); } });
                         float s = (float)Math.Max(0, Math.Min(1, Vers("s:" + id, survol == id || focus == id ? 1 : 0, 260, 30))), k = (float)Math.Max(0, Math.Min(1, Vers("k:" + id, oui ? 1 : 0, 300, 28)));
@@ -344,7 +344,7 @@ namespace Mcie
                         Verre.Symbole(g, "cle", new RectangleF(c.X + 18, c.Y + 16, 26, 26), Color.White, 1.6f);
                         bool gros = d.Taille >= Outils.GrosDisque;
                         verre.Texte(g, d.Nom, verre.Police("gras", 15), Teintes.Texte, new RectangleF(c.X + 58, c.Y + 9, w - 120, 22));
-                        verre.Texte(g, Outils.Go(d.Taille) + (d.Lettres != "" ? "  ·  " + d.Lettres : "") + (d.Contenu != "" ? "  ·  clé " + (d.Contenu == MiseANiveau ? "de mise à niveau" : "Windows 11 " + d.Contenu) + (d.Date != "" ? " du " + d.Date : "") : d.Etiquette != "" ? "  ·  " + d.Etiquette : "") + (petit ? "  ·  trop petite, il faut au moins 16 Go" : gros ? "  ·  gros disque, vérifiez bien" : ""), verre.Police("normal", 12.5f), gros || petit ? Teintes.Orange : Teintes.Second, new RectangleF(c.X + 58, c.Y + 31, w - 120, 20));
+                        verre.Texte(g, Outils.Go(d.Taille) + (d.Lettres != "" ? "  ·  " + d.Lettres : "") + (d.Contenu != "" ? "  ·  clé " + (d.Contenu == MiseANiveau ? "de mise à niveau" : "Windows 11 " + d.Contenu) + (d.Date != "" ? " du " + d.Date : "") : d.Etiquette != "" ? "  ·  " + d.Etiquette : "") + (d.Protege ? "  ·  contient Windows ou MCIE-CLE, jamais effacé" : petit ? "  ·  trop petite, il faut au moins 16 Go" : gros ? "  ·  gros disque, vérifiez bien" : ""), verre.Police("normal", 12.5f), gros || petit ? Teintes.Orange : Teintes.Second, new RectangleF(c.X + 58, c.Y + 31, w - 120, 20));
                         var rond = new RectangleF(c.Right - 40, c.Y + 18, 22, 22);
                         using (var b = new SolidBrush(Color.FromArgb((int)(255 * k), 40, 130, 255))) g.FillEllipse(b, rond);
                         if (!petit) using (var t = new Pen(Color.FromArgb(150, 255, 255, 255), 1.4f)) g.DrawEllipse(t, rond);

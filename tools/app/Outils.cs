@@ -28,7 +28,7 @@ namespace Mcie
         public bool Arrete { get { return (DateTime.Now - Date).TotalDays > 21; } }      // GitHub arrete les controles d'un depot sans activite depuis 60 jours
     }
 
-    class DisqueUsb { public int Numero; public string Nom = ""; public long Taille; public string Lettres = ""; public string Etiquette = ""; public string Contenu = "", Date = ""; }   // Contenu : sorte de cle MCIE deja dessus (Pro, Famille, MiseANiveau)
+    class DisqueUsb { public int Numero; public string Nom = ""; public long Taille; public string Lettres = ""; public string Etiquette = ""; public string Contenu = "", Date = ""; public bool Protege; }   // Contenu : sorte de cle MCIE deja dessus (Pro, Famille, MiseANiveau). Protege : porte Windows ou MCIE-CLE
     class FichierPc { public string Id, Nom, Detail, Etat; public bool Present; public long Taille; public DateTime Date; }
 
     static class Outils
@@ -323,7 +323,15 @@ namespace Mcie
         }
 
         // Les cles normales d'abord, puis les gros disques (sauvegardes) et les cles trop petites
-        static List<DisqueUsb> Ranger(List<DisqueUsb> l) { return l.Where(d => d.Taille > 0).OrderBy(d => d.Taille < CleMini ? 2 : d.Taille >= GrosDisque ? 1 : 0).ThenBy(d => d.Numero).ToList(); }
+        // Disque USB qui porte Windows, ce dossier MCIE-CLE (cache compris) ou le dossier temporaire : montre, jamais choisi (Creer-Cle.ps1 le refuse aussi)
+        static List<DisqueUsb> Ranger(List<DisqueUsb> l)
+        {
+            var pris = new List<string>();
+            foreach (var c in new[] { Repo, Environment.GetEnvironmentVariable("SystemRoot"), Environment.GetEnvironmentVariable("TEMP") })
+                if (!string.IsNullOrEmpty(c) && c.Length > 1 && c[1] == ':' && char.IsLetter(c[0])) pris.Add(char.ToUpperInvariant(c[0]) + ":");
+            foreach (var d in l) d.Protege = (d.Lettres ?? "").Split(' ').Any(x => pris.Contains(x.ToUpperInvariant()));
+            return l.Where(d => d.Taille > 0).OrderBy(d => d.Taille < CleMini || d.Protege ? 2 : d.Taille >= GrosDisque ? 1 : 0).ThenBy(d => d.Numero).ToList();
+        }
         public const long CleMini = 13L << 30, GrosDisque = 260000000000;      // minimum : cle de 16 Go, comme dans Creer-Cle.ps1
 
         // Cle MCIE entiere : Creer-Cle.ps1 peut la mettre a jour sans la formater (memes conditions que Get-CleMcie, qui la controle ensuite en detail)
