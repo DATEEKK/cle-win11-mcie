@@ -140,6 +140,9 @@ Resultat 'Commande arretee au bout de son temps' @(& {
     if ($r.Fini -or $r.Sortie -ne "debut`r`nl'essai ‘é’" -or $chrono.Elapsed.TotalSeconds -gt 30) { "bloque : fini $($r.Fini), sortie [$($r.Sortie)], $([int]$chrono.Elapsed.TotalSeconds) s" }
     $r = Start-McieAPart "'ok'; throw 'panne'" 60
     if (-not $r.Fini -or $r.Code -ne 1 -or $r.Sortie -notmatch '(?s)^ok.*ERREUR\|panne$') { "erreur : fini $($r.Fini), code $($r.Code), sortie [$($r.Sortie)]" }
+    # Pas lancee du tout (antivirus, dossier en lecture seule) : une erreur, pas un delai depasse
+    $r = Wait-McieAPart @{ P = $null; Erreur = 'refuse'; Sortie = 'absent.txt'; Script = 'absent.ps1'; Limite = (Get-Date).AddSeconds(5); Secondes = 5 } 5 -Laisser
+    if (-not $r.Fini -or $r.Code -ne 1 -or $r.Sortie -ne 'ERREUR|refuse') { "pas lancee : fini $($r.Fini), code $($r.Code), sortie [$($r.Sortie)]" }
 })
 # Mises a jour de Defender : jamais dans la boucle ni dans l'installation d'avance (elle a bloque 15 minutes une installation), seulement a part
 Resultat 'Defender a part des mises a jour' @(foreach ($n in 'PostInstall.ps1', 'Precharger-Maj.ps1') {
