@@ -896,7 +896,9 @@ if (-not $surPlace -and $a.OFFICE -eq '365' -and -not $officeRate -and $exeWord 
             } elseif (-not $relance) {
                 if (((Get-Date) - $lance).TotalSeconds -ge 90) {
                     Write-McieLog 'Compte Microsoft 365 : Word ne s''est pas ouvert, deuxieme essai' ERREUR
-                    Start-Process -FilePath $exeWord -ErrorAction SilentlyContinue; $relance = Get-Date
+                    # Encore par l'explorateur : lance directement, Word serait administrateur, et la connexion au compte peut y echouer
+                    try { Start-McieCommeClient $exeWord } catch { Start-Process -FilePath $exeWord -ErrorAction SilentlyContinue }
+                    $relance = Get-Date
                 }
             } elseif (((Get-Date) - $lance).TotalMinutes -ge 15) { $statut = 'ERREUR'; $detail = 'Word ne s''est pas ouvert'; break }
             # Toujours rien (Office peut finir une mise a jour avant d'ouvrir Word) : le technicien peut l'ouvrir lui-meme, 15 min au plus
