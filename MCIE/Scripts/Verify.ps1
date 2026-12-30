@@ -183,10 +183,11 @@ $points = @($lecture.Points)
 $rp = $points | Where-Object Description -eq $cfg.POINT_RESTAURATION | Select-Object -Last 1
 if (-not $lecture.Lu) { Check 'Sauvegarde' 'Protection du systeme sur C:' 'ATTENTION' 'Activee' 'Pas de reponse de Windows en 2 min (cliches instantanes occupes) : verifier dans Creer un point de restauration' }
 else { Check 'Sauvegarde' 'Protection du systeme sur C:' ($(if ($points) { 'OK' } else { 'ERREUR' })) 'Activee' ($(if ($points) { 'Activee' } else { 'Aucun point / desactivee' })) }
-$storage = (Start-McieAPart -Secondes 60 -Code { vssadmin.exe list shadowstorage /for=C: 2>$null | Select-String 'Maximum|maximal' }).Sortie -replace '\s+', ' '
-Check 'Sauvegarde' 'Espace max points de restauration' ($(if ($storage) { 'OK' } else { 'ATTENTION' })) $cfg.PROTECTION_MAX ($storage.Trim())
+# Points non lus a temps : les cliches instantanes ne repondent pas, leur taille non plus (une minute de gagnee)
+$storage = if ($lecture.Lu) { (Start-McieAPart -Secondes 60 -Code { vssadmin.exe list shadowstorage /for=C: 2>$null | Select-String 'Maximum|maximal' }).Sortie -replace '\s+', ' ' } else { '' }
+Check 'Sauvegarde' 'Espace max points de restauration' ($(if ($storage) { 'OK' } else { 'ATTENTION' })) $cfg.PROTECTION_MAX ($(if ($lecture.Lu) { $storage.Trim() } else { 'Non lu (Windows occupe)' }))
 # Pas cree a temps pendant l'installation : la raison notee par PostInstall.ps1
-$raisonRp = "$(@(Import-Csv (Join-Path $McieLogs 'actions.csv') -ErrorAction SilentlyContinue | Where-Object Etape -eq 'Point de restauration')[-1].Detail)"
+$raisonRp = "$(@(if (Test-Path (Join-Path $McieLogs 'actions.csv')) { Import-Csv (Join-Path $McieLogs 'actions.csv') | Where-Object Etape -eq 'Point de restauration' })[-1].Detail)"
 Check 'Sauvegarde' 'Point de restauration final' ($(if ($rp) { 'OK' } elseif (-not $lecture.Lu) { 'ATTENTION' } else { 'ERREUR' })) $cfg.POINT_RESTAURATION ($(if ($rp) { "Cree le $($rp.Date)" } elseif (-not $lecture.Lu) { 'Non lu (Windows occupe)' } elseif ($raisonRp -and $raisonRp -ne $cfg.POINT_RESTAURATION) { "Absent : $raisonRp" } else { 'Absent' }))
 
 # ------------------------------------------------------------ Applications
