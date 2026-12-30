@@ -333,6 +333,26 @@ if ($cfg.CLE_WINDOWS) {
     $raison = Invoke-McieLicence 'WindowsCle' $cfg.CLE_WINDOWS
     Add-Action 'Activation Windows' (-not $raison) $(if ($raison) { $raison } else { 'Cle de config.ini installee (activation une fois le reseau rallume)' })
 }
+elseif (-not $surPlace) {
+    # Licence du PC dans le BIOS (MSDM, PC de marque Intel ou AMD) : la cle generique de l'installation passe avant elle, et un PC neuf jamais
+    # active ne s'active alors pas tout seul. Posee seulement si Windows n'est pas deja active et si c'est la meme edition
+    # (une licence Famille n'active pas Windows Pro). Lu a part : le service de licences peut ne plus repondre.
+    $bios = Start-McieAPart -Secondes 120 -Valeurs @{ Appli = $McieLicenceWindows } -Code {
+        $s = Get-CimInstance SoftwareLicensingService -OperationTimeoutSec 100 -ErrorAction Stop
+        "BIOS|$($s.OA3xOriginalProductKey)|$($s.OA3xOriginalProductKeyDescription)"
+        "ACTIF|$(@(Get-CimInstance SoftwareLicensingProduct -Filter "ApplicationID='$Appli' AND PartialProductKey IS NOT NULL AND LicenseStatus=1" -OperationTimeoutSec 100 -ErrorAction SilentlyContinue).Count)"
+    }
+    $editionId = Get-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' 'EditionID'
+    if ($bios.Sortie -match '(?m)^BIOS\|([A-Z0-9]{5}(-[A-Z0-9]{5}){4})\|(.*?)\s*$') {
+        $cleBios = $Matches[1]; $typeBios = $Matches[3]
+        if ($bios.Sortie -match '(?m)^ACTIF\|[1-9]') { Write-McieLog "Licence du BIOS ($typeBios) : Windows deja active" }
+        elseif ($editionId -and $typeBios -match "^\[[\d.]+\]\s*$([regex]::Escape($editionId))\s") {
+            $raison = Invoke-McieLicence 'WindowsCle' $cleBios
+            $cleBiosPosee = -not $raison
+            Add-Action 'Activation Windows' (-not $raison) $(if ($raison) { "licence du PC (BIOS) : $raison" } else { 'Licence du PC (BIOS) installee (activation une fois le reseau rallume)' })
+        } else { Write-McieLog "Licence du BIOS pour une autre edition ($typeBios, Windows $editionId) : pas utilisee" }
+    }
+}
 
 # ---------------------------------------------------------------- 4. Applications (depuis la cle, sans Internet)
 Write-McieLog 'Applications' ETAPE
@@ -613,7 +633,7 @@ if ($a.OFFICE -eq '2021' -and $cleOffice -and -not $Reprise) {
     $raison = if ($enLigne) { Invoke-McieLicence 'OfficeCle' $cleOffice 480 } else { 'pas d''Internet : entrer la cle dans Word, Fichier > Compte' }
     Add-Action 'Cle Office 2021' (-not $raison) $(if ($raison) { $raison } else { 'Entree et activee' })
 }
-if ($enLigne -and $cfg.CLE_WINDOWS -and -not $Reprise) { $raison = Invoke-McieLicence 'WindowsActiver'; if ($raison) { Write-McieLog "Activation de Windows : $raison" } }
+if ($enLigne -and ($cfg.CLE_WINDOWS -or $cleBiosPosee) -and -not $Reprise) { $raison = Invoke-McieLicence 'WindowsActiver'; if ($raison) { Write-McieLog "Activation de Windows : $raison" } }
 
 # ---------------------------------------------------------------- 8. Mises a jour Windows et pilotes
 # Le rapport n'est fait qu'apres une recherche qui ne trouve plus rien d'important (voir Get-McieMisesAJour dans Common.ps1).

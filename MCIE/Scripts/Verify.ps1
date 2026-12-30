@@ -35,6 +35,15 @@ else { Check 'Systeme' 'Version' 'OK' '' "$($os.Version) (build $($os.BuildNumbe
 # Seulement Windows et l'etat demande : lire toutes les licences en detail prenait plus de 20 secondes une fois Office installe
 $lic = Get-CimInstance -Query "SELECT ID, Name, LicenseStatus FROM SoftwareLicensingProduct WHERE ApplicationID='$McieLicenceWindows' AND PartialProductKey IS NOT NULL" -OperationTimeoutSec 120 | Where-Object Name -like 'Windows*' | Select-Object -First 1
 $licTxt = @{ 0 = 'Sans licence'; 1 = 'Active'; 2 = 'Periode de grace'; 3 = 'Grace supplementaire'; 4 = 'Non authentique'; 5 = 'Notification'; 6 = 'Grace etendue' }[[int]$lic.LicenseStatus]
+# Pas active : la licence du PC dans le BIOS (MSDM) est-elle d'une autre edition ? (PC vendu en Famille installe en Pro, ou l'inverse)
+if ($lic.LicenseStatus -ne 1) {
+    $typeBios = "$((Get-CimInstance SoftwareLicensingService -OperationTimeoutSec 60 -ErrorAction SilentlyContinue).OA3xOriginalProductKeyDescription)"
+    $editionId = Get-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' 'EditionID'
+    if ($typeBios -match '^\[[\d.]+\]\s*(\S+)' -and $editionId -and $Matches[1] -ne $editionId) {
+        $nomBios = switch ($Matches[1]) { 'Core' { 'Famille' } 'CoreSingleLanguage' { 'Famille Langue unique' } 'Professional' { 'Pro' } default { $_ } }
+        $licTxt += " ; licence du PC (BIOS) pour Windows $nomBios : elle n'active pas cette edition, une cle $editionWin est necessaire (Parametres > Activation)"
+    }
+}
 Check 'Systeme' 'Activation Windows' ($(if ($lic.LicenseStatus -eq 1) { 'OK' } else { 'ATTENTION' })) 'Active' $licTxt
 $expectedPc = "$($a.NOMPC)".ToUpper()
 $pendingPc = Get-McieReg 'HKLM:\SYSTEM\CurrentControlSet\Control\ComputerName\ComputerName' 'ComputerName'
