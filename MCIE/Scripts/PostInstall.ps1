@@ -86,16 +86,19 @@ $ecranProgression = Start-Process powershell.exe -WindowStyle Hidden -PassThru -
 
 # Reseau rallume des l'arrivee sur le bureau (coupe par Specialize.ps1 pendant l'installation) : meme si
 # la suite echoue, le PC ne reste pas sans reseau. Les mises a jour sont lancees a la fin.
+# A part, 2 minutes au plus : le pilote d'une carte qui ne redemarre pas peut faire attendre Enable-NetAdapter sans fin. Pas fini : refait a l'etape Reseau.
 function Enable-McieReseau {
     if ($surPlace) { return }   # reseau du client : jamais touche
-    Set-NetFirewallProfile -All -DefaultOutboundAction NotConfigured -ErrorAction SilentlyContinue
-    $fichier = Join-Path $McieRoot 'hors-ligne.txt'
-    $noms = @(if (Test-Path $fichier) { Get-Content $fichier | Where-Object { $_ -and -not $_.StartsWith('#') } })
-    # Pas de -Physical : une carte desactivee n'y apparait plus
-    Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Disabled' -and ($_.HardwareInterface -or $noms -contains $_.Name) } |
-        ForEach-Object { Enable-NetAdapter -Name $_.Name -Confirm:$false -ErrorAction SilentlyContinue }
-    foreach ($n in $noms) { Enable-NetAdapter -Name $n -Confirm:$false -ErrorAction SilentlyContinue }
-    Remove-Item $fichier -Force -ErrorAction SilentlyContinue
+    $r = Start-McieAPart -Secondes 120 -Valeurs @{ Fichier = (Join-Path $McieRoot 'hors-ligne.txt') } -Code {
+        Set-NetFirewallProfile -All -DefaultOutboundAction NotConfigured -ErrorAction SilentlyContinue
+        $noms = @(if (Test-Path $Fichier) { Get-Content $Fichier | Where-Object { $_ -and -not $_.StartsWith('#') } })
+        # Pas de -Physical : une carte desactivee n'y apparait plus
+        Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Disabled' -and ($_.HardwareInterface -or $noms -contains $_.Name) } |
+            ForEach-Object { Enable-NetAdapter -Name $_.Name -Confirm:$false -ErrorAction SilentlyContinue }
+        foreach ($n in $noms) { Enable-NetAdapter -Name $n -Confirm:$false -ErrorAction SilentlyContinue }
+        Remove-Item $Fichier -Force -ErrorAction SilentlyContinue
+    }
+    if (-not $r.Fini) { Write-McieLog 'Reseau : une carte n''a pas redemarre en 2 min (pilote), l''installation continue' ERREUR }
 }
 Enable-McieReseau
 function Get-EthernetBranche { @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Up' -and $_.MediaType -eq '802.3' }) }
@@ -759,13 +762,17 @@ if ($enLigne) {
         if (-not (Test-Path (Join-Path $McieLogs 'feu-vert.txt'))) { Set-McieFeuVert 'oui' }   # tout le reste est installe : il finit, sans nouvelle recherche
         Start-McieEtape 'Mises à jour : téléchargement'
         $limite = (Get-Date).AddMinutes(60); $installe = $false
+        $finRecherche = (Get-Date).AddMinutes(20)   # recherche commencee au debut des logiciels : au-dela, elle est bloquee, la boucle plus bas a son garde-temps
         while (-not $precharge.HasExited -and (Get-Date) -lt $limite) {
             $n, $sur, $quoi, $phase = "$(Get-Content (Join-Path $McieLogs 'precharge.txt') -Encoding UTF8 -ErrorAction SilentlyContinue)" -split ';', 4
             # Jamais arretee en route : son propre garde-temps redemarre le PC si une mise a jour bloque
             if ($phase -and -not $installe) { $installe = $true; $limite = (Get-Date).AddHours(6); Start-McieEtape 'Mises à jour : installation' }
             if ($phase) { $x = 57 + [int](18 * ([int]$n - 1) / [int]$sur); Set-McieProgression $x ($x + 1) "Installation des mises à jour ($n/$sur) : $quoi" }
             elseif ([int]$sur -gt 0) { $x = 45 + [int](12 * ([int]$n - 1) / [int]$sur); Set-McieProgression $x ($x + 1) "Téléchargement des mises à jour ($n/$sur) : $quoi" }
-            else { Set-McieProgression 45 46 'Recherche des mises à jour Windows et des pilotes' }
+            else {
+                Set-McieProgression 45 46 'Recherche des mises à jour Windows et des pilotes'
+                if ((Get-Date) -gt $finRecherche) { Write-McieLog 'Recherche d''avance sans resultat au bout de 20 min : arretee, recherche refaite ici' ERREUR; break }
+            }
             Start-Sleep 3
         }
         if (-not $precharge.HasExited) { Stop-Process -Id $precharge.Id -Force -ErrorAction SilentlyContinue }
