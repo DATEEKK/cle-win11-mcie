@@ -189,6 +189,9 @@ function Check-App($Nom, $Pattern) {
 }
 $wanted = @(("$($a.APPS)" -split '\s+') | Where-Object { $_ })
 foreach ($app in Get-McieApps | Where-Object { $wanted -contains $_.Num }) { Check-App $app.Nom $app.Detection }
+# Mise a niveau : la bureautique deja sur le PC du client est laissee telle quelle (PostInstall.ps1, etape 5). Elle n'est pas jugee ici : son
+# Office 2016 donnait « Microsoft 365 : non trouvee » (ERREUR) quand Office 365 avait ete choisi
+if ($surPlace -and @(Import-Csv (Join-Path $McieLogs 'actions.csv') -ErrorAction SilentlyContinue | Where-Object { $_.Etape -eq 'Bureautique' -and $_.Detail -like 'deja presente*' }).Count) { $a.OFFICE = 'AUCUNE' }
 if ($a.OFFICE -eq '365')  { Check-App 'Microsoft 365' 'Microsoft 365|Microsoft Office.*365' }
 if ($a.OFFICE -eq '2021') {
     Check-App 'Office 2021' 'Office.*2021'
