@@ -222,6 +222,8 @@ if ($a.OFFICE -eq '365' -and -not $surPlace -and ($installed | Where-Object { $_
     $c365 = Get-McieCompte365; $s365 = Read-McieIni (Join-Path $McieLogs 'office365.ini')
     $adresse365 = if ($c365.Adresses) { $c365.Adresses -join ', ' } else { 'adresse non lue' }
     if ($c365.Licences) { Check 'Applications' 'Office 365 : compte' 'OK' 'Connecte' $(if ($c365.Comptes) { "Compte connecte ($adresse365)" } else { 'Office active (licence Microsoft 365), adresse du compte non lue' }) }
+    # Rapport relance depuis un autre compte Windows (il lit alors ce compte-la) : ce qui a ete lu dans la session du client a la fin de l'installation
+    elseif ($s365.STATUT -eq 'CONNECTE') { Check 'Applications' 'Office 365 : compte' 'OK' 'Connecte' "$($s365.DETAIL) (lu le $($s365.DATE))" }
     else {
         # Compte sans licence : sans abonnement, ou abonnement d'un autre type que l'Office installe (« mauvais ID de produit » pour Microsoft)
         Check 'Applications' 'Office 365 : compte' 'ATTENTION' 'Connecte' $(if ($c365.Comptes) { "Compte $adresse365 connecte, mais sans licence Microsoft 365 (pas d'abonnement, ou abonnement qui ne couvre pas Microsoft 365 Apps pour les entreprises)" }
