@@ -193,7 +193,7 @@ if ($a.OFFICE -eq '365')  { Check-App 'Microsoft 365' 'Microsoft 365|Microsoft O
 if ($a.OFFICE -eq '2021') {
     Check-App 'Office 2021' 'Office.*2021'
     $actif = Test-McieOfficeActive
-    Check 'Applications' 'Office 2021 active' ($(if ($actif) { 'OK' } else { 'ATTENTION' })) 'Active' ($(if ($actif) { 'Active' } else { 'Pas encore : entrer la cle dans Word, Fichier > Compte' }))
+    Check 'Applications' 'Office 2021 active' ($(if ($actif) { 'OK' } else { 'ATTENTION' })) 'Active' ($(if ($actif) { 'Active' } else { 'Pas encore : avec Internet, Word > Fichier > Compte > Activer (cle a entrer si elle n''a pas ete donnee au debut)' }))
 }
 if ($a.OFFICE -eq 'LIBRE') { Check-App 'LibreOffice' 'LibreOffice \d' }
 # Office 365 : compte connecte dans Word par le technicien ou le client lui-meme (PostInstall.ps1 ouvre Word et attend, bouton « Passer »).

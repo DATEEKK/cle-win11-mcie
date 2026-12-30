@@ -577,10 +577,12 @@ if (Get-ReseauBranche) {
 }
 if ($enLigne -and -not $surPlace) { Set-McieHeure }
 if ($wifi -and -not $Reprise) { Add-Action 'Wi-Fi de l''atelier' $true $(if (Get-McieWifi | Where-Object Status -eq 'Up') { 'Connecte, efface du PC a la fin' } else { 'Non connecte (hors de portee ou cable branche ensuite), efface du PC a la fin' }) }
-# Cle Office 2021 saisie au debut, sinon celle de config.ini (il faut Internet pour l'activer)
+# Cle Office 2021 saisie au debut, sinon celle de config.ini (il faut Internet pour l'activer). Sans Internet, elle est quand meme posee :
+# answers.ini, seul endroit ou elle est gardee, est efface a la fin, et le client n'aurait plus qu'a cliquer sur « Activer » dans Word
 $cleOffice = if ($a.CLE_OFFICE2021) { $a.CLE_OFFICE2021 } else { $cfg.CLE_OFFICE2021 }
 if ($a.OFFICE -eq '2021' -and $cleOffice -and -not $Reprise) {
-    $raison = if ($enLigne) { Set-McieCleOffice $cleOffice } else { 'pas d''Internet : entrer la cle dans Word, Fichier > Compte' }
+    $raison = if ($enLigne) { Set-McieCleOffice $cleOffice } else { Set-McieCleOffice $cleOffice -SansActiver }
+    if (-not $enLigne -and -not $raison) { $raison = 'cle entree, pas d''Internet : activer avec Internet dans Word, Fichier > Compte' }
     Add-Action 'Cle Office 2021' (-not $raison) $(if ($raison) { $raison } else { 'Entree et activee' })
 }
 if ($enLigne -and $cfg.CLE_WINDOWS -and -not $Reprise) { if (Test-McieVbs) { cscript //nologo C:\Windows\System32\slmgr.vbs /ato | Out-Null } else { [void](Set-McieLicence $McieLicenceWindows '') } }

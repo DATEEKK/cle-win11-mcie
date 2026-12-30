@@ -345,10 +345,12 @@ function Test-McieOfficeActive {
     if ((Test-McieVbs) -and (Get-McieOspp)) { return (Invoke-McieOspp '/dstatus') -match 'LICENSE STATUS:\s*---LICENSED---' }
     return [bool](Get-McieLicences $McieLicenceOffice | Where-Object LicenseStatus -eq 1)
 }
-function Set-McieCleOffice([string]$Cle) {
-    if (-not (Test-McieVbs) -or -not (Get-McieOspp)) { return Set-McieLicence $McieLicenceOffice $Cle }
+# -SansActiver : pas d'Internet, la cle est seulement posee (elle n'est gardee nulle part ailleurs) ; Word s'activera une fois le PC connecte
+function Set-McieCleOffice([string]$Cle, [switch]$SansActiver) {
+    if (-not (Test-McieVbs) -or -not (Get-McieOspp)) { return Set-McieLicence $McieLicenceOffice $Cle -SansActiver:$SansActiver }
     $r = Invoke-McieOspp "/inpkey:$Cle"
     if ($r -notmatch 'successful') { return "cle refusee par Office$(if ($r -match '0x[0-9A-Fa-f]{8}') { " ($($Matches[0]))" })" }
+    if ($SansActiver) { return '' }
     $r = Invoke-McieOspp '/act'
     if (Test-McieOfficeActive) { return '' }
     return "cle acceptee, activation a terminer dans Word$(if ($r -match '0x[0-9A-Fa-f]{8}') { " ($($Matches[0]))" })"
