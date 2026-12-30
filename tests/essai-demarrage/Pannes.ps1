@@ -153,6 +153,30 @@ foreach ($nom in $noms) {
 }
 }
 
+if ($Quoi -eq 'retrait') {
+# --- Cle intacte mais lente (comme une vraie cle USB), qui disparait a un moment donne du demarrage : retiree trop tot, ou contact perdu
+if (Get-VHD D:\vm\cle.vhdx -ErrorAction SilentlyContinue | Where-Object Attached) { Dismount-VHD D:\vm\cle.vhdx }
+foreach ($lot in @(3, 5, 7), @(9, 12, 16), @(22, 30, 45)) {
+    foreach ($s in $lot) {
+        $nom = "retrait-{0:00}s" -f $s; New-VHD "D:\vm\$nom.vhdx" -Differencing -ParentPath D:\vm\cle.vhdx | Out-Null
+        New-VM -Name $nom -Generation 2 -MemoryStartupBytes 2560MB -Path D:\vm -NoVHD | Out-Null; Set-VMMemory $nom -DynamicMemoryEnabled $false; Set-VMProcessor $nom -Count 2
+        Set-VM $nom -CheckpointType Disabled -AutomaticCheckpointsEnabled $false; Add-VMHardDiskDrive -VMName $nom -Path "D:\vm\$nom.vhdx" -MaximumIOPS 400
+        Set-VMFirmware $nom -BootOrder (Get-VMHardDiskDrive $nom) -EnableSecureBoot Off; Set-VMVideo $nom -HorizontalResolution 1280 -VerticalResolution 800 -ResolutionType Single
+    }
+    foreach ($s in $lot) {
+        $nom = "retrait-{0:00}s" -f $s; $vm = $nom; Start-VM $nom; $c = [Diagnostics.Stopwatch]::StartNew(); $dd = Get-VMHardDiskDrive $nom
+        while ($c.Elapsed.TotalSeconds -lt $s - 1.5) { Start-Sleep -Milliseconds 100 }
+        try { [void](Save-Ecran "$etat\$nom-avant.jpg") } catch { Dire "   $nom : $_" }
+        while ($c.Elapsed.TotalSeconds -lt $s) { Start-Sleep -Milliseconds 50 }
+        try { $dd | Remove-VMHardDiskDrive } catch { Dire "   retrait $nom : $_" }
+        Dire ("   $nom : retiree a {0:N1} s" -f $c.Elapsed.TotalSeconds)
+        foreach ($p in 4, 8, 12) { Start-Sleep 4; if ((Get-VM $nom).State -eq 'Running') { try { [void](Save-Ecran "$etat\$nom-apres.jpg") } catch { Dire "   $nom : $_" } } }
+        Stop-VM $nom -TurnOff -Force -ErrorAction SilentlyContinue; Remove-VM $nom -Force
+    }
+    Publier
+}
+}
+
 # --- Les pannes : $l est la lettre de la cle ou de la partition Windows du PC, $d le disque monte
 $cas = @(
     @{ Nom = 'cle-01-intacte'; De = 'cle'; Faire = { } }
