@@ -42,6 +42,18 @@ Resultat 'Fichiers de commandes au format de Windows' @(foreach ($f in $fichiers
     foreach ($m in [regex]::Matches($t, '(?im)\b(?:goto\s+:?|call\s+:)([A-Za-z_][\w-]*)')) { if ($m.Groups[1].Value -ne 'eof' -and $m.Groups[1].Value -notin $etiquettes) { "$($f.Name) : etiquette $($m.Groups[1].Value) absente" } }
 })
 Resultat 'Fichiers XML valides' @(foreach ($f in $fichiers | Where-Object Extension -eq '.xml') { try { $x = New-Object Xml.XmlDocument; $x.Load($f.FullName) } catch { "$($f.Name) : $($_.Exception.Message)" } })
+# Office installe depuis la cle (regles de Val) : en francais, sans Access, sans question ; Office 365 sans le nouvel Outlook ; jamais de cle de
+# produit dans le depot public (elle vient de config-prive.ini ou de la question du debut)
+Resultat 'Office sans Access ni cle' @(foreach ($n in '365', '2021') {
+    $x = [xml](Lire "MCIE\Office\office-$n.xml"); $p = $x.Configuration.Add.Product
+    $exclus = @($p.ExcludeApp | ForEach-Object { $_.ID })
+    if (@($p).Count -ne 1) { "office-$n.xml : un seul produit attendu" }
+    if ($exclus -notcontains 'Access') { "office-$n.xml : Access n'est pas exclu" }
+    if ($n -eq '365' -and $exclus -notcontains 'OutlookForWindows') { "office-$n.xml : le nouvel Outlook n'est pas exclu" }
+    if (@($p.Language | ForEach-Object { $_.ID }) -join ',' -ne 'fr-fr') { "office-$n.xml : langue autre que fr-fr" }
+    if ($p.PIDKEY) { "office-$n.xml : cle de produit dans le depot" }
+    if ($x.Configuration.Display.Level -ne 'None' -or $x.Configuration.Display.AcceptEULA -ne 'TRUE') { "office-$n.xml : l'installation afficherait une fenetre" }
+})
 
 # Listes lues par la creation de la cle
 Resultat 'Liste des pilotes' @(
