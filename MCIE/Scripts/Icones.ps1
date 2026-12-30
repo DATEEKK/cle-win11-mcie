@@ -75,7 +75,11 @@ public static class McieIcones
     // voulus : un texte par groupe, noms separes par « | » (premier groupe : nom exact ; les autres : debut du nom).
     // Un nom plus precis passe devant : « LibreOffice Writer » n'est pas pris par « LibreOffice ».
     // Les icones restantes, par ordre alphabetique, completent le groupe marque « + », sinon forment un groupe a droite.
-    public static Dictionary<string, McPoint> Grille(IList<string> noms, string[] voulus, out int lignes)
+    public static Dictionary<string, McPoint> Grille(IList<string> noms, string[] voulus, out int lignes) { return Grille(noms, voulus, 0, 0, out lignes); }
+    // colonnesMax, lignesMax : taille de l'ecran en cases (0 : sans limite). Trop d'icones pour tenir sur 4 lignes (bureau recopie d'un ancien PC
+    // sur un petit ecran) : les colonnes du dernier groupe montent plus haut, alignees en bas, au lieu de sortir de l'ecran a droite.
+    // Ligne negative : au-dessus des 4 lignes du bas.
+    public static Dictionary<string, McPoint> Grille(IList<string> noms, string[] voulus, int colonnesMax, int lignesMax, out int lignes)
     {
         var groupes = new List<List<string>>(); var libres = new List<string>(noms); List<string> fin = null;
         for (int k = 0; k < voulus.Length; k++)
@@ -91,8 +95,15 @@ public static class McieIcones
         var places = new Dictionary<string, McPoint>(); int col = 0;
         foreach (var g in groupes)
         {
-            for (int i = 0; i < g.Count; i++) places[g[i]] = new McPoint { X = col + i / 4, Y = i % 4 };
-            col += (g.Count + 3) / 4;
+            int h = 4;
+            if (g == groupes[groupes.Count - 1] && colonnesMax > 0 && col + (g.Count + 3) / 4 > colonnesMax)
+            {
+                int dispo = Math.Max(1, colonnesMax - col);
+                h = Math.Max(4, (g.Count + dispo - 1) / dispo);
+                if (lignesMax > 0) h = Math.Max(4, Math.Min(h, lignesMax));
+            }
+            for (int i = 0; i < g.Count; i++) places[g[i]] = new McPoint { X = col + i / h, Y = h > 4 ? lignes - h + i % h : i % 4 };
+            col += (g.Count + h - 1) / h;
         }
         return places;
     }
@@ -128,9 +139,10 @@ public static class McieIcones
         var noms = new List<string>(); var indices = new Dictionary<string, int>();
         foreach (var x in icones) { noms.Add(x.Unique); indices[x.Unique] = x.Index; }
         string seul = noms.Find(n => Meme(n, coin)); if (seul != null) noms.Remove(seul);
-        int lignes; var places = Grille(noms, voulus, out lignes);
         var pas = new McPoint(); vue.GetSpacing(ref pas);
+        if (pas.X <= 0 || pas.Y <= 0) throw new Exception("espacement du bureau illisible");
         var zone = Screen.PrimaryScreen.WorkingArea; var tout = SystemInformation.VirtualScreen;
+        int lignes; var places = Grille(noms, voulus, zone.Width / pas.X - (seul != null ? 1 : 0), zone.Height / pas.Y, out lignes);
         int haut = Math.Max(0, zone.Height / pas.Y - lignes);
         // Deux passages : une icone deja posee sur la place voulue peut en deplacer une autre
         for (int passe = 0; passe < 2; passe++)
