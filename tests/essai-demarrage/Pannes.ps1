@@ -27,7 +27,7 @@ $s = [IO.File]::Create('D:\vm\win.esd'); 0..7 | ForEach-Object { $e = [IO.File]:
 Dire 'Telecharge'
 $images = Get-WindowsImage -ImagePath D:\vm\win.esd; $pro = ($images | Where-Object { $_.ImageIndex -gt 3 -and (Get-WindowsImage -ImagePath D:\vm\win.esd -Index $_.ImageIndex).EditionId -eq 'Professional' } | Select-Object -First 1).ImageIndex; Dire "Edition Pro : $pro"
 
-if ($Quoi -eq 'pc') {
+if ($Quoi -ne 'cle') {
 # --- Disque du PC, prepare comme par Ask.cmd : memes partitions, meme bcdboot. Windows y est pose pendant que la cle se prepare
 New-VHD D:\vm\pc.vhdx -SizeBytes 64GB -Dynamic | Out-Null; $dp = Mount-VHD D:\vm\pc.vhdx -Passthru | Get-Disk
 @("select disk $($dp.Number)", 'clean', 'convert gpt', 'create partition efi size=300', 'format quick fs=fat32 label="System"', 'assign letter=S', 'create partition msr size=16', 'create partition primary', 'shrink minimum=1500',
@@ -40,7 +40,8 @@ W:\Windows\System32\bcdboot.exe W:\Windows /l fr-fr /s S: /f UEFI | ForEach-Obje
 Get-ChildItem S:\ -Recurse -Force -File | Where-Object Extension -in '.efi', '.mui', '' | ForEach-Object { Dire ('   {0} {1}' -f $_.FullName.Substring(2), $_.Length) }
 Dire '--- BCD du disque'; bcdedit /store S:\EFI\Microsoft\Boot\BCD /enum all /v | Where-Object { $_.Trim() } | ForEach-Object { Dire "   $_" }
 Dismount-VHD D:\vm\pc.vhdx
-} else {
+}
+if ($Quoi -ne 'pc') {
 # --- Cle reduite : support de Microsoft, boot.wim de l'installeur avec le lanceur MCIE, choix du demarrage comme CREER-CLE
 New-VHD D:\vm\cle.vhdx -SizeBytes 12GB -Dynamic | Out-Null
 $dc = Mount-VHD D:\vm\cle.vhdx -Passthru | Get-Disk; Initialize-Disk -Number $dc.Number -PartitionStyle MBR
@@ -61,6 +62,54 @@ Dire '--- BCD UEFI de la cle'; bcdedit /store "${l}:\efi\microsoft\boot\bcd" /en
 Dismount-VHD D:\vm\cle.vhdx; Dire 'Cle prete'
 }
 Publier
+
+if ($Quoi -eq 'usure') {
+    # Une installation telle qu'Ask.cmd la termine (memes commandes de demarrage, puis redemarrage) : la cle en sort-elle changee ?
+    $d = Mount-VHD D:\vm\cle.vhdx -Passthru | Get-Disk; $l = Lettre $d
+    Copy-Item "$repo\MCIE" "${l}:\MCIE" -Recurse -Force; Set-Content "${l}:\sources\install.wim" 'essai' -Encoding ASCII
+    Set-Content "${l}:\MCIE\WinPE\Ask.cmd" (@'
+@echo off
+set "J=%~1\usure-%random%.txt"
+echo Demarrage %date% %time% > "%J%"
+if exist "%~1\fait.txt" ( echo deuxieme demarrage de la cle >> "%J%" & ping -n 120 127.0.0.1 >nul )
+echo 1 > "%~1\fait.txt"
+(echo select disk 0
+echo select partition 1
+echo assign letter=S
+echo select partition 3
+echo assign letter=W
+echo list volume) > X:\dp.txt
+diskpart /s X:\dp.txt >> "%J%" 2>&1
+bcdedit /enum all /v > X:\bcd-avant.txt 2>&1
+copy /y X:\bcd-avant.txt %~1\bcd-avant.txt
+dir /s /a %~1\efi\microsoft\boot\bcd* S:\EFI\Microsoft\Boot\BCD* >> "%J%" 2>&1
+W:\Windows\System32\bcdboot.exe W:\Windows /l fr-fr /s S: /f UEFI >> "%J%" 2>&1
+bcdedit /set {fwbootmgr} displayorder {bootmgr} /addfirst >> "%J%" 2>&1
+bcdedit /set {fwbootmgr} bootsequence {bootmgr} >> "%J%" 2>&1
+bcdedit /enum all /v > X:\bcd-apres.txt 2>&1
+copy /y X:\bcd-apres.txt %~1\bcd-apres.txt
+dir /s /a %~1\efi\microsoft\boot\bcd* S:\EFI\Microsoft\Boot\BCD* >> "%J%" 2>&1
+reg query HKLM\BCD00000000\Description >> "%J%" 2>&1
+reg query HKLM\SYSTEM\CurrentControlSet\Control\hivelist >> "%J%" 2>&1
+ping -n 5 127.0.0.1 >nul
+wpeutil reboot
+'@ -replace "`r?`n", "`r`n") -Encoding ASCII
+    $avant = (Get-FileHash "${l}:\efi\microsoft\boot\bcd").Hash; Dismount-VHD D:\vm\cle.vhdx; Dire "BCD de la cle avant : $avant"
+    $vm = 'usure'; New-VM -Name $vm -Generation 2 -MemoryStartupBytes 4GB -Path D:\vm -NoVHD | Out-Null; Set-VMMemory $vm -DynamicMemoryEnabled $false; Set-VMProcessor $vm -Count 2
+    Set-VM $vm -CheckpointType Disabled -AutomaticCheckpointsEnabled $false
+    Add-VMHardDiskDrive -VMName $vm -ControllerType SCSI -ControllerNumber 0 -ControllerLocation 0 -Path D:\vm\pc.vhdx; Add-VMHardDiskDrive -VMName $vm -ControllerType SCSI -ControllerNumber 0 -ControllerLocation 1 -Path D:\vm\cle.vhdx
+    Set-VMFirmware $vm -BootOrder (Get-VMHardDiskDrive $vm -ControllerLocation 1), (Get-VMHardDiskDrive $vm -ControllerLocation 0) -EnableSecureBoot Off
+    Start-VM $vm
+    1..14 | ForEach-Object { Start-Sleep 10; [void](Save-Ecran ("$etat\usure-{0:00}.jpg" -f $_)) }
+    Get-VMFirmware $vm | Select-Object -ExpandProperty BootOrder | ForEach-Object { Dire "   ordre du PC : $($_.BootType) $($_.Description) $($_.FirmwarePath)" }
+    Stop-VM $vm -TurnOff -Force; Remove-VM $vm -Force
+    $d = Mount-VHD D:\vm\cle.vhdx -Passthru | Get-Disk; $l = Lettre $d
+    Dire "BCD de la cle apres : $((Get-FileHash "${l}:\efi\microsoft\boot\bcd").Hash)"
+    Get-ChildItem "${l}:\efi\microsoft\boot" -Force | ForEach-Object { Dire "   $($_.Name) $($_.Length) $($_.LastWriteTime)" }
+    Get-ChildItem "${l}:\usure-*.txt", "${l}:\bcd-*.txt" | ForEach-Object { Copy-Item $_.FullName $etat }
+    bcdedit /store "${l}:\efi\microsoft\boot\bcd" /enum all /v > "$etat\bcd-cle-apres.txt"
+    Dismount-VHD D:\vm\cle.vhdx; Publier
+}
 
 # --- Les pannes : $l est la lettre de la cle ou de la partition Windows du PC, $d le disque monte
 $cas = @(
