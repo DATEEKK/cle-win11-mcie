@@ -1,0 +1,191 @@
+﻿[   3 s] 26300.10251.261209-2346.26h2_ge_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_fr-fr.esd
+[  51 s] Telecharge
+[  75 s] Edition Pro : 9
+[ 152 s] --- Fichiers de demarrage de la cle
+[ 152 s]    \efi\boot\bootx64.efi 3086848
+[ 152 s]    \efi\mcie\2011\boot.stl 12521
+[ 152 s]    \efi\mcie\2011\bootmgr.efi 3072536
+[ 152 s]    \efi\mcie\2011\bootx64.efi 3086848
+[ 152 s]    \efi\mcie\2011\fonts\chs_boot.ttf 3696752
+[ 152 s]    \efi\mcie\2011\fonts\cht_boot.ttf 3879448
+[ 152 s]    \efi\mcie\2011\fonts\jpn_boot.ttf 1986904
+[ 152 s]    \efi\mcie\2011\fonts\kor_boot.ttf 2374036
+[ 152 s]    \efi\mcie\2011\fonts\malgunn_boot.ttf 199444
+[ 152 s]    \efi\mcie\2011\fonts\malgun_boot.ttf 201992
+[ 152 s]    \efi\mcie\2011\fonts\malgun_console.ttf 83368
+[ 152 s]    \efi\mcie\2011\fonts\meiryon_boot.ttf 174080
+[ 152 s]    \efi\mcie\2011\fonts\meiryo_boot.ttf 176020
+[ 152 s]    \efi\mcie\2011\fonts\meiryo_console.ttf 92556
+[ 152 s]    \efi\mcie\2011\fonts\msjhn_boot.ttf 199204
+[ 152 s]    \efi\mcie\2011\fonts\msjh_boot.ttf 201260
+[ 152 s]    \efi\mcie\2011\fonts\msjh_console.ttf 204872
+[ 152 s]    \efi\mcie\2011\fonts\msyhn_boot.ttf 187956
+[ 152 s]    \efi\mcie\2011\fonts\msyh_boot.ttf 189856
+[ 152 s]    \efi\mcie\2011\fonts\msyh_console.ttf 98568
+[ 152 s]    \efi\mcie\2011\fonts\segmono_boot.ttf 45896
+[ 152 s]    \efi\mcie\2011\fonts\segoen_slboot.ttf 102640
+[ 152 s]    \efi\mcie\2011\fonts\segoe_slboot.ttf 103024
+[ 152 s]    \efi\mcie\2011\fonts\wgl4_boot.ttf 50124
+[ 152 s]    \efi\mcie\2023\boot.stl 12521
+[ 152 s]    \efi\mcie\2023\bootx64.efi 3087240
+[ 152 s]    \efi\mcie\2023\fonts\chs_boot.ttf 3696816
+[ 152 s]    \efi\mcie\2023\fonts\cht_boot.ttf 3879404
+[ 152 s]    \efi\mcie\2023\fonts\jpn_boot.ttf 1986884
+[ 152 s]    \efi\mcie\2023\fonts\kor_boot.ttf 2374004
+[ 152 s]    \efi\mcie\2023\fonts\malgunn_boot.ttf 199428
+[ 152 s]    \efi\mcie\2023\fonts\malgun_boot.ttf 201948
+[ 152 s]    \efi\mcie\2023\fonts\meiryon_boot.ttf 174172
+[ 152 s]    \efi\mcie\2023\fonts\meiryo_boot.ttf 176000
+[ 152 s]    \efi\mcie\2023\fonts\msjhn_boot.ttf 199160
+[ 152 s]    \efi\mcie\2023\fonts\msjh_boot.ttf 201336
+[ 152 s]    \efi\mcie\2023\fonts\msyhn_boot.ttf 187988
+[ 152 s]    \efi\mcie\2023\fonts\msyh_boot.ttf 190028
+[ 152 s]    \efi\mcie\2023\fonts\segmono_boot.ttf 45876
+[ 152 s]    \efi\mcie\2023\fonts\segoen_slboot.ttf 102708
+[ 152 s]    \efi\mcie\2023\fonts\segoe_slboot.ttf 103024
+[ 152 s]    \efi\mcie\2023\fonts\wgl4_boot.ttf 50120
+[ 152 s]    \efi\microsoft\boot\bcd 16384
+[ 152 s]    \efi\microsoft\boot\boot.stl 12521
+[ 152 s]    \efi\microsoft\boot\cdboot.efi 1037120
+[ 152 s]    \efi\microsoft\boot\cdboot_noprompt.efi 1037216
+[ 152 s]    \efi\microsoft\boot\efisys.bin 1474560
+[ 152 s]    \efi\microsoft\boot\efisys_noprompt.bin 1474560
+[ 152 s]    \efi\microsoft\boot\memtest.efi 2506656
+[ 152 s]    \efi\microsoft\boot\winsipolicy.p7b 10341
+[ 152 s]    \efi\microsoft\boot\cipolicies\active\{5dac656c-21ad-4a02-ab49-649917162e70}.cip 10564
+[ 152 s]    \efi\microsoft\boot\cipolicies\active\{82443e1e-8a39-4b4a-96a8-f40ddc00b9f3}.cip 31409
+[ 152 s]    \efi\microsoft\boot\cipolicies\active\{cdd5cb55-db68-4d71-aa38-3df2b6473a52}.cip 10972
+[ 152 s]    \efi\microsoft\boot\fonts\chs_boot.ttf 3696752
+[ 152 s]    \efi\microsoft\boot\fonts\cht_boot.ttf 3879448
+[ 152 s]    \efi\microsoft\boot\fonts\jpn_boot.ttf 1986904
+[ 152 s]    \efi\microsoft\boot\fonts\kor_boot.ttf 2374036
+[ 152 s]    \efi\microsoft\boot\fonts\malgunn_boot.ttf 199444
+[ 152 s]    \efi\microsoft\boot\fonts\malgun_boot.ttf 201992
+[ 152 s]    \efi\microsoft\boot\fonts\malgun_console.ttf 83368
+[ 152 s]    \efi\microsoft\boot\fonts\meiryon_boot.ttf 174080
+[ 152 s]    \efi\microsoft\boot\fonts\meiryo_boot.ttf 176020
+[ 152 s]    \efi\microsoft\boot\fonts\meiryo_console.ttf 92556
+[ 152 s]    \efi\microsoft\boot\fonts\msjhn_boot.ttf 199204
+[ 152 s]    \efi\microsoft\boot\fonts\msjh_boot.ttf 201260
+[ 152 s]    \efi\microsoft\boot\fonts\msjh_console.ttf 204872
+[ 152 s]    \efi\microsoft\boot\fonts\msyhn_boot.ttf 187956
+[ 152 s]    \efi\microsoft\boot\fonts\msyh_boot.ttf 189856
+[ 152 s]    \efi\microsoft\boot\fonts\msyh_console.ttf 98568
+[ 152 s]    \efi\microsoft\boot\fonts\segmono_boot.ttf 45896
+[ 152 s]    \efi\microsoft\boot\fonts\segoen_slboot.ttf 102640
+[ 152 s]    \efi\microsoft\boot\fonts\segoe_slboot.ttf 103024
+[ 152 s]    \efi\microsoft\boot\fonts\wgl4_boot.ttf 50124
+[ 152 s]    \efi\microsoft\boot\resources\bootres.dll 169376
+[ 152 s]    \efi\microsoft\boot\resources\bootres_hci.dll 111920
+[ 152 s]    \boot\bcd 16384
+[ 152 s]    \boot\boot.sdi 3170304
+[ 152 s]    \boot\bootfix.bin 1024
+[ 152 s]    \boot\bootsect.exe 112048
+[ 152 s]    \boot\etfsboot.com 4096
+[ 152 s]    \boot\memtest.exe 1161024
+[ 152 s]    \boot\fonts\chs_boot.ttf 3696752
+[ 152 s]    \boot\fonts\cht_boot.ttf 3879448
+[ 152 s]    \boot\fonts\jpn_boot.ttf 1986904
+[ 152 s]    \boot\fonts\kor_boot.ttf 2374036
+[ 152 s]    \boot\fonts\malgunn_boot.ttf 199444
+[ 152 s]    \boot\fonts\malgun_boot.ttf 201992
+[ 152 s]    \boot\fonts\malgun_console.ttf 83368
+[ 152 s]    \boot\fonts\meiryon_boot.ttf 174080
+[ 152 s]    \boot\fonts\meiryo_boot.ttf 176020
+[ 152 s]    \boot\fonts\meiryo_console.ttf 92556
+[ 152 s]    \boot\fonts\msjhn_boot.ttf 199204
+[ 152 s]    \boot\fonts\msjh_boot.ttf 201260
+[ 152 s]    \boot\fonts\msjh_console.ttf 204872
+[ 152 s]    \boot\fonts\msyhn_boot.ttf 187956
+[ 152 s]    \boot\fonts\msyh_boot.ttf 189856
+[ 152 s]    \boot\fonts\msyh_console.ttf 98568
+[ 152 s]    \boot\fonts\segmono_boot.ttf 45896
+[ 152 s]    \boot\fonts\segoen_slboot.ttf 102640
+[ 152 s]    \boot\fonts\segoe_slboot.ttf 103024
+[ 152 s]    \boot\fonts\wgl4_boot.ttf 50124
+[ 152 s]    \boot\fr-FR\bootsect.exe.mui 19456
+[ 152 s]    \boot\resources\bootres.dll 169264
+[ 152 s]    \boot\resources\bootres_hci.dll 111920
+[ 152 s]    \efi\mcie\2011\bootmgr.efi 3072536
+[ 152 s]    \bootmgr 473364
+[ 152 s]    \bootmgr.efi 3072536
+[ 152 s] --- BCD UEFI de la cle
+[ 153 s]    Windows Boot Manager
+[ 153 s]    --------------------
+[ 153 s]    identifier              {9dea862c-5cdd-4e70-acc1-f32b344d4795}
+[ 153 s]    description             Windows Boot Manager
+[ 153 s]    locale                  en-US
+[ 153 s]    inherit                 {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+[ 153 s]    default                 {7619dcc9-fafe-11d9-b411-000476eba25f}
+[ 153 s]    displayorder            {7619dcc9-fafe-11d9-b411-000476eba25f}
+[ 153 s]    toolsdisplayorder       {b2721d73-1db4-4c62-bf78-c548a880142d}
+[ 153 s]    timeout                 30
+[ 153 s]    Windows Boot Loader
+[ 153 s]    -------------------
+[ 153 s]    identifier              {7619dcc9-fafe-11d9-b411-000476eba25f}
+[ 153 s]    device                  ramdisk=[boot]\sources\boot.wim,{7619dcc8-fafe-11d9-b411-000476eba25f}
+[ 153 s]    path                    \windows\system32\boot\winload.efi
+[ 153 s]    description             Windows Setup
+[ 153 s]    locale                  en-US
+[ 153 s]    inherit                 {6efb52bf-1766-41db-a6b3-0ee5eff72bd7}
+[ 153 s]    isolatedcontext         Yes
+[ 153 s]    osdevice                ramdisk=[boot]\sources\boot.wim,{7619dcc8-fafe-11d9-b411-000476eba25f}
+[ 153 s]    systemroot              \windows
+[ 153 s]    bootmenupolicy          Standard
+[ 153 s]    detecthal               Yes
+[ 153 s]    winpe                   Yes
+[ 153 s]    ems                     No
+[ 153 s]    Windows Memory Tester
+[ 153 s]    ---------------------
+[ 153 s]    identifier              {b2721d73-1db4-4c62-bf78-c548a880142d}
+[ 153 s]    device                  boot
+[ 153 s]    path                    \efi\microsoft\boot\memtest.efi
+[ 153 s]    description             Windows Memory Diagnostic
+[ 153 s]    locale                  en-US
+[ 153 s]    inherit                 {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+[ 153 s]    EMS Settings
+[ 153 s]    ------------
+[ 153 s]    identifier              {0ce4991b-e6b3-4b16-b23c-5e0d9250e5d9}
+[ 153 s]    bootems                 No
+[ 153 s]    Debugger Settings
+[ 153 s]    -----------------
+[ 153 s]    identifier              {4636856e-540f-4170-a130-a84776f4c654}
+[ 153 s]    debugtype               Serial
+[ 153 s]    debugport               1
+[ 153 s]    baudrate                115200
+[ 153 s]    Global Settings
+[ 153 s]    ---------------
+[ 153 s]    identifier              {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+[ 153 s]    inherit                 {4636856e-540f-4170-a130-a84776f4c654}
+[ 153 s]                            {0ce4991b-e6b3-4b16-b23c-5e0d9250e5d9}
+[ 153 s]    Boot Loader Settings
+[ 153 s]    --------------------
+[ 153 s]    identifier              {6efb52bf-1766-41db-a6b3-0ee5eff72bd7}
+[ 153 s]    inherit                 {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+[ 153 s]                            {7ff607e0-4395-11db-b0de-0800200c9a66}
+[ 153 s]    Hypervisor Settings
+[ 153 s]    -------------------
+[ 153 s]    identifier              {7ff607e0-4395-11db-b0de-0800200c9a66}
+[ 153 s]    description             Hypervisor Settings
+[ 153 s]    hypervisordebugtype     Serial
+[ 153 s]    hypervisordebugport     1
+[ 153 s]    hypervisorbaudrate      115200
+[ 153 s]    Device options
+[ 153 s]    --------------
+[ 153 s]    identifier              {7619dcc8-fafe-11d9-b411-000476eba25f}
+[ 153 s]    ramdisksdidevice        boot
+[ 153 s]    ramdisksdipath          \boot\boot.sdi
+[ 158 s] Cle prete
+[ 171 s] grande-58 : FAT32 58 Go
+[ 186 s] grande-128 : FAT32 128 Go
+[ 202 s] grande-256 : FAT32 256 Go
+[ 219 s] grande-1000 : FAT32 1,000 Go
+[ 279 s]    grande-58.jpg : 1280x800=0/2048004
+[ 280 s] grande-58 : vu
+[ 329 s]    grande-128.jpg : 1280x800=0/2048004
+[ 330 s] grande-128 : vu
+[ 379 s]    grande-256.jpg : 1280x800=0/2048004
+[ 379 s] grande-256 : vu
+[ 429 s]    grande-1000.jpg : 1280x800=0/2048004
+[ 429 s] grande-1000 : vu
+[ 431 s] Fini
