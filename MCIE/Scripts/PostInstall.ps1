@@ -910,7 +910,7 @@ if ($tagGlpi -and $a.CLIENT -ne 'CONTRAT' -and @(Get-Content -LiteralPath $McieE
 
 # ---------------------------------------------------------------- 9. Point de restauration (apres les mises a jour)
 # Derniere recherche de mises a jour : un pilote peut n'etre propose qu'une fois celui d'un autre composant en place, ou quelques minutes apres le
-# reste. Elle se fait en arriere-plan pendant le point de restauration et la fenetre PowerShell (elle ne change rien au PC), et sert au 10 bis.
+# reste. Elle se fait en arriere-plan pendant le point de restauration et les etapes du technicien (elle ne change rien au PC), et sert au 10 bis.
 # 10 secondes d'abord : la recherche de la page Windows Update, lancee plus haut, passe la premiere et celle-ci en voit le resultat.
 # A part (PowerShell sans fenetre) : elle est arretee si elle n'a pas fini a temps, sans jamais bloquer la suite.
 if ($majVerifiees) {
@@ -956,30 +956,32 @@ if ([int](Read-McieIni $fichierEnCours)['Point de restauration'] -ge 2) {
 # Bitdefender vient d'etre installe : il met Defender en veille, sa mise a jour ne servirait a rien et se ferait en meme temps que son demarrage
 $defender = if ($enLigne -and -not (Test-McieInstalle $motifBitdefender)) { Start-McieDefender }
 
-# ---------------------------------------------------------------- 10. Fenetre PowerShell administrateur pour le technicien
-# Seulement si la case a ete cochee au debut. Vide, sur toutes les editions. L'installation attend qu'elle soit fermee, puis fait la verification et le rapport.
-# Si le PC est redemarre depuis cette fenetre, l'installation se termine toute seule ensuite, sans la rouvrir.
-if ($a.POWERSHELL -eq 'OUI' -and $etat.POWERSHELL -ne 'fait') {
-    Write-McieLog 'Fenetre PowerShell administrateur : attente de sa fermeture' ETAPE
+# ---------------------------------------------------------------- 10. Etapes du technicien, toutes ensemble a la fin (demande de Val, 30/12)
+# Tout ce qui se fait seul est fini (mises a jour, Bitdefender, GLPI, point de restauration) : le technicien n'est appele qu'une fois. Ordre :
+# tests du son et de la camera, compte Microsoft 365, fenetre PowerShell, transfert de donnees. La derniere recherche de mises a jour tourne
+# en arriere-plan pendant ce temps (10 bis, apres). Un son et le bandeau disent que le PC attend le technicien.
+$pourTechnicien = (-not $surPlace -and -not (Test-Path (Join-Path $McieLogs 'tests-materiel.ini'))) -or
+    (-not $surPlace -and $a.OFFICE -eq '365' -and -not (Test-Path (Join-Path $McieLogs 'office365.ini'))) -or
+    ($a.POWERSHELL -eq 'OUI' -and $etat.POWERSHELL -ne 'fait') -or ($a.TRANSFERT -eq 'OUI' -and -not (Test-Path (Join-Path $McieLogs 'transfert.ini')))
+if ($pourTechnicien) {
+    Write-McieLog 'Le PC est pret pour le technicien' ETAPE
+    Set-McieProgression 96 96 'Le PC est prêt pour vous : à vous de jouer' 'reglage'
     try {
-        Save-McieReprise 1 'fait'
-        Set-McieProgression 96 96 'Fermez la fenêtre PowerShell quand vous avez terminé.' 'powershell'
-        Start-McieEtape 'Fenêtre PowerShell (attente du technicien)'
-        Start-Sleep 2   # l'ecran de progression se reduit en un bandeau
-        $fenetre = Start-Process powershell.exe -Verb RunAs -WorkingDirectory "$env:SystemRoot\System32" -PassThru -ErrorAction Stop
-        $fenetre.WaitForExit()
-        Add-Action 'Fenetre PowerShell' $true 'Ouverte en administrateur, puis fermee'
-    } catch { Add-Action 'Fenetre PowerShell' $false "$_" }
+        $carillon = Join-Path $env:SystemRoot 'Media\Windows Notify System Generic.wav'
+        if (Test-Path $carillon) { $lecteur = New-Object Media.SoundPlayer $carillon; for ($i = 0; $i -lt 3; $i++) { $lecteur.PlaySync(); Start-Sleep -Milliseconds 300 } }
+        else { for ($i = 0; $i -lt 3; $i++) { [Media.SystemSounds]::Asterisk.Play(); Start-Sleep 1 } }
+    } catch { }
 }
 
-# ---------------------------------------------------------------- 10. Tests du son, du casque et de la camera (demande de Val, 30/12)
-# Cles Pro et Famille, pas la mise a niveau. Le technicien fait chaque test et le valide (TestsMateriel.ps1). Jamais bloquant : bouton
+# ---------------------------------------------------------------- 10 a. Tests du son, du casque et de la camera (demande de Val, 30/12)
+# Premiere des etapes du technicien. Cles Pro et Famille, pas la mise a niveau. Le technicien fait chaque test et le valide (TestsMateriel.ps1). Jamais bloquant : bouton
 # « Passer les tests », et 2 h au plus. Fait une seule fois : apres un redemarrage, le fichier de resultat existe deja.
 $testsMateriel = Join-Path $McieLogs 'tests-materiel.ini'
 if (-not $surPlace -and -not (Test-Path $testsMateriel)) {
     Write-McieLog 'Tests du son, du casque et de la camera : attente du technicien' ETAPE
     Start-McieEtape 'Tests du son et de la caméra (attente du technicien)'
     try {
+        Save-McieReprise 1 "$($etat.POWERSHELL)"
         Set-McieProgression 96 96 'Testez le son, le casque et la caméra, puis validez' 'reglage'
         Start-Sleep 2   # l'ecran de progression se reduit en un bandeau
         $pTests = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ErrorAction Stop -ArgumentList "-NoProfile -ExecutionPolicy Bypass -STA -File `"$PSScriptRoot\TestsMateriel.ps1`" -Sortie `"$testsMateriel`""
@@ -989,7 +991,7 @@ if (-not $surPlace -and -not (Test-Path $testsMateriel)) {
     } catch { Write-McieLog "Tests du son et de la camera : $_" ERREUR }
 }
 
-# ---------------------------------------------------------------- 10 a. Compte Microsoft 365 (Office 365 choisi au debut, et installe)
+# ---------------------------------------------------------------- 10 b. Compte Microsoft 365 (Office 365 choisi au debut, et installe)
 # Le technicien ou le client se connecte lui-meme a son compte, dans Word, sur la page officielle de Microsoft : le script n'entre jamais d'adresse
 # ni de mot de passe (connexion automatique abandonnee par Val le 22/12). L'ecran de progression se reduit en un bandeau avec un bouton « Passer »,
 # et l'installation reprend toute seule des qu'Office a sa licence (Get-McieCompte365), ou si Word est ferme. Pas d'Internet : le bandeau le dit,
@@ -1011,7 +1013,7 @@ if (-not $surPlace -and $a.OFFICE -eq '365' -and -not $officeRate -and $exeWord 
     $passer365 = Join-Path $McieLogs 'office365-passer.txt'   # ecrit par le bouton « Passer » du bandeau (Progression.cs)
     Remove-Item $passer365 -Force -ErrorAction SilentlyContinue
     $statut = ''; $detail = ''; $lance = $null
-    try { Save-McieReprise 1 $(if ($a.POWERSHELL -eq 'OUI') { 'fait' } else { "$($etat.POWERSHELL)" }) } catch { Write-McieLog "Reprise automatique indisponible : $_" ERREUR }
+    try { Save-McieReprise 1 "$($etat.POWERSHELL)" } catch { Write-McieLog "Reprise automatique indisponible : $_" ERREUR }
     try {
         $limite = (Get-Date).AddHours(2); $limiteReseau = (Get-Date).AddMinutes(10)
         $vu = $false; $relance = $false; $ferme = $null; $sansLicence = $null
@@ -1084,37 +1086,23 @@ if (-not $surPlace -and $a.OFFICE -eq '2021' -and $cleOffice -and @($results | W
     Add-Action 'Cle Office 2021' (-not $raison) $(if ($raison) { $raison } else { 'Entree et activee a la fin (Internet revenu)' })
 }
 
-# ---------------------------------------------------------------- 10 bis. Fin de la derniere recherche de mises a jour, juste avant la fin
-# Faite en arriere-plan depuis le point de restauration. Rien a installer : c'est fini. Sinon, ou si elle n'a pas abouti : recherche et installation ici.
-if ($majVerifiees) {
-    Set-McieProgression 96 96 'Dernière recherche de mises à jour et de pilotes'
-    Start-McieEtape 'Mises à jour : dernière recherche'
-    $utiles = { -not $_.Bloquee -and -not $_.Defender -and ($_.Importante -or $_.Essais -lt 2) }   # Defender : a part (9 bis)
-    $fond = $null
+# ---------------------------------------------------------------- 10 c. Fenetre PowerShell administrateur pour le technicien (avant le transfert, demande de Val)
+# Seulement si la case a ete cochee au debut. Vide, sur toutes les editions. L'installation attend qu'elle soit fermee, puis fait la verification et le rapport.
+# Si le PC est redemarre depuis cette fenetre, l'installation se termine toute seule ensuite, sans la rouvrir.
+if ($a.POWERSHELL -eq 'OUI' -and $etat.POWERSHELL -ne 'fait') {
+    Write-McieLog 'Fenetre PowerShell administrateur : attente de sa fermeture' ETAPE
     try {
-        $r = Wait-McieAPart $recherche 240
-        if (-not $r.Fini) { throw 'pas finie au bout de 4 minutes' }
-        $fond = @($r.Sortie -split "`r?`n" | Where-Object { "$_" -like '{*' })[-1] | ConvertFrom-Json
-    } catch { Write-McieLog "Derniere recherche en arriere-plan : $_" }
-    $rien = $fond -and $fond.Facultatifs -eq 'oui' -and -not @($fond.Liste | Where-Object $utiles)
-    try {
-        for ($i = 1; $i -le 3; $i++) {
-            $toutes = @(if ($rien) { $fond.Liste } else { Find-McieMaj })
-            $aFaire = @($toutes | Where-Object $utiles)
-            if (-not $aFaire) { break }
-            Stop-McieDefender $defender -1   # Windows n'installe qu'une mise a jour a la fois
-            $r = Install-McieListe $aFaire 96 96
-            Add-Action 'Mises a jour Windows et pilotes (derniere recherche)' ($r.Echecs.Count -eq 0) ("{0} installee(s) sur {1} : {2}" -f $r.Installees, $aFaire.Count, (@($aFaire | ForEach-Object Titre) -join ' / '))
-            if ($r.Redemarrage) { Restart-McieInstallation }
-            Update-MciePageMaj
-        }
-        $majRestantes = @($toutes | Where-Object { $_.Importante -and -not $_.DejaInstallee } | ForEach-Object Titre)
-        $majReposees = @($toutes | Where-Object { $_.Importante -and $_.DejaInstallee } | ForEach-Object Titre)
-        if ($rien) { $Global:McieFacultatifs = 'oui'; Save-McieEtatMaj ([datetime]$fond.Date) } else { Save-McieEtatMaj }
-    } catch { Write-McieLog "Derniere recherche de mises a jour : $_" ERREUR }
+        Save-McieReprise 1 'fait'; $etat.POWERSHELL = 'fait'   # un redemarrage plus loin (10 bis) ne la rouvre pas
+        Set-McieProgression 96 96 'Fermez la fenêtre PowerShell quand vous avez terminé.' 'powershell'
+        Start-McieEtape 'Fenêtre PowerShell (attente du technicien)'
+        Start-Sleep 2   # l'ecran de progression se reduit en un bandeau
+        $fenetre = Start-Process powershell.exe -Verb RunAs -WorkingDirectory "$env:SystemRoot\System32" -PassThru -ErrorAction Stop
+        $fenetre.WaitForExit()
+        Add-Action 'Fenetre PowerShell' $true 'Ouverte en administrateur, puis fermee'
+    } catch { Add-Action 'Fenetre PowerShell' $false "$_" }
 }
 
-# ---------------------------------------------------------------- 10 ter. Transfert de donnees d'un ancien disque
+# ---------------------------------------------------------------- 10 d. Transfert de donnees d'un ancien disque
 # Seulement si la case a ete cochee au debut. L'utilitaire s'ouvre sur le bureau, dans la session du compte installe ; l'installation attend qu'il
 # soit ferme (transfert fait, ou « Ne pas faire de transfert »), puis fait la verification et le rapport. Son resultat (transfert.ini) est lu par
 # Verify.ps1, donc il est dans le rapport et dans ce qui part a GLPI. Deja fait avant un redemarrage : pas relance.
@@ -1142,6 +1130,36 @@ if ($a.TRANSFERT -eq 'OUI' -and -not (Test-Path $statutTransfert)) {
         Add-Action 'Transfert de donnees' $false "$_"
         if (-not (Test-Path $statutTransfert)) { @('STATUT=ERREURS', "DETAIL=$_") | Set-Content $statutTransfert -Encoding UTF8 }
     }
+}
+
+# ---------------------------------------------------------------- 10 bis. Fin de la derniere recherche de mises a jour, apres les etapes du technicien
+# Faite en arriere-plan depuis le point de restauration, pendant les etapes du technicien. Rien a installer : c'est fini. Sinon, ou si elle n'a pas abouti : recherche et installation ici.
+if ($majVerifiees) {
+    Set-McieProgression 96 96 'Dernière recherche de mises à jour et de pilotes'
+    Start-McieEtape 'Mises à jour : dernière recherche'
+    $utiles = { -not $_.Bloquee -and -not $_.Defender -and ($_.Importante -or $_.Essais -lt 2) }   # Defender : a part (9 bis)
+    $fond = $null
+    try {
+        $r = Wait-McieAPart $recherche 240
+        if (-not $r.Fini) { throw 'pas finie au bout de 4 minutes' }
+        $fond = @($r.Sortie -split "`r?`n" | Where-Object { "$_" -like '{*' })[-1] | ConvertFrom-Json
+    } catch { Write-McieLog "Derniere recherche en arriere-plan : $_" }
+    $rien = $fond -and $fond.Facultatifs -eq 'oui' -and -not @($fond.Liste | Where-Object $utiles)
+    try {
+        for ($i = 1; $i -le 3; $i++) {
+            $toutes = @(if ($rien) { $fond.Liste } else { Find-McieMaj })
+            $aFaire = @($toutes | Where-Object $utiles)
+            if (-not $aFaire) { break }
+            Stop-McieDefender $defender -1   # Windows n'installe qu'une mise a jour a la fois
+            $r = Install-McieListe $aFaire 96 96
+            Add-Action 'Mises a jour Windows et pilotes (derniere recherche)' ($r.Echecs.Count -eq 0) ("{0} installee(s) sur {1} : {2}" -f $r.Installees, $aFaire.Count, (@($aFaire | ForEach-Object Titre) -join ' / '))
+            if ($r.Redemarrage) { Restart-McieInstallation }
+            Update-MciePageMaj
+        }
+        $majRestantes = @($toutes | Where-Object { $_.Importante -and -not $_.DejaInstallee } | ForEach-Object Titre)
+        $majReposees = @($toutes | Where-Object { $_.Importante -and $_.DejaInstallee } | ForEach-Object Titre)
+        if ($rien) { $Global:McieFacultatifs = 'oui'; Save-McieEtatMaj ([datetime]$fond.Date) } else { Save-McieEtatMaj }
+    } catch { Write-McieLog "Derniere recherche de mises a jour : $_" ERREUR }
 }
 
 # ---------------------------------------------------------------- 11. Nettoyage

@@ -353,7 +353,7 @@ function Add-McieAideCle([string]$Raison) {
     if ($Raison -match '0xC004F069') { return "$Raison : cle d'une autre edition d'Office que Professionnel Plus 2021 (Famille et Etudiant, Famille et Petite Entreprise ?)" }
     return $Raison
 }
-# -SansActiver : cle seulement posee, Word s'activera une fois le PC connecte (PostInstall.ps1, fin de l'etape 10 a : pas d'Internet, et answers.ini,
+# -SansActiver : cle seulement posee, Word s'activera une fois le PC connecte (PostInstall.ps1, fin de l'etape 10 b : pas d'Internet, et answers.ini,
 # seul endroit ou la cle tapee au debut est gardee, est efface a la fin)
 function Set-McieCleOffice([string]$Cle, [switch]$SansActiver) {
     if (-not (Test-McieVbs) -or -not (Get-McieOspp)) { return Add-McieAideCle (Set-McieLicence $McieLicenceOffice $Cle -SansActiver:$SansActiver) }
