@@ -560,7 +560,8 @@ copy /y X:\mcie-durees.txt W:\MCIE\Logs\durees-cle.txt >nul
 if defined GUI >X:\suivi.txt echo 9
 echo.
 echo   OK, le PC va redemarrer sur Windows (disque interne), la suite est automatique.
-echo   Vous pouvez retirer la cle USB.
+rem Certains PC redemarrent d'abord sur la cle : la retirer a ce moment donne l'erreur 0xc000000f. "Preparation" ne vient que du disque
+if "%FW%"=="UEFI" echo   Ne retirez la cle USB que lorsque "Preparation" s'affiche.
 if "%FW%"=="BIOS" echo   Si le PC redemarre quand meme sur la cle, retirez-la : il repartira sur Windows.
 if "%FW%"=="BIOS" (ping -n 11 127.0.0.1 >nul) else ping -n 5 127.0.0.1 >nul
 wpeutil reboot

@@ -5,6 +5,10 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 
 ## Pro
 
+### 30 décembre 2026
+- Fin de la copie : la clé demande de rester branchée jusqu'à l'écran « Préparation ». Retirée plus tôt, elle peut provoquer l'erreur 0xc000000f
+- Création : la présence de tous les fichiers de démarrage est contrôlée avant de toucher à la clé
+
 ### 27 décembre 2026
 - Mises à jour de Windows : chacune s'installe dès qu'elle est téléchargée, pendant qu'Office s'installe
 - Rapport de fin prêt plus vite : dernière recherche de mises à jour en arrière-plan, et contrôle de l'activation immédiat
@@ -77,6 +81,10 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 - Première version de la clé Windows 11 Pro MCIE
 
 ## Famille
+
+### 30 décembre 2026
+- Fin de la copie : la clé demande de rester branchée jusqu'à l'écran « Préparation ». Retirée plus tôt, elle peut provoquer l'erreur 0xc000000f
+- Création : la présence de tous les fichiers de démarrage est contrôlée avant de toucher à la clé
 
 ### 27 décembre 2026
 - Mises à jour de Windows : chacune s'installe dès qu'elle est téléchargée, pendant qu'Office ou LibreOffice s'installe

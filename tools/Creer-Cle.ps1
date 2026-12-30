@@ -951,7 +951,7 @@ if ($prete -or ((Test-Path (Join-Path $base 'pret.txt')) -and -not $refaire.imag
     Remove-Item $mount -Recurse -Force -ErrorAction SilentlyContinue
     }   # ===== fin du demarrage
 
-    foreach ($f in @('setup.exe', 'sources\install.wim') + $(if (-not $MiseANiveau) { 'efi\boot\bootx64.efi', 'bootmgr', 'sources\boot.wim' })) {
+    foreach ($f in @('setup.exe', 'sources\install.wim') + $(if (-not $MiseANiveau) { 'efi\boot\bootx64.efi', 'efi\microsoft\boot\bcd', 'boot\bcd', 'boot\boot.sdi', 'bootmgr', 'sources\boot.wim' })) {
         if (-not (Test-Path (Join-Path $media $f))) { throw "Fichier manquant dans les fichiers d'installation : $f" }
     }
     Set-Content $reprise $cle -Encoding ASCII

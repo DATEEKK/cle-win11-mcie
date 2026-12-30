@@ -617,9 +617,10 @@ static void suivi(const WCHAR *fichier)
             DWORD n = COUL((int)(70 - 10 * u), (int)(120 + 106 * u), (int)(255 - 15 * u)); if (s > 0) meler(&n, 255, 255, 255, .58f * s); if (v < .45f) meler(&n, 255, 255, 255, .5f * (1 - v / .45f)); melerC(P, n, c); FIN_FORME }
         bord(q, 11, .6f);
         texte(etape == 5 ? L"C'est prêt, le PC redémarre" : nomsEtapes[etape], r4(x, 360, w, 32), 'g', 21, TEXTE, -1, 0);
-        const WCHAR *det = etape == 5 ? (bios ? L"Retirez la clé USB maintenant. La suite est automatique." : L"Vous pouvez retirer la clé USB. La suite est automatique.") : etape == 1 ? L"C'est l'étape la plus longue." : etape == 2 ? L"Carte graphique, réseau, Wi-Fi..." : etape == 4 ? L"Copie des logiciels choisis sur le disque." : L"";
+        const WCHAR *det = etape == 5 ? (bios ? L"Retirez la clé USB maintenant. La suite est automatique." : L"La suite est automatique.") : etape == 1 ? L"C'est l'étape la plus longue." : etape == 2 ? L"Carte graphique, réseau, Wi-Fi..." : etape == 4 ? L"Copie des logiciels choisis sur le disque." : L"";
         texte(det, r4(x, 394, w, 26), 'n', 15, SECOND, -1, 0);
-        if (etape < 5) texte(L"Ne retirez pas la clé USB.", r4(x, 546, w, 24), 'n', 14, ORANGE, -1, 0);
+        // UEFI : certains PC redemarrent d'abord sur la cle. La retirer a ce moment donne l'erreur 0xc000000f ; « Préparation » ne vient que du disque
+        if (etape < 5 || !bios) texte(etape < 5 ? L"Ne retirez pas la clé USB." : L"Ne retirez la clé USB que lorsque « Préparation » s'affiche.", r4(x, 546, w, 24), 'n', 14, ORANGE, -1, 0);
         texte(L"Étapes", r4(d.x + 28, 124, 200, 28), 'g', 17, TEXTE, -1, 0);
         for (int i = 0; i < 5; i++)
         {
