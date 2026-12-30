@@ -1,0 +1,220 @@
+﻿[   2 s] 26300.10251.261209-2346.26h2_ge_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_fr-fr.esd
+[  43 s] Telecharge
+[  59 s] Edition Pro : 9
+[ 223 s] Windows pose sur le disque, code 0
+[ 224 s]    Boot files successfully created.
+[ 224 s]    \EFI\Boot\bootx64.efi 3087240
+[ 224 s]    \EFI\Microsoft\Boot\bootmgfw.efi 3087240
+[ 224 s]    \EFI\Microsoft\Boot\bootmgr.efi 3072536
+[ 224 s]    \EFI\Microsoft\Boot\memtest.efi 2632072
+[ 224 s]    \EFI\Microsoft\Boot\SecureBootRecovery.efi 174616
+[ 224 s]    \EFI\Microsoft\Boot\BCD 20480
+[ 224 s]    \EFI\Microsoft\Boot\bg-BG\bootmgfw.efi.mui 94760
+[ 224 s]    \EFI\Microsoft\Boot\bg-BG\bootmgr.efi.mui 90096
+[ 224 s]    \EFI\Microsoft\Boot\cs-CZ\bootmgfw.efi.mui 93736
+[ 224 s]    \EFI\Microsoft\Boot\cs-CZ\bootmgr.efi.mui 90096
+[ 224 s]    \EFI\Microsoft\Boot\cs-CZ\memtest.efi.mui 57208
+[ 224 s]    \EFI\Microsoft\Boot\da-DK\bootmgfw.efi.mui 92672
+[ 224 s]    \EFI\Microsoft\Boot\da-DK\bootmgr.efi.mui 90096
+[ 224 s]    \EFI\Microsoft\Boot\da-DK\memtest.efi.mui 57184
+[ 224 s]    \EFI\Microsoft\Boot\de-DE\bootmgfw.efi.mui 97320
+[ 224 s]    \EFI\Microsoft\Boot\de-DE\bootmgr.efi.mui 90096
+[ 224 s]    \EFI\Microsoft\Boot\de-DE\memtest.efi.mui 57720
+[ 224 s]    \EFI\Microsoft\Boot\el-GR\bootmgfw.efi.mui 97792
+[ 224 s]    \EFI\Microsoft\Boot\el-GR\bootmgr.efi.mui 90136
+[ 224 s]    \EFI\Microsoft\Boot\el-GR\memtest.efi.mui 58208
+[ 224 s]    \EFI\Microsoft\Boot\en-GB\bootmgfw.efi.mui 90112
+[ 224 s]    \EFI\Microsoft\Boot\en-GB\bootmgr.efi.mui 90096
+[ 224 s]    \EFI\Microsoft\Boot\en-US\bootmgfw.efi.mui 90112
+[ 224 s]    \EFI\Microsoft\Boot\en-US\bootmgr.efi.mui 90136
+[ 224 s]    \EFI\Microsoft\Boot\en-US\memtest.efi.mui 56672
+[ 224 s]    \EFI\Microsoft\Boot\es-ES\bootmgfw.efi.mui 94720
+[ 224 s]    \EFI\Microsoft\Boot\es-ES\bootmgr.efi.mui 90136
+[ 224 s]    \EFI\Microsoft\Boot\es-ES\memtest.efi.mui 57696
+[ 224 s]    \EFI\Microsoft\Boot\es-MX\bootmgfw.efi.mui 94720
+[ 224 s]    \EFI\Microsoft\Boot\es-MX\bootmgr.efi.mui 90096
+[ 224 s]    \EFI\Microsoft\Boot\et-EE\bootmgfw.efi.mui 91136
+[ 224 s]    \EFI\Microsoft\Boot\et-EE\bootmgr.efi.mui 90136
+[ 224 s]    \EFI\Microsoft\Boot\fi-FI\bootmgfw.efi.mui 93696
+[ 224 s]    \EFI\Microsoft\Boot\fi-FI\bootmgr.efi.mui 90096
+[ 224 s]    \EFI\Microsoft\Boot\fi-FI\memtest.efi.mui 57160
+[ 224 s]    \EFI\Microsoft\Boot\fr-CA\bootmgfw.efi.mui 97320
+[ 224 s]    \EFI\Microsoft\Boot\fr-CA\bootmgr.efi.mui 90096
+[ 224 s]    \EFI\Microsoft\Boot\fr-FR\bootmgfw.efi.mui 96768
+[ 224 s]    \EFI\Microsoft\Boot\fr-FR\bootmgr.efi.mui 90096
+[ 224 s]    \EFI\Microsoft\Boot\fr-FR\memtest.efi.mui 57744
+[ 224 s]    \EFI\Microsoft\Boot\hr-HR\bootmgfw.efi.mui 93696
+[ 224 s]    \EFI\Microsoft\Boot\hr-HR\bootmgr.efi.mui 90136
+[ 224 s]    \EFI\Microsoft\Boot\hu-HU\bootmgfw.efi.mui 96816
+[ 224 s]    \EFI\Microsoft\Boot\hu-HU\bootmgr.efi.mui 90096
+[ 224 s]    \EFI\Microsoft\Boot\hu-HU\memtest.efi.mui 57720
+[ 224 s]    \EFI\Microsoft\Boot\it-IT\bootmgfw.efi.mui 94248
+[ 224 s]    \EFI\Microsoft\Boot\it-IT\bootmgr.efi.mui 90096
+[ 224 s]    \EFI\Microsoft\Boot\it-IT\memtest.efi.mui 57184
+[ 224 s]    \EFI\Microsoft\Boot\ja-JP\bootmgfw.efi.mui 81408
+[ 224 s]    \EFI\Microsoft\Boot\ja-JP\bootmgr.efi.mui 90096
+[ 224 s]    \EFI\Microsoft\Boot\ja-JP\memtest.efi.mui 54592
+[ 224 s]    \EFI\Microsoft\Boot\ko-KR\bootmgfw.efi.mui 80936
+[ 224 s]    \EFI\Microsoft\Boot\ko-KR\bootmgr.efi.mui 90096
+[ 224 s]    \EFI\Microsoft\Boot\ko-KR\memtest.efi.mui 54648
+[ 224 s]    \EFI\Microsoft\Boot\lt-LT\bootmgfw.efi.mui 92672
+[ 224 s]    \EFI\Microsoft\Boot\lt-LT\bootmgr.efi.mui 90096
+[ 224 s]    \EFI\Microsoft\Boot\lv-LV\bootmgfw.efi.mui 92160
+[ 224 s]    \EFI\Microsoft\Boot\lv-LV\bootmgr.efi.mui 90144
+[ 224 s]    \EFI\Microsoft\Boot\nb-NO\bootmgfw.efi.mui 92160
+[ 224 s]    \EFI\Microsoft\Boot\nb-NO\bootmgr.efi.mui 90096
+[ 224 s]    \EFI\Microsoft\Boot\nb-NO\memtest.efi.mui 57208
+[ 224 s]    \EFI\Microsoft\Boot\nl-NL\bootmgfw.efi.mui 94768
+[ 224 s]    \EFI\Microsoft\Boot\nl-NL\bootmgr.efi.mui 90136
+[ 224 s]    \EFI\Microsoft\Boot\nl-NL\memtest.efi.mui 57184
+[ 224 s]    \EFI\Microsoft\Boot\pl-PL\bootmgfw.efi.mui 95792
+[ 224 s]    \EFI\Microsoft\Boot\pl-PL\bootmgr.efi.mui 90096
+[ 224 s]    \EFI\Microsoft\Boot\pl-PL\memtest.efi.mui 57672
+[ 224 s]    \EFI\Microsoft\Boot\pt-BR\bootmgfw.efi.mui 93696
+[ 224 s]    \EFI\Microsoft\Boot\pt-BR\bootmgr.efi.mui 90096
+[ 224 s]    \EFI\Microsoft\Boot\pt-BR\memtest.efi.mui 57160
+[ 224 s]    \EFI\Microsoft\Boot\pt-PT\bootmgfw.efi.mui 94208
+[ 224 s]    \EFI\Microsoft\Boot\pt-PT\bootmgr.efi.mui 90096
+[ 224 s]    \EFI\Microsoft\Boot\pt-PT\memtest.efi.mui 57696
+[ 224 s]    \EFI\Microsoft\Boot\qps-ploc\memtest.efi.mui 65904
+[ 224 s]    \EFI\Microsoft\Boot\qps-plocm\memtest.efi.mui 65400
+[ 224 s]    \EFI\Microsoft\Boot\ro-RO\bootmgfw.efi.mui 93184
+[ 224 s]    \EFI\Microsoft\Boot\ro-RO\bootmgr.efi.mui 90096
+[ 224 s]    \EFI\Microsoft\Boot\ru-RU\bootmgfw.efi.mui 94208
+[ 224 s]    \EFI\Microsoft\Boot\ru-RU\bootmgr.efi.mui 90096
+[ 224 s]    \EFI\Microsoft\Boot\ru-RU\memtest.efi.mui 56696
+[ 224 s]    \EFI\Microsoft\Boot\sk-SK\bootmgfw.efi.mui 94248
+[ 224 s]    \EFI\Microsoft\Boot\sk-SK\bootmgr.efi.mui 90096
+[ 224 s]    \EFI\Microsoft\Boot\sl-SI\bootmgfw.efi.mui 93224
+[ 224 s]    \EFI\Microsoft\Boot\sl-SI\bootmgr.efi.mui 90136
+[ 224 s]    \EFI\Microsoft\Boot\sr-Latn-RS\bootmgfw.efi.mui 94208
+[ 224 s]    \EFI\Microsoft\Boot\sr-Latn-RS\bootmgr.efi.mui 90136
+[ 224 s]    \EFI\Microsoft\Boot\sv-SE\bootmgfw.efi.mui 93184
+[ 224 s]    \EFI\Microsoft\Boot\sv-SE\bootmgr.efi.mui 90096
+[ 224 s]    \EFI\Microsoft\Boot\sv-SE\memtest.efi.mui 56672
+[ 224 s]    \EFI\Microsoft\Boot\tr-TR\bootmgfw.efi.mui 92672
+[ 224 s]    \EFI\Microsoft\Boot\tr-TR\bootmgr.efi.mui 90136
+[ 224 s]    \EFI\Microsoft\Boot\tr-TR\memtest.efi.mui 57184
+[ 224 s]    \EFI\Microsoft\Boot\uk-UA\bootmgfw.efi.mui 93736
+[ 224 s]    \EFI\Microsoft\Boot\uk-UA\bootmgr.efi.mui 90096
+[ 224 s]    \EFI\Microsoft\Boot\zh-CN\bootmgfw.efi.mui 76328
+[ 224 s]    \EFI\Microsoft\Boot\zh-CN\bootmgr.efi.mui 90096
+[ 224 s]    \EFI\Microsoft\Boot\zh-CN\memtest.efi.mui 54104
+[ 224 s]    \EFI\Microsoft\Boot\zh-TW\bootmgfw.efi.mui 76800
+[ 224 s]    \EFI\Microsoft\Boot\zh-TW\bootmgr.efi.mui 90096
+[ 224 s]    \EFI\Microsoft\Boot\zh-TW\memtest.efi.mui 54112
+[ 224 s]    \EFI\Microsoft\Boot\Resources\fr-FR\bootres.dll.mui 14296
+[ 224 s]    \EFI\Microsoft\Recovery\BCD 12288
+[ 224 s] --- BCD du disque
+[ 224 s]    Windows Boot Manager
+[ 224 s]    --------------------
+[ 224 s]    identifier              {9dea862c-5cdd-4e70-acc1-f32b344d4795}
+[ 224 s]    device                  partition=S:
+[ 224 s]    path                    \EFI\Microsoft\Boot\bootmgfw.efi
+[ 224 s]    description             Windows Boot Manager
+[ 224 s]    locale                  fr-fr
+[ 224 s]    inherit                 {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+[ 224 s]    default                 {c997d501-043f-11f2-8ac5-7c1e52581a2f}
+[ 224 s]    resumeobject            {c997d500-043f-11f2-8ac5-7c1e52581a2f}
+[ 224 s]    displayorder            {c997d501-043f-11f2-8ac5-7c1e52581a2f}
+[ 224 s]    toolsdisplayorder       {b2721d73-1db4-4c62-bf78-c548a880142d}
+[ 224 s]    timeout                 30
+[ 224 s]    Windows Boot Loader
+[ 224 s]    -------------------
+[ 224 s]    identifier              {c997d501-043f-11f2-8ac5-7c1e52581a2f}
+[ 224 s]    device                  partition=W:
+[ 224 s]    path                    \Windows\system32\winload.efi
+[ 224 s]    description             Windows 11
+[ 224 s]    locale                  fr-fr
+[ 224 s]    inherit                 {6efb52bf-1766-41db-a6b3-0ee5eff72bd7}
+[ 224 s]    isolatedcontext         Yes
+[ 224 s]    allowedinmemorysettings 0x15000075
+[ 224 s]    osdevice                partition=W:
+[ 224 s]    systemroot              \Windows
+[ 224 s]    resumeobject            {c997d500-043f-11f2-8ac5-7c1e52581a2f}
+[ 224 s]    nx                      OptIn
+[ 224 s]    bootmenupolicy          Standard
+[ 224 s]    Resume from Hibernate
+[ 224 s]    ---------------------
+[ 224 s]    identifier              {c997d500-043f-11f2-8ac5-7c1e52581a2f}
+[ 224 s]    device                  partition=W:
+[ 224 s]    path                    \Windows\system32\winresume.efi
+[ 224 s]    description             Windows Resume Application
+[ 224 s]    locale                  fr-fr
+[ 224 s]    inherit                 {1afa9c49-16ab-4a5c-901b-212802da9460}
+[ 224 s]    isolatedcontext         Yes
+[ 224 s]    allowedinmemorysettings 0x15000075
+[ 224 s]    filepath                \hiberfil.sys
+[ 224 s]    bootmenupolicy          Standard
+[ 224 s]    Windows Memory Tester
+[ 224 s]    ---------------------
+[ 224 s]    identifier              {b2721d73-1db4-4c62-bf78-c548a880142d}
+[ 224 s]    device                  partition=S:
+[ 224 s]    path                    \EFI\Microsoft\Boot\memtest.efi
+[ 224 s]    description             Diagnostics mémoire Windows
+[ 224 s]    locale                  fr-fr
+[ 224 s]    inherit                 {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+[ 224 s]    badmemoryaccess         Yes
+[ 224 s]    EMS Settings
+[ 224 s]    ------------
+[ 224 s]    identifier              {0ce4991b-e6b3-4b16-b23c-5e0d9250e5d9}
+[ 224 s]    bootems                 No
+[ 224 s]    Debugger Settings
+[ 224 s]    -----------------
+[ 224 s]    identifier              {4636856e-540f-4170-a130-a84776f4c654}
+[ 224 s]    debugtype               Local
+[ 224 s]    RAM Defects
+[ 224 s]    -----------
+[ 224 s]    identifier              {5189b25c-5558-4bf2-bca4-289b11bd29e2}
+[ 224 s]    Global Settings
+[ 224 s]    ---------------
+[ 224 s]    identifier              {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+[ 224 s]    inherit                 {4636856e-540f-4170-a130-a84776f4c654}
+[ 224 s]                            {0ce4991b-e6b3-4b16-b23c-5e0d9250e5d9}
+[ 224 s]                            {5189b25c-5558-4bf2-bca4-289b11bd29e2}
+[ 224 s]    Boot Loader Settings
+[ 224 s]    --------------------
+[ 224 s]    identifier              {6efb52bf-1766-41db-a6b3-0ee5eff72bd7}
+[ 224 s]    inherit                 {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+[ 224 s]                            {7ff607e0-4395-11db-b0de-0800200c9a66}
+[ 224 s]    Hypervisor Settings
+[ 224 s]    -------------------
+[ 224 s]    identifier              {7ff607e0-4395-11db-b0de-0800200c9a66}
+[ 224 s]    hypervisordebugtype     Serial
+[ 224 s]    hypervisordebugport     1
+[ 224 s]    hypervisorbaudrate      115200
+[ 224 s]    Resume Loader Settings
+[ 224 s]    ----------------------
+[ 224 s]    identifier              {1afa9c49-16ab-4a5c-901b-212802da9460}
+[ 224 s]    inherit                 {7ea2e1ac-2e61-4728-aaa3-896d9d0a9f0e}
+[ 280 s]    pc-01-intact.jpg : 1280x800=0/2048004
+[ 280 s]    pc-02-partition-windows-effacee.jpg : 1024x768=0/1572868
+[ 281 s]    pc-03-windows-vide.jpg : 1024x768=0/1572868
+[ 302 s]    pc-01-intact.jpg : 1280x800=0/2048004
+[ 302 s]    pc-02-partition-windows-effacee.jpg : 1024x768=0/1572868
+[ 303 s]    pc-03-windows-vide.jpg : 1024x768=0/1572868
+[ 334 s]    pc-01-intact.jpg : 1280x800=0/2048004
+[ 334 s]    pc-02-partition-windows-effacee.jpg : 1280x800=32775/1 1024x768=32775/1 800x600=32775/1 640x480=32775/1 320x240=32775/1
+[ 334 s]    pc-03-windows-vide.jpg : 1280x800=32775/1 1024x768=32775/1 800x600=32775/1 640x480=32775/1 320x240=32775/1
+[ 335 s]    vue pc-01-intact : This command cannot be run due to the error: The system cannot find the file specified.
+[ 335 s]    vue pc-02-partition-windows-effacee : This command cannot be run due to the error: The system cannot find the file specified.
+[ 336 s]    vue pc-03-windows-vide : This command cannot be run due to the error: The system cannot find the file specified.
+[ 336 s] pc-01-intact : vu
+[ 336 s] pc-02-partition-windows-effacee : vu
+[ 336 s] pc-03-windows-vide : vu
+[ 367 s]    pc-06-efface-sans-francais.jpg : 1024x768=0/1572868
+[ 368 s]    pc-04-sans-winload.jpg : 1024x768=0/1572868
+[ 369 s]    pc-05-sans-bcd.jpg : 1024x768=0/1572868
+[ 389 s]    pc-06-efface-sans-francais.jpg : 1024x768=0/1572868
+[ 390 s]    pc-04-sans-winload.jpg : 1024x768=0/1572868
+[ 391 s]    pc-05-sans-bcd.jpg : 1024x768=0/1572868
+[ 421 s]    pc-06-efface-sans-francais.jpg : 1280x800=32775/1 1024x768=32775/1 800x600=32775/1 640x480=32775/1 320x240=32775/1
+[ 421 s]    pc-04-sans-winload.jpg : 1280x800=32775/1 1024x768=32775/1 800x600=32775/1 640x480=32775/1 320x240=32775/1
+[ 422 s]    pc-05-sans-bcd.jpg : 1280x800=32775/1 1024x768=32775/1 800x600=32775/1 640x480=32775/1 320x240=32775/1
+[ 422 s]    vue pc-06-efface-sans-francais : This command cannot be run due to the error: The system cannot find the file specified.
+[ 422 s]    vue pc-04-sans-winload : This command cannot be run due to the error: The system cannot find the file specified.
+[ 422 s]    vue pc-05-sans-bcd : This command cannot be run due to the error: The system cannot find the file specified.
+[ 422 s] pc-06-efface-sans-francais : vu
+[ 422 s] pc-04-sans-winload : vu
+[ 422 s] pc-05-sans-bcd : vu
+[ 424 s] Fini
