@@ -515,8 +515,9 @@ echo   Demarrage du disque...
 rem Secure Boot : cle faite avec "Demarrage pour PC tres recent" (efi\boot\bootx64.efi = efi\mcie\2023\bootx64.efi, pas celui de 2011).
 rem Ce PC ne connait peut-etre plus que le certificat de 2023 : Windows recoit le meme demarrage (bcdboot /bootex, fichiers EFI_EX).
 rem Avec celui de 2011, mis par defaut, il refusait de demarrer sur le disque.
+rem Pas pour une ISO : elle demarre par efisys.bin, pas par efi\boot\bootx64.efi.
 set "BOOTEX="
-if "%FW%"=="UEFI" if exist "%SRC%\efi\mcie\2023\bootx64.efi" if exist W:\Windows\Boot\EFI_EX\ (
+if "%FW%"=="UEFI" if not "%USBDISK%"=="CD" if exist "%SRC%\efi\mcie\2023\bootx64.efi" if exist W:\Windows\Boot\EFI_EX\ (
   for %%a in ("%SRC%\efi\boot\bootx64.efi") do for %%b in ("%SRC%\efi\mcie\2023\bootx64.efi") do if "%%~za"=="%%~zb" set "BOOTEX=/bootex"
   if exist "%SRC%\efi\mcie\2011\bootx64.efi" for %%a in ("%SRC%\efi\boot\bootx64.efi") do for %%c in ("%SRC%\efi\mcie\2011\bootx64.efi") do if "%%~za"=="%%~zc" set "BOOTEX="
 )
