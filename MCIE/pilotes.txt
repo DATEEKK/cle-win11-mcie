@@ -25,6 +25,8 @@ Stockage;Intel RST VMD 13e-14e gen;PCI\VEN_8086&DEV_A77F;SCSIAdapter|HDC|Storage
 Stockage;Intel RST VMD Core Ultra;PCI\VEN_8086&DEV_7D0B;SCSIAdapter|HDC|Storage
 Stockage;Intel RST VMD Core Ultra 200;PCI\VEN_8086&DEV_AD0B;SCSIAdapter|HDC|Storage
 Stockage;Intel RST VMD Core Ultra 300;PCI\VEN_8086&DEV_B06F;SCSIAdapter|HDC|Storage
+Stockage;Intel RST RAID portable 8e-10e gen;PCI\VEN_8086&DEV_282A;SCSIAdapter|HDC|Storage
+Stockage;Intel RST RAID bureau 8e-10e gen;PCI\VEN_8086&DEV_2822;SCSIAdapter|HDC|Storage
 Stockage;AMD RAID;PCI\VEN_1022&DEV_7916;SCSIAdapter|HDC|Storage|RAID
 Wifi;Intel AX200;PCI\VEN_8086&DEV_2723;Net
 Wifi;Intel AX210-AX211;PCI\VEN_8086&DEV_2725;Net

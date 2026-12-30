@@ -91,16 +91,20 @@ set "NBDISK=0"
 set "CIBLE="
 set "LISTE="
 set "LISTE_SD="
+set "DEMANDE_DISQUE="
 for /f "usebackq tokens=1,2" %%a in ("X:\dp-list-out.txt") do (
   if /i "%%a"=="Disk" call :DISQUE %%b
   if /i "%%a"=="Disque" call :DISQUE %%b
 )
 rem Petits portables et mini PC : leur seul disque est une memoire eMMC, que diskpart annonce comme une carte SD.
 rem Elle n'est proposee que si le PC n'a pas d'autre disque.
+rem Une carte SD oubliee dans le lecteur lui ressemble : en mode texte aussi, le disque est alors toujours demande.
 if "%NBDISK%"=="0" for %%d in (%LISTE_SD%) do (
   set /a NBDISK+=1
+  set "DEMANDE_DISQUE=1"
   if not defined CIBLE set "CIBLE=%%d"
 )
+if %NBDISK% GTR 1 set "DEMANDE_DISQUE=1"
 if not defined LISTE set "LISTE=%LISTE_SD%"
 rem Aucun : le disque est peut-etre lent a repondre, nouvelle recherche pendant une vingtaine de secondes
 if "%NBDISK%"=="0" if %TOUR% lss 5 (
@@ -122,13 +126,18 @@ if "%NBDISK%"=="0" (
   echo   - Disque mal enfonce ou en panne : remettez-le en place et verifiez qu'il apparait dans le BIOS.
   rem Controleur Intel en mode RAID, RST ou Optane : la cle n'a pas son pilote, le disque NVMe reste cache derriere lui
   set "RAID_INTEL="
+  set "RAID_AMD="
   for /f "delims=" %%k in ('reg query HKLM\SYSTEM\CurrentControlSet\Enum\PCI 2^>nul') do (
     set "R_LIGNE=%%k"
     if not "!R_LIGNE:VEN_8086=!"=="!R_LIGNE!" if not "!R_LIGNE:DEV_282A=!"=="!R_LIGNE!" set "RAID_INTEL=1"
     if not "!R_LIGNE:VEN_8086=!"=="!R_LIGNE!" if not "!R_LIGNE:DEV_2822=!"=="!R_LIGNE!" set "RAID_INTEL=1"
+    rem AMD en mode RAID : SATA 7905, 7916, 7917 et NVMe B000. Pilote AMD RAID absent ou refuse par ce PC
+    if not "!R_LIGNE:VEN_1022=!"=="!R_LIGNE!" for %%r in (7905 7916 7917 B000) do if not "!R_LIGNE:DEV_%%r=!"=="!R_LIGNE!" set "RAID_AMD=1"
   )
   if defined RAID_INTEL echo  CE PC : controleur Intel en mode RAID. Dans le BIOS, passez le stockage en AHCI, puis recommencez.
   if defined RAID_INTEL echo Controleur Intel en mode RAID ^(282A ou 2822^) >> "%LOG%"
+  if defined RAID_AMD echo  CE PC : controleur AMD en mode RAID. Dans le BIOS, passez SATA et NVMe en AHCI, puis recommencez.
+  if defined RAID_AMD echo Controleur AMD en mode RAID >> "%LOG%"
   type X:\dp-list-out.txt
   rem Pour savoir ce qui manque : journal, disques et composants PCI du PC notes sur la cle
   if not "%USBDISK%"=="CD" (
@@ -313,15 +322,15 @@ if defined APPS_MCIE (
   if errorlevel 1 ( echo   Chiffres et espaces uniquement. & goto APPS )
 )
 
-rem ---------------- Disque (question seulement si le PC a plusieurs disques internes) ----------------
-if %NBDISK% GTR 1 (
+rem ---------------- Disque (question seulement si le PC a plusieurs disques internes, ou une memoire eMMC / carte SD) ----------------
+if defined DEMANDE_DISQUE (
   echo.
-  echo   Ce PC a plusieurs disques internes :
+  echo   Disques du PC :
   type X:\dp-list-out.txt
   echo   La cle USB est le disque %USBDISK%. Disques possibles :%LISTE%
 )
 :DISK
-if %NBDISK% GTR 1 (
+if defined DEMANDE_DISQUE (
   set "DSK_MCIE="
   set /p "DSK_MCIE=  Numero du disque a effacer pour Windows [!CIBLE!] : "
   if not defined DSK_MCIE set "DSK_MCIE=!CIBLE!"
