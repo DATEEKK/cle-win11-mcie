@@ -1162,6 +1162,29 @@ if ($majVerifiees) {
     } catch { Write-McieLog "Derniere recherche de mises a jour : $_" ERREUR }
 }
 
+# ---------------------------------------------------------------- 10 ter. Redemarrage encore en attente a la toute fin (demande de Val, 30/12)
+# Une mise a jour, un pilote, Defender ou Office peut encore attendre un redemarrage : sans lui, Windows Update montrerait « Redemarrage requis »
+# chez le client. Le PC redemarre alors avant le rapport ; a la reprise, la derniere recherche de mises a jour est refaite (10 bis). Deux fois
+# au plus : ensuite le rapport le signale. Les etapes du technicien ne sont pas refaites (leurs resultats sont deja notes).
+function Get-McieRedemarrageAttendu {
+    $raisons = @()
+    try { if ((New-Object -ComObject Microsoft.Update.SystemInfo).RebootRequired) { $raisons += 'Windows Update' } } catch { }
+    if (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending') { $raisons += 'composants de Windows' }
+    if (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired') { $raisons += 'mises a jour' }
+    return ($raisons | Select-Object -Unique) -join ', '
+}
+$fichierRedemFin = Join-Path $McieLogs 'redemarrage-fin.txt'
+$attenteFin = Get-McieRedemarrageAttendu
+if ($attenteFin) {
+    $toursFin = 0; [void][int]::TryParse("$(Get-Content -LiteralPath $fichierRedemFin -ErrorAction SilentlyContinue)".Trim(), [ref]$toursFin)
+    if ($toursFin -lt 2) {
+        Set-Content -LiteralPath $fichierRedemFin ($toursFin + 1) -Encoding ASCII
+        Write-McieLog "Redemarrage en attente a la fin ($attenteFin) : le PC redemarre avant le rapport" ETAPE
+        Restart-McieInstallation
+    }
+    Add-Action 'Redemarrage en attente' $false "Windows demande encore un redemarrage ($attenteFin) apres deux redemarrages : redemarrer le PC une fois de plus"
+}
+
 # ---------------------------------------------------------------- 11. Nettoyage
 Set-McieProgression 96 97 'Finalisation'
 Start-McieEtape 'Finalisation'
