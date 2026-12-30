@@ -159,34 +159,6 @@ Resultat 'Rapport pour GLPI' @(
         if (-not $lu.Contains('"controles":[["Systeme","Edition","OK","",') -or $r.controles[0][4] -ne 'é " \ <b>' -or -not $lu.Contains('"durees":[]') -or -not $lu.Contains("`"actions`":$actions")) { $lu.Substring(0, [Math]::Min(200, $lu.Length)) }
     }
 )
-# Puces lues dans les pilotes : ce que contient l'index de la cle, compare par Ask.cmd aux puces du PC. Un composant de la carte mere (ACPI)
-# doit y etre, sinon son pilote irait sur tous les PC ; un numero commun a tous les PC (PNP) n'y est jamais.
-Resultat 'Puces lues dans les pilotes' @(
-    $arbre = [Management.Automation.Language.Parser]::ParseFile((Join-Path $repo ('tools\Creer-Cle.ps1' -replace '\\', [IO.Path]::DirectorySeparatorChar)), [ref]$null, [ref]$null)
-    foreach ($nom in 'Get-PucesPilote', 'Get-IdsPilote') { . ([scriptblock]::Create(($arbre.FindAll({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $nom }, $true) | Select-Object -First 1).Extent.Text)) }
-    $essai = Join-Path ([IO.Path]::GetTempPath()) "mcie-puces-$PID"
-    try {
-        foreach ($categorie in 'Divers', 'Video') {
-            $dossier = Join-Path (Join-Path $essai $categorie) 'Pilote'; New-Item -ItemType Directory -Force $dossier | Out-Null
-            [IO.File]::WriteAllText((Join-Path $dossier 'puces.txt'), $(if ($categorie -eq 'Video') { "VEN_8086&DEV_46A6;ancien.inf`r`n" } else { "VEN_8086&DEV_0000;ancien.inf`r`n" }))
-            [IO.File]::WriteAllText((Join-Path $dossier 'essai.inf'), "[Std]`r`n%A%=A,PCI\VEN_8086&DEV_7A84`r`n%B%=B,PCI\VEN_8086&DEV_7A84&SUBSYS_12345678`r`n%C%=C,pci\ven_1022&dev_790b&subsys_11112222`r`n%D%=D,ACPI\AMDI0030`r`n%E%=E,ACPI\VEN_INTC&DEV_1099`r`n%F%=F,ACPI\INT34BB`r`nACPI\INT34C6Desc=x`r`n%G%=G,ACPI\PNP0C0A`r`n")
-            $lu = @(Get-IdsPilote $dossier | Sort-Object) -join ' '; $relu = @(Get-IdsPilote $dossier | Sort-Object) -join ' '
-            $voulu = @($(if ($categorie -eq 'Video') { 'VEN_8086&DEV_46A6' } else { 'AMDI0030', 'INT34BB', 'INTC1099', 'VEN_1022&DEV_790B&SUBSYS_11112222', 'VEN_8086&DEV_7A84' }) | Sort-Object) -join ' '
-            if ($lu -ne $voulu -or $relu -ne $voulu) { "$categorie : $lu, puis $relu, au lieu de $voulu" }
-        }
-    } finally { Remove-Item $essai -Recurse -Force -ErrorAction SilentlyContinue }
-)
-# Debut de l'installation (Pro et Famille) : memes noms de compte refuses en mode texte (Ask.cmd) et sur l'ecran (questions.c),
-# et Windows n'est copie que si W: et S: sont sur le disque choisi
-Resultat 'Debut de l''installation coherent' @(
-    $ask = Lire 'MCIE\WinPE\Ask.cmd'; $ecran = Lire 'tools\winpe\questions.c'
-    $texte = @([regex]::Match($ask, 'for %%r in \(([^)]*)\)').Groups[1].Value -split '\s+' | Where-Object { $_ -and $_ -notmatch '!' })
-    $graphique = @([regex]::Matches([regex]::Match($ecran, 'pris\[\] = \{([^}]*)\}').Groups[1].Value, 'L"([^"]+)"') | ForEach-Object { $_.Groups[1].Value })
-    if (-not $texte -or -not $graphique) { 'listes des noms reserves introuvables' }
-    elseif (Compare-Object $texte $graphique) { "noms reserves differents : Ask.cmd ($($texte -join ' ')), questions.c ($($graphique -join ' '))" }
-    if ($ask -notmatch '(?m)^call :PARTS_OK' -or $ask -notmatch '(?m)^if not defined PARTS_OK call :ECHEC') { 'Ask.cmd ne verifie plus que W: et S: sont sur le disque choisi' }
-)
-
 # Ecran de progression : chaque mode demande par PostInstall.ps1 est connu de Progression.cs, et chaque fichier ecrit par un bouton de l'ecran
 # (« Continuer sans Internet », « Passer ») est lu par PostInstall.ps1. Sinon l'ecran resterait plein ecran devant une fenetre a utiliser.
 Resultat 'Ecran de progression et PostInstall accordes' @(
@@ -236,6 +208,33 @@ Resultat 'Connexion Microsoft 365 jamais bloquante' @(& {
         }
     } finally { Remove-Item $McieLogs -Recurse -Force -ErrorAction SilentlyContinue }
 })
+# Puces lues dans les pilotes : ce que contient l'index de la cle, compare par Ask.cmd aux puces du PC. Un composant de la carte mere (ACPI)
+# doit y etre, sinon son pilote irait sur tous les PC ; un numero commun a tous les PC (PNP) n'y est jamais.
+Resultat 'Puces lues dans les pilotes' @(
+    $arbre = [Management.Automation.Language.Parser]::ParseFile((Join-Path $repo ('tools\Creer-Cle.ps1' -replace '\\', [IO.Path]::DirectorySeparatorChar)), [ref]$null, [ref]$null)
+    foreach ($nom in 'Get-PucesPilote', 'Get-IdsPilote') { . ([scriptblock]::Create(($arbre.FindAll({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $nom }, $true) | Select-Object -First 1).Extent.Text)) }
+    $essai = Join-Path ([IO.Path]::GetTempPath()) "mcie-puces-$PID"
+    try {
+        foreach ($categorie in 'Divers', 'Video') {
+            $dossier = Join-Path (Join-Path $essai $categorie) 'Pilote'; New-Item -ItemType Directory -Force $dossier | Out-Null
+            [IO.File]::WriteAllText((Join-Path $dossier 'puces.txt'), $(if ($categorie -eq 'Video') { "VEN_8086&DEV_46A6;ancien.inf`r`n" } else { "VEN_8086&DEV_0000;ancien.inf`r`n" }))
+            [IO.File]::WriteAllText((Join-Path $dossier 'essai.inf'), "[Std]`r`n%A%=A,PCI\VEN_8086&DEV_7A84`r`n%B%=B,PCI\VEN_8086&DEV_7A84&SUBSYS_12345678`r`n%C%=C,pci\ven_1022&dev_790b&subsys_11112222`r`n%D%=D,ACPI\AMDI0030`r`n%E%=E,ACPI\VEN_INTC&DEV_1099`r`n%F%=F,ACPI\INT34BB`r`nACPI\INT34C6Desc=x`r`n%G%=G,ACPI\PNP0C0A`r`n")
+            $lu = @(Get-IdsPilote $dossier | Sort-Object) -join ' '; $relu = @(Get-IdsPilote $dossier | Sort-Object) -join ' '
+            $voulu = @($(if ($categorie -eq 'Video') { 'VEN_8086&DEV_46A6' } else { 'AMDI0030', 'INT34BB', 'INTC1099', 'VEN_1022&DEV_790B&SUBSYS_11112222', 'VEN_8086&DEV_7A84' }) | Sort-Object) -join ' '
+            if ($lu -ne $voulu -or $relu -ne $voulu) { "$categorie : $lu, puis $relu, au lieu de $voulu" }
+        }
+    } finally { Remove-Item $essai -Recurse -Force -ErrorAction SilentlyContinue }
+)
+# Debut de l'installation (Pro et Famille) : memes noms de compte refuses en mode texte (Ask.cmd) et sur l'ecran (questions.c),
+# et Windows n'est copie que si W: et S: sont sur le disque choisi
+Resultat 'Debut de l''installation coherent' @(
+    $ask = Lire 'MCIE\WinPE\Ask.cmd'; $ecran = Lire 'tools\winpe\questions.c'
+    $texte = @([regex]::Match($ask, 'for %%r in \(([^)]*)\)').Groups[1].Value -split '\s+' | Where-Object { $_ -and $_ -notmatch '!' })
+    $graphique = @([regex]::Matches([regex]::Match($ecran, 'pris\[\] = \{([^}]*)\}').Groups[1].Value, 'L"([^"]+)"') | ForEach-Object { $_.Groups[1].Value })
+    if (-not $texte -or -not $graphique) { 'listes des noms reserves introuvables' }
+    elseif (Compare-Object $texte $graphique) { "noms reserves differents : Ask.cmd ($($texte -join ' ')), questions.c ($($graphique -join ' '))" }
+    if ($ask -notmatch '(?m)^call :PARTS_OK' -or $ask -notmatch '(?m)^if not defined PARTS_OK call :ECHEC') { 'Ask.cmd ne verifie plus que W: et S: sont sur le disque choisi' }
+)
 
 # Le depot est public
 $secrets = 'ghp_[A-Za-z0-9]{20}', 'github_pat_[A-Za-z0-9_]{20}', '-----BEGIN [A-Z ]*PRIVATE KEY', '(?m)^\s*(WIFI_MDP|MDP_ADMIN2|CLE_WINDOWS|CLE_OFFICE2021|LIEN_BITDEFENDER\w*|GLPI_SERVEUR)[ \t]*=[ \t]*[^\s#;$''")]'
