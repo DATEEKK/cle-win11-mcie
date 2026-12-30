@@ -6,6 +6,12 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 ## Pro
 
 ### 30 décembre 2026
+- Icônes du bureau : une seule icône par logiciel ou dossier, même si « Microsoft Excel » ou « Ce PC - Raccourci » existait déjà, et les colonnes restent en place
+- Point de restauration : 10 minutes au plus, puis l'installation continue et le rapport le signale
+- Defender : sa mise à jour se fait à part, en arrière-plan, et ne bloque plus l'installation
+- Plus aucune attente sans fin : disques RAID, services, licences, réseau, Windows Update bloqué et code AnyDesk ont tous une limite
+- Durées du rapport justes même quand Windows se remet à l'heure au retour du réseau (« Applications 1 h 00 min » sur un vrai PC)
+- Installation des logiciels : plus d'attente de 20 minutes quand un installeur laisse un programme ouvert
 - Microsoft 365 : à la fin, Word s'ouvre pour que le technicien ou le client se connecte lui-même à son compte, puis l'installation reprend toute seule (bouton « Passer »). Le rapport dit si le compte est connecté
 - Rapport Office plus précis : clé Office 2021 refusée (faute de frappe, ou clé d'une autre édition), compte Microsoft 365 connecté mais sans licence, compte Windows devenu compte Microsoft pendant la connexion
 - Office 2021 sans Internet : la clé donnée au début n'est plus perdue, elle est entrée dans Office avant la fin (activée si Internet est revenu)
@@ -88,6 +94,12 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 ## Famille
 
 ### 30 décembre 2026
+- Icônes du bureau : une seule icône par logiciel ou dossier, même si « Microsoft Excel » ou « Ce PC - Raccourci » existait déjà, et les colonnes restent en place
+- Point de restauration : 10 minutes au plus, puis l'installation continue et le rapport le signale
+- Defender : sa mise à jour se fait à part, en arrière-plan, et ne bloque plus l'installation
+- Plus aucune attente sans fin : disques RAID, services, licences, réseau, Windows Update bloqué et code AnyDesk ont tous une limite
+- Durées du rapport justes même quand Windows se remet à l'heure au retour du réseau (« Applications 1 h 00 min » sur un vrai PC)
+- Installation des logiciels : plus d'attente de 20 minutes quand un installeur laisse un programme ouvert
 - Microsoft 365 : à la fin, Word s'ouvre pour que le technicien ou le client se connecte lui-même à son compte, puis l'installation reprend toute seule (bouton « Passer »). Le rapport dit si le compte est connecté
 - Rapport Office plus précis : clé Office 2021 refusée (faute de frappe, ou clé d'une autre édition), compte Microsoft 365 connecté mais sans licence, compte Windows devenu compte Microsoft pendant la connexion
 - Office 2021 sans Internet : la clé donnée au début n'est plus perdue, elle est entrée dans Office avant la fin (activée si Internet est revenu)
@@ -152,6 +164,11 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 ## Mise à niveau
 
 ### 30 décembre 2026
+- Nos icônes sont rangées dans les mêmes colonnes que sur les clés, sans effacer ni déplacer celles du client. La Corbeille de Windows 10 n'est plus notée absente
+- PC impossible (processeur ARM, édition non prise en charge, Windows pas sur C:, stratégie d'entreprise qui interdit les scripts) refusé avant toute modification, avec un message clair
+- Erreurs de l'installateur de Microsoft expliquées (logiciel incompatible, pilote ou antivirus, autre installation en cours)
+- Le Chrome du client n'est plus touché, un Office 32 bits est reconnu, rien ne reste sur le PC après une annulation
+- Point de restauration et mise à jour de Defender limités dans le temps, comme sur les clés
 - Rapport : l'Office déjà présent chez le client (laissé tel quel) n'est plus signalé « Microsoft 365 : non trouvé »
 
 ### 27 décembre 2026
