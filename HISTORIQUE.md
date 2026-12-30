@@ -6,7 +6,7 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 ## Pro
 
 ### 30 décembre 2026
-- Fin de la copie : la clé demande de rester branchée jusqu'à l'écran « Préparation ». Retirée plus tôt, elle peut provoquer l'erreur 0xc000000f
+- Fin de la copie : le PC attend que la clé soit retirée (20 secondes au plus) avant de redémarrer. Retirée pendant le redémarrage, elle pouvait provoquer l'erreur 0xc000000f
 - Création : la présence de tous les fichiers de démarrage est contrôlée avant de toucher à la clé
 
 ### 27 décembre 2026
@@ -83,7 +83,7 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 ## Famille
 
 ### 30 décembre 2026
-- Fin de la copie : la clé demande de rester branchée jusqu'à l'écran « Préparation ». Retirée plus tôt, elle peut provoquer l'erreur 0xc000000f
+- Fin de la copie : le PC attend que la clé soit retirée (20 secondes au plus) avant de redémarrer. Retirée pendant le redémarrage, elle pouvait provoquer l'erreur 0xc000000f
 - Création : la présence de tous les fichiers de démarrage est contrôlée avant de toucher à la clé
 
 ### 27 décembre 2026

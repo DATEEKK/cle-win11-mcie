@@ -26,7 +26,7 @@ static double secondes(void) { static LARGE_INTEGER f, d; LARGE_INTEGER n; if (!
 enum { F_USER = 1, F_PC, F_TAG, F_CLE, B_SECOURS, B_PRO, B_CONTRAT, B_OFFICE = 10, B_APP = 20, B_DISQUE = 40, B_INSTALLER = 60, B_ANNULER, B_EFFACER, B_ETEINDRE, B_TEXTE, B_OUI, B_ENTREPRISE, B_PS, B_IGNORER, B_RETIRER, B_CLIENT_PRO, B_RAFRAICHIR, B_TRANSFERT, B_TAG = 100 };       // les champs de texte d'abord : 1 a F_CLE
 typedef struct { WCHAR t[72]; int n, curseur, max; } Champ;
 static Champ champs[5] = { { {0}, 0, 0, 0 }, { {0}, 0, 0, 20 }, { {0}, 0, 0, 15 }, { {0}, 0, 0, 40 }, { {0}, 0, 0, 29 } };
-static int client, office = 0, famille, bios, feuille;      // feuille : 0 page, 1 disque a effacer, 2 eteindre, 3 entreprise (TAG GLPI), 4 cle Office 2021
+static int client, office = 0, famille, feuille;      // feuille : 0 page, 1 disque a effacer, 2 eteindre, 3 entreprise (TAG GLPI), 4 cle Office 2021
 static int secoursPossible, secours = 1;     // compte administrateur de secours : propose si la cle a son nom et son mot de passe, coche au depart
 static int ps = 1;                           // fenetre PowerShell vide a la fin de l'installation : seulement si la case est cochee, cochee au depart
 static int transfert;                        // transfert de donnees d'un ancien disque, a la fin (MCIE\Transfert\MCIE-Transfert.exe) : decoche au depart
@@ -581,7 +581,7 @@ static float pourcentDism(const WCHAR *f)
 static void suivi(const WCHAR *fichier)
 {
     WCHAR dism[MAX_PATH]; lstrcpyW(dism, fichier); WCHAR *p = wcsrchr(dism, L'\\'); lstrcpyW(p ? p + 1 : dism, L"dism.txt");
-    int etape = 0, avant = -1; double debut = secondes(), lu = -9; float vu = 0; R4 g = r4(28, 100, 600, 508), d = r4(644, 100, 308, 508); MSG m;
+    int etape = 0, avant = -1, trop = 0; double debut = secondes(), lu = -9; float vu = 0; R4 g = r4(28, 100, 600, 508), d = r4(644, 100, 308, 508); MSG m;
     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
     decor(); plaque(g, 32, 0, 0, .41f, 1); plaque(d, 32, 0, 0, .41f, 1); GdiFlush(); copier(&base, &toile);
     for (;;)
@@ -594,6 +594,7 @@ static void suivi(const WCHAR *fichier)
             if (c == 'F') quitter(0);
             if (c >= '1' && c <= '5' && c - '1' != etape) { etape = c - '1'; debut = t; }
             if (c == '9' && etape != 5) { etape = 5; debut = t; }
+            if (c == 'R' && !trop) { etape = 5; trop = 1; avant = -1; }      // la cle n'a pas ete retiree a temps : le PC redemarre avec elle
         }
         float f = (float)(.9 * (1 - exp(-(t - debut) / (etape == 1 ? 260.0 : etape == 2 ? 70.0 : etape == 4 ? 60.0 : 15.0))));
         if (etape == 1)
@@ -616,11 +617,11 @@ static void suivi(const WCHAR *fichier)
         { float passage = (float)fmod(t * .42, 1); POUR_FORME(k, 8, 0) float c = borne(.5f - D, 0, 1); if (c <= 0) continue; float u = borne((x + .5f - (ox + q.x * e)) / (q.w * e), 0, 1), v = (y - Y0) / H0, s = 1 - fabsf((x - X0 + 90 * e) - (W0 + 180 * e) * passage) / (80 * e);
             DWORD n = COUL((int)(70 - 10 * u), (int)(120 + 106 * u), (int)(255 - 15 * u)); if (s > 0) meler(&n, 255, 255, 255, .58f * s); if (v < .45f) meler(&n, 255, 255, 255, .5f * (1 - v / .45f)); melerC(P, n, c); FIN_FORME }
         bord(q, 11, .6f);
-        texte(etape == 5 ? L"C'est prêt, le PC redémarre" : nomsEtapes[etape], r4(x, 360, w, 32), 'g', 21, TEXTE, -1, 0);
-        const WCHAR *det = etape == 5 ? (bios ? L"Retirez la clé USB maintenant. La suite est automatique." : L"La suite est automatique.") : etape == 1 ? L"C'est l'étape la plus longue." : etape == 2 ? L"Carte graphique, réseau, Wi-Fi..." : etape == 4 ? L"Copie des logiciels choisis sur le disque." : L"";
+        texte(etape == 5 ? (trop ? L"C'est prêt, le PC redémarre" : L"C'est prêt, retirez la clé USB") : nomsEtapes[etape], r4(x, 360, w, 32), 'g', 21, TEXTE, -1, 0);
+        const WCHAR *det = etape == 5 ? (trop ? L"La suite est automatique." : L"Le PC redémarre dès qu'elle est retirée, ou seul dans 20 secondes.") : etape == 1 ? L"C'est l'étape la plus longue." : etape == 2 ? L"Carte graphique, réseau, Wi-Fi..." : etape == 4 ? L"Copie des logiciels choisis sur le disque." : L"";
         texte(det, r4(x, 394, w, 26), 'n', 15, SECOND, -1, 0);
-        // UEFI : certains PC redemarrent d'abord sur la cle. La retirer a ce moment donne l'erreur 0xc000000f ; « Préparation » ne vient que du disque
-        if (etape < 5 || !bios) texte(etape < 5 ? L"Ne retirez pas la clé USB." : L"Ne retirez la clé USB que lorsque « Préparation » s'affiche.", r4(x, 546, w, 24), 'n', 14, ORANGE, -1, 0);
+        // Certains PC redemarrent d'abord sur la cle : la retirer a ce moment donne l'erreur 0xc000000f. « Préparation » ne vient que du disque
+        if (etape < 5 || trop) texte(etape < 5 ? L"Ne retirez pas la clé USB." : L"Ne retirez plus la clé USB avant que « Préparation » s'affiche.", r4(x, 546, w, 24), 'n', 14, ORANGE, -1, 0);
         texte(L"Étapes", r4(d.x + 28, 124, 200, 28), 'g', 17, TEXTE, -1, 0);
         for (int i = 0; i < 5; i++)
         {
@@ -647,7 +648,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE a, LPWSTR b, int c)
     (void)v; n = 0; for (WCHAR *p = ligne; *p && n < 8; ) { while (*p == L' ') p++; if (!*p) break; if (*p == L'"') { arg[n++] = ++p; while (*p && *p != L'"') p++; } else { arg[n++] = p; while (*p && *p != L' ') p++; } if (*p) *p++ = 0; }
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX); SetUnhandledExceptionFilter(panne); CreateThread(0, 0, garde, 0, 0, 0);
     int q = n >= 6 && !wcscmp(arg[1], L"questions"), s = n >= 4 && !wcscmp(arg[1], L"suivi"); if (!q && !s) return 1;
-    SetProcessDPIAware(); bios = !_wcsicmp(arg[n - 1], L"BIOS");
+    SetProcessDPIAware();
     HRSRC r = FindResourceW(inst, L"LOGO", (LPCWSTR)RT_RCDATA); if (!r) return 3; img = (const BYTE *)LockResource(LoadResource(inst, r));
     int w = GetSystemMetrics(SM_CXSCREEN), h = GetSystemMetrics(SM_CYSCREEN); if (w < 640 || h < 480) return 3;
     preparerDessin(w, h, L, H); allouer(&vue, w, h); if (!vue.p || !toile.p || !fond.p || !flou.p || !base.p) return 3;
