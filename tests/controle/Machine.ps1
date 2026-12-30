@@ -56,3 +56,20 @@ function Dans-Vm([scriptblock]$Bloc) {
     $id = New-Object Management.Automation.PSCredential $(if ($compteVm) { $compteVm } else { 'MCIE07' }), (ConvertTo-SecureString $motSecours -AsPlainText -Force)
     Invoke-Command -VMName $vm -Credential $id -ScriptBlock $Bloc -ErrorAction Stop
 }
+# Bilan lisible sans telecharger l'artefact (les journaux et artefacts de GitHub ne sont pas toujours joignables) : annotations du job, lues par
+# l'API GitHub (check-runs/<job>/annotations). Une pour le resultat et les lignes du rapport, puis la fin du journal de l'essai en morceaux
+# (GitHub garde 10 annotations de chaque sorte par etape).
+function Write-Bilan([string]$Titre, [bool]$Ok) {
+    if (-not $env:GITHUB_ACTIONS) { return }
+    try {
+        $code = { param($t) "$t" -replace '%', '%25' -replace "`r", '%0D' -replace "`n", '%0A' }
+        $rapport = Get-ChildItem "$etat\pc-Rapport*.html", "$etat\Rapport*.html" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
+        $compte = if ($rapport) { $h = [IO.File]::ReadAllText($rapport.FullName); ' ; rapport : ' + (@('OK', 'ATTENTION', 'ERREUR' | ForEach-Object { "$([regex]::Matches($h, "<tr class='$_'>").Count) $_" }) -join ', ') } else { ' ; pas de rapport' }
+        $titreCode = (& $code $Titre) -replace ':', '%3A' -replace ',', '%2C'
+        Write-Host "::$(if ($Ok) { 'notice' } else { 'error' }) title=$titreCode::$(& $code "$Titre$compte $(if ($chrono) { " ; $([int]$chrono.Elapsed.TotalMinutes) min en tout" })")"
+        $journal = "$(Get-Content "$etat\essai.txt" -Raw -Encoding UTF8 -ErrorAction SilentlyContinue)"
+        if ($journal.Length -gt 34000) { $journal = $journal.Substring($journal.Length - 34000) }
+        $n = [Math]::Ceiling($journal.Length / 3800)
+        for ($i = 0; $i -lt $n; $i++) { Write-Host "::notice title=Journal $($i + 1) sur $n::$(& $code $journal.Substring(3800 * $i, [Math]::Min(3800, $journal.Length - 3800 * $i)))" }
+    } catch { Write-Host "Bilan pour GitHub non ecrit : $_" }   # jamais une raison d'echouer
+}

@@ -166,5 +166,6 @@ try {
 Remove-Job $faux -Force -ErrorAction SilentlyContinue
 Copy-Item "$repo\cache\journaux\*.txt" $etat -ErrorAction SilentlyContinue
 Dire "Resultat mise a niveau : $(if ($fini -and -not $erreurs) { 'OK' } else { 'KO' }), $($erreurs.Count) erreur(s)"
+Write-Bilan "Essai NIVEAU : $(if ($fini -and -not $erreurs) { 'OK' } else { 'KO' }), $($erreurs.Count) erreur(s)$(if ($erreurs) { ' : ' + ($erreurs -join ' ; ') })" ($fini -and -not $erreurs)
 if (-not $fini -or $erreurs) { exit 1 }
 exit 0

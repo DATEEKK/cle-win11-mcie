@@ -158,6 +158,7 @@ Remove-Job $faux -Force
 Copy-Item "$repo\cache\journaux\*.txt" $etat -ErrorAction SilentlyContinue
 $detail = ($detail -replace '\s+', ' ').Trim(); if ($detail.Length -gt 400) { $detail = $detail.Substring(0, 400) + '...' }
 Dire "Resultat : $resultat, $detail"
+Write-Bilan "Essai $(if ($Client) { $Client } else { 'PRO' }) : $resultat, $detail" ($resultat -eq 'OK')
 if ($Publier) {
     . "$PSScriptRoot\Etat.ps1"
     $cleEtat = if ($nouvelle) { 'ESSAI_NOUVEAU' } else { 'ESSAI' }

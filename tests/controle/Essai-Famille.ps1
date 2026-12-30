@@ -148,5 +148,6 @@ try {
 Copy-Item "$repo\cache\journaux\*.txt" $etat -ErrorAction SilentlyContinue
 $detail = ($detail -replace '\s+', ' ').Trim(); if ($detail.Length -gt 600) { $detail = $detail.Substring(0, 600) + '...' }
 Dire "Resultat Famille : $resultat, $detail"
+Write-Bilan "Essai FAMILLE : $resultat, $detail" ($resultat -eq 'OK')
 if ($resultat -ne 'OK') { exit 1 }
 exit 0
