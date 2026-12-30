@@ -72,8 +72,10 @@ public static class McieIcones
     [DllImport("ole32.dll")] static extern void CoTaskMemFree(IntPtr p);
 
     // Place de chaque icone (colonne, ligne) : groupes cote a cote, 4 lignes au plus par colonne
-    // voulus : un texte par groupe, noms separes par « | » (premier groupe : nom exact ; les autres : debut du nom).
-    // Un nom plus precis passe devant : « LibreOffice Writer » n'est pas pris par « LibreOffice ».
+    // voulus : un texte par groupe, une place par nom, separes par « | » (premier groupe : nom exact ; les autres : debut du nom).
+    // « / » : noms pour la meme place (« Outlook/LibreOffice »). Une seule icone par place : une seconde (« Outlook 2016 » gardee chez le client,
+    // « Acrobat Reader DC » a cote d'« Adobe Acrobat ») va avec le reste, elle ne fait pas deborder la colonne. La premiere vue gagne (Trier :
+    // icones de Windows, puis bureau Public). Un nom plus precis passe devant : « LibreOffice Writer » n'est pas pris par « LibreOffice ».
     // Les icones restantes, par ordre alphabetique, completent le groupe marque « + », sinon forment un groupe a droite.
     public static Dictionary<string, McPoint> Grille(IList<string> noms, string[] voulus, out int lignes) { return Grille(noms, voulus, 0, 0, out lignes); }
     // colonnesMax, lignesMax : taille de l'ecran en cases (0 : sans limite). Trop d'icones pour tenir sur 4 lignes (bureau recopie d'un ancien PC
@@ -85,7 +87,12 @@ public static class McieIcones
         for (int k = 0; k < voulus.Length; k++)
         {
             var g = new List<string>();
-            foreach (string m in voulus[k].TrimStart('+').Split('|')) foreach (string n in libres.ToArray()) if (k == 0 ? Meme(n, m) : Commence(n, m) && !PlusPrecis(n, m, voulus)) { g.Add(n); libres.Remove(n); }
+            foreach (string place in voulus[k].TrimStart('+').Split('|'))
+            {
+                bool prise = false;
+                foreach (string m in place.Split('/')) foreach (string n in libres.ToArray())
+                    if (!prise && (k == 0 ? Meme(n, m) : Commence(n, m) && !PlusPrecis(n, m, voulus))) { g.Add(n); libres.Remove(n); prise = k > 0 && !voulus[k].StartsWith("+"); }
+            }
             groupes.Add(g); if (voulus[k].StartsWith("+")) fin = g;
         }
         libres.Sort(StringComparer.CurrentCultureIgnoreCase);
@@ -107,7 +114,7 @@ public static class McieIcones
         }
         return places;
     }
-    static bool PlusPrecis(string n, string m, string[] voulus) { foreach (string g in voulus) foreach (string p in g.TrimStart('+').Split('|')) if (p.Length > m.Length && Commence(n, p)) return true; return false; }
+    static bool PlusPrecis(string n, string m, string[] voulus) { foreach (string g in voulus) foreach (string p in g.TrimStart('+').Split('|', '/')) if (p.Length > m.Length && Commence(n, p)) return true; return false; }
     static bool Meme(string a, string b) { return string.Equals(a, b, StringComparison.CurrentCultureIgnoreCase); }
     // « Microsoft Excel », « Microsoft Outlook » (raccourcis d'un ancien Office, gardes chez le client) vont a la place d'Excel et d'Outlook
     static bool Commence(string a, string b)
@@ -296,7 +303,7 @@ public static class McieIcones
     }
 }
 '@
-$voulus = 'Ce PC|Documents|Téléchargements|Corbeille', 'Adobe Acrobat|Acrobat|Google Chrome|Outlook|LibreOffice|VLC', 'Word|LibreOffice Writer|Excel|LibreOffice Calc|PowerPoint|LibreOffice Impress|OneNote|Publisher', '+AnyDesk'
+$voulus = 'Ce PC|Documents|Téléchargements|Corbeille', 'Adobe Acrobat/Acrobat|Google Chrome|Outlook/LibreOffice|VLC', 'Word/LibreOffice Writer|Excel/LibreOffice Calc|PowerPoint/LibreOffice Impress|OneNote|Publisher', '+AnyDesk'
 # Mise a niveau rangee sans -Avant (apres une coupure, ou a la main) : meme regle, d'apres le releve fait sous Windows 10 ; sans releve, rien ne bouge
 if (-not $Releve -and -not $Avant -and ((Get-McieAnswers).MODE -eq 'MISEANIVEAU' -or (Test-Path -LiteralPath (Join-Path $McieLogs 'bureau-avant.txt')))) {
     $Avant = Join-Path $McieLogs 'bureau-avant.txt'

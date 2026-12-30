@@ -330,6 +330,17 @@ if ($env:WINDIR -and (Test-Path $csc)) {
         $lu = @($noms | ForEach-Object { "$_=$($places[$_].X),$($places[$_].Y)" }) -join ' '
         $voulu = 'AnyDesk=3,0 Microsoft PowerPoint=2,2 Word=2,0 Microsoft Excel=2,1 Microsoft Outlook=1,1 Google Chrome=1,0 Ce PC=0,0'
         Resultat 'Rangement des icones : Microsoft Excel a la place d''Excel' @(if ($lu -ne $voulu) { "$lu (attendu : $voulu)" })
+        # Une icone par place : un second Acrobat ou Outlook (garde chez le client) va avec le reste, la colonne de Word ne bouge pas.
+        # LibreOffice : Writer, Calc, Impress a la place de Word, Excel, PowerPoint, l'icone LibreOffice a celle d'Outlook
+        foreach ($e in @{ Noms = 'Ce PC', 'Adobe Acrobat', 'Google Chrome', 'Outlook (classique)', 'VLC media player', 'Word', 'Excel', 'PowerPoint', 'AnyDesk', 'Acrobat Reader DC', 'Outlook 2016'
+                          Voulu = 'Ce PC=0,0 Adobe Acrobat=1,0 Google Chrome=1,1 Outlook (classique)=1,2 VLC media player=1,3 Word=2,0 Excel=2,1 PowerPoint=2,2 AnyDesk=3,0 Acrobat Reader DC=3,1 Outlook 2016=3,2' },
+                       @{ Noms = 'Ce PC', 'LibreOffice Impress', 'LibreOffice 24.8', 'LibreOffice Writer', 'LibreOffice Calc', 'Google Chrome', 'AnyDesk'
+                          Voulu = 'Ce PC=0,0 LibreOffice Impress=2,2 LibreOffice 24.8=1,1 LibreOffice Writer=2,0 LibreOffice Calc=2,1 Google Chrome=1,0 AnyDesk=3,0' }) {
+            $noms = [Collections.Generic.List[string]]::new(); foreach ($n in $e.Noms) { $noms.Add($n) }
+            $lignes = 0; $places = [McieIcones]::Grille($noms, [string[]]$voulus, [ref]$lignes)
+            $lu = @($noms | ForEach-Object { "$_=$($places[$_].X),$($places[$_].Y)" }) -join ' '
+            Resultat "Rangement des icones : une icone par place ($($noms[1]))" @(if ($lu -ne $e.Voulu) { "$lu (attendu : $($e.Voulu))" })
+        }
         $ici = [Collections.Generic.List[McieIcones+McIcone]]::new()
         foreach ($x in (& $ic 0 'Excel' "$usr\Excel.lnk"), (& $ic 1 'Excel' "$pub\Excel.lnk"), (& $ic 2 'Ce PC' '::{20D04FE0-3AEA-1069-A2D8-08002B30309D}'), (& $ic 3 'Compta' 'C:\Users\Val\OneDrive\Bureau\Compta.lnk')) { $ici.Add($x) }
         $a = @([McieIcones]::Anciennes($ici, [string[]]@("Excel`t$usr\Excel.lnk", "Compta`t$usr\Compta.lnk", 'Ce PC'))) -join ' '
