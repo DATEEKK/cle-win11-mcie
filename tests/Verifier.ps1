@@ -163,6 +163,17 @@ Resultat 'Puces lues dans les pilotes' @(
         }
     } finally { Remove-Item $essai -Recurse -Force -ErrorAction SilentlyContinue }
 )
+# Debut de l'installation (Pro et Famille) : memes noms de compte refuses en mode texte (Ask.cmd) et sur l'ecran (questions.c),
+# et Windows n'est copie que si W: et S: sont sur le disque choisi
+Resultat 'Debut de l''installation coherent' @(
+    $ask = Lire 'MCIE\WinPE\Ask.cmd'; $ecran = Lire 'tools\winpe\questions.c'
+    $texte = @([regex]::Match($ask, 'for %%r in \(([^)]*)\)').Groups[1].Value -split '\s+' | Where-Object { $_ -and $_ -notmatch '!' })
+    $graphique = @([regex]::Matches([regex]::Match($ecran, 'pris\[\] = \{([^}]*)\}').Groups[1].Value, 'L"([^"]+)"') | ForEach-Object { $_.Groups[1].Value })
+    if (-not $texte -or -not $graphique) { 'listes des noms reserves introuvables' }
+    elseif (Compare-Object $texte $graphique) { "noms reserves differents : Ask.cmd ($($texte -join ' ')), questions.c ($($graphique -join ' '))" }
+    if ($ask -notmatch '(?m)^call :PARTS_OK' -or $ask -notmatch '(?m)^if not defined PARTS_OK call :ECHEC') { 'Ask.cmd ne verifie plus que W: et S: sont sur le disque choisi' }
+)
+
 # Le depot est public
 $secrets = 'ghp_[A-Za-z0-9]{20}', 'github_pat_[A-Za-z0-9_]{20}', '-----BEGIN [A-Z ]*PRIVATE KEY', '(?m)^\s*(WIFI_MDP|MDP_ADMIN2|CLE_WINDOWS|CLE_OFFICE2021|LIEN_BITDEFENDER\w*|GLPI_SERVEUR)[ \t]*=[ \t]*[^\s#;$''")]'
 Resultat 'Aucun secret dans le depot' @(foreach ($f in $fichiers | Where-Object { $_.Extension -in '.ps1', '.cs', '.c', '.ini', '.txt', '.md', '.xml', '.cmd', '.bat', '.sh', '.py', '.nsi', '.yml' -and $_.Name -notin 'Verifier.ps1', 'config-prive.ini' }) {
