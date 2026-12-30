@@ -199,12 +199,15 @@ if (-not $Reprise) {   # ===== Premiere ouverture de session (pas apres un redem
 # LibreOffice, si le PC peut faire les deux a la fois (4 processeurs, 8 Go de memoire, pas de disque dur).
 Remove-Item (Join-Path $McieLogs 'feu-vert.txt'), (Join-Path $McieLogs 'precharge-fait.txt'), (Join-Path $McieLogs 'precharge.txt') -Force -ErrorAction SilentlyContinue
 $precharge = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList "-MTA -NoProfile -ExecutionPolicy Bypass -File `"$PSScriptRoot\Precharger-Maj.ps1`" -Parent $PID"
+# Lu a part, 1 minute au plus : avec certains pilotes RAID (Intel RST, AMD RAID), la lecture des disques par Windows peut attendre sans fin
 $enMemeTemps = $false
-try {
+$r = Start-McieAPart -Secondes 60 -Code {
     $m = Get-CimInstance Win32_ComputerSystem -ErrorAction Stop
     $disqueC = (Get-Partition -DriveLetter C -ErrorAction Stop).DiskNumber
-    $enMemeTemps = $m.NumberOfLogicalProcessors -ge 4 -and $m.TotalPhysicalMemory -ge 7GB -and -not (Get-PhysicalDisk | Where-Object { $_.DeviceId -eq "$disqueC" -and $_.MediaType -eq 'HDD' })
-} catch { Write-McieLog "Memoire et disque du PC non lus : $_" }
+    "PC|$($m.NumberOfLogicalProcessors)|$([long]$m.TotalPhysicalMemory)|$([int][bool](Get-PhysicalDisk | Where-Object { $_.DeviceId -eq "$disqueC" -and $_.MediaType -eq 'HDD' }))"
+}
+if ($r.Sortie -match '(?m)^PC\|(\d+)\|(\d+)\|([01])') { $enMemeTemps = [int]$Matches[1] -ge 4 -and [long]$Matches[2] -ge 7GB -and $Matches[3] -eq '0' }
+else { Write-McieLog "Memoire et disque du PC non lus : $(if ($r.Fini) { $r.Sortie -replace '(?s)^.*ERREUR\|' } else { 'pas de reponse de Windows en 1 min' })" }
 Write-McieLog "Mises a jour pendant l'installation d'Office : $(if ($enMemeTemps) { 'oui' } else { 'non' })"
 
 if (-not $surPlace) {
@@ -750,7 +753,7 @@ if (-not $Reprise) { try { Save-McieReprise 0 "$($etat.POWERSHELL)" } catch { Wr
 $finMaj = 88
 $majVerifiees = $false; $majRestantes = @(); $majReposees = @()
 if ($enLigne) {
-    Start-Service wuauserv -ErrorAction SilentlyContinue
+    [void](Start-McieService wuauserv 60)
     # Fin de ce qui a commence en arriere-plan : telechargement, et installation si elle a eu le feu vert
     if (-not $Reprise -and $precharge) {
         if (-not (Test-Path (Join-Path $McieLogs 'feu-vert.txt'))) { Set-McieFeuVert 'oui' }   # tout le reste est installe : il finit, sans nouvelle recherche
@@ -851,7 +854,7 @@ if ($tagGlpi -and $a.CLIENT -eq 'CONTRAT' -and -not (Test-McieInstalle '^GLPI Ag
         $p = Install-McieMsi $msi ("/quiet /norestart /l*v `"$(Join-Path $McieLogs 'glpi-agent.log')`" SERVER=`"$($cfg.GLPI_SERVEUR)`" TAG=`"$tagGlpi`" " +
             'ADDLOCAL="feat_AGENT,feat_NETINV,feat_DEPLOY,feat_COLLECT,feat_WOL" RUNNOW=1 EXECMODE=1 AGENTMONITOR=1 ADD_FIREWALL_EXCEPTION=1 NO_SSL_CHECK=0')
         if ($p.ExitCode -notin 0, 3010) { throw "code $($p.ExitCode) (voir glpi-agent.log)" }
-        Start-Service glpi-agent -ErrorAction SilentlyContinue
+        if (-not (Start-McieService glpi-agent 60)) { Write-McieLog 'Service de l''agent GLPI pas encore demarre au bout d''une minute' }
         Add-Action 'Agent GLPI' $true "installe, TAG $tagGlpi$(if (-not $enLigne) { ' ; pas d''Internet : le PC apparaitra dans GLPI une fois connecte' })"
     } catch { Add-Action 'Agent GLPI' $false "$_" }
 }
@@ -995,14 +998,18 @@ if ($surPlace) {
 }
 # Raccourci Edge recree par une mise a jour d'Edge pendant les mises a jour
 if (-not $surPlace) { Remove-Item 'C:\Users\Public\Desktop\Microsoft Edge.lnk', (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Microsoft Edge.lnk') -Force -ErrorAction SilentlyContinue }
-# Applications Windows revenues pendant l'installation : Office 365 ramene le nouvel Outlook
+# Applications Windows revenues pendant l'installation : Office 365 ramene le nouvel Outlook. A part, 5 minutes au plus : le service des
+# applications attend la fin de ce que le Microsoft Store installe ou met a jour au meme moment. Ce qui reste est dans le rapport.
 if (-not $surPlace) {
-    foreach ($p in @(Get-AppxPackage -AllUsers -ErrorAction SilentlyContinue | Where-Object { $McieAppsRetirees -contains $_.Name })) {
-        try {
-            Get-AppxProvisionedPackage -Online | Where-Object DisplayName -eq $p.Name | Remove-AppxProvisionedPackage -Online -AllUsers -ErrorAction Stop | Out-Null
-            Remove-AppxPackage -AllUsers -Package $p.PackageFullName -ErrorAction Stop; Write-McieLog "Retire de nouveau : $($p.Name)"
-        } catch { Write-McieLog "Retrait $($p.Name) : $_" ERREUR }
+    $r = Start-McieAPart -Common -Secondes 300 -Code {
+        foreach ($p in @(Get-AppxPackage -AllUsers -ErrorAction SilentlyContinue | Where-Object { $McieAppsRetirees -contains $_.Name })) {
+            try {
+                Get-AppxProvisionedPackage -Online | Where-Object DisplayName -eq $p.Name | Remove-AppxProvisionedPackage -Online -AllUsers -ErrorAction Stop | Out-Null
+                Remove-AppxPackage -AllUsers -Package $p.PackageFullName -ErrorAction Stop; Write-McieLog "Retire de nouveau : $($p.Name)"
+            } catch { Write-McieLog "Retrait $($p.Name) : $_" ERREUR }
+        }
     }
+    if (-not $r.Fini) { Write-McieLog 'Retrait des applications Windows revenues : arrete au bout de 5 min (Windows occupe)' ERREUR }
 }
 # Options de performances et mise en veille
 Set-McieEffets

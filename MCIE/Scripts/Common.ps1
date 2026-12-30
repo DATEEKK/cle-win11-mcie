@@ -563,7 +563,7 @@ function Add-McieWifi($Cfg) {
     } else { '<authEncryption><authentication>open</authentication><encryption>none</encryption><useOneX>false</useOneX></authEncryption>' }
     $f = Join-Path $env:TEMP "mcie-$([guid]::NewGuid().ToString('N')).xml"
     try {
-        Start-Service WlanSvc -ErrorAction SilentlyContinue
+        [void](Start-McieService WlanSvc)
         [IO.File]::WriteAllText($f, "<?xml version=`"1.0`"?><WLANProfile xmlns=`"http://www.microsoft.com/networking/WLAN/profile/v1`"><name>$nom</name>" +
             "<SSIDConfig><SSID><hex>$hexa</hex><name>$nom</name></SSID></SSIDConfig><connectionType>ESS</connectionType><connectionMode>auto</connectionMode>" +
             "<MSM><security>$securite</security></MSM></WLANProfile>")
@@ -633,7 +633,7 @@ function Wait-McieInstalleur($Lance) {
 function Start-McieAPart([string]$Code, [int]$Secondes = 300, [hashtable]$Valeurs = @{}, [switch]$Common, [switch]$SansAttendre) {
     $sortie = Join-Path ([IO.Path]::GetTempPath()) "mcie-apart-$([guid]::NewGuid().ToString('N')).txt"
     $texte = @('$ErrorActionPreference = ''Continue''; $ProgressPreference = ''SilentlyContinue''')
-    if ($Common) { $texte += ". '$("$PSScriptRoot\Common.ps1" -replace "['\u2018\u2019\u201A\u201B]", '$0$0')'" }
+    if ($Common) { $texte += ". '$("$PSScriptRoot\Common.ps1" -replace "['\u2018\u2019\u201A\u201B]", '$0$0')' *>`$null" }
     foreach ($k in $Valeurs.Keys) { $texte += "`$$k = '$("$($Valeurs[$k])" -replace "['\u2018\u2019\u201A\u201B]", '$0$0')'" }
     $texte += "`$McieSortieAPart = '$($sortie -replace "'", "''")'", '$McieCodeAPart = 0',
         'try { & {', $Code, '} *>&1 | ForEach-Object { [IO.File]::AppendAllText($McieSortieAPart, "$_`r`n", [Text.Encoding]::UTF8) } }',
@@ -667,6 +667,15 @@ function Wait-McieAPart($Lance, [int]$Secondes = -1, [switch]$Laisser) {
     if ($fini -or $arrete) { Remove-Item -LiteralPath $Lance.Sortie -Force -ErrorAction SilentlyContinue }
     if ($Lance.Erreur) { $texte = "ERREUR|$($Lance.Erreur)" }
     return [pscustomobject]@{ Fini = $fini; Code = $(if ($fini) { try { $p.ExitCode } catch { $null } } else { $null }); Sortie = $texte }
+}
+# Demarre un service et l'attend $Secondes au plus. Start-Service attend sans fin un service qui reste « en cours de demarrage ». Rend $true s'il tourne.
+function Start-McieService([string]$Nom, [int]$Secondes = 30) {
+    try {
+        $s = Get-Service -Name $Nom -ErrorAction Stop
+        if ($s.Status -eq 'Stopped') { $s.Start() }
+        $s.WaitForStatus('Running', [TimeSpan]::FromSeconds($Secondes))
+        return $true
+    } catch { return $false }
 }
 # Points de restauration de Windows : @{ Lu ; Points (Description, Date) }. A part : la lecture attend tant qu'un point est en cours de creation.
 function Get-McieRestaurations([int]$Secondes = 120) {
