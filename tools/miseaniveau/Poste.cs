@@ -141,7 +141,8 @@ namespace Mcie
             foreach (var l in cle.Logiciels) l.Present = programmes.Any(x => l.Detection.IsMatch(x));
             p.Glpi = programmes.Any(x => x.StartsWith("GLPI Agent", StringComparison.OrdinalIgnoreCase));
             p.Bitdefender = programmes.Any(x => x.IndexOf("Bitdefender", StringComparison.OrdinalIgnoreCase) >= 0);
-            if (Lire("WORD", () => Machine(@"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Winword.exe", "")) != "") p.Bureautique = "Office";
+            // Office 32 bits : son « App Paths » est dans la vue 32 bits du registre (WOW6432Node)
+            if (Lire("WORD", () => Machine(@"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Winword.exe", "") + Machine(@"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\App Paths\Winword.exe", "")) != "") p.Bureautique = "Office";
             else if (programmes.Any(x => Regex.IsMatch(x, @"^LibreOffice \d"))) p.Bureautique = "LibreOffice";
             var antivirus = Lire("ANTIVIRUS", () => string.Join(", ", Wmi(@"root\SecurityCenter2", "SELECT displayName FROM AntiVirusProduct").Select(x => Convert.ToString(x["displayName"])).Where(x => !Regex.IsMatch(x, "Windows Defender|Microsoft Defender|Bitdefender Endpoint Security", RegexOptions.IgnoreCase)).Distinct()));
             p.AutreAntivirus = antivirus;
