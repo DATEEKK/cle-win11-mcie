@@ -842,6 +842,72 @@ if ($a.POWERSHELL -eq 'OUI' -and $etat.POWERSHELL -ne 'fait') {
     } catch { Add-Action 'Fenetre PowerShell' $false "$_" }
 }
 
+# ---------------------------------------------------------------- 10 a. Compte Microsoft 365 (Office 365 choisi au debut, et installe)
+# Le technicien ou le client se connecte lui-meme a son compte, dans Word, sur la page officielle de Microsoft : le script n'entre jamais d'adresse
+# ni de mot de passe (connexion automatique abandonnee par Val le 22/12). L'ecran de progression se reduit en un bandeau avec un bouton « Passer »,
+# et l'installation reprend toute seule des qu'Office a sa licence (Get-McieCompte365), ou si Word est ferme. Pas d'Internet : le bandeau le dit,
+# et Word s'ouvre des qu'il revient (10 min au plus). PC coupe pendant l'attente : la session suivante revient ici, sans rouvrir la fenetre
+# PowerShell. Resultat dans Logs\office365.ini et dans le rapport (Verify.ps1) : jamais une erreur, au pire « a faire par le client ».
+function Close-McieWord {
+    if (-not (Get-Process WINWORD -ErrorAction SilentlyContinue)) { return }
+    foreach ($p in @(Get-Process WINWORD -ErrorAction SilentlyContinue)) { try { [void]$p.CloseMainWindow() } catch { } }   # comme un clic sur la croix
+    $limite = (Get-Date).AddSeconds(20)
+    while ((Get-Process WINWORD -ErrorAction SilentlyContinue) -and (Get-Date) -lt $limite) { Start-Sleep 1 }
+    Get-Process WINWORD -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue   # fenetre de connexion encore ouverte
+}
+$statut365 = Join-Path $McieLogs 'office365.ini'
+$exeWord = "$((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Winword.exe' -ErrorAction SilentlyContinue).'(default)')".Trim().Trim('"')
+if (-not $surPlace -and $a.OFFICE -eq '365' -and $exeWord -and (Test-Path -LiteralPath $exeWord) -and -not (Test-Path $statut365)) {
+    Write-McieLog 'Compte Microsoft 365 : attente de la connexion dans Word' ETAPE
+    Start-McieEtape 'Compte Microsoft 365 (attente du technicien)'
+    $passer365 = Join-Path $McieLogs 'office365-passer.txt'   # ecrit par le bouton « Passer » du bandeau (Progression.cs)
+    Remove-Item $passer365 -Force -ErrorAction SilentlyContinue
+    $statut = ''; $detail = ''
+    try { Save-McieReprise 1 $(if ($a.POWERSHELL -eq 'OUI') { 'fait' } else { "$($etat.POWERSHELL)" }) } catch { Write-McieLog "Reprise automatique indisponible : $_" ERREUR }
+    try {
+        $limite = (Get-Date).AddHours(2); $limiteReseau = (Get-Date).AddMinutes(10)
+        $lance = $null; $vu = $false; $relance = $false; $ferme = $null
+        while (-not $statut) {
+            if ((Get-McieCompte365).Connecte) { $statut = 'CONNECTE'; if ($lance) { Start-Sleep 10 }; break }   # Office finit d'enregistrer le compte
+            if (Test-Path $passer365) { $statut = 'PASSE'; $detail = 'passe par le technicien'; break }
+            if ((Get-Date) -gt $limite) { $statut = 'DELAI'; $detail = 'pas de connexion au bout de 2 h'; break }
+            if (-not $lance) {
+                if (Test-McieInternet) {
+                    Set-McieProgression 96 96 'Connectez-vous à votre compte Microsoft 365 dans la fenêtre Office' 'office'
+                    Start-Sleep 2   # l'ecran de progression se reduit en un bandeau : il ne cache pas Word
+                    Start-McieCommeClient $exeWord   # droits normaux, comme quand le client ouvre Word
+                    $lance = Get-Date
+                }
+                # Sans ecran de progression, personne ne verrait la demande
+                elseif ((Get-Date) -gt $limiteReseau -or -not $ecranProgression -or $ecranProgression.HasExited) { $statut = 'SANS_INTERNET'; $detail = 'pas d''Internet'; break }
+                else { Set-McieProgression 96 96 'Pas d''Internet : branchez un câble pour connecter Microsoft 365' 'office' }
+            } elseif (Get-Process WINWORD -ErrorAction SilentlyContinue) { $vu = $true; $ferme = $null }
+            elseif ($vu) {
+                # Word ferme : la licence peut encore s'ecrire quelques secondes, puis l'installation continue
+                if (-not $ferme) { $ferme = Get-Date } elseif (((Get-Date) - $ferme).TotalSeconds -ge 15) { $statut = 'FERME'; $detail = 'Word ferme sans connexion'; break }
+            } elseif (((Get-Date) - $lance).TotalSeconds -ge 90) {
+                if ($relance) { $statut = 'ERREUR'; $detail = 'Word ne s''est pas ouvert'; break }
+                Write-McieLog 'Compte Microsoft 365 : Word ne s''est pas ouvert, deuxieme essai' ERREUR
+                Start-Process -FilePath $exeWord -ErrorAction SilentlyContinue; $lance = Get-Date; $relance = $true
+            }
+            Start-Sleep 2
+        }
+    } catch { $statut = 'ERREUR'; $detail = "$_" }
+    Set-McieProgression 96 96 'Fermeture de Word' 'reglage'
+    $c = $null
+    try {
+        Close-McieWord
+        $c = Get-McieCompte365   # lu apres la fermeture : le technicien a pu se connecter puis fermer Word lui-meme
+        $adresse = if ($c.Adresses) { $c.Adresses -join ', ' } else { 'adresse non lue' }
+        if ($c.Connecte) { $statut = 'CONNECTE'; $detail = "compte connecte ($adresse)" }
+        elseif ($c.Comptes) { $detail = "compte $adresse connecte, mais sans licence Microsoft 365 ; $detail" }
+        elseif ($c.Licences) { $detail = "licence Microsoft 365 presente, mais aucun compte lu dans Office ; $detail" }
+    } catch { $statut = 'ERREUR'; $detail = "$detail $_".Trim() }
+    @("STATUT=$statut", "COMPTE=$(if ($c.Connecte) { $adresse })", "DETAIL=$detail", "DATE=$(Get-Date -Format 'dd/MM/yyyy HH:mm')") | Set-Content $statut365 -Encoding UTF8
+    Remove-Item $passer365 -Force -ErrorAction SilentlyContinue
+    Add-Action 'Compte Microsoft 365' ($statut -ne 'ERREUR') $(if ($c.Connecte) { $detail } else { "non connecte, a faire par le client : $detail" })
+}
+
 # ---------------------------------------------------------------- 10 bis. Fin de la derniere recherche de mises a jour, juste avant la fin
 # Faite en arriere-plan depuis le point de restauration. Rien a installer : c'est fini. Sinon, ou si elle n'a pas abouti : recherche et installation ici.
 if ($majVerifiees) {

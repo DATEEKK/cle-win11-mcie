@@ -353,6 +353,19 @@ function Set-McieCleOffice([string]$Cle) {
     if (Test-McieOfficeActive) { return '' }
     return "cle acceptee, activation a terminer dans Word$(if ($r -match '0x[0-9A-Fa-f]{8}') { " ($($Matches[0]))" })"
 }
+# Office 365 : compte Microsoft 365 connecte dans Office par le technicien ou le client lui-meme (le script n'entre jamais d'adresse ni de mot de
+# passe). Lu dans la session de l'utilisateur, aux endroits que Microsoft donne pour remettre a zero l'activation de Microsoft 365 Apps
+# (learn.microsoft.com, « Reset Microsoft 365 Apps for enterprise activation state » et « vnextdiag ») : licence de l'abonnement, un fichier par
+# licence dans %LOCALAPPDATA%\Microsoft\Office\Licenses, et comptes connectes dans HKCU\...\Office\16.0\Common\Identity\Identities.
+function Get-McieCompte365 {
+    $licences = @(Get-ChildItem -LiteralPath (Join-Path $env:LOCALAPPDATA 'Microsoft\Office\Licenses') -Recurse -File -Force -ErrorAction SilentlyContinue).Count
+    $comptes = @(Get-ChildItem 'HKCU:\Software\Microsoft\Office\16.0\Common\Identity\Identities' -ErrorAction SilentlyContinue)
+    $adresses = @(foreach ($c in $comptes) {
+        $p = Get-ItemProperty -LiteralPath $c.PSPath -ErrorAction SilentlyContinue
+        @("$($p.EmailAddress)", "$($p.SignInName)") -match '^[^@\s]+@[^@\s]+\.[^@\s]+$' | Select-Object -First 1
+    }) | Select-Object -Unique
+    [pscustomobject]@{ Licences = $licences; Comptes = $comptes.Count; Adresses = @($adresses); Connecte = $licences -gt 0 -and $comptes.Count -gt 0 }
+}
 
 # Lance Interface.ps1 a part et rend sa reponse : @{ Ok; Detail }. Arrete au bout de $Secondes, quoi qu'il arrive.
 # Son journal (interface-<action>.log, dans Logs) dit ou il s'est arrete.

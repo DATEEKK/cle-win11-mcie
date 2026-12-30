@@ -175,6 +175,54 @@ Resultat 'Debut de l''installation coherent' @(
     if ($ask -notmatch '(?m)^call :PARTS_OK' -or $ask -notmatch '(?m)^if not defined PARTS_OK call :ECHEC') { 'Ask.cmd ne verifie plus que W: et S: sont sur le disque choisi' }
 )
 
+# Ecran de progression : chaque mode demande par PostInstall.ps1 est connu de Progression.cs, et chaque fichier ecrit par un bouton de l'ecran
+# (« Continuer sans Internet », « Passer ») est lu par PostInstall.ps1. Sinon l'ecran resterait plein ecran devant une fenetre a utiliser.
+Resultat 'Ecran de progression et PostInstall accordes' @(
+    $ecran = Lire 'MCIE\Scripts\Progression.cs'; $post = Lire 'MCIE\Scripts\PostInstall.ps1'
+    $arbre = [Management.Automation.Language.Parser]::ParseInput($post, [ref]$null, [ref]$null)
+    foreach ($c in $arbre.FindAll({ param($x) $x -is [Management.Automation.Language.CommandAst] -and $x.GetCommandName() -eq 'Set-McieProgression' }, $true)) {
+        $m = @($c.CommandElements)[4]
+        if ($m -is [Management.Automation.Language.StringConstantExpressionAst] -and $m.Value -and $ecran -notmatch "mode == `"$([regex]::Escape($m.Value))`"") { "mode $($m.Value) inconnu de Progression.cs (PostInstall.ps1 ligne $($c.Extent.StartLineNumber))" }
+    }
+    foreach ($f in @([regex]::Matches($ecran, 'Path\.Combine\(dossier, "([\w-]+\.txt)"\)') | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique)) { if (-not $post.Contains("'$f'")) { "$f (ecran de progression) jamais lu par PostInstall.ps1" } }
+)
+# Office 365 (PostInstall.ps1, etape 10 a) : Word s'ouvre, le technicien se connecte lui-meme, puis l'installation reprend. Elle ne reste jamais
+# bloquee : bouton « Passer », Word ferme, pas d'Internet, Word qui ne s'ouvre pas, personne pendant 2 h. Rien sans Office 365 ou deja fait.
+Resultat 'Connexion Microsoft 365 jamais bloquante' @(& {
+    $texte = Lire 'MCIE\Scripts\PostInstall.ps1'
+    $i = $texte.IndexOf('# ---------------------------------------------------------------- 10 a.'); $j = $texte.IndexOf('# ---------------------------------------------------------------- 10 bis.')
+    if ($i -lt 0 -or $j -lt $i) { 'etape 10 a introuvable dans PostInstall.ps1'; return }
+    $bloc = [scriptblock]::Create($texte.Substring($i, $j - $i))
+    $McieLogs = Join-Path ([IO.Path]::GetTempPath()) "mcie-365-$PID"
+    function Get-Date { param([string]$Format) $d = ([datetime]'2026-12-30').AddSeconds($s.T); if ($Format) { $d.ToString($Format) } else { $d } }
+    function Start-Sleep { param([double]$Seconds) $s.T += $Seconds; if ($s.Passer -and $s.T -ge $s.Passer) { Set-Content (Join-Path $McieLogs 'office365-passer.txt') 'x' }; if ($s.FermeA -and $s.T -ge $s.FermeA) { $s.Word = $false } }
+    function Get-ItemProperty { [pscustomobject]@{ '(default)' = (Join-Path $McieLogs 'WINWORD.EXE') } }
+    function Test-McieInternet { -not $s.SansInternet }
+    function Set-McieProgression { }; function Save-McieReprise { }; function Write-McieLog { }; function Start-McieEtape { }; function Start-Process { }
+    function Add-Action($Etape, $Ok, $Detail) { $s.Action = "$Ok" }
+    function Start-McieCommeClient { $s.Word = -not $s.WordMuet }
+    function Get-Process { if ($s.Word) { [pscustomobject]@{ Name = 'WINWORD' } | Add-Member ScriptMethod CloseMainWindow { $s.Word = $false } -PassThru } }
+    function Stop-Process { $s.Word = $false }
+    function Get-McieCompte365 { $c = $null -ne $s.ConnecteA -and $s.T -ge $s.ConnecteA; [pscustomobject]@{ Licences = [int]$c; Comptes = [int]$c; Adresses = @(if ($c) { 'client@exemple.fr' }); Connecte = $c } }
+    try {
+        foreach ($cas in @(@{ Nom = 'connexion apres 3 min'; S = @{ ConnecteA = 180 }; Voulu = 'CONNECTE True, Word ferme, 3 min' },
+                @{ Nom = 'bouton Passer'; S = @{ Passer = 60 }; Voulu = 'PASSE True, Word ferme, 1 min' }, @{ Nom = 'Word ferme sans connexion'; S = @{ FermeA = 120 }; Voulu = 'FERME True, Word ferme, 2 min' },
+                @{ Nom = 'pas d''Internet'; S = @{ SansInternet = $true }; Voulu = 'SANS_INTERNET True, Word ferme, 10 min' }, @{ Nom = 'pas d''Internet ni d''ecran'; S = @{ SansInternet = $true }; SansEcran = $true; Voulu = 'SANS_INTERNET True, Word ferme, 0 min' },
+                @{ Nom = 'Word ne s''ouvre pas'; S = @{ WordMuet = $true }; Voulu = 'ERREUR False, Word ferme, 3 min' }, @{ Nom = 'personne pendant 2 h'; S = @{ }; Voulu = 'DELAI True, Word ferme, 120 min' },
+                @{ Nom = 'deja connecte (reprise)'; S = @{ ConnecteA = 0 }; Voulu = 'CONNECTE True, Word ferme, 0 min' }, @{ Nom = 'deja fait avant une coupure'; S = @{ }; Fait = $true; Voulu = 'PASSE , Word ferme, 0 min' },
+                @{ Nom = 'Office 2021'; S = @{ }; Office = '2021'; Voulu = ' , Word ferme, 0 min' }, @{ Nom = 'mise a niveau'; S = @{ }; SurPlace = $true; Voulu = ' , Word ferme, 0 min' })) {
+            Remove-Item $McieLogs -Recurse -Force -ErrorAction SilentlyContinue; New-Item -ItemType Directory $McieLogs | Out-Null; Set-Content (Join-Path $McieLogs 'WINWORD.EXE') 'x'
+            if ($cas.Fait) { Set-Content (Join-Path $McieLogs 'office365.ini') 'STATUT=PASSE' }
+            $s = @{ T = 0.0; Word = $false; Action = '' } + $cas.S
+            $a = @{ OFFICE = $(if ($cas.Office) { $cas.Office } else { '365' }); POWERSHELL = 'OUI' }; $surPlace = [bool]$cas.SurPlace; $etat = @{}
+            $ecranProgression = if (-not $cas.SansEcran) { [pscustomobject]@{ HasExited = $false } }
+            & $bloc
+            $lu = "$(@(Get-Content (Join-Path $McieLogs 'office365.ini') -ErrorAction SilentlyContinue) -match '^STATUT=' -replace '^STATUT=') $($s.Action), Word $(if ($s.Word) { 'ouvert' } else { 'ferme' }), $([int][Math]::Floor($s.T / 60)) min"
+            if ($lu -ne $cas.Voulu) { "$($cas.Nom) : $lu au lieu de $($cas.Voulu)" }
+        }
+    } finally { Remove-Item $McieLogs -Recurse -Force -ErrorAction SilentlyContinue }
+})
+
 # Le depot est public
 $secrets = 'ghp_[A-Za-z0-9]{20}', 'github_pat_[A-Za-z0-9_]{20}', '-----BEGIN [A-Z ]*PRIVATE KEY', '(?m)^\s*(WIFI_MDP|MDP_ADMIN2|CLE_WINDOWS|CLE_OFFICE2021|LIEN_BITDEFENDER\w*|GLPI_SERVEUR)[ \t]*=[ \t]*[^\s#;$''")]'
 Resultat 'Aucun secret dans le depot' @(foreach ($f in $fichiers | Where-Object { $_.Extension -in '.ps1', '.cs', '.c', '.ini', '.txt', '.md', '.xml', '.cmd', '.bat', '.sh', '.py', '.nsi', '.yml' -and $_.Name -notin 'Verifier.ps1', 'config-prive.ini' }) {

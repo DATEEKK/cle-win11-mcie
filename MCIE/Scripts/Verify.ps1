@@ -196,6 +196,17 @@ if ($a.OFFICE -eq '2021') {
     Check 'Applications' 'Office 2021 active' ($(if ($actif) { 'OK' } else { 'ATTENTION' })) 'Active' ($(if ($actif) { 'Active' } else { 'Pas encore : entrer la cle dans Word, Fichier > Compte' }))
 }
 if ($a.OFFICE -eq 'LIBRE') { Check-App 'LibreOffice' 'LibreOffice \d' }
+# Office 365 : compte connecte dans Word par le technicien ou le client lui-meme (PostInstall.ps1 ouvre Word et attend, bouton « Passer »).
+# Pas connecte : a faire par le client, jamais une erreur
+if ($a.OFFICE -eq '365' -and -not $surPlace -and ($installed | Where-Object { $_ -match 'Microsoft 365|Microsoft Office.*365' })) {
+    $c365 = Get-McieCompte365; $s365 = Read-McieIni (Join-Path $McieLogs 'office365.ini')
+    $adresse365 = if ($c365.Adresses) { $c365.Adresses -join ', ' } else { 'adresse non lue' }
+    if ($c365.Connecte) { Check 'Applications' 'Office 365 : compte' 'OK' 'Connecte' "Compte connecte ($adresse365)" }
+    else {
+        Check 'Applications' 'Office 365 : compte' 'ATTENTION' 'Connecte' ('Non connecte, a faire par le client (Word > Se connecter)' +
+            $(if ($c365.Comptes) { " : compte $adresse365 sans licence Microsoft 365" } elseif ($c365.Licences) { ' : licence presente, mais aucun compte lu dans Office' } elseif ($s365.STATUT -and $s365.STATUT -ne 'CONNECTE') { " : $($s365.DETAIL)" }))
+    }
+}
 Check-App 'AnyDesk' '^AnyDesk'
 $codeAnyDesk = Get-McieAnyDesk
 $ligneAnyDesk = "$env:COMPUTERNAME : $(if ($codeAnyDesk) { $codeAnyDesk } else { 'code AnyDesk non attribue' })"
@@ -292,6 +303,7 @@ foreach ($g in $actions | Group-Object Etape) {
     # Mise a jour refusee a un tour puis installee au suivant : la derniere recherche (controle « Windows et pilotes ») a le dernier mot
     if ($majOk -and $r.Etape -like 'Mises a jour Windows et pilotes (*') { continue }
     if ($r.Etape -eq 'Transfert de donnees') { continue }   # deja dans son propre controle, ci-dessus
+    if ($r.Etape -eq 'Compte Microsoft 365') { continue }   # controle « Office 365 : compte », jamais une erreur
     if ($r.Ok -ne 'True') { Check 'Installation' $r.Etape 'ATTENTION' 'Reussi' $r.Detail }
 }
 

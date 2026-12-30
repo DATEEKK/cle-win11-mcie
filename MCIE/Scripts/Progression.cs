@@ -1,6 +1,6 @@
 ﻿// Ecran plein ecran affiche pendant PostInstall.ps1 (installation du bureau), dans le meme style que le logiciel MCIE-CLE.
 // Compile sur le PC par Progression.ps1 avec Verre.cs (C# 5). Lit :
-//   Logs\progression.txt : "pourcentage|cible de l'etape|texte|mode" (mode : vide, cable, redemarrage, powershell, transfert ou reglage), ecrit par Set-McieProgression
+//   Logs\progression.txt : "pourcentage|cible de l'etape|texte|mode" (mode : vide, cable, redemarrage, powershell, office, transfert ou reglage), ecrit par Set-McieProgression
 //   Logs\etapes.txt : une etape par ligne, "pourcentage de debut|nom|reporte" (reporte : vide ou 1), ecrit par Set-McieEtapes
 using System;
 using System.Collections.Generic;
@@ -30,9 +30,12 @@ namespace Mcie
         double depuis, lu = -1, fin = double.MaxValue;   // en secondes depuis l'ouverture : l'horloge du PC change quand Internet arrive
         bool interrompu;
         float survolBouton, appuiBouton; bool survol, appui;
+        bool passe;   // bouton « Passer » du bandeau Microsoft 365 deja clique
+        static readonly int monPid = Process.GetCurrentProcess().Id;
+        IntPtr cedeA;   // fenetre de connexion a qui le bandeau laisse la place (FenetreSurLeBandeau)
 
         Verre verre; float e = 1; Size taillePrete;
-        RectangleF carte, etapes, bouton, zoneBarre, zoneRoue, zoneAnneaux;
+        RectangleF carte, etapes, bouton, zoneBarre, zoneRoue, zoneAnneaux, boutonBandeau;
         readonly List<Form> autresEcrans = new List<Form>();   // ecrans secondaires : simple fond sombre, le PC reste entierement couvert
 
         public Progression(string dossier, string logoPng, int pid)
@@ -78,12 +81,13 @@ namespace Mcie
         }
         protected override void OnFormClosing(FormClosingEventArgs a) { if (a.CloseReason == CloseReason.UserClosing && fin == double.MaxValue) a.Cancel = true; base.OnFormClosing(a); }
 
-        // Pendant que le technicien utilise la fenetre PowerShell, ou qu'une fenetre de Windows se regle toute seule (Interface.ps1) : simple bandeau en bas de l'ecran, le bureau est libre
-        bool Bandeau { get { return (mode == "powershell" || mode == "reglage") && fin == double.MaxValue; } }
-        static Rectangle Place(bool bandeau)
+        // Pendant que le technicien utilise la fenetre PowerShell, se connecte a Microsoft 365 dans Word, ou qu'une fenetre de Windows se regle toute
+        // seule (Interface.ps1) : simple bandeau en bas de l'ecran, le bureau est libre. Microsoft 365 : plus large, avec un bouton « Passer »
+        bool Bandeau { get { return (mode == "powershell" || mode == "reglage" || mode == "office") && fin == double.MaxValue; } }
+        static Rectangle Place(bool bandeau, bool large)
         {
             if (!bandeau) return Screen.PrimaryScreen.Bounds;
-            var z = Screen.PrimaryScreen.WorkingArea; float k = Math.Max(1, Screen.PrimaryScreen.Bounds.Height / 1080f); int w = (int)Math.Min(z.Width, 700 * k), h = (int)(88 * k);
+            var z = Screen.PrimaryScreen.WorkingArea; float k = Math.Max(1, Screen.PrimaryScreen.Bounds.Height / 1080f); int w = (int)Math.Min(z.Width, (large ? 940 : 700) * k), h = (int)(88 * k);
             return new Rectangle(z.X + (z.Width - w) / 2, z.Bottom - h - (int)(20 * k), w, h);
         }
         void DessinerBandeau(Graphics g)
@@ -91,13 +95,20 @@ namespace Mcie
             float l = ClientSize.Width / e;
             verre.Plaque(g, new RectangleF(0, 0, l, 88), 0, Color.Transparent, 104, false);
             var rond = new RectangleF(24, 22, 44, 44); using (var b = new SolidBrush(Teintes.Bleu)) g.FillEllipse(b, rond); verre.Bord(g, rond, 22, 0.8f);
-            Verre.Symbole(g, "fleche", new RectangleF(32, 33, 18, 22), Color.White, 3f); using (var s = new Pen(Color.White, 3f)) g.DrawLine(s, 47, 53, 57, 53);
-            verre.Texte(g, texte, verre.Police("gras", 18), Color.White, new RectangleF(88, 17, l - 100, 28), -1, 0);
-            verre.Texte(g, mode == "reglage" ? "L'installation continue toute seule ensuite." : "L'installation se terminera ensuite et le rapport s'ouvrira.", verre.Police("normal", 14), Teintes.Second, new RectangleF(88, 45, l - 100, 24), -1, 0);
+            if (mode == "office") Verre.Symbole(g, "office", new RectangleF(34, 32, 24, 24), Color.White, 2.4f);
+            else { Verre.Symbole(g, "fleche", new RectangleF(32, 33, 18, 22), Color.White, 3f); using (var s = new Pen(Color.White, 3f)) g.DrawLine(s, 47, 53, 57, 53); }
+            float lt = l - 100;
+            if (mode == "office")
+            {
+                boutonBandeau = new RectangleF(l - 154, 21, 130, 46); lt = boutonBandeau.X - 104;
+                verre.Bouton(g, boutonBandeau, "Passer", "clair", survolBouton, appuiBouton, !passe, false, 15);
+            }
+            verre.Texte(g, texte, verre.Police("gras", 18), Color.White, new RectangleF(88, 17, lt, 28), -1, 0);
+            verre.Texte(g, mode == "reglage" ? "L'installation continue toute seule ensuite." : mode == "office" ? "L'installation reprendra toute seule ensuite, ou avec le bouton « Passer »." : "L'installation se terminera ensuite et le rapport s'ouvrira.", verre.Police("normal", 14), Teintes.Second, new RectangleF(88, 45, lt, 24), -1, 0);
         }
 
-        // ------------------------------------------------------------------ Souris (bouton « Continuer sans Internet »)
-        bool SurBouton(Point p) { return mode == "cable" && bouton.Contains(p.X / e, p.Y / e); }
+        // ------------------------------------------------------------------ Souris (bouton « Continuer sans Internet », bouton « Passer » du bandeau Microsoft 365)
+        bool SurBouton(Point p) { return mode == "cable" ? bouton.Contains(p.X / e, p.Y / e) : mode == "office" && Bandeau && !passe && boutonBandeau.Contains(p.X / e, p.Y / e); }
         protected override void OnMouseMove(MouseEventArgs a)
         {
             base.OnMouseMove(a);
@@ -109,7 +120,12 @@ namespace Mcie
         protected override void OnMouseUp(MouseEventArgs a)
         {
             base.OnMouseUp(a);
-            if (appui && SurBouton(a.Location))
+            if (appui && SurBouton(a.Location) && mode == "office")
+            {   // PostInstall voit ce fichier, ferme Word et continue sans compte Microsoft 365
+                try { File.WriteAllText(Path.Combine(dossier, "office365-passer.txt"), DateTime.Now.ToString()); } catch { }
+                passe = true; survol = false; Cursor = Cursors.Default; Invalidate();
+            }
+            else if (appui && SurBouton(a.Location))
             {   // PostInstall voit ce fichier et passe la suite
                 try { File.WriteAllText(Path.Combine(dossier, "sans-reseau.txt"), DateTime.Now.ToString()); } catch { }
                 texte = "Suite de l'installation"; mode = ""; Cursor = Cursors.WaitCursor; Invalidate();
@@ -147,6 +163,7 @@ namespace Mcie
             if (a != pct || b != cible) depuis = temps.Elapsed.TotalSeconds;
             if (a != pct || p[2] != texte || m != mode) change = true;
             pct = a; cible = b; texte = p[2]; mode = m;
+            if (mode != "office") passe = false;
             return change;
         }
 
@@ -165,7 +182,7 @@ namespace Mcie
             survolBouton += ((survol ? 1 : 0) - survolBouton) * 0.25f; appuiBouton += ((appui ? 1 : 0) - appuiBouton) * 0.4f;
             if (t > fin) { Opacity -= 0.06; if (Opacity <= 0.05) { minuteur.Stop(); Close(); return; } }
             if (tout) Invalidate();
-            else if (Bandeau) return;
+            else if (Bandeau) { if (mode == "office" && (Math.Abs(survolBouton - (survol ? 1 : 0)) > 0.01f || Math.Abs(appuiBouton - (appui ? 1 : 0)) > 0.01f)) Invalidate(Px(Verre.Reduit(boutonBandeau, -10))); return; }
             else if (mode == "cable") { Invalidate(Px(zoneAnneaux)); Invalidate(Px(Verre.Reduit(bouton, -10))); Invalidate(Px(zoneRoue)); }
             else if (fin == double.MaxValue) { Invalidate(Px(zoneBarre)); Invalidate(Px(zoneRoue)); }
         }
@@ -182,17 +199,33 @@ namespace Mcie
                 // Transfert de donnees : l'utilitaire dit lui-meme que l'installation l'attend. Cette page se cache, rien ne couvre ses boutons
                 if (mode == "transfert" && fin == double.MaxValue) { foreach (Form f in autresEcrans) if (f.Visible) f.Visible = false; if (IsWindowVisible(Handle)) ShowWindow(Handle, 0); return; }
                 if (WindowState != FormWindowState.Normal) WindowState = FormWindowState.Normal;
-                var place = Place(Bandeau);
+                var place = Place(Bandeau, mode == "office");
                 if (Bounds != place) { Bounds = place; Invalidate(); }
                 CouvrirAutres();
                 foreach (Form f in autresEcrans) if (f.Visible == Bandeau) f.Visible = !Bandeau;
                 if (!IsWindowVisible(Handle)) { ShowWindow(Handle, 5); SetForegroundWindow(Handle); }
-                SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0013);
+                var devant = mode == "office" && Bandeau ? FenetreSurLeBandeau() : IntPtr.Zero;
+                if (devant == IntPtr.Zero) { SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0013); cedeA = IntPtr.Zero; }
+                else if (devant != cedeA) { SetWindowPos(Handle, new IntPtr(-2), 0, 0, 0, 0, 0x0013); SetWindowPos(Handle, devant, 0, 0, 0, 0, 0x0013); cedeA = devant; }
                 if (!Bandeau) FermerMenuDemarrer();
                 foreach (Form f in autresEcrans) if (f.IsHandleCreated && f.Visible) { if (f.WindowState != FormWindowState.Normal) f.WindowState = FormWindowState.Normal; SetWindowPos(f.Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0013); }
             }
             catch { }
         }
+
+        // Connexion a Microsoft 365 : la fenetre active d'un autre programme qui chevauche le bandeau sans pouvoir le couvrir entierement (fenetre de
+        // connexion de Word ou de Windows, sur un petit ecran) passe devant lui, pour ne jamais en cacher les boutons. Une fenetre plus large (Word,
+        // le bureau) reste derriere : le bouton « Passer » reste visible.
+        IntPtr FenetreSurLeBandeau()
+        {
+            var h = GetForegroundWindow(); if (h == IntPtr.Zero || h == Handle || !IsWindowVisible(h)) return IntPtr.Zero;
+            uint pid; GetWindowThreadProcessId(h, out pid); if (pid == 0 || pid == monPid) return IntPtr.Zero;
+            Rect r; if (!GetWindowRect(h, out r)) return IntPtr.Zero;
+            var f = Rectangle.FromLTRB(r.Gauche, r.Haut, r.Droite, r.Bas);
+            return f.Width < Bounds.Width && f.IntersectsWith(Bounds) ? h : IntPtr.Zero;
+        }
+        [StructLayout(LayoutKind.Sequential)] struct Rect { public int Gauche, Haut, Droite, Bas; }
+        [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Rect r);
 
         // Windows ouvre tout seul le menu Demarrer a la premiere ouverture de session, par-dessus cette page (vu apres une mise a niveau) :
         // la touche Echap le referme. Rien n'est envoye a une autre fenetre.
