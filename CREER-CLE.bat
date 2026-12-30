@@ -1,8 +1,11 @@
 @echo off
 rem Double-clic : cree la cle USB Windows 11 Pro MCIE (telechargement Microsoft + configuration).
 rem Windows 11 Famille : CREER-CLE.bat -Edition Famille (ou le choix "Famille" dans le logiciel MCIE-CLE).
+rem Chemin entre apostrophes pour PowerShell : une apostrophe dans le nom du profil (N'Diaye) y est doublee
+set "MCIE_BAT=%~f0"
+set "MCIE_BAT=%MCIE_BAT:'=''%"
 net session >nul 2>&1 || (
-  if "%~1"=="" ( powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -Verb RunAs" ) else ( powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -ArgumentList '%*' -Verb RunAs" )
+  if "%~1"=="" ( powershell -NoProfile -Command "Start-Process -FilePath '%MCIE_BAT%' -Verb RunAs" ) else ( powershell -NoProfile -Command "Start-Process -FilePath '%MCIE_BAT%' -ArgumentList '%*' -Verb RunAs" )
   exit /b
 )
 cd /d "%~dp0"

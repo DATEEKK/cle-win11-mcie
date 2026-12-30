@@ -86,6 +86,7 @@ try { Start-Transcript -Path $journal -Force | Out-Null } catch { }
 trap {
     $raison = "$_"
     if ($raison -match '0x80070070|Espace insuffisant|not enough space') { $raison = "Le disque $(Split-Path $cache -Qualifier) de ce PC est plein. Libérez de la place puis recommencez, la création reprendra où elle en était quand c'est possible." }
+    elseif ($cleEffacee -and $usb -and "$_" -ne 'ANNULE' -and -not (Get-Disk -Number $usb.Number -ErrorAction SilentlyContinue)) { $raison = "La clé USB a été retirée ou ne répond plus pendant l'écriture. Rebranchez-la (sur un autre port si besoin) et recommencez : son dossier Rapports n'est pas perdu, la prochaine création sur cette clé le garde." }
     if ($officeAvance) { cmd /c "taskkill /PID $($officeAvance.P.Id) /T /F >nul 2>&1" }
     if ($menagePossible) { try { Clear-Restes } catch { } }
     # Arret demande : une etape coupee en route donne souvent une erreur, ce n'en est pas une
@@ -517,6 +518,9 @@ if (-not $PasDeCle) {
     }
     $usb = $disks | Where-Object Number -eq $DiskNumber
     if (-not $usb) { throw "Le disque $DiskNumber n'est pas une cle USB." }
+    # Jamais le disque USB qui porte Windows, ce dossier MCIE-CLE (cache compris) ou le dossier temporaire : il serait efface avec eux
+    $proteges = @($repo, $env:SystemRoot, $env:TEMP, $Suivi | Where-Object { $_ } | ForEach-Object { try { (Get-Partition -DriveLetter ([IO.Path]::GetPathRoot($_)).Substring(0, 1) -ErrorAction Stop).DiskNumber } catch { } })
+    if ($usb.IsBoot -or $usb.IsSystem -or $proteges -contains $usb.Number) { throw "Le disque USB $DiskNumber contient Windows ou les fichiers de MCIE-CLE : il ne sera pas effacé. Choisissez une autre clé." }
     if ($TailleDisque -gt 0 -and [math]::Abs($usb.Size - $TailleDisque) -gt 100MB) { throw 'La clé choisie a changé : rebranchez-la et recommencez.' }
     if ($usb.Size -lt 13GB) { throw 'La clé doit faire au moins 16 Go (32 Go conseillés).' }
     Write-Host "La cle '$($usb.FriendlyName)' ($([math]::Round($usb.Size / 1GB, 1)) Go) va etre effacee, sauf son dossier Rapports." -ForegroundColor Yellow
@@ -2154,6 +2158,18 @@ if ($Iso -or ($PasDeCle -and -not $Dossier)) {
 # ------------------------------------------------------------------ 5. Ecriture sur la cle ou dans un dossier
 # Cle de mise a niveau : Windows va dans un sous-dossier, sans rien a la racine qui puisse demarrer un PC. Le seul programme visible est MISE-A-NIVEAU-WIN11.exe
 $sousDossier = if ($MiseANiveau) { '\Windows11' } else { '' }
+# Rien d'essentiel ne manque (fichiers du PC effaces depuis leur preparation par un antivirus ou un nettoyage), et rien d'une autre sorte de cle :
+# verifie avant de toucher a la cle
+if (-not $Preparer -and -not ($PasDeCle -and -not $Dossier)) {
+    $voulus = @('setup.exe') + $(if ($MiseANiveau) { @() } else { 'bootmgr', 'boot\bcd', 'boot\boot.sdi', 'efi\boot\bootx64.efi', 'efi\microsoft\boot\bcd', 'sources\boot.wim' })
+    $manquants = @($voulus | Where-Object { -not (Test-Path -LiteralPath (Join-Path $base $_)) })
+    if (-not @(Get-ChildItem (Join-Path $base 'sources') -Filter 'install.*' -File -ErrorAction SilentlyContinue | Where-Object Extension -in '.wim', '.swm', '.esd')) { $manquants += 'sources\install.wim' }
+    $voulus = if ($MiseANiveau) { 'MISE-A-NIVEAU-WIN11.exe', 'MCIE\config.ini', 'MCIE\mise-a-niveau.ini', 'MCIE\Scripts\MiseANiveau.ps1', 'MCIE\Scripts\PostInstall.ps1' } else { 'autounattend.xml', 'MCIE\config.ini', 'MCIE\WinPE\Ask.cmd', 'MCIE\Scripts\PostInstall.ps1', 'MCIE\Scripts\Specialize.ps1' }
+    $manquants += @($voulus | Where-Object { -not (Test-Path -LiteralPath (Join-Path $config $_)) })
+    $autres = if ($MiseANiveau) { 'autounattend.xml', 'MCIE\WinPE', 'MCIE\Scripts\Specialize.ps1' } else { 'MISE-A-NIVEAU-WIN11.exe', 'MCIE\mise-a-niveau.ini', 'MCIE\Scripts\MiseANiveau.ps1' }
+    $autres = @($autres | Where-Object { Test-Path -LiteralPath (Join-Path $config $_) })
+    if ($manquants -or $autres) { throw "Fichiers de la clé incomplets ($(@($manquants) + @($autres | ForEach-Object { "$_ en trop" }) -join ', ')). La clé n'a pas été effacée : « Fichiers du PC », cochez tout, Rafraîchir, puis recommencez." }
+}
 if ($Dossier) {
     Step "Copie dans le dossier $Dossier" cle 0
     Remove-Dossier $Dossier
@@ -2166,6 +2182,10 @@ elseif ($usb) {
     # Tout doit tenir sur la cle : verifie AVANT de l'effacer. Les pilotes graphiques sont retires si elle est trop petite.
     # Rapports des PC deja installes : mis de cote dans le cache. Ils y restent si la creation echoue, et la prochaine creation de cette cle les remet.
     $attente = Join-Path $cache ('rapports\cle-' + ("$($usb.SerialNumber)-$($usb.Size)" -replace '[^\w\-]', ''))
+    # Partition sans lettre (montage automatique coupe sur ce PC, lettre deja prise) : une lettre lui est donnee, sinon son dossier Rapports serait efface sans etre vu
+    foreach ($p in @(Get-Partition -DiskNumber $usb.Number -ErrorAction SilentlyContinue | Where-Object { "$($_.DriveLetter)" -notmatch '^[A-Z]$' -and $_.Size -gt 100MB })) {
+        try { Add-PartitionAccessPath -DiskNumber $usb.Number -PartitionNumber $p.PartitionNumber -AssignDriveLetter -ErrorAction Stop; Start-Sleep 2 } catch { }
+    }
     foreach ($l in @(Get-Partition -DiskNumber $usb.Number -ErrorAction SilentlyContinue | Where-Object { "$($_.DriveLetter)" -match '^[A-Z]$' } | ForEach-Object { "$($_.DriveLetter)" })) {
         if (-not (Test-Path -LiteralPath "$l`:\Rapports")) { continue }
         try { Write-Host "Rapports de la cle mis de cote : $(Copy-Rapports "$l`:\Rapports" $attente)" }
