@@ -164,6 +164,8 @@ function Install-McieMsi([string]$Fichier, [string]$Options) {
 # Chrome installe par MCIE : premier lancement fait ici (moteur Google, AdBlock visible). Jamais dans le Chrome qu'un client avait deja.
 # Fait pendant l'installation d'Office s'il y a deja Internet. -Dernier : a la fin, seulement si ce n'est pas encore bon.
 function Set-McieChromePret([switch]$Dernier) {
+    # Mise a niveau : seulement si Chrome vient d'etre installe par la cle (un PC deja installe par MCIE a aussi la regle AdBlock, dans le Chrome du client)
+    if ($surPlace -and -not @($results | Where-Object { $_.Etape -eq 'Google Chrome' -and $_.Ok -and $_.Detail -like 'installeur*' })) { return }
     if (-not (Test-McieChromeRegle) -or -not (Test-McieInstalle 'Google Chrome') -or @($results | Where-Object { $_.Etape -eq 'Google Chrome' -and $_.Ok -and $_.Detail -notlike 'installeur*' -and $_.Detail -notlike 'deja*' })) { return }
     Set-McieProgression $script:pctMax $script:pctMax 'Réglage de Google Chrome' 'reglage'
     $r = Invoke-McieInterface 'Chrome' 180
