@@ -115,8 +115,22 @@ if "%NBDISK%"=="0" (
   color 4F
   echo.
   echo  Aucun disque interne trouve : installation annulee.
-  echo  Sur un PC Intel recent, verifiez dans le BIOS le mode du disque ^(AHCI, RAID ou VMD^).
+  echo  Le disque du PC n'est pas vu, meme avec les pilotes de stockage de la cle. Causes connues :
+  echo   - PC Intel : disque en mode RAID, RST, Optane ou VMD dans le BIOS. Passez-le en AHCI si le BIOS le propose.
+  echo   - Disque M.2 NVMe dans un emplacement M.2 qui n'accepte que le SATA ^(PC anciens^) : il n'apparait pas
+  echo     non plus dans le BIOS. Prenez un disque M.2 SATA, ou un autre emplacement M.2.
+  echo   - Disque mal enfonce ou en panne : remettez-le en place et verifiez qu'il apparait dans le BIOS.
   type X:\dp-list-out.txt
+  rem Pour savoir ce qui manque : journal, disques et composants PCI du PC notes sur la cle
+  if not "%USBDISK%"=="CD" (
+    if not exist "%SRC%\Rapports\" mkdir "%SRC%\Rapports" >nul 2>&1
+    (echo ===== %date% %time% : aucun disque interne
+    type "%LOG%"
+    type X:\dp-list-out.txt
+    echo Composants PCI :
+    reg query HKLM\SYSTEM\CurrentControlSet\Enum\PCI) >> "%SRC%\Rapports\demarrage-aucun-disque.txt" 2>nul
+    echo  Details notes sur la cle : Rapports\demarrage-aucun-disque.txt
+  )
   echo.
   pause
   wpeutil shutdown
