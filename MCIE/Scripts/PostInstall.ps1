@@ -899,10 +899,16 @@ if ([int](Read-McieIni $fichierEnCours)['Point de restauration'] -ge 2) {
     if (-not @($results | Where-Object { $_.Etape -eq 'Protection du systeme' -and $_.Ok })) { Set-McieProtection }
     Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore' 'SystemRestorePointCreationFrequency' 0   # sinon un seul point par 24 h, sans erreur
     Set-McieEnCours 'Point de restauration'
-    $r = Start-McieAPart -Secondes 600 -Valeurs @{ Description = $cfg.POINT_RESTAURATION } -Code {
+    $l = Start-McieAPart -SansAttendre -Secondes 600 -Valeurs @{ Description = $cfg.POINT_RESTAURATION } -Code {
         Checkpoint-Computer -Description $Description -RestorePointType MODIFY_SETTINGS -ErrorAction Stop
         'FAIT'
     }
+    do {   # l'ecran montre que Windows y travaille encore
+        $r = Wait-McieAPart $l 5 -Laisser
+        $min = [Math]::Floor(($l.Secondes - ($l.Limite - (Get-Date)).TotalSeconds) / 60)
+        if (-not $r.Fini -and $min -ge 1) { Set-McieProgression 93 96 "Création du point de restauration (depuis $min min, 10 min au plus)" }
+    } while (-not $r.Fini -and $l.P -and (Get-Date) -lt $l.Limite)
+    if (-not $r.Fini) { $r = Wait-McieAPart $l 0 }   # pas fini a temps : arrete
     Set-McieEnCours 'Point de restauration' -Fini
     if ($r.Fini -and $r.Sortie -match '(?m)^FAIT') { Add-Action 'Point de restauration' $true $cfg.POINT_RESTAURATION }
     elseif (-not $r.Fini) { Add-Action 'Point de restauration' $false 'Windows ne l''a pas termine en 10 min (cliches instantanes occupes) : a creer a la main s''il manque' }
