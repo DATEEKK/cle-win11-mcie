@@ -180,12 +180,16 @@ if not "!USERNAME_MCIE:~20,1!"=="" ( echo   Trop long. & goto USER )
 call :VALIDE USERNAME_MCIE "abcdefghijklmnopqrstuvwxyz0123456789._- "
 if errorlevel 1 ( echo   Caracteres non autorises. & goto USER )
 if "!USERNAME_MCIE: =!"=="" goto USER
-rem Noms deja pris par Windows ou par le compte de secours : le compte ne serait pas cree
+rem Espace au debut ou a la fin, point a la fin : refuses par Windows ou retires, le compte ne correspondrait plus a l'ouverture de session
+if "!USERNAME_MCIE:~0,1!"==" " ( echo   Pas d'espace au debut ni a la fin. & goto USER )
+if "!USERNAME_MCIE:~-1!"==" " ( echo   Pas d'espace au debut ni a la fin. & goto USER )
+if "!USERNAME_MCIE:~-1!"=="." ( echo   Le nom ne peut pas finir par un point. & goto USER )
+rem Noms deja pris par Windows (comptes et groupes) ou par le compte de secours : le compte ne serait pas cree
 set "ADMIN2="
 for /f "usebackq tokens=1,* delims==" %%a in ("%MCIE%\config.ini") do if /i "%%a"=="COMPTE_ADMIN2" set "ADMIN2=%%b"
 set "SECOURS="
 if defined ADMIN2 for /f "usebackq tokens=1,* delims==" %%a in ("%MCIE%\config.ini") do if /i "%%a"=="MDP_ADMIN2" if not "%%b"=="" set "SECOURS=OUI"
-for %%r in (administrateur administrator invite guest defaultaccount defaultuser0 wdagutilityaccount system !ADMIN2!) do if /i "!USERNAME_MCIE!"=="%%r" ( echo   Ce nom est reserve, choisissez-en un autre. & goto USER )
+for %%r in (administrateur administrator invite guest defaultaccount defaultuser0 wdagutilityaccount system administrateurs administrators utilisateurs users invites guests !ADMIN2!) do if /i "!USERNAME_MCIE!"=="%%r" ( echo   Ce nom est reserve, choisissez-en un autre. & goto USER )
 
 rem ---------------- Nom du PC (NetBIOS) ----------------
 :PCNAME
@@ -321,6 +325,12 @@ echo.
 echo   Preparation du disque %CIBLE%...
 rem Heure de debut de chaque etape, pour le rapport final
 > X:\mcie-durees.txt echo DISQUE;!time!
+rem Lettres S, W et R reservees au disque choisi. Deja prises par une partition d'un autre disque (PC a plusieurs disques et
+rem beaucoup de partitions, lecteur de CD) : le partitionnement s'arretait, ou Windows aurait ete copie sur cette autre partition.
+for %%l in (S W R) do if /i not "%%l:"=="%SRC%" (
+  (echo select volume %%l& echo remove letter=%%l noerr) > X:\dp-lettre.txt
+  diskpart /s X:\dp-lettre.txt >nul 2>&1
+)
 if "%FW%"=="UEFI" (
 (
 echo select disk %CIBLE%
@@ -361,7 +371,8 @@ echo set id=27
 )
 diskpart /s X:\dp-disk.txt >> "%LOG%" 2>&1
 rem Disque encore occupe, hors ligne ou protege en ecriture : remis en etat, puis un second essai
-if not exist W:\ (
+call :PARTS_OK
+if not defined PARTS_OK (
   echo   Second essai...
   ping -n 4 127.0.0.1 >nul
   (
@@ -371,8 +382,9 @@ if not exist W:\ (
   ) > X:\dp-pret.txt
   diskpart /s X:\dp-pret.txt >> "%LOG%" 2>&1
   diskpart /s X:\dp-disk.txt >> "%LOG%" 2>&1
+  call :PARTS_OK
 )
-if not exist W:\ call :ECHEC "Echec du partitionnement"
+if not defined PARTS_OK call :ECHEC "Echec du partitionnement"
 
 rem ---------------- Logiciels choisis, copies en meme temps que Windows ----------------
 rem Seulement ce qui a ete choisi : les fichiers d'Office (3 Go), LibreOffice et les applis non voulues restent sur la cle
@@ -491,7 +503,20 @@ if exist W:\MCIE-Temp rmdir /s /q W:\MCIE-Temp
 if defined GUI >X:\suivi.txt echo 4
 >> X:\mcie-durees.txt echo DEMARRAGE;!time!
 echo   Demarrage du disque...
-W:\Windows\System32\bcdboot.exe W:\Windows /l fr-fr /s S: /f %FW% >> "%LOG%" 2>&1
+rem Secure Boot : cle faite avec "Demarrage pour PC tres recent" (efi\boot\bootx64.efi = efi\mcie\2023\bootx64.efi, pas celui de 2011).
+rem Ce PC ne connait peut-etre plus que le certificat de 2023 : Windows recoit le meme demarrage (bcdboot /bootex, fichiers EFI_EX).
+rem Avec celui de 2011, mis par defaut, il refusait de demarrer sur le disque.
+set "BOOTEX="
+if "%FW%"=="UEFI" if exist "%SRC%\efi\mcie\2023\bootx64.efi" if exist W:\Windows\Boot\EFI_EX\ (
+  for %%a in ("%SRC%\efi\boot\bootx64.efi") do for %%b in ("%SRC%\efi\mcie\2023\bootx64.efi") do if "%%~za"=="%%~zb" set "BOOTEX=/bootex"
+  if exist "%SRC%\efi\mcie\2011\bootx64.efi" for %%a in ("%SRC%\efi\boot\bootx64.efi") do for %%c in ("%SRC%\efi\mcie\2011\bootx64.efi") do if "%%~za"=="%%~zc" set "BOOTEX="
+)
+if defined BOOTEX echo Cle demarree en Secure Boot 2023 : bcdboot /bootex >> "%LOG%"
+W:\Windows\System32\bcdboot.exe W:\Windows /l fr-fr /s S: /f %FW% %BOOTEX% >> "%LOG%" 2>&1
+if errorlevel 1 if defined BOOTEX (
+  echo bcdboot /bootex refuse : demarrage par defaut >> "%LOG%"
+  W:\Windows\System32\bcdboot.exe W:\Windows /l fr-fr /s S: /f %FW% >> "%LOG%" 2>&1
+)
 if errorlevel 1 call :ECHEC "Echec de bcdboot"
 rem Aucun pilote de la cle pour la carte graphique de ce PC : Windows demarre quand meme dans la plus haute resolution que l'ecran
 rem annonce, au lieu de 1024x768, en attendant le pilote de Windows Update (non bloquant). Seulement en UEFI : un ancien BIOS peut
@@ -660,6 +685,23 @@ if /i "%D_TYPE%"=="MMC" ( set "LISTE_SD=%LISTE_SD% %D_N%" & exit /b 0 )
 set /a NBDISK+=1
 if not defined CIBLE set "CIBLE=%D_N%"
 set "LISTE=%LISTE% %D_N%"
+exit /b 0
+
+rem ----------------------------------------------------------------------
+rem  :PARTS_OK -> PARTS_OK defini si W: (Windows) et S: (demarrage) existent et sont bien sur le disque choisi
+:PARTS_OK
+set "PARTS_OK="
+if not exist W:\ exit /b 0
+if not exist S:\ exit /b 0
+set "P_W="
+set "P_S="
+for %%l in (W S) do (
+  (echo select volume %%l& echo detail volume) > X:\dp-v.txt
+  diskpart /s X:\dp-v.txt > X:\dp-v-out.txt
+  for /f "usebackq tokens=1-3" %%a in ("X:\dp-v-out.txt") do if "%%a"=="*" set "P_%%l=%%c"
+)
+echo Partitions : W sur le disque [%P_W%], S sur le disque [%P_S%] >> "%LOG%"
+if "%P_W%"=="%CIBLE%" if "%P_S%"=="%CIBLE%" set "PARTS_OK=1"
 exit /b 0
 
 rem ----------------------------------------------------------------------
