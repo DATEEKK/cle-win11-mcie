@@ -120,9 +120,15 @@ $cas = @(
     @{ Nom = 'cle-05-sans-polices'; De = 'cle'; Faire = { Remove-Item "${l}:\efi\microsoft\boot\fonts", "${l}:\efi\microsoft\boot\resources", "${l}:\boot\fonts", "${l}:\boot\resources" -Recurse -Force -ErrorAction SilentlyContinue; Remove-Item "${l}:\sources\boot.wim" -Force } }
     @{ Nom = 'cle-06-boot-wim-coupe'; De = 'cle'; Faire = { $s = [IO.File]::Open("${l}:\sources\boot.wim", 'Open'); $s.SetLength($s.Length / 2); $s.Close() } }
     @{ Nom = 'cle-07-boot-wim-abime'; De = 'cle'; Faire = { $s = [IO.File]::Open("${l}:\sources\boot.wim", 'Open'); $s.Position = 0; $z = New-Object byte[] 1048576; $s.Write($z, 0, $z.Length); $s.Close() } }
+    # La cle disparait entre le menu de demarrage et la lecture de Windows : contact perdu, ou cle retiree
+    @{ Nom = 'cle-08-retiree'; De = 'cle'; Faire = { bcdedit /store "${l}:\efi\microsoft\boot\bcd" /set '{bootmgr}' displaybootmenu yes | Out-Null; bcdedit /store "${l}:\efi\microsoft\boot\bcd" /set '{bootmgr}' timeout 60 | Out-Null }
+        Pendant = { Start-Sleep 14; [void](Save-Ecran "$etat\cle-08-menu.jpg"); Get-VMHardDiskDrive $vm | Remove-VMHardDiskDrive; Start-Sleep 2; Invoke-CimMethod (Clavier) -MethodName TypeKey -Arguments @{ keyCode = [uint32]13 } | Out-Null } }
+    @{ Nom = 'cle-09-entree-sans-disque'; De = 'cle'; Faire = { bcdedit /store "${l}:\efi\microsoft\boot\bcd" /deletevalue '{default}' device | Out-Null; bcdedit /store "${l}:\efi\microsoft\boot\bcd" /deletevalue '{default}' osdevice | Out-Null } }
     @{ Nom = 'pc-01-intact'; De = 'pc'; Faire = { } }
     @{ Nom = 'pc-02-partition-windows-effacee'; De = 'pc'; Faire = { Get-Partition -DiskNumber $d.Number | Where-Object Size -gt 20GB | Remove-Partition -Confirm:$false } }
     @{ Nom = 'pc-03-windows-vide'; De = 'pc'; Faire = { Format-Volume -DriveLetter $l -FileSystem NTFS -Confirm:$false | Out-Null } }
+    @{ Nom = 'pc-06-efface-sans-francais'; De = 'pc'; Faire = { $e = Get-Partition -DiskNumber $d.Number | Where-Object Size -eq 300MB; Add-PartitionAccessPath -DiskNumber $d.Number -PartitionNumber $e.PartitionNumber -AccessPath T:\; Remove-Item T:\EFI\Microsoft\Boot\fr-FR -Recurse -Force; Remove-PartitionAccessPath -DiskNumber $d.Number -PartitionNumber $e.PartitionNumber -AccessPath T:\
+        Get-Partition -DiskNumber $d.Number | Where-Object Size -gt 20GB | Remove-Partition -Confirm:$false } }
     @{ Nom = 'pc-04-sans-winload'; De = 'pc'; Faire = { cmd /c "takeown /f ${l}:\Windows\System32\winload.efi & icacls ${l}:\Windows\System32\winload.efi /grant *S-1-1-0:F & del /f ${l}:\Windows\System32\winload.efi" 2>&1 | Out-Null } }
     @{ Nom = 'pc-05-sans-bcd'; De = 'pc'; Faire = { $e = Get-Partition -DiskNumber $d.Number | Where-Object Size -eq 300MB; Add-PartitionAccessPath -DiskNumber $d.Number -PartitionNumber $e.PartitionNumber -AccessPath T:\; Remove-Item T:\EFI\Microsoft\Boot\BCD* -Force; Remove-PartitionAccessPath -DiskNumber $d.Number -PartitionNumber $e.PartitionNumber -AccessPath T:\ } }
 )
@@ -134,9 +140,10 @@ for ($i = 0; $i -lt $cas.Count; $i += 3) {
         try { $d = Mount-VHD $c.Vhd -Passthru | Get-Disk; Start-Sleep 2; $l = Lettre $d; & $c.Faire } catch { Dire "   $($c.Nom) : $_" } finally { Dismount-VHD $c.Vhd }
         New-VM -Name $c.Nom -Generation 2 -MemoryStartupBytes 2560MB -Path D:\vm -NoVHD | Out-Null; Set-VMMemory $c.Nom -DynamicMemoryEnabled $false; Set-VMProcessor $c.Nom -Count 2
         Set-VM $c.Nom -CheckpointType Disabled -AutomaticCheckpointsEnabled $false; Add-VMHardDiskDrive -VMName $c.Nom -Path $c.Vhd
-        Set-VMFirmware $c.Nom -BootOrder (Get-VMHardDiskDrive $c.Nom) -EnableSecureBoot Off
+        Set-VMFirmware $c.Nom -BootOrder (Get-VMHardDiskDrive $c.Nom) -EnableSecureBoot Off; Set-VMVideo $c.Nom -HorizontalResolution 1280 -VerticalResolution 800 -ResolutionType Single
     }
     foreach ($c in $lot) { Start-VM $c.Nom }
+    foreach ($c in $lot) { if ($c.Pendant) { $vm = $c.Nom; try { & $c.Pendant } catch { Dire "   $($c.Nom) : $_" } } }
     foreach ($attente in 15, 20, 30) { Start-Sleep $attente; foreach ($c in $lot) { $vm = $c.Nom; try { [void](Save-Ecran "$etat\$($c.Nom).jpg") } catch { Dire "   capture $($c.Nom) : $_" } } }
     foreach ($c in $lot) { Dire "$($c.Nom) : vu"; Stop-VM $c.Nom -TurnOff -Force; Remove-VM $c.Nom -Force; Remove-Item $c.Vhd -Force }
     Publier
