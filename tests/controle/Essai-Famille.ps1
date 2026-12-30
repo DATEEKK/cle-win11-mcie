@@ -110,7 +110,8 @@ try {
                 Get-ChildItem "${c}:\MCIE\Logs" -File | Where-Object Length -lt 3MB | ForEach-Object { Copy-Item $_.FullName "$etat\pc-$($_.Name)" }
                 $lu = [pscustomobject]@{
                     Rapport = if ($r) { [IO.File]::ReadAllText($r[-1].FullName) } else { '' }
-                    Secours = @(Get-ChildItem "${c}:\Windows\Panther\unattend*.xml", "${c}:\MCIE\*.ini" -ErrorAction SilentlyContinue | Select-String -Pattern 'MCIE07', $motSecours -SimpleMatch -List | ForEach-Object { $_.Path })
+                    # Pas « MCIE07 » seul : il est aussi dans les adresses mail de config.ini (contrat@mcie07.com)
+                    Secours = @(Get-ChildItem "${c}:\Windows\Panther\unattend*.xml", "${c}:\MCIE\*.ini" -ErrorAction SilentlyContinue | Select-String -Pattern 'COMPTE_ADMIN2=MCIE07', '>MCIE07<', $motSecours -SimpleMatch -List | ForEach-Object { $_.Path })
                     Glpi = @('Program Files\GLPI-Agent' | Where-Object { Test-Path "${c}:\$_" })
                     Niveau = @('MCIE-W11', 'MCIE\mise-a-niveau.ini' | Where-Object { Test-Path "${c}:\$_" })
                     Restes = @(Get-ChildItem "${c}:\MCIE" -Recurse -Include tags.*, acces.ini, config-prive* -ErrorAction SilentlyContinue | ForEach-Object Name)
