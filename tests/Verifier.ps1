@@ -141,6 +141,13 @@ Resultat 'Commande arretee au bout de son temps' @(& {
     $r = Start-McieAPart "'ok'; throw 'panne'" 60
     if (-not $r.Fini -or $r.Code -ne 1 -or $r.Sortie -notmatch '(?s)^ok.*ERREUR\|panne$') { "erreur : fini $($r.Fini), code $($r.Code), sortie [$($r.Sortie)]" }
 })
+# Mises a jour de Defender : jamais dans la boucle ni dans l'installation d'avance (elle a bloque 15 minutes une installation), seulement a part
+Resultat 'Defender a part des mises a jour' @(foreach ($n in 'PostInstall.ps1', 'Precharger-Maj.ps1') {
+    $arbre = [Management.Automation.Language.Parser]::ParseFile((Join-Path $repo ("MCIE\Scripts\$n" -replace '\\', [IO.Path]::DirectorySeparatorChar)), [ref]$null, [ref]$null)
+    foreach ($b in $arbre.FindAll({ param($x) $x -is [Management.Automation.Language.ScriptBlockExpressionAst] -and $x.Extent.Text -match '-not \$_\.Bloquee' }, $true)) {
+        if ($b.Extent.Text -notmatch '-not \$_\.Defender') { "$n ligne $($b.Extent.StartLineNumber) : tri des mises a jour sans -not `$_.Defender" }
+    }
+})
 # Lignes du rapport ajoutees a la fin (Defender, point de restauration termine par Windows) : enregistrees avant que Verify.ps1 lise actions.csv
 Resultat 'Rapport complet a la fin' @(& {
     $arbre = [Management.Automation.Language.Parser]::ParseFile((Join-Path $repo ('MCIE\Scripts\PostInstall.ps1' -replace '\\', [IO.Path]::DirectorySeparatorChar)), [ref]$null, [ref]$null)
