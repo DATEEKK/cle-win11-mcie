@@ -493,7 +493,15 @@ Get-ChildItem $menu -Recurse -Filter *.lnk -ErrorAction SilentlyContinue | Where
 if (-not ($a.OFFICE -in '365', '2021' -and @($results | Where-Object { $_.Etape -eq "Office $($a.OFFICE)" -and -not $_.Ok }))) {
     Remove-Item (Join-Path $McieRoot 'Office\Office'), (Join-Path $McieRoot 'Office\installation.xml') -Recurse -Force -ErrorAction SilentlyContinue
 } elseif (Test-Path (Join-Path $McieRoot 'Office\Office\Data')) {
-    try { $doc.Configuration.Add.Product.RemoveAttribute('PIDKEY'); $doc.Save((Join-Path $McieRoot 'Office\installation.xml')) } catch { }   # la cle ne reste pas sur le PC
+    # La cle ne reste pas sur le PC. Office laisse de cote apres deux coupures ($doc absent) : fichier relu depuis le disque, ou refait sans cle
+    try {
+        $xmlOffice = Join-Path $McieRoot 'Office\installation.xml'
+        if (-not $doc) {
+            [xml]$doc = Get-Content -LiteralPath $(if (Test-Path $xmlOffice) { $xmlOffice } else { Join-Path $McieRoot "Office\office-$($a.OFFICE).xml" }) -Raw
+            $doc.Configuration.Add.SetAttribute('SourcePath', (Join-Path $McieRoot 'Office'))
+        }
+        $doc.Configuration.Add.Product.RemoveAttribute('PIDKEY'); $doc.Save($xmlOffice)
+    } catch { Remove-Item -LiteralPath (Join-Path $McieRoot 'Office\installation.xml') -Force -ErrorAction SilentlyContinue }
     Set-Content -LiteralPath (Join-Path $McieRoot 'Office\Installer-Office.cmd') -Encoding ASCII -Value '@echo off', 'cd /d "%~dp0"', 'echo Installation d''Office, patientez...', 'setup.exe /configure installation.xml', 'pause'
     Add-Action 'Office a refaire' $false "Double-cliquer sur $McieRoot\Office\Installer-Office.cmd"
 }

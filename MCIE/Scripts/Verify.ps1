@@ -200,14 +200,15 @@ Check-App 'AnyDesk' '^AnyDesk'
 $codeAnyDesk = Get-McieAnyDesk
 $ligneAnyDesk = "$env:COMPUTERNAME : $(if ($codeAnyDesk) { $codeAnyDesk } else { 'code AnyDesk non attribue' })"
 Check 'Applications' 'Code AnyDesk' ($(if ($codeAnyDesk) { 'OK' } else { 'ERREUR' })) 'Nom NetBIOS : Code AnyDesk' $ligneAnyDesk
+# Type de client choisi au debut (aussi dans l'en-tete du rapport Pro, meme sans l'outil d'aide)
+$clientVoulu = if ($a.CLIENT -eq 'CONTRAT') { 'CONTRAT' } else { 'PRO' }
+$nomClient = @{ CONTRAT = 'Contrat'; PRO = 'Pro' }
 # Outil d'aide (cles Pro seulement, sauf mis de cote) : present, et relie a l'adresse du type de client choisi au debut
 if (Test-McieAide) {
     $aide = Read-McieIni (Join-Path $env:ProgramFiles 'MCIE Aide\aide.ini')
     $aideLa = (Test-Path (Join-Path $env:ProgramFiles 'MCIE Aide\MCIE-Aide.exe')) -and (Test-Path 'C:\Users\Public\Desktop\Aide MCIE.lnk')
-    $clientVoulu = if ($a.CLIENT -eq 'CONTRAT') { 'CONTRAT' } else { 'PRO' }
     $mailVoulu = if ($clientVoulu -eq 'CONTRAT') { $cfg.MAIL_CONTRAT } else { $cfg.MAIL_PRO }
     $mailAide = if ($aide.PROFIL -eq 'CONTRAT') { $aide.MAIL_CONTRAT } else { $aide.MAIL_PRO }
-    $nomClient = @{ CONTRAT = 'Contrat'; PRO = 'Pro' }
     Check 'Applications' 'Aide MCIE' ($(if ($aideLa -and $aide.PROFIL -eq $clientVoulu -and $mailAide -and $mailAide -eq $mailVoulu) { 'OK' } else { 'ERREUR' })) "$($nomClient[$clientVoulu]) : $mailVoulu" `
         ($(if ($aideLa) { "$($nomClient["$($aide.PROFIL)"]) : $mailAide" } else { 'Non installe' }))
     $lanceAide = Get-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run' 'Aide MCIE'
@@ -370,5 +371,10 @@ Send-McieEnvoiGlpi $pourGlpi $codeAnyDesk
 if ($repris) {
     if ($cfg.EDITION -eq 'Famille') { Remove-McieWifi $cfg.WIFI_SSID }
     Unregister-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Confirm:$false -ErrorAction SilentlyContinue
+    # Le PC a ete coupe avant le rangement des icones du bureau (fait en dernier par PostInstall.ps1)
+    if (-not $surPlace -and (Test-Path "$PSScriptRoot\Icones.ps1")) {
+        $p = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList "-NoProfile -ExecutionPolicy Bypass -STA -File `"$PSScriptRoot\Icones.ps1`""
+        [void]$p.WaitForExit(60000)
+    }
 }
 if ($Open) { Start-Process $file }
