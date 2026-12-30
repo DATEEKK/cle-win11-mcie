@@ -573,10 +573,19 @@ function Get-McieDoublonsBureau($Icones, [switch]$SurPlace) {
     }
 }
 # Retire les doublons (voir Select-McieDoublonsBureau) : avant le rapport et a chaque rangement des icones (Icones.ps1). Renvoie leur nombre.
+# Icone de Windows (Ce PC, Corbeille) ajoutee par MCIE alors que le client en a un raccourci qui ne peut pas partir (bureau dans OneDrive, recopie
+# de son ancien PC) : c'est l'icone de Windows qui est masquee (Icones.ps1 la laisse alors de cote, son raccourci prend sa place).
 function Remove-McieDoublonsBureau([string]$Bureau = [Environment]::GetFolderPath('Desktop'), [string]$Public = [Environment]::GetFolderPath('CommonDesktopDirectory')) {
     $surPlace = (Get-McieAnswers).MODE -eq 'MISEANIVEAU'
-    $n = 0
-    foreach ($x in @(Select-McieDoublonsBureau @(Get-McieIconesBureau -SurPlace:$surPlace -Bureau $Bureau -Public $Public) -SurPlace:$surPlace)) {
+    $n = 0; $icones = @(Get-McieIconesBureau -SurPlace:$surPlace -Bureau $Bureau -Public $Public)
+    foreach ($s in @($icones | Where-Object { $_.Systeme -and -not $_.Client })) {
+        $sien = @($icones | Where-Object { $_.Client -and -not $_.Systeme -and $_.Cle -eq $s.Cle } | Select-Object -First 1)
+        if ($sien) {
+            try { Set-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel' $s.Chemin.Substring(2) 1; $n++; Write-McieLog "Icone $($s.Nom) de Windows masquee : le raccourci du client $($sien[0].Nom) en tient lieu" }
+            catch { Write-McieLog "Icone $($s.Nom) en double : $_" ERREUR }
+        }
+    }
+    foreach ($x in @(Select-McieDoublonsBureau $icones -SurPlace:$surPlace)) {
         try { Remove-Item -LiteralPath $x.Chemin -Force -ErrorAction Stop; $n++; Write-McieLog "Icone en double retiree du bureau : $($x.Nom) ($($x.Raison) que $($x.Garde), gardee)" }
         catch { Write-McieLog "Icone en double $($x.Nom) : $_" ERREUR }
     }

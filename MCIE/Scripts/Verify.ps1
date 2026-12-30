@@ -145,9 +145,10 @@ Check-Eq 'Windows' 'Applis liees au materiel bloquees' 1 (Get-McieReg 'HKLM:\SOF
 Check-Eq 'Windows' 'Recherche en grand dans la barre des taches' 2 (Get-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' 'SearchboxTaskbarMode')
 $np = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel'
 $iconesBureau = @(try { Get-McieIconesBureau -SurPlace:$surPlace } catch { })
-# Mise a niveau : un raccourci du client vers Ce PC ou la Corbeille en tient lieu (l'icone de Windows n'est alors pas ajoutee, voir PostInstall.ps1)
+# Un raccourci du client vers Ce PC ou la Corbeille en tient lieu : mise a niveau (l'icone de Windows n'est alors pas ajoutee, voir PostInstall.ps1),
+# bureau dans OneDrive (l'icone de Windows est masquee, voir Remove-McieDoublonsBureau)
 foreach ($sys in @('Icone Ce PC', '{20D04FE0-3AEA-1069-A2D8-08002B30309D}'), @('Icone Corbeille', '{645FF040-5081-101B-9F08-00AA002F954E}')) {
-    if ($surPlace -and @($iconesBureau | Where-Object { -not $_.Systeme -and $_.Cle -eq "::$($sys[1])".ToLowerInvariant() }).Count) { Check 'Windows' $sys[0] 'OK' 0 'Raccourci du client' }
+    if (@($iconesBureau | Where-Object { ($surPlace -or $_.Client) -and -not $_.Systeme -and $_.Cle -eq "::$($sys[1])".ToLowerInvariant() }).Count) { Check 'Windows' $sys[0] 'OK' 0 'Raccourci du client' }
     else { Check-Eq 'Windows' $sys[0] 0 (Get-McieReg $np $sys[1]) }
 }
 Check-Eq 'Windows' 'Menu Demarrer ferme a l''arrivee sur le bureau' 1 (Get-McieReg $adv 'StartShownOnUpgrade')

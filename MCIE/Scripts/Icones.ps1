@@ -150,7 +150,7 @@ public static class McieIcones
             if (seul != null) Poser(vue, indices[seul], HautDroite(zone, tout, pas));
             foreach (var p in places) Poser(vue, indices[p.Key], new McPoint { X = zone.Left - tout.Left + p.Value.X * pas.X, Y = zone.Top - tout.Top + (haut + p.Value.Y) * pas.Y });
         }
-        ((IMcShellView)v).SaveViewState();
+        ((IMcShellView)v).SaveViewState(); Rafraichir(v);
         return nb + " icones, " + lignes + " lignes";
     }
 
@@ -182,11 +182,26 @@ public static class McieIcones
             try { si.GetDisplayName(0x80028000, out chemin); } catch { }   // chemin du fichier, ou ::{...} pour Ce PC, la Corbeille...
             if (chemin == null) chemin = "";
             if (chemin.Length > 2 && chemin[1] == ':' && !System.IO.File.Exists(chemin) && !System.IO.Directory.Exists(chemin)) continue;
+            if (Masquee(chemin)) { masquees = true; continue; }
             l.Add(new McIcone { Index = i, Nom = nom, Chemin = chemin });
         }
         Trier(l, Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory));
         return l;
     }
+    // Icone de Windows qui vient d'etre masquee (Ce PC en double d'un raccourci du client, Remove-McieDoublonsBureau) : l'Explorateur la montre
+    // encore, elle ne prend pas la place du raccourci ; la vue est rafraichie a la fin pour qu'elle disparaisse
+    static bool masquees;
+    static bool Masquee(string chemin)
+    {
+        if (!chemin.StartsWith("::{")) return false;
+        try
+        {
+            using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel"))
+            { object v = k == null ? null : k.GetValue(chemin.Substring(2)); return v is int && (int)v == 1; }
+        }
+        catch { return false; }
+    }
+    static void Rafraichir(object v) { if (masquees) try { ((IMcShellView)v).Refresh(); } catch { } }
     public static void Trier(List<McIcone> l, string bureauPublic)
     {
         l.Sort((a, b) => { int r = Rang(a.Chemin, bureauPublic).CompareTo(Rang(b.Chemin, bureauPublic)); return r != 0 ? r : string.Compare(a.Chemin, b.Chemin, StringComparison.OrdinalIgnoreCase); });
@@ -263,7 +278,7 @@ public static class McieIcones
         if (decal < 0) return "pas de place libre en bas a gauche : icones ajoutees laissees ou Windows les a mises, celles du client en place";
         for (int passe = 0; passe < 2; passe++)
             foreach (var p in places) Poser(vue, indices[p.Key], new McPoint { X = origine.X + (decal + p.Value.X) * pas.X, Y = origine.Y + p.Value.Y * pas.Y });
-        ((IMcShellView)v).SaveViewState();
+        ((IMcShellView)v).SaveViewState(); Rafraichir(v);
         return nouveaux.Count + " icone(s) ajoutee(s) rangee(s)" + (decal > 0 ? ", decalees de " + decal + " colonne(s) pour laisser celles du client" : "") + " ; " + (nb - nouveaux.Count) + " du client laissee(s) en place";
     }
 }

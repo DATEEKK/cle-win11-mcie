@@ -184,6 +184,7 @@ Resultat 'Icones du bureau sans doublon' @(& {
     . ([scriptblock]::Create(($arbre.FindAll({ param($x) $x -is [Management.Automation.Language.AssignmentStatementAst] -and $x.Left.Extent.Text -eq '$Global:McieIconesSysteme' }, $true) | Select-Object -First 1).Extent.Text))
     function Write-McieLog { }
     function Get-McieReg { param($Chemin, $Nom) $registre[$Nom] }
+    function Set-McieReg { param($Chemin, $Nom, $Valeur) $registre[$Nom] = $Valeur }
     function Get-McieAnswers { @{ MODE = $mode } }
     # Raccourci simule : cle, vivant et programme ecrits dans le fichier
     function Get-McieCibleRaccourci([string]$Chemin) { $c = [IO.File]::ReadAllText($Chemin).Split("`t"); [pscustomobject]@{ Cle = $c[0]; Vivant = $c[1] -eq '1'; Exe = $c[2] } }
@@ -227,17 +228,19 @@ Resultat 'Icones du bureau sans doublon' @(& {
                      else { '3 retirees, puis 0 ; Public : Excel.lnk, Outlook.lnk ; bureau : Ce PC.lnk, Compta 1.lnk, Compta 2.lnk, Excel.lnk, Google Chrome.lnk, Mes documents.lnk ; signales : Excel (x2)' }
             if ($lu -ne $voulu) { "mise a niveau$(if ($sansReleve) { ' sans releve' }) : $lu (attendu : $voulu)" }
         }
-        # 3. Bureau deplace dans OneDrive : ses raccourcis sont aussi sur ses autres PC, c'est celui du bureau Public qui part
-        $mode = ''; Remove-Item $bureau, $public -Recurse -Force -ErrorAction SilentlyContinue
+        # 3. Bureau deplace dans OneDrive : ses raccourcis sont aussi sur ses autres PC, c'est celui du bureau Public qui part ; son raccourci
+        # vers Ce PC reste, l'icone Ce PC de Windows est masquee
+        $mode = ''; Remove-Item $bureau, $public -Recurse -Force -ErrorAction SilentlyContinue; $registre = @{ '{20D04FE0-3AEA-1069-A2D8-08002B30309D}' = 0 }
         $nuage = Join-Path (Join-Path $essai 'OneDrive') 'Bureau'
-        & $poser $nuage 'Excel.lnk' $excel; & $poser $public 'Excel.lnk' $excel; & $poser $public 'Word.lnk' 'word|'
-        [void](Remove-McieDoublonsBureau $nuage $public)
-        $lu = "Public : $(& $reste $public) ; OneDrive : $(& $reste $nuage)"
-        if ($lu -ne 'Public : Word.lnk ; OneDrive : Excel.lnk') { "bureau dans OneDrive : $lu" }
+        & $poser $nuage 'Excel.lnk' $excel; & $poser $nuage 'Ce PC.lnk' $cePC; & $poser $public 'Excel.lnk' $excel; & $poser $public 'Word.lnk' 'word|'
+        $n = Remove-McieDoublonsBureau $nuage $public; $n2 = Remove-McieDoublonsBureau $nuage $public
+        $lu = "$n, puis $n2 ; Public : $(& $reste $public) ; OneDrive : $(& $reste $nuage) ; icone Ce PC de Windows : $($registre['{20D04FE0-3AEA-1069-A2D8-08002B30309D}'])"
+        if ($lu -ne '2, puis 0 ; Public : Word.lnk ; OneDrive : Ce PC.lnk, Excel.lnk ; icone Ce PC de Windows : 1') { "bureau dans OneDrive : $lu" }
         # 4. Sous Windows, de vrais raccourcis : meme programme sous deux noms, Explorateur ouvert sur Ce PC, programme d'un ancien PC, dossier
         if ($env:WINDIR -and (Test-Path "$env:WINDIR\notepad.exe")) {
             foreach ($n in 'Get-McieCibleRaccourci', 'Get-McieCibleMsi') { . $charger $n }
             Remove-Item $bureau, $public -Recurse -Force -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force $bureau, $public | Out-Null
+            $registre = @{ '{20D04FE0-3AEA-1069-A2D8-08002B30309D}' = 0 }
             $wsh = New-Object -ComObject WScript.Shell
             foreach ($r in @(@($public, 'Bloc-notes', "$env:WINDIR\notepad.exe", ''), @($bureau, 'Notepad', "$env:WINDIR\notepad.exe", ''), @($bureau, 'Ce PC', "$env:WINDIR\explorer.exe", '::{20D04FE0-3AEA-1069-A2D8-08002B30309D}'),
                     @($bureau, 'Ancien', "$env:SystemDrive\Program Files (x86)\MCIE-absent\notepad.exe", ''), @($bureau, 'Dossier', "$env:WINDIR\System32", ''))) {
