@@ -1,0 +1,90 @@
+﻿# Pannes de demarrage provoquees une par une, sur une cle reduite et sur un disque prepare comme par Ask.cmd : une photo de l'ecran pour chacune.
+# Seulement sur la branche d'essai. Rien de Windows n'est publie : captures et textes.
+$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
+$repo = $env:GITHUB_WORKSPACE; $etat = 'D:\etat'; $t0 = [Diagnostics.Stopwatch]::StartNew(); $vm = ''
+New-Item -ItemType Directory -Force $etat, 'D:\vm', 'D:\suivi' | Out-Null
+function Dire($t) { $l = "[{0,4:N0} s] {1}" -f $t0.Elapsed.TotalSeconds, $t; Write-Host $l; Add-Content "$etat\essai.txt" $l -Encoding UTF8 }
+. "$repo\tests\controle\Machine.ps1"
+function Publier {
+    $d = 'D:\pub'; Remove-Item $d -Recurse -Force -ErrorAction SilentlyContinue; New-Item -ItemType Directory $d | Out-Null; Copy-Item "$etat\*" $d
+    $ErrorActionPreference = 'Continue'; Push-Location $d
+    git init -q . 2>&1 | Out-Null; git config user.name essai; git config user.email essai@users.noreply.github.com; git add -A 2>&1 | Out-Null; git commit -q -m 'etat de l''essai' 2>&1 | Out-Null
+    git push -q -f "https://x-access-token:$env:JETON@github.com/$env:GITHUB_REPOSITORY" HEAD:refs/heads/essai-demarrage-ecrans 2>&1 | Out-Null
+    Pop-Location; $ErrorActionPreference = 'Stop'
+}
+function Lettre($Disque) { "$((Get-Partition -DiskNumber $Disque.Number | Where-Object { $_.DriveLetter -and $_.Type -ne 'Reserved' } | Sort-Object Size | Select-Object -Last 1).DriveLetter)" }
+try {
+$cache = 'D:\suivi'; $arbre = [Management.Automation.Language.Parser]::ParseFile("$repo\tools\Creer-Cle.ps1", [ref]$null, [ref]$null)
+foreach ($nom in 'Get-VersionFichier', 'Save-Catalogue', 'Get-AnneeSignature', 'Save-Demarrages', 'Set-Demarrage') { . ([scriptblock]::Create($arbre.Find({ param($x) $x -is [Management.Automation.Language.FunctionDefinitionAst] -and $x.Name -eq $nom }, $true).Extent.Text)) }
+foreach ($nom in 'sys32', 'curl', 'navigateur') { . ([scriptblock]::Create($arbre.Find({ param($x) $x -is [Management.Automation.Language.AssignmentStatementAst] -and "$($x.Left)" -eq "`$$nom" }, $true).Extent.Text)) }
+Save-Catalogue "$cache\products.cab" 60 26300; & "$sys32\expand.exe" "$cache\products.cab" "$cache\products.xml" | Out-Null
+[xml]$x = Get-Content "$cache\products.xml" -Raw
+$f = $x.SelectNodes('//File') | Where-Object { $_.LanguageCode -eq 'fr-fr' -and $_.Architecture -eq 'x64' -and $_.FileName -match 'CLIENTCONSUMER' -and (Get-VersionFichier $_.FileName).Version.Major -le 26300 } | Sort-Object { (Get-VersionFichier $_.FileName).Version } | Select-Object -Last 1
+Dire $f.FileName; $taille = [long]$f.Size; $pas = [long][Math]::Ceiling($taille / 8)
+$pr = 0..7 | ForEach-Object { Start-Process $curl "--silent --fail --location --retry 3 --range $($_ * $pas)-$([Math]::Min($taille, ($_ + 1) * $pas) - 1) --output D:\vm\part$_ $($f.FilePath)" -PassThru -WindowStyle Hidden }; $pr | Wait-Process
+$s = [IO.File]::Create('D:\vm\win.esd'); 0..7 | ForEach-Object { $e = [IO.File]::OpenRead("D:\vm\part$_"); $e.CopyTo($s, 4MB); $e.Close(); Remove-Item "D:\vm\part$_" }; $s.Close(); if ((Get-Item D:\vm\win.esd).Length -ne $taille) { throw 'telechargement incomplet' }
+Dire 'Telecharge'
+$images = Get-WindowsImage -ImagePath D:\vm\win.esd; $pro = ($images | Where-Object ImageName -eq 'Windows 11 Pro').ImageIndex
+
+# --- Disque du PC, prepare comme par Ask.cmd : memes partitions, meme bcdboot. Windows y est pose pendant que la cle se prepare
+New-VHD D:\vm\pc.vhdx -SizeBytes 64GB -Dynamic | Out-Null; $dp = Mount-VHD D:\vm\pc.vhdx -Passthru | Get-Disk
+@("select disk $($dp.Number)", 'clean', 'convert gpt', 'create partition efi size=300', 'format quick fs=fat32 label="System"', 'assign letter=S', 'create partition msr size=16', 'create partition primary', 'shrink minimum=1500',
+  'format quick fs=ntfs label="Windows"', 'assign letter=W', 'create partition primary', 'format quick fs=ntfs label="Recovery"', 'assign letter=R', 'set id="de94bba4-06d1-4d40-a16a-bfd50179d6ac"', 'gpt attributes=0x8000000000000001') | Set-Content D:\vm\dp.txt -Encoding ASCII
+diskpart /s D:\vm\dp.txt | Out-Null; if (-not (Test-Path W:\)) { throw 'disque du PC non prepare' }
+$pose = Start-Process dism.exe "/Apply-Image /ImageFile:D:\vm\win.esd /Index:$pro /ApplyDir:W:\" -PassThru -WindowStyle Hidden; $null = $pose.Handle
+
+# --- Cle reduite : support de Microsoft, boot.wim de l'installeur avec le lanceur MCIE, choix du demarrage comme CREER-CLE
+New-VHD D:\vm\cle.vhdx -SizeBytes 12GB -Dynamic | Out-Null
+$dc = Mount-VHD D:\vm\cle.vhdx -Passthru | Get-Disk; Initialize-Disk -Number $dc.Number -PartitionStyle MBR
+$l = (New-Partition -DiskNumber $dc.Number -UseMaximumSize -IsActive -AssignDriveLetter).DriveLetter; Format-Volume -DriveLetter $l -FileSystem FAT32 -NewFileSystemLabel WIN11_MCIE -Confirm:$false | Out-Null
+$media = 'D:\vm\media'; New-Item -ItemType Directory $media | Out-Null
+Expand-WindowsImage -ImagePath D:\vm\win.esd -Index 1 -ApplyPath $media | Out-Null
+Export-WindowsImage -SourceImagePath D:\vm\win.esd -SourceIndex 3 -DestinationImagePath "$media\sources\boot.wim" -CompressionType fast -Setbootable | Out-Null
+$mount = 'D:\vm\montage'; New-Item -ItemType Directory $mount | Out-Null
+Mount-WindowsImage -ImagePath "$media\sources\boot.wim" -Index 1 -Path $mount | Out-Null
+Copy-Item "$repo\MCIE\WinPE\winpeshl.ini", "$repo\MCIE\WinPE\mcie-boot.cmd" "$mount\Windows\System32" -Force
+Save-Demarrages $media "$mount\Windows\Boot"
+Dismount-WindowsImage -Path $mount -Save | Out-Null
+$Demarrage2023 = $false; Set-Demarrage $media
+Copy-Item "$media\*" "${l}:\" -Recurse -Force
+Dire '--- Fichiers de demarrage de la cle'
+Get-ChildItem "${l}:\efi", "${l}:\boot", "${l}:\bootmgr*" -Recurse -Force -File | ForEach-Object { Dire ('   {0} {1}' -f $_.FullName.Substring(2), $_.Length) }
+Dire '--- BCD UEFI de la cle'; bcdedit /store "${l}:\efi\microsoft\boot\bcd" /enum all /v | Where-Object { $_.Trim() } | ForEach-Object { Dire "   $_" }
+Dismount-VHD D:\vm\cle.vhdx; Dire 'Cle prete'
+$pose.WaitForExit(); Dire "Windows pose sur le disque, code $($pose.ExitCode)"
+W:\Windows\System32\bcdboot.exe W:\Windows /l fr-fr /s S: /f UEFI | ForEach-Object { Dire "   $_" }
+Get-ChildItem S:\ -Recurse -Force -File | Where-Object Extension -in '.efi', '.mui', '' | ForEach-Object { Dire ('   {0} {1}' -f $_.FullName.Substring(2), $_.Length) }
+Dire '--- BCD du disque'; bcdedit /store S:\EFI\Microsoft\Boot\BCD /enum all /v | Where-Object { $_.Trim() } | ForEach-Object { Dire "   $_" }
+Dismount-VHD D:\vm\pc.vhdx; Publier
+
+# --- Les pannes : $l est la lettre de la cle ou de la partition Windows du PC, $d le disque monte
+$cas = @(
+    @{ Nom = 'cle-01-intacte'; De = 'cle'; Faire = { } }
+    @{ Nom = 'cle-02-sans-boot-wim'; De = 'cle'; Faire = { Remove-Item "${l}:\sources\boot.wim" -Force } }
+    @{ Nom = 'cle-03-sans-boot-sdi'; De = 'cle'; Faire = { Remove-Item "${l}:\boot\boot.sdi" -Force } }
+    @{ Nom = 'cle-04-sans-bcd'; De = 'cle'; Faire = { Remove-Item "${l}:\efi\microsoft\boot\bcd" -Force } }
+    @{ Nom = 'cle-05-sans-polices'; De = 'cle'; Faire = { Remove-Item "${l}:\efi\microsoft\boot\fonts", "${l}:\efi\microsoft\boot\resources", "${l}:\boot\fonts", "${l}:\boot\resources" -Recurse -Force -ErrorAction SilentlyContinue; Remove-Item "${l}:\sources\boot.wim" -Force } }
+    @{ Nom = 'cle-06-boot-wim-coupe'; De = 'cle'; Faire = { $s = [IO.File]::Open("${l}:\sources\boot.wim", 'Open'); $s.SetLength($s.Length / 2); $s.Close() } }
+    @{ Nom = 'cle-07-boot-wim-abime'; De = 'cle'; Faire = { $s = [IO.File]::Open("${l}:\sources\boot.wim", 'Open'); $s.Position = 0; $z = New-Object byte[] 1048576; $s.Write($z, 0, $z.Length); $s.Close() } }
+    @{ Nom = 'pc-01-intact'; De = 'pc'; Faire = { } }
+    @{ Nom = 'pc-02-partition-windows-effacee'; De = 'pc'; Faire = { Get-Partition -DiskNumber $d.Number | Where-Object Size -gt 20GB | Remove-Partition -Confirm:$false } }
+    @{ Nom = 'pc-03-windows-vide'; De = 'pc'; Faire = { Format-Volume -DriveLetter $l -FileSystem NTFS -Confirm:$false | Out-Null } }
+    @{ Nom = 'pc-04-sans-winload'; De = 'pc'; Faire = { cmd /c "takeown /f ${l}:\Windows\System32\winload.efi & icacls ${l}:\Windows\System32\winload.efi /grant *S-1-1-0:F & del /f ${l}:\Windows\System32\winload.efi" 2>&1 | Out-Null } }
+    @{ Nom = 'pc-05-sans-bcd'; De = 'pc'; Faire = { $e = Get-Partition -DiskNumber $d.Number | Where-Object Size -eq 300MB; Add-PartitionAccessPath -DiskNumber $d.Number -PartitionNumber $e.PartitionNumber -AccessPath T:\; Remove-Item T:\EFI\Microsoft\Boot\BCD* -Force; Remove-PartitionAccessPath -DiskNumber $d.Number -PartitionNumber $e.PartitionNumber -AccessPath T:\ } }
+)
+for ($i = 0; $i -lt $cas.Count; $i += 4) {
+    $lot = @($cas[$i..([Math]::Min($i + 3, $cas.Count - 1))])
+    foreach ($c in $lot) {
+        $c.Vhd = "D:\vm\$($c.Nom).vhdx"; New-VHD $c.Vhd -Differencing -ParentPath "D:\vm\$($c.De).vhdx" | Out-Null
+        try { $d = Mount-VHD $c.Vhd -Passthru | Get-Disk; Start-Sleep 2; $l = Lettre $d; & $c.Faire } catch { Dire "   $($c.Nom) : $_" } finally { Dismount-VHD $c.Vhd }
+        New-VM -Name $c.Nom -Generation 2 -MemoryStartupBytes 3GB -Path D:\vm -NoVHD | Out-Null; Set-VMMemory $c.Nom -DynamicMemoryEnabled $false; Set-VMProcessor $c.Nom -Count 2
+        Set-VM $c.Nom -CheckpointType Disabled -AutomaticCheckpointsEnabled $false; Add-VMHardDiskDrive -VMName $c.Nom -Path $c.Vhd
+        Set-VMFirmware $c.Nom -BootOrder (Get-VMHardDiskDrive $c.Nom) -EnableSecureBoot Off
+    }
+    foreach ($c in $lot) { Start-VM $c.Nom }
+    foreach ($attente in 15, 20, 30) { Start-Sleep $attente; foreach ($c in $lot) { $vm = $c.Nom; try { [void](Save-Ecran "$etat\$($c.Nom).jpg") } catch { Dire "   capture $($c.Nom) : $_" } } }
+    foreach ($c in $lot) { Dire "$($c.Nom) : vu"; Stop-VM $c.Nom -TurnOff -Force; Remove-VM $c.Nom -Force; Remove-Item $c.Vhd -Force }
+    Publier
+}
+} catch { Dire "ECHEC : $_ $($_.ScriptStackTrace)"; Publier; throw }
+Dire 'Fini'; Publier

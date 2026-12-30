@@ -1,0 +1,20 @@
+# Essai court : a quoi ressemble chaque panne de demarrage de la cle et du disque. Seulement sur la branche d'essai, jamais sur main.
+name: Essai demarrage
+on:
+  push:
+    branches: [essai-demarrage]
+permissions:
+  contents: write
+concurrency:
+  group: essai-demarrage
+  cancel-in-progress: true
+jobs:
+  essai:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - shell: powershell
+        env:
+          JETON: ${{ github.token }}
+        run: .\tests\essai-demarrage\Pannes.ps1
