@@ -345,12 +345,19 @@ function Test-McieOfficeActive {
     if ((Test-McieVbs) -and (Get-McieOspp)) { return (Invoke-McieOspp '/dstatus') -match 'LICENSE STATUS:\s*---LICENSED---' }
     return [bool](Get-McieLicences $McieLicenceOffice | Where-Object LicenseStatus -eq 1)
 }
+# Cle Office 2021 refusee : cause la plus probable, d'apres le code du service de licences (0xC004F050 : cle invalide ; 0xC004F069 : produit de
+# la cle absent du PC, donc cle d'une autre edition que celle installee par office-2021.xml)
+function Add-McieAideCle([string]$Raison) {
+    if ($Raison -match '0xC004F050') { return "$Raison : cle invalide (faute de frappe ?)" }
+    if ($Raison -match '0xC004F069') { return "$Raison : cle d'une autre edition d'Office que Professionnel Plus 2021 (Famille et Etudiant, Famille et Petite Entreprise ?)" }
+    return $Raison
+}
 # -SansActiver : cle seulement posee, Word s'activera une fois le PC connecte (prevu a l'etape 7 sans Internet : answers.ini, seul endroit ou
 # la cle tapee au debut est gardee, est efface a la fin)
 function Set-McieCleOffice([string]$Cle, [switch]$SansActiver) {
-    if (-not (Test-McieVbs) -or -not (Get-McieOspp)) { return Set-McieLicence $McieLicenceOffice $Cle -SansActiver:$SansActiver }
+    if (-not (Test-McieVbs) -or -not (Get-McieOspp)) { return Add-McieAideCle (Set-McieLicence $McieLicenceOffice $Cle -SansActiver:$SansActiver) }
     $r = Invoke-McieOspp "/inpkey:$Cle"
-    if ($r -notmatch 'successful') { return "cle refusee par Office$(if ($r -match '0x[0-9A-Fa-f]{8}') { " ($($Matches[0]))" })" }
+    if ($r -notmatch 'successful') { return Add-McieAideCle "cle refusee par Office$(if ($r -match '0x[0-9A-Fa-f]{8}') { " ($($Matches[0]))" })" }
     if ($SansActiver) { return '' }
     $r = Invoke-McieOspp '/act'
     if (Test-McieOfficeActive) { return '' }
