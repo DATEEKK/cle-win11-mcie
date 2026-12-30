@@ -98,7 +98,10 @@ try {
         $c = Open-DisquePc $disquePc
         try {
             $r = @(Get-ChildItem "${c}:\MCIE\Logs\Rapport*.html" -ErrorAction SilentlyContinue | Sort-Object Name)
-            Dire "   $(Get-Content "${c}:\MCIE\Logs\mcie.log" -Tail 1 -Encoding UTF8 -ErrorAction SilentlyContinue)"
+            $derniere = "$(Get-Content "${c}:\MCIE\Logs\mcie.log" -Tail 1 -Encoding UTF8 -ErrorAction SilentlyContinue)"; Dire "   $derniere"
+            # Office 365 : la connexion au compte Microsoft 365, que fait le technicien dans Word, attend. Passee ici, comme avec le bouton « Passer » :
+            # au redemarrage, l'installation reprend apres cette etape (meme chemin qu'une coupure de courant pendant l'attente)
+            if (-not $r -and $derniere -match 'Compte Microsoft 365 : attente') { Set-Content "${c}:\MCIE\Logs\office365.ini" 'STATUT=PASSE', 'DETAIL=passe par l''essai automatique' -Encoding UTF8; Dire '   connexion Microsoft 365 passee' }
             if ($r -or $lectures -ge 4) {
                 Get-ChildItem "${c}:\MCIE\Logs" -File | Where-Object Length -lt 3MB | ForEach-Object { Copy-Item $_.FullName "$etat\pc-$($_.Name)" }
                 $lu = [pscustomobject]@{
