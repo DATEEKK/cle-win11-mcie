@@ -143,6 +143,9 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 
 ## Mise à niveau
 
+### 30 décembre 2026
+- Rapport : l'Office déjà présent chez le client (laissé tel quel) n'est plus signalé « Microsoft 365 : non trouvé »
+
 ### 27 décembre 2026
 - Mise à niveau plus rapide : mises à jour et réglages du bureau faits pendant qu'Office s'installe
 - Rapport de fin prêt plus vite : dernière recherche de mises à jour en arrière-plan, et contrôle de l'activation immédiat
