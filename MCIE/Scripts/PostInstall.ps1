@@ -381,8 +381,10 @@ if ((Get-Service 'AnyDesk*' -ErrorAction SilentlyContinue) -or (Test-McieInstall
 if (Test-McieAide) { try { Add-Action 'Aide MCIE' $true (Install-McieAide) } catch { Add-Action 'Aide MCIE' $false "$_" } }
 
 # ---------------------------------------------------------------- 5. Office ou LibreOffice (depuis la cle, sans Internet)
-# Mise a niveau : une suite bureautique deja presente n'est jamais remplacee
-if ($surPlace -and (($a.OFFICE -in '365', '2021' -and (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Winword.exe')) -or ($a.OFFICE -eq 'LIBRE' -and (Test-McieInstalle 'LibreOffice \d')))) {
+# Mise a niveau : une suite bureautique deja presente n'est jamais remplacee. Office 32 bits : Windows range son « App Paths » dans WOW6432Node,
+# sans ce second test Office 365 etait installe par-dessus celui du client
+$officeClient = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Winword.exe', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\App Paths\Winword.exe' | Where-Object { Test-Path $_ }).Count
+if ($surPlace -and (($a.OFFICE -in '365', '2021' -and $officeClient) -or ($a.OFFICE -eq 'LIBRE' -and (Test-McieInstalle 'LibreOffice \d')))) {
     Add-Action 'Bureautique' $true 'deja presente sur ce PC, laissee telle quelle'
     $a.OFFICE = 'AUCUNE'
 }
