@@ -86,16 +86,19 @@ $ecranProgression = Start-Process powershell.exe -WindowStyle Hidden -PassThru -
 
 # Reseau rallume des l'arrivee sur le bureau (coupe par Specialize.ps1 pendant l'installation) : meme si
 # la suite echoue, le PC ne reste pas sans reseau. Les mises a jour sont lancees a la fin.
+# A part, 2 minutes au plus : le pilote d'une carte qui ne redemarre pas peut faire attendre Enable-NetAdapter sans fin. Pas fini : refait a l'etape Reseau.
 function Enable-McieReseau {
     if ($surPlace) { return }   # reseau du client : jamais touche
-    Set-NetFirewallProfile -All -DefaultOutboundAction NotConfigured -ErrorAction SilentlyContinue
-    $fichier = Join-Path $McieRoot 'hors-ligne.txt'
-    $noms = @(if (Test-Path $fichier) { Get-Content $fichier | Where-Object { $_ -and -not $_.StartsWith('#') } })
-    # Pas de -Physical : une carte desactivee n'y apparait plus
-    Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Disabled' -and ($_.HardwareInterface -or $noms -contains $_.Name) } |
-        ForEach-Object { Enable-NetAdapter -Name $_.Name -Confirm:$false -ErrorAction SilentlyContinue }
-    foreach ($n in $noms) { Enable-NetAdapter -Name $n -Confirm:$false -ErrorAction SilentlyContinue }
-    Remove-Item $fichier -Force -ErrorAction SilentlyContinue
+    $r = Start-McieAPart -Secondes 120 -Valeurs @{ Fichier = (Join-Path $McieRoot 'hors-ligne.txt') } -Code {
+        Set-NetFirewallProfile -All -DefaultOutboundAction NotConfigured -ErrorAction SilentlyContinue
+        $noms = @(if (Test-Path $Fichier) { Get-Content $Fichier | Where-Object { $_ -and -not $_.StartsWith('#') } })
+        # Pas de -Physical : une carte desactivee n'y apparait plus
+        Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Disabled' -and ($_.HardwareInterface -or $noms -contains $_.Name) } |
+            ForEach-Object { Enable-NetAdapter -Name $_.Name -Confirm:$false -ErrorAction SilentlyContinue }
+        foreach ($n in $noms) { Enable-NetAdapter -Name $n -Confirm:$false -ErrorAction SilentlyContinue }
+        Remove-Item $Fichier -Force -ErrorAction SilentlyContinue
+    }
+    if (-not $r.Fini) { Write-McieLog 'Reseau : une carte n''a pas redemarre en 2 min (pilote), l''installation continue' ERREUR }
 }
 Enable-McieReseau
 function Get-EthernetBranche { @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Up' -and $_.MediaType -eq '802.3' }) }
@@ -126,6 +129,25 @@ function Test-McieALaMain([string]$Nom) {
     if ([int](Read-McieIni $fichierEnCours)[$Nom] -lt 2) { return $false }
     Add-Action $Nom $false "Le PC s'est arrete deux fois pendant son installation : a installer a la main"
     return $true
+}
+# Protection du systeme sur C: (points de restauration), avec la taille de config.ini. A part, 3 minutes au plus : les cliches instantanes (VSS)
+# peuvent attendre sans fin (service occupe, disque lent, pilote de stockage). Pas finie : refaite juste avant le point de restauration.
+function Set-McieProtection([switch]$Dernier) {
+    Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore' 'SystemRestorePointCreationFrequency' 0   # pas de limite d'un point par 24 h
+    $r = Start-McieAPart -Secondes 180 -Valeurs @{ Max = $cfg.PROTECTION_MAX; SurPlace = [int]$surPlace } -Code {
+        Enable-ComputerRestore -Drive 'C:\' -ErrorAction Stop
+        # Mise a niveau : une reserve deja reglee reste (la reduire effacerait des points de restauration ou des sauvegardes)
+        if ($Max -and ($SurPlace -eq '0' -or -not (Get-CimInstance Win32_ShadowStorage -OperationTimeoutSec 60 -ErrorAction SilentlyContinue))) {
+            $t = @(vssadmin.exe Resize ShadowStorage /For=C: /On=C: "/MaxSize=$Max" 2>&1 | ForEach-Object { "$_".Trim() } | Where-Object { $_ })
+            if ($LASTEXITCODE) { "TAILLE|code $LASTEXITCODE : $($t[-1])" }
+        }
+        'FAIT'
+    }
+    $taille = if ($r.Sortie -match '(?m)^TAILLE\|(.*)$') { " ; taille non reglee ($($Matches[1].Trim()))" } else { " (max $($cfg.PROTECTION_MAX))" }
+    if ($r.Fini -and $r.Sortie -match '(?m)^FAIT') { Add-Action 'Protection du systeme' $true "Activee sur C:$taille" }
+    elseif (-not $r.Fini) { Add-Action 'Protection du systeme' $false "Windows n'a pas repondu en 3 min (cliches instantanes occupes) : $(if ($Dernier) { 'a activer a la main (Creer un point de restauration)' } else { 'nouvel essai avant le point de restauration' })" }
+    else { Add-Action 'Protection du systeme' $false "$($r.Sortie -replace '(?s)^.*ERREUR\|')" }
+    return [bool]$r.Fini   # $false : Windows n'a pas repondu a temps
 }
 
 # ---------------------------------------------------------------- 0. Compte administrateur de secours (Pro)
@@ -181,12 +203,15 @@ if (-not $Reprise) {   # ===== Premiere ouverture de session (pas apres un redem
 # LibreOffice, si le PC peut faire les deux a la fois (4 processeurs, 8 Go de memoire, pas de disque dur).
 Remove-Item (Join-Path $McieLogs 'feu-vert.txt'), (Join-Path $McieLogs 'precharge-fait.txt'), (Join-Path $McieLogs 'precharge.txt') -Force -ErrorAction SilentlyContinue
 $precharge = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList "-MTA -NoProfile -ExecutionPolicy Bypass -File `"$PSScriptRoot\Precharger-Maj.ps1`" -Parent $PID"
+# Lu a part, 1 minute au plus : avec certains pilotes RAID (Intel RST, AMD RAID), la lecture des disques par Windows peut attendre sans fin
 $enMemeTemps = $false
-try {
+$r = Start-McieAPart -Secondes 60 -Code {
     $m = Get-CimInstance Win32_ComputerSystem -ErrorAction Stop
     $disqueC = (Get-Partition -DriveLetter C -ErrorAction Stop).DiskNumber
-    $enMemeTemps = $m.NumberOfLogicalProcessors -ge 4 -and $m.TotalPhysicalMemory -ge 7GB -and -not (Get-PhysicalDisk | Where-Object { $_.DeviceId -eq "$disqueC" -and $_.MediaType -eq 'HDD' })
-} catch { Write-McieLog "Memoire et disque du PC non lus : $_" }
+    "PC|$($m.NumberOfLogicalProcessors)|$([long]$m.TotalPhysicalMemory)|$([int][bool](Get-PhysicalDisk | Where-Object { $_.DeviceId -eq "$disqueC" -and $_.MediaType -eq 'HDD' }))"
+}
+if ($r.Sortie -match '(?m)^PC\|(\d+)\|(\d+)\|([01])') { $enMemeTemps = [int]$Matches[1] -ge 4 -and [long]$Matches[2] -ge 7GB -and $Matches[3] -eq '0' }
+else { Write-McieLog "Memoire et disque du PC non lus : $(if ($r.Fini) { $r.Sortie -replace '(?s)^.*ERREUR\|' } else { 'pas de reponse de Windows en 1 min' })" }
 Write-McieLog "Mises a jour pendant l'installation d'Office : $(if ($enMemeTemps) { 'oui' } else { 'non' })"
 
 if (-not $surPlace) {
@@ -298,17 +323,11 @@ try {
 # ---------------------------------------------------------------- 2. Protection du systeme
 Set-McieProgression 2 4 'Protection du système'
 Write-McieLog 'Protection du systeme' ETAPE
-try {
-    Enable-ComputerRestore -Drive 'C:\' -ErrorAction Stop
-    # Mise a niveau : une reserve deja reglee reste (la reduire effacerait des points de restauration ou des sauvegardes)
-    if (-not $surPlace -or -not (Get-CimInstance Win32_ShadowStorage -ErrorAction SilentlyContinue)) { vssadmin Resize ShadowStorage /For=C: /On=C: /MaxSize=$($cfg.PROTECTION_MAX) | Out-Null }
-    Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore' 'SystemRestorePointCreationFrequency' 0
-    Add-Action 'Protection du systeme' $true "Activee sur C: (max $($cfg.PROTECTION_MAX))"
-} catch { Add-Action 'Protection du systeme' $false "$_" }
+[void](Set-McieProtection)
 
 # ---------------------------------------------------------------- 3. Activation Windows
 if ($cfg.CLE_WINDOWS) {
-    $raison = if (Test-McieVbs) { cscript //nologo C:\Windows\System32\slmgr.vbs /ipk $cfg.CLE_WINDOWS | Out-Null; '' } else { Set-McieLicence $McieLicenceWindows $cfg.CLE_WINDOWS -SansActiver }
+    $raison = Invoke-McieLicence 'WindowsCle' $cfg.CLE_WINDOWS
     Add-Action 'Activation Windows' (-not $raison) $(if ($raison) { $raison } else { 'Cle de config.ini installee (activation une fois le reseau rallume)' })
 }
 
@@ -580,10 +599,10 @@ if ($wifi -and -not $Reprise) { Add-Action 'Wi-Fi de l''atelier' $true $(if (Get
 # Cle Office 2021 saisie au debut, sinon celle de config.ini (il faut Internet pour l'activer)
 $cleOffice = if ($a.CLE_OFFICE2021) { $a.CLE_OFFICE2021 } else { $cfg.CLE_OFFICE2021 }
 if ($a.OFFICE -eq '2021' -and $cleOffice -and -not $Reprise) {
-    $raison = if ($enLigne) { Set-McieCleOffice $cleOffice } else { 'pas d''Internet : entrer la cle dans Word, Fichier > Compte' }
+    $raison = if ($enLigne) { Invoke-McieLicence 'OfficeCle' $cleOffice 480 } else { 'pas d''Internet : entrer la cle dans Word, Fichier > Compte' }
     Add-Action 'Cle Office 2021' (-not $raison) $(if ($raison) { $raison } else { 'Entree et activee' })
 }
-if ($enLigne -and $cfg.CLE_WINDOWS -and -not $Reprise) { if (Test-McieVbs) { cscript //nologo C:\Windows\System32\slmgr.vbs /ato | Out-Null } else { [void](Set-McieLicence $McieLicenceWindows '') } }
+if ($enLigne -and $cfg.CLE_WINDOWS -and -not $Reprise) { $raison = Invoke-McieLicence 'WindowsActiver'; if ($raison) { Write-McieLog "Activation de Windows : $raison" } }
 
 # ---------------------------------------------------------------- 8. Mises a jour Windows et pilotes
 # Le rapport n'est fait qu'apres une recherche qui ne trouve plus rien d'important (voir Get-McieMisesAJour dans Common.ps1).
@@ -649,7 +668,9 @@ function Restart-McieInstallation([switch]$Attente) {
     Write-McieLog "Redemarrage pour les mises a jour (tour $tour)"
     Start-Sleep 3
     try { Stop-Transcript | Out-Null } catch { }
-    if ($surPlace) { shutdown.exe /g /f /t 0 } else { Restart-Computer -Force }
+    # shutdown.exe plutot que Restart-Computer, qui passe par WMI : si WMI ne repond plus (apres certaines mises a jour), Restart-Computer echoue ou attend
+    shutdown.exe $(if ($surPlace) { '/g' } else { '/r' }) /f /t 0
+    if ($LASTEXITCODE -and -not $surPlace) { Restart-Computer -Force -ErrorAction SilentlyContinue }
     exit
 }
 # Bitdefender (console GravityZone de l'entreprise) : installe apres les mises a jour, qu'il ralentirait
@@ -683,6 +704,54 @@ function Install-McieBitdefender {
     } catch { Add-Action 'Bitdefender' $false "$_" }
     Remove-Item -LiteralPath $dossier -Recurse -Force -ErrorAction SilentlyContinue
 }
+# Microsoft Defender (definitions et plateforme) : a part, en arriere-plan, 10 minutes au plus. Dans la boucle, une de ses mises a jour a bloque
+# 15 minutes une installation Famille : des que le reseau revient, Defender se met deja a jour tout seul et analyse ce qui vient d'etre installe.
+# D'abord par Windows Update, sinon directement aupres de Microsoft (MpCmdRun). Rien ne l'attend ; pas finie a temps : Windows la termine tout
+# seul ensuite, ce n'est pas une erreur. Jamais desactive : un autre antivirus (Bitdefender) le met lui-meme en veille, il n'y a alors rien a faire.
+function Start-McieDefender {
+    Start-McieAPart -SansAttendre -Secondes 600 -Valeurs @{ Motif = $McieMotifDefender } -Code {
+        $etat = { try { $m = Get-MpComputerStatus -ErrorAction Stop; "$($m.AMRunningMode)|$($m.AntivirusSignatureVersion)|$($m.AMProductVersion)|$([int]$m.AntivirusSignatureAge)" } catch { 'absent|||' } }
+        $avant = & $etat; "AVANT|$avant"
+        if ($avant -notmatch '^Normal') { "VEILLE|$avant"; return }   # remplace par un autre antivirus
+        try {
+            $session = New-Object -ComObject Microsoft.Update.Session; $session.ClientApplicationID = 'MCIE'
+            $trouvees = $session.CreateUpdateSearcher().Search("IsInstalled=0 and IsHidden=0 and Type='Software'")
+            # Definitions d'abord, plateforme ensuite
+            foreach ($u in @(@($trouvees.Updates) | Where-Object { "$(@($_.KBArticleIDs) -join ' ') $($_.Title)" -match $Motif } | Sort-Object { "$(@($_.KBArticleIDs) -join ' ')" -match '4052623' })) {
+                if (-not $u.EulaAccepted) { $u.AcceptEula() }
+                $lot = New-Object -ComObject Microsoft.Update.UpdateColl; [void]$lot.Add($u)
+                if (-not $u.IsDownloaded) { $d = $session.CreateUpdateDownloader(); $d.Updates = $lot; [void]$d.Download() }
+                $i = $session.CreateUpdateInstaller(); $i.Updates = $lot; try { $i.ForceQuiet = $true } catch { }
+                "MAJ|$($i.Install().ResultCode)|$($u.Title)"
+            }
+        } catch { "WU|$_" }
+        # Definitions encore anciennes (Windows Update refuse ou occupe) : directement aupres de Microsoft, comme Defender le fait seul
+        if ([int]"0$((& $etat).Split('|')[3])" -ge 1) {
+            $outil = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'
+            if (Test-Path $outil) { $t = @(& $outil -SignatureUpdate -MMPC 2>&1 | Where-Object { "$_".Trim() }); "MMPC|$LASTEXITCODE|$("$($t[-1])".Trim())" }
+        }
+        "APRES|$(& $etat)"
+    }
+}
+# Attend sa fin $Secondes au plus (-1 : jusqu'a sa limite), l'arrete sinon, et met le resultat dans le rapport, sans erreur : Defender se met a
+# jour tout seul ensuite.
+function Stop-McieDefender($Lance, [int]$Secondes) {
+    if (-not $Lance -or $Lance.Vu) { return }
+    $Lance.Vu = $true
+    $r = Wait-McieAPart $Lance $Secondes
+    $l = @{}; foreach ($x in $r.Sortie -split "`r?`n") { if ($x -match '^(\w+)\|(.*)$') { $l[$Matches[1]] += @($Matches[2]) } }
+    Write-McieLog "Microsoft Defender : $($r.Sortie -replace "`r?`n", ' ; ')"
+    if ($l.VEILLE) { return }   # un autre antivirus le remplace
+    $apres = "$(@($l.APRES)[-1])".Split('|')
+    $faites = @($l.MAJ | Where-Object { $_ -match '^[23]\|' } | ForEach-Object { ($_ -split '\|', 2)[1] })
+    $minutes = [int][Math]::Min([Math]::Ceiling($Lance.Secondes / 60), [Math]::Ceiling(((Get-Date) - $Lance.Limite.AddSeconds(-$Lance.Secondes)).TotalMinutes))   # fenetre PowerShell restee ouverte : sa limite
+    $texte = if ($Lance.Erreur) { "mise a jour non lancee ($($Lance.Erreur)) : Windows la fera tout seul" }
+             elseif (-not $r.Fini) { "mise a jour pas finie en $minutes min, arretee : Windows la termine tout seul" }
+             elseif ($apres.Count -ge 4 -and $apres[1] -and [int]"0$($apres[3])" -lt 1) { "a jour (definitions $($apres[1]), version $($apres[2]))" }
+             else { "pas encore a jour$(if ($apres.Count -ge 4 -and $apres[1]) { " (definitions $($apres[1]))" }) : Windows le fera tout seul des que possible" }
+    if ($faites) { $texte += " ; installees : $($faites -join ' / ')" }
+    Add-Action 'Microsoft Defender' $true $texte
+}
 
 # La premiere partie est finie : a partir d'ici, un PC coupe ou redemarre reprend aux mises a jour, sans refaire les applications
 if (-not $Reprise) { try { Save-McieReprise 0 "$($etat.POWERSHELL)" } catch { Write-McieLog "Reprise automatique indisponible : $_" ERREUR } }
@@ -690,19 +759,23 @@ if (-not $Reprise) { try { Save-McieReprise 0 "$($etat.POWERSHELL)" } catch { Wr
 $finMaj = 88
 $majVerifiees = $false; $majRestantes = @(); $majReposees = @()
 if ($enLigne) {
-    Start-Service wuauserv -ErrorAction SilentlyContinue
+    [void](Start-McieService wuauserv 60)
     # Fin de ce qui a commence en arriere-plan : telechargement, et installation si elle a eu le feu vert
     if (-not $Reprise -and $precharge) {
         if (-not (Test-Path (Join-Path $McieLogs 'feu-vert.txt'))) { Set-McieFeuVert 'oui' }   # tout le reste est installe : il finit, sans nouvelle recherche
         Start-McieEtape 'Mises à jour : téléchargement'
         $limite = (Get-Date).AddMinutes(60); $installe = $false
+        $finRecherche = (Get-Date).AddMinutes(20)   # recherche commencee au debut des logiciels : au-dela, elle est bloquee, la boucle plus bas a son garde-temps
         while (-not $precharge.HasExited -and (Get-Date) -lt $limite) {
             $n, $sur, $quoi, $phase = "$(Get-Content (Join-Path $McieLogs 'precharge.txt') -Encoding UTF8 -ErrorAction SilentlyContinue)" -split ';', 4
             # Jamais arretee en route : son propre garde-temps redemarre le PC si une mise a jour bloque
             if ($phase -and -not $installe) { $installe = $true; $limite = (Get-Date).AddHours(6); Start-McieEtape 'Mises à jour : installation' }
             if ($phase) { $x = 57 + [int](18 * ([int]$n - 1) / [int]$sur); Set-McieProgression $x ($x + 1) "Installation des mises à jour ($n/$sur) : $quoi" }
             elseif ([int]$sur -gt 0) { $x = 45 + [int](12 * ([int]$n - 1) / [int]$sur); Set-McieProgression $x ($x + 1) "Téléchargement des mises à jour ($n/$sur) : $quoi" }
-            else { Set-McieProgression 45 46 'Recherche des mises à jour Windows et des pilotes' }
+            else {
+                Set-McieProgression 45 46 'Recherche des mises à jour Windows et des pilotes'
+                if ((Get-Date) -gt $finRecherche) { Write-McieLog 'Recherche d''avance sans resultat au bout de 20 min : arretee, recherche refaite ici' ERREUR; break }
+            }
             Start-Sleep 3
         }
         if (-not $precharge.HasExited) { Stop-Process -Id $precharge.Id -Force -ErrorAction SilentlyContinue }
@@ -726,8 +799,8 @@ if ($enLigne) {
             Start-McieEtape 'Mises à jour : recherche'
             $toutes = @(Find-McieMaj)
             $tour++
-            # Celles du jour (definitions, outil de suppression) : deux essais au plus, elles ne doivent pas faire tourner la boucle
-            $aFaire = @($toutes | Where-Object { -not $_.Bloquee -and ($_.Importante -or $_.Essais -lt 2) })
+            # Celles du jour (outil de suppression) : deux essais au plus, elles ne doivent pas faire tourner la boucle. Defender : a part (9 bis)
+            $aFaire = @($toutes | Where-Object { -not $_.Bloquee -and -not $_.Defender -and ($_.Importante -or $_.Essais -lt 2) })
             if ($aFaire.Count -eq 0) {
                 # Plus rien a installer. Un redemarrage en attente peut cacher la suite : on redemarre et on recherche encore.
                 if ((New-Object -ComObject Microsoft.Update.SystemInfo).RebootRequired -and $etat.ATTENTE -ne '1') { Restart-McieInstallation -Attente }
@@ -791,7 +864,7 @@ if ($tagGlpi -and $a.CLIENT -eq 'CONTRAT' -and -not (Test-McieInstalle '^GLPI Ag
         $p = Install-McieMsi $msi ("/quiet /norestart /l*v `"$(Join-Path $McieLogs 'glpi-agent.log')`" SERVER=`"$($cfg.GLPI_SERVEUR)`" TAG=`"$tagGlpi`" " +
             'ADDLOCAL="feat_AGENT,feat_NETINV,feat_DEPLOY,feat_COLLECT,feat_WOL" RUNNOW=1 EXECMODE=1 AGENTMONITOR=1 ADD_FIREWALL_EXCEPTION=1 NO_SSL_CHECK=0')
         if ($p.ExitCode -notin 0, 3010) { throw "code $($p.ExitCode) (voir glpi-agent.log)" }
-        Start-Service glpi-agent -ErrorAction SilentlyContinue
+        if (-not (Start-McieService glpi-agent 60)) { Write-McieLog 'Service de l''agent GLPI pas encore demarre au bout d''une minute' }
         Add-Action 'Agent GLPI' $true "installe, TAG $tagGlpi$(if (-not $enLigne) { ' ; pas d''Internet : le PC apparaitra dans GLPI une fois connecte' })"
     } catch { Add-Action 'Agent GLPI' $false "$_" }
 }
@@ -808,23 +881,49 @@ if ($tagGlpi -and $a.CLIENT -ne 'CONTRAT' -and @(Get-Content -LiteralPath $McieE
 # Derniere recherche de mises a jour : un pilote peut n'etre propose qu'une fois celui d'un autre composant en place, ou quelques minutes apres le
 # reste. Elle se fait en arriere-plan pendant le point de restauration et la fenetre PowerShell (elle ne change rien au PC), et sert au 10 bis.
 # 10 secondes d'abord : la recherche de la page Windows Update, lancee plus haut, passe la premiere et celle-ci en voit le resultat.
+# A part (PowerShell sans fenetre) : elle est arretee si elle n'a pas fini a temps, sans jamais bloquer la suite.
 if ($majVerifiees) {
-    $recherche = Start-Job -ArgumentList $PSScriptRoot -ScriptBlock {
-        param($dossier)
-        . "$dossier\Common.ps1"
+    $recherche = Start-McieAPart -Common -SansAttendre -Secondes 21600 -Code {
         Start-Sleep 10
         $s = New-Object -ComObject Microsoft.Update.Session; $s.ClientApplicationID = 'MCIE'
-        $liste = @(Get-McieMisesAJour $s | Select-Object Titre, Bloquee, Importante, Essais, DejaInstallee)
+        $liste = @(Get-McieMisesAJour $s | Select-Object Titre, Bloquee, Importante, Essais, DejaInstallee, Defender)
         @{ Liste = $liste; Facultatifs = "$McieFacultatifs"; Date = (Get-Date).ToString('s') } | ConvertTo-Json -Depth 3 -Compress
     }
 }
 Write-McieLog 'Point de restauration' ETAPE
 Set-McieProgression 93 96 'Création du point de restauration'
 Start-McieEtape 'Point de restauration'
-try {
-    Checkpoint-Computer -Description $cfg.POINT_RESTAURATION -RestorePointType MODIFY_SETTINGS -ErrorAction Stop
-    Add-Action 'Point de restauration' $true $cfg.POINT_RESTAURATION
-} catch { Add-Action 'Point de restauration' $false "$_" }
+# Fait a part, 10 minutes au plus : Windows peut attendre sans fin les cliches instantanes (service VSS occupe ou arrete, disque lent, Defender
+# qui analyse, pilote de stockage). Pas fini a temps : l'installation continue et le rapport le dit ; Windows peut encore le finir seul (relu
+# avant le rapport). PC coupe ou redemarre deux fois pendant cette etape : elle est laissee de cote, la reprise ne bloque jamais ici.
+if ([int](Read-McieIni $fichierEnCours)['Point de restauration'] -ge 2) {
+    Add-Action 'Point de restauration' $false 'Le PC s''est arrete deux fois pendant sa creation : a creer a la main (Panneau de configuration > Recuperation)'
+} elseif (-not @($results | Where-Object { $_.Etape -eq 'Protection du systeme' -and $_.Ok }) -and -not (Set-McieProtection -Dernier)) {
+    # Windows n'a pas repondu non plus pour la protection du systeme : le point de restauration attendrait de meme, 10 minutes pour rien
+    Add-Action 'Point de restauration' $false 'Non cree : Windows ne repondait pas pour la protection du systeme (cliches instantanes) : a creer a la main'
+} else {
+    Set-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore' 'SystemRestorePointCreationFrequency' 0   # sinon un seul point par 24 h, sans erreur
+    Set-McieEnCours 'Point de restauration'
+    $l = Start-McieAPart -SansAttendre -Secondes 600 -Valeurs @{ Description = $cfg.POINT_RESTAURATION } -Code {
+        # Un seul point par 24 h malgre le reglage (strategie de l'entreprise...) : Windows ne cree rien et le dit seulement par un avertissement
+        Checkpoint-Computer -Description $Description -RestorePointType MODIFY_SETTINGS -ErrorAction Stop -WarningAction SilentlyContinue -WarningVariable avis
+        if ($avis) { "NON|$($avis[-1])" } else { 'FAIT' }
+    }
+    do {   # l'ecran montre que Windows y travaille encore
+        $r = Wait-McieAPart $l 5 -Laisser
+        $min = [Math]::Floor(($l.Secondes - ($l.Limite - (Get-Date)).TotalSeconds) / 60)
+        if (-not $r.Fini -and $min -ge 1) { Set-McieProgression 93 96 "Création du point de restauration (depuis $min min, 10 min au plus)" }
+    } while (-not $r.Fini -and $l.P -and (Get-Date) -lt $l.Limite)
+    if (-not $r.Fini) { $r = Wait-McieAPart $l 0 }   # pas fini a temps : arrete
+    Set-McieEnCours 'Point de restauration' -Fini
+    if ($r.Fini -and $r.Sortie -match '(?m)^FAIT') { Add-Action 'Point de restauration' $true $cfg.POINT_RESTAURATION }
+    elseif ($r.Sortie -match '(?m)^NON\|(.*)$') { Add-Action 'Point de restauration' $false "Non cree par Windows : $($Matches[1].Trim())" }
+    elseif (-not $r.Fini) { Add-Action 'Point de restauration' $false 'Windows ne l''a pas termine en 10 min (cliches instantanes occupes) : a creer a la main s''il manque' }
+    else { Add-Action 'Point de restauration' $false "$($r.Sortie -replace '(?s)^.*ERREUR\|')" }
+}
+# ---------------------------------------------------------------- 9 bis. Microsoft Defender, en arriere-plan (apres le point de restauration)
+# Bitdefender vient d'etre installe : il met Defender en veille, sa mise a jour ne servirait a rien et se ferait en meme temps que son demarrage
+$defender = if ($enLigne -and -not (Test-McieInstalle $motifBitdefender)) { Start-McieDefender }
 
 # ---------------------------------------------------------------- 10. Fenetre PowerShell administrateur pour le technicien
 # Seulement si la case a ete cochee au debut. Vide, sur toutes les editions. L'installation attend qu'elle soit fermee, puis fait la verification et le rapport.
@@ -847,19 +946,20 @@ if ($a.POWERSHELL -eq 'OUI' -and $etat.POWERSHELL -ne 'fait') {
 if ($majVerifiees) {
     Set-McieProgression 96 96 'Dernière recherche de mises à jour et de pilotes'
     Start-McieEtape 'Mises à jour : dernière recherche'
-    $utiles = { -not $_.Bloquee -and ($_.Importante -or $_.Essais -lt 2) }
+    $utiles = { -not $_.Bloquee -and -not $_.Defender -and ($_.Importante -or $_.Essais -lt 2) }   # Defender : a part (9 bis)
     $fond = $null
     try {
-        if (-not (Wait-Job $recherche -Timeout 240)) { throw 'pas finie au bout de 4 minutes' }
-        $fond = Receive-Job $recherche -ErrorAction Stop | Where-Object { "$_" -like '{*' } | Select-Object -Last 1 | ConvertFrom-Json
+        $r = Wait-McieAPart $recherche 240
+        if (-not $r.Fini) { throw 'pas finie au bout de 4 minutes' }
+        $fond = @($r.Sortie -split "`r?`n" | Where-Object { "$_" -like '{*' })[-1] | ConvertFrom-Json
     } catch { Write-McieLog "Derniere recherche en arriere-plan : $_" }
-    Remove-Job $recherche -Force -ErrorAction SilentlyContinue
     $rien = $fond -and $fond.Facultatifs -eq 'oui' -and -not @($fond.Liste | Where-Object $utiles)
     try {
         for ($i = 1; $i -le 3; $i++) {
             $toutes = @(if ($rien) { $fond.Liste } else { Find-McieMaj })
             $aFaire = @($toutes | Where-Object $utiles)
             if (-not $aFaire) { break }
+            Stop-McieDefender $defender -1   # Windows n'installe qu'une mise a jour a la fois
             $r = Install-McieListe $aFaire 96 96
             Add-Action 'Mises a jour Windows et pilotes (derniere recherche)' ($r.Echecs.Count -eq 0) ("{0} installee(s) sur {1} : {2}" -f $r.Installees, $aFaire.Count, (@($aFaire | ForEach-Object Titre) -join ' / '))
             if ($r.Redemarrage) { Restart-McieInstallation }
@@ -919,14 +1019,18 @@ if ($surPlace) {
 }
 # Raccourci Edge recree par une mise a jour d'Edge pendant les mises a jour
 if (-not $surPlace) { Remove-Item 'C:\Users\Public\Desktop\Microsoft Edge.lnk', (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Microsoft Edge.lnk') -Force -ErrorAction SilentlyContinue }
-# Applications Windows revenues pendant l'installation : Office 365 ramene le nouvel Outlook
+# Applications Windows revenues pendant l'installation : Office 365 ramene le nouvel Outlook. A part, 5 minutes au plus : le service des
+# applications attend la fin de ce que le Microsoft Store installe ou met a jour au meme moment. Ce qui reste est dans le rapport.
 if (-not $surPlace) {
-    foreach ($p in @(Get-AppxPackage -AllUsers -ErrorAction SilentlyContinue | Where-Object { $McieAppsRetirees -contains $_.Name })) {
-        try {
-            Get-AppxProvisionedPackage -Online | Where-Object DisplayName -eq $p.Name | Remove-AppxProvisionedPackage -Online -AllUsers -ErrorAction Stop | Out-Null
-            Remove-AppxPackage -AllUsers -Package $p.PackageFullName -ErrorAction Stop; Write-McieLog "Retire de nouveau : $($p.Name)"
-        } catch { Write-McieLog "Retrait $($p.Name) : $_" ERREUR }
+    $r = Start-McieAPart -Common -Secondes 300 -Code {
+        foreach ($p in @(Get-AppxPackage -AllUsers -ErrorAction SilentlyContinue | Where-Object { $McieAppsRetirees -contains $_.Name })) {
+            try {
+                Get-AppxProvisionedPackage -Online | Where-Object DisplayName -eq $p.Name | Remove-AppxProvisionedPackage -Online -AllUsers -ErrorAction Stop | Out-Null
+                Remove-AppxPackage -AllUsers -Package $p.PackageFullName -ErrorAction Stop; Write-McieLog "Retire de nouveau : $($p.Name)"
+            } catch { Write-McieLog "Retrait $($p.Name) : $_" ERREUR }
+        }
     }
+    if (-not $r.Fini) { Write-McieLog 'Retrait des applications Windows revenues : arrete au bout de 5 min (Windows occupe)' ERREUR }
 }
 # Options de performances et mise en veille
 Set-McieEffets
@@ -973,6 +1077,13 @@ $results | Export-Csv $actionsCsv -NoTypeInformation -Encoding UTF8
 
 # ---------------------------------------------------------------- 12. Verification + rapport (a la toute fin)
 Write-McieLog 'Verification finale' ETAPE
+if ($defender -and -not $defender.Vu) { Set-McieProgression 97 98 'Fin de la mise à jour de Microsoft Defender'; Stop-McieDefender $defender 120 }
+# Point de restauration pas fini a temps : Windows a pu le terminer depuis
+if (@($results | Where-Object Etape -eq 'Point de restauration')[-1].Detail -like '*pas termine en*') {
+    $lecture = Get-McieRestaurations 60
+    if (@($lecture.Points | Where-Object Description -eq $cfg.POINT_RESTAURATION)) { Add-Action 'Point de restauration' $true "$($cfg.POINT_RESTAURATION) (termine par Windows apres le delai)" }
+}
+$results | Export-Csv $actionsCsv -NoTypeInformation -Encoding UTF8   # Defender et point de restauration ci-dessus : lus par Verify.ps1
 if ($enLigne) { Set-McieProgression 97 98 'Lecture de l''identifiant AnyDesk'; [void](Get-McieAnyDesk 90) }
 Set-McieProgression 98 99 'Vérification finale'
 Start-McieEtape '#FIN'

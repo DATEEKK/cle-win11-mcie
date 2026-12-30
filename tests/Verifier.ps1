@@ -69,6 +69,7 @@ Resultat 'Version du logiciel' @(
 Resultat 'Tri des mises a jour' @(
     $arbre = [Management.Automation.Language.Parser]::ParseFile((Join-Path $repo ('MCIE\Scripts\Common.ps1' -replace '\\', [IO.Path]::DirectorySeparatorChar)), [ref]$null, [ref]$null)
     . ([scriptblock]::Create(($arbre.FindAll({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Get-McieMisesAJour' }, $true) | Select-Object -First 1).Extent.Text))
+    . ([scriptblock]::Create(($arbre.FindAll({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and "$($n.Left)" -eq '$Global:McieMotifDefender' }, $true) | Select-Object -First 1).Extent.Text))
     function Write-McieLog { }
     function Get-McieConfig { @{ WINDOWS_NOM = '26H2' } }; function Get-McieReg { '26H2' }
     $essaisFaits = @{ 'f' = 3; 'g' = 3; 'g-ok' = 3 }
@@ -86,8 +87,9 @@ Resultat 'Tri des mises a jour' @(
         (& $maj 'm' 1 '2026-12 .NET Framework 4.8.1 pour Windows 11, version 26H2 et Windows 11, version 27H2 (KB5000005)' '5000005' $false))
     $chercheur = [pscustomobject]@{} | Add-Member ScriptMethod Search { param($c) [pscustomobject]@{ ResultCode = 2; Updates = $(if ($c -match 'Optional') { @() } else { $proposees }) } } -PassThru
     $r = Get-McieMisesAJour ([pscustomobject]@{} | Add-Member ScriptMethod CreateUpdateSearcher { $chercheur } -PassThru)
-    $lu = @{}; foreach ($x in $r) { $lu[$x.Id] = "$(if ($x.Bloquee) { 'laissee' } else { 'a installer' })$(if (-not $x.Importante) { ', du jour' })$(if ($x.DejaInstallee) { ', deja installee' })" }
-    $voulu = @{ a = 'a installer'; b = 'a installer'; c = 'a installer'; d = 'a installer'; e = 'a installer, du jour'; f = 'laissee'; g = 'laissee, deja installee'; h = 'laissee'; i = $null; j = $null; k = 'a installer'; l = 'a installer'; m = 'a installer' }
+    # Defender (definitions et plateforme) : jamais dans la boucle des mises a jour, a part avec une limite de temps, et sans bloquer le rapport
+    $lu = @{}; foreach ($x in $r) { $lu[$x.Id] = "$(if ($x.Defender) { 'Defender a part' } elseif ($x.Bloquee) { 'laissee' } else { 'a installer' })$(if (-not $x.Importante -and -not $x.Defender) { ', du jour' } elseif ($x.Importante -and $x.Defender) { ', importante' })$(if ($x.DejaInstallee) { ', deja installee' })" }
+    $voulu = @{ a = 'a installer'; b = 'a installer'; c = 'Defender a part'; d = 'a installer'; e = 'Defender a part'; f = 'laissee'; g = 'laissee, deja installee'; h = 'laissee'; i = $null; j = $null; k = 'a installer'; l = 'a installer'; m = 'a installer' }
     foreach ($k in $voulu.Keys | Sort-Object) { if ($lu[$k] -ne $voulu[$k]) { "$(($proposees | Where-Object { $_.Identity.UpdateID -eq $k }).Title) : $($lu[$k]) au lieu de $($voulu[$k])" } }
 )
 # Une seule version de Windows validee, dans config.ini : la creation des cles, les PC et le logiciel la lisent la
@@ -107,6 +109,58 @@ Resultat 'Rien de ce que Windows retire' @(foreach ($f in $fichiers | Where-Obje
         $nom = "$($a.GetCommandName())"
         if ($nom -eq 'Invoke-WebRequest' -and -not @($a.CommandElements | Where-Object { $_ -is [Management.Automation.Language.CommandParameterAst] -and $_.ParameterName -eq 'UseBasicParsing' })) { "$($f.Name) ligne $($a.Extent.StartLineNumber) : Invoke-WebRequest sans -UseBasicParsing" }
         if ($nom -match '^(wmic|bitsadmin|dsget)(\.exe)?$|^Get-WmiObject$') { "$($f.Name) ligne $($a.Extent.StartLineNumber) : $nom n'existe plus partout" }
+    }
+})
+# Commandes de Windows qui peuvent attendre sans fin (point de restauration et cliches instantanes, disques derriere certains pilotes RAID, travail
+# en arriere-plan) : jamais directement dans les scripts du PC, seulement dans un PowerShell a part arrete au bout d'un temps (Start-McieAPart)
+Resultat 'Rien qui attend sans limite' @(foreach ($f in $fichiers | Where-Object { $_.Extension -eq '.ps1' -and $_.FullName -match '[\\/]MCIE[\\/]Scripts[\\/]' }) {
+    $arbre = [Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$null, [ref]$null)
+    foreach ($a in $arbre.FindAll({ param($x) $x -is [Management.Automation.Language.CommandAst] }, $true)) {
+        $nom = "$($a.GetCommandName())"
+        if ($f.Name -eq 'Specialize.ps1' -and $nom -eq 'Remove-AppxProvisionedPackage') { continue }   # avant la premiere session : ni Store, ni autre travail sur les applications
+        if ($nom -notmatch '^(Checkpoint-Computer|Enable-ComputerRestore|Disable-ComputerRestore|Get-ComputerRestorePoint|vssadmin(\.exe)?|Update-MpSignature|Get-MpComputerStatus|Start-Job|Wait-Job|Receive-Job|Remove-Job|Stop-Job|Start-Service|Restart-Service|Get-PhysicalDisk|Get-Disk|Get-Partition|Get-Volume|Get-AppxPackage|Remove-AppxPackage|Remove-AppxProvisionedPackage)$') { continue }
+        $p = $a.Parent; $aPart = $false
+        while ($p -and -not $aPart) { $aPart = $p -is [Management.Automation.Language.ScriptBlockExpressionAst] -and $p.Parent -is [Management.Automation.Language.CommandAst] -and $p.Parent.GetCommandName() -eq 'Start-McieAPart'; $p = $p.Parent }
+        if (-not $aPart) { "$($f.Name) ligne $($a.Extent.StartLineNumber) : $nom en direct (peut attendre sans fin : Start-McieAPart)" }
+    }
+    # Lecture WMI : toujours avec une limite de temps (-OperationTimeoutSec) ou a part
+    foreach ($a in $arbre.FindAll({ param($x) $x -is [Management.Automation.Language.CommandAst] -and "$($x.GetCommandName())" -in 'Get-CimInstance', 'Invoke-CimMethod' }, $true)) {
+        $p = $a.Parent; $aPart = $false
+        while ($p -and -not $aPart) { $aPart = $p -is [Management.Automation.Language.ScriptBlockExpressionAst] -and $p.Parent -is [Management.Automation.Language.CommandAst] -and $p.Parent.GetCommandName() -eq 'Start-McieAPart'; $p = $p.Parent }
+        if (-not $aPart -and -not @($a.CommandElements | Where-Object { $_ -is [Management.Automation.Language.CommandParameterAst] -and $_.ParameterName -eq 'OperationTimeoutSec' })) { "$($f.Name) ligne $($a.Extent.StartLineNumber) : $($a.GetCommandName()) sans -OperationTimeoutSec" }
+    }
+})
+# Ce PowerShell a part : sa sortie est rendue, et il est arrete (avec ce qu'il a lance) une fois son temps passe, sans attendre plus
+Resultat 'Commande arretee au bout de son temps' @(& {
+    $arbre = [Management.Automation.Language.Parser]::ParseFile((Join-Path $repo ('MCIE\Scripts\Common.ps1' -replace '\\', [IO.Path]::DirectorySeparatorChar)), [ref]$null, [ref]$null)
+    foreach ($nom in 'Start-McieAPart', 'Wait-McieAPart') { . ([scriptblock]::Create(($arbre.FindAll({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $nom }, $true) | Select-Object -First 1).Extent.Text)) }
+    function Write-McieLog { }
+    $chrono = [Diagnostics.Stopwatch]::StartNew()
+    $r = Start-McieAPart "'debut'; `$Nom; Start-Sleep 60; 'fin'" 5 @{ Nom = "l'essai ‘é’" }
+    if ($r.Fini -or $r.Sortie -ne "debut`r`nl'essai ‘é’" -or $chrono.Elapsed.TotalSeconds -gt 30) { "bloque : fini $($r.Fini), sortie [$($r.Sortie)], $([int]$chrono.Elapsed.TotalSeconds) s" }
+    $r = Start-McieAPart "'ok'; throw 'panne'" 60
+    if (-not $r.Fini -or $r.Code -ne 1 -or $r.Sortie -notmatch '(?s)^ok.*ERREUR\|panne$') { "erreur : fini $($r.Fini), code $($r.Code), sortie [$($r.Sortie)]" }
+    # Pas lancee du tout (antivirus, dossier en lecture seule) : une erreur, pas un delai depasse
+    $r = Wait-McieAPart @{ P = $null; Erreur = 'refuse'; Sortie = 'absent.txt'; Script = 'absent.ps1'; Limite = (Get-Date).AddSeconds(5); Secondes = 5 } 5 -Laisser
+    if (-not $r.Fini -or $r.Code -ne 1 -or $r.Sortie -ne 'ERREUR|refuse') { "pas lancee : fini $($r.Fini), code $($r.Code), sortie [$($r.Sortie)]" }
+})
+# Mises a jour de Defender : jamais dans la boucle ni dans l'installation d'avance (elle a bloque 15 minutes une installation), seulement a part
+Resultat 'Defender a part des mises a jour' @(foreach ($n in 'PostInstall.ps1', 'Precharger-Maj.ps1') {
+    $arbre = [Management.Automation.Language.Parser]::ParseFile((Join-Path $repo ("MCIE\Scripts\$n" -replace '\\', [IO.Path]::DirectorySeparatorChar)), [ref]$null, [ref]$null)
+    foreach ($b in $arbre.FindAll({ param($x) $x -is [Management.Automation.Language.ScriptBlockExpressionAst] -and $x.Extent.Text -match '-not \$_\.Bloquee' }, $true)) {
+        if ($b.Extent.Text -notmatch '-not \$_\.Defender') { "$n ligne $($b.Extent.StartLineNumber) : tri des mises a jour sans -not `$_.Defender" }
+    }
+})
+# Lignes du rapport ajoutees a la fin (Defender, point de restauration termine par Windows) : enregistrees avant que Verify.ps1 lise actions.csv
+Resultat 'Rapport complet a la fin' @(& {
+    $arbre = [Management.Automation.Language.Parser]::ParseFile((Join-Path $repo ('MCIE\Scripts\PostInstall.ps1' -replace '\\', [IO.Path]::DirectorySeparatorChar)), [ref]$null, [ref]$null)
+    $notent = @('Add-Action') + @($arbre.FindAll({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Body.Extent.Text -match '\bAdd-Action\b' }, $true) | ForEach-Object Name)
+    $appels = @($arbre.FindAll({ param($n) $n -is [Management.Automation.Language.CommandAst] }, $false) | Where-Object { $p = $_.Parent; while ($p -and $p -isnot [Management.Automation.Language.FunctionDefinitionAst]) { $p = $p.Parent }; -not $p })
+    $verify = @($appels | Where-Object { $_.InvocationOperator -eq 'Ampersand' -and $_.CommandElements[0].Extent.Text -match 'Verify\.ps1' })[-1]
+    if (-not $verify) { 'appel de Verify.ps1 introuvable'; return }
+    $enregistre = @($appels | Where-Object { $_.GetCommandName() -eq 'Export-Csv' -and $_.Extent.StartOffset -lt $verify.Extent.StartOffset })[-1]
+    foreach ($a in $appels | Where-Object { $notent -contains $_.GetCommandName() -and $_.Extent.StartOffset -gt $enregistre.Extent.StartOffset -and $_.Extent.StartOffset -lt $verify.Extent.StartOffset }) {
+        "PostInstall.ps1 ligne $($a.Extent.StartLineNumber) : $($a.GetCommandName()) apres le dernier Export-Csv, absent du rapport"
     }
 })
 # Installation d'une mise a jour refusee parce que Windows en installe deja une autre (0x80240016) : on attend son tour, sans compter un

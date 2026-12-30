@@ -159,12 +159,13 @@ function Clear-McieSecrets([bool]$MiseANiveau) {
         Remove-ItemProperty -Path $wl -Name 'DefaultPassword', 'AutoLogonCount' -ErrorAction SilentlyContinue
     }
     Remove-Item (Join-Path $McieRoot 'answers.ini') -Force -ErrorAction SilentlyContinue
+    Remove-Item (Join-Path $PSScriptRoot 'mcie-apart-*.ps1'), (Join-Path ([IO.Path]::GetTempPath()) 'mcie-apart-*.ps1') -Force -ErrorAction SilentlyContinue   # commandes lancees a part (Start-McieAPart) : une cle de licence peut y etre
     $cfgPc = Join-Path $McieRoot 'config.ini'
     if (Test-Path $cfgPc) { (Get-Content $cfgPc) -replace '^MDP_ADMIN2=.*', 'MDP_ADMIN2=' -replace '^LIEN_BITDEFENDER=.+', 'LIEN_BITDEFENDER=retire' -replace '^(WIFI_MDP|GLPI_SERVEUR|CLE_WINDOWS|CLE_OFFICE2021)=.*', '$1=' | Set-Content $cfgPc -Encoding UTF8 }
 }
 # Autre antivirus que celui de Windows et que Bitdefender, d'apres le Centre de securite ('' s'il n'y en a pas) : deux antivirus se genent
 function Get-McieAutreAntivirus {
-    @(Get-CimInstance -Namespace 'root\SecurityCenter2' -ClassName AntiVirusProduct -ErrorAction SilentlyContinue | ForEach-Object { "$($_.displayName)" } |
+    @(Get-CimInstance -Namespace 'root\SecurityCenter2' -ClassName AntiVirusProduct -OperationTimeoutSec 60 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.displayName)" } |
         Where-Object { $_ -and $_ -notmatch 'Windows Defender|Microsoft Defender|Bitdefender Endpoint Security' } | Select-Object -Unique) -join ', '   # un Bitdefender grand public compte comme un autre antivirus
 }
 
@@ -324,20 +325,20 @@ function Invoke-McieOspp([string]$Option) {
 $Global:McieLicenceWindows = '55c92734-d682-4d71-983e-d6ec3f16059f'
 $Global:McieLicenceOffice = '0ff1ce15-a989-479d-af46-f275c6370663'
 function Test-McieVbs { (Test-Path "$env:SystemRoot\System32\cscript.exe") -and (Test-Path "$env:SystemRoot\System32\vbscript.dll") }
-function Get-McieLicences([string]$Application) { @(Get-CimInstance SoftwareLicensingProduct -Filter "ApplicationID='$Application' AND PartialProductKey IS NOT NULL" -ErrorAction SilentlyContinue) }
+function Get-McieLicences([string]$Application) { @(Get-CimInstance SoftwareLicensingProduct -Filter "ApplicationID='$Application' AND PartialProductKey IS NOT NULL" -OperationTimeoutSec 120 -ErrorAction SilentlyContinue) }
 # Rend '' si c'est fait, sinon la raison. -Cle vide : activation seulement.
 function Set-McieLicence([string]$Application, [string]$Cle, [switch]$SansActiver) {
     $code = { param($e) $n = try { $e.Exception.ErrorData.CimInstanceProperties['error_Code'].Value } catch { }; if (-not $n) { $n = $e.Exception.StatusCode }; if ($n) { ' (0x{0:X8})' -f [uint32]$n } }
     if ($Cle) {
         try {
-            $service = Get-CimInstance SoftwareLicensingService -ErrorAction Stop
-            [void](Invoke-CimMethod -InputObject $service -MethodName InstallProductKey -Arguments @{ ProductKey = $Cle } -ErrorAction Stop)
-            [void](Invoke-CimMethod -InputObject $service -MethodName RefreshLicenseStatus -ErrorAction SilentlyContinue)
+            $service = Get-CimInstance SoftwareLicensingService -OperationTimeoutSec 120 -ErrorAction Stop
+            [void](Invoke-CimMethod -InputObject $service -MethodName InstallProductKey -Arguments @{ ProductKey = $Cle } -OperationTimeoutSec 120 -ErrorAction Stop)
+            [void](Invoke-CimMethod -InputObject $service -MethodName RefreshLicenseStatus -OperationTimeoutSec 120 -ErrorAction SilentlyContinue)
         } catch { return "cle refusee$(& $code $_)" }
     }
     if ($SansActiver) { return '' }
     $detail = ''
-    foreach ($p in Get-McieLicences $Application) { if ($p.LicenseStatus -ne 1) { try { [void](Invoke-CimMethod -InputObject $p -MethodName Activate -ErrorAction Stop) } catch { $detail = & $code $_ } } }
+    foreach ($p in Get-McieLicences $Application) { if ($p.LicenseStatus -ne 1) { try { [void](Invoke-CimMethod -InputObject $p -MethodName Activate -OperationTimeoutSec 180 -ErrorAction Stop) } catch { $detail = & $code $_ } } }
     if (Get-McieLicences $Application | Where-Object LicenseStatus -eq 1) { return '' }
     return "activation a terminer$detail"
 }
@@ -352,6 +353,22 @@ function Set-McieCleOffice([string]$Cle) {
     $r = Invoke-McieOspp '/act'
     if (Test-McieOfficeActive) { return '' }
     return "cle acceptee, activation a terminer dans Word$(if ($r -match '0x[0-9A-Fa-f]{8}') { " ($($Matches[0]))" })"
+}
+# Cle et activation de Windows ou d'Office 2021, faites a part : le service de licences de Windows peut ne plus repondre (slmgr.vbs, ospp.vbs et
+# ses fonctions attendent alors sans fin). Rend '' si c'est fait, sinon la raison.
+function Invoke-McieLicence([ValidateSet('WindowsCle', 'WindowsActiver', 'OfficeCle')][string]$Quoi, [string]$Cle, [int]$Secondes = 180) {
+    $r = Start-McieAPart -Common -Secondes $Secondes -Valeurs @{ Quoi = $Quoi; Cle = $Cle } -Code {
+        $slmgr = "$env:SystemRoot\System32\slmgr.vbs"
+        $raison = switch ($Quoi) {
+            'WindowsCle' { if (Test-McieVbs) { cscript.exe //nologo $slmgr /ipk $Cle | Out-Null; '' } else { Set-McieLicence $McieLicenceWindows $Cle -SansActiver } }
+            'WindowsActiver' { if (Test-McieVbs) { cscript.exe //nologo $slmgr /ato | Out-Null; '' } else { Set-McieLicence $McieLicenceWindows '' } }
+            'OfficeCle' { Set-McieCleOffice $Cle }
+        }
+        "RAISON|$raison"
+    }
+    if ($r.Sortie -match '(?m)^RAISON\|(.*)$') { return $Matches[1].Trim() }
+    if (-not $r.Fini) { return "pas de reponse du service de licences de Windows en $([Math]::Ceiling($Secondes / 60)) min" }
+    return "$($r.Sortie -replace '(?s)^.*ERREUR\|')"
 }
 
 # Lance Interface.ps1 a part et rend sa reponse : @{ Ok; Detail }. Arrete au bout de $Secondes, quoi qu'il arrive.
@@ -563,7 +580,7 @@ function Add-McieWifi($Cfg) {
     } else { '<authEncryption><authentication>open</authentication><encryption>none</encryption><useOneX>false</useOneX></authEncryption>' }
     $f = Join-Path $env:TEMP "mcie-$([guid]::NewGuid().ToString('N')).xml"
     try {
-        Start-Service WlanSvc -ErrorAction SilentlyContinue
+        [void](Start-McieService WlanSvc)
         [IO.File]::WriteAllText($f, "<?xml version=`"1.0`"?><WLANProfile xmlns=`"http://www.microsoft.com/networking/WLAN/profile/v1`"><name>$nom</name>" +
             "<SSIDConfig><SSID><hex>$hexa</hex><name>$nom</name></SSID></SSIDConfig><connectionType>ESS</connectionType><connectionMode>auto</connectionMode>" +
             "<MSM><security>$securite</security></MSM></WLANProfile>")
@@ -616,13 +633,80 @@ function Wait-McieInstalleur($Lance) {
     $famille = @{ [int]$p.Id = $true }
     while ($chrono.Elapsed.TotalMinutes -lt $Minutes) {
         $enfants = 0
-        foreach ($x in @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Sort-Object CreationDate)) {
+        foreach ($x in @(Get-CimInstance Win32_Process -OperationTimeoutSec 30 -ErrorAction SilentlyContinue | Sort-Object CreationDate)) {
             if ($x.ProcessId -ne $p.Id -and $x.CreationDate -ge $debut -and $famille[[int]$x.ParentProcessId]) { $famille[[int]$x.ProcessId] = $true; $enfants++ }
         }
         if ($p.HasExited -and $enfants -eq 0) { break }
         [void]$p.WaitForExit(1000); if ($p.HasExited) { Start-Sleep 1 }
     }
     return [pscustomobject]@{ ExitCode = $(if ($p.HasExited) { $p.ExitCode } else { "absent, encore en cours apres $Minutes min" }) }
+}
+
+# Commande de Windows qui peut attendre sans fin (point de restauration et cliches instantanes, disques derriere certains pilotes RAID, Defender,
+# applications Windows, service qui ne demarre pas...) : lancee dans un PowerShell a part, sans fenetre, et arretee avec ce qu'elle a lance au bout
+# de $Secondes. L'installation continue toujours. $Valeurs : variables donnees a la commande (texte). -Common : fonctions de Common.ps1 chargees.
+# Rend @{ Fini ; Code ; Sortie } : Fini = $false si elle a ete arretee ; Sortie = ce qu'elle a affiche (ce qui a eu le temps de s'afficher).
+# -SansAttendre : rend la main tout de suite, Wait-McieAPart attend (ou regarde) plus tard.
+function Start-McieAPart([string]$Code, [int]$Secondes = 300, [hashtable]$Valeurs = @{}, [switch]$Common, [switch]$SansAttendre) {
+    # A cote des scripts de la cle (comme Interface.ps1) : un script cache lance depuis le dossier temporaire peut inquieter un antivirus (Bitdefender)
+    $dossier = if ($PSScriptRoot -and (Test-Path -LiteralPath $PSScriptRoot)) { $PSScriptRoot } else { [IO.Path]::GetTempPath() }
+    $base = Join-Path $dossier "mcie-apart-$([guid]::NewGuid().ToString('N'))"; $sortie = "$base.txt"
+    $texte = @('$ErrorActionPreference = ''Continue''; $ProgressPreference = ''SilentlyContinue''')
+    if ($Common) { $texte += ". '$("$PSScriptRoot\Common.ps1" -replace "['\u2018\u2019\u201A\u201B]", '$0$0')' *>`$null" }
+    foreach ($k in $Valeurs.Keys) { $texte += "`$$k = '$("$($Valeurs[$k])" -replace "['\u2018\u2019\u201A\u201B]", '$0$0')'" }
+    $texte += "`$McieSortieAPart = '$($sortie -replace "['\u2018\u2019\u201A\u201B]", '$0$0')'", '$McieCodeAPart = 0',
+        'try { & {', $Code, '} *>&1 | ForEach-Object { [IO.File]::AppendAllText($McieSortieAPart, "$_`r`n", [Text.Encoding]::UTF8) } }',
+        'catch { $McieCodeAPart = 1; [IO.File]::AppendAllText($McieSortieAPart, "ERREUR|$_`r`n", [Text.Encoding]::UTF8) }', 'exit $McieCodeAPart'
+    $exe = Join-Path $PSHOME 'powershell.exe'; if (-not (Test-Path $exe)) { $exe = (Get-Process -Id $PID).Path }   # (essais hors Windows : pwsh)
+    # Script dans un fichier (avec marque UTF-8 pour les accents) : une longue ligne de commande peut etre coupee par Windows
+    $h = @{ FilePath = $exe; PassThru = $true; ErrorAction = 'Stop'; ArgumentList = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$base.ps1`"" }
+    if ($env:OS -eq 'Windows_NT') { $h.WindowStyle = 'Hidden' }
+    $lance = @{ Sortie = $sortie; Script = "$base.ps1"; Limite = (Get-Date).AddSeconds($Secondes); Secondes = $Secondes; P = $null; Erreur = '' }
+    try {
+        [IO.File]::WriteAllText("$base.ps1", ($texte -join "`r`n"), (New-Object Text.UTF8Encoding $true))
+        $lance.P = Start-Process @h; $null = $lance.P.Handle   # sans cela, PowerShell 5.1 ne donne pas le code de fin
+    } catch { $lance.Erreur = "$_" }
+    if ($SansAttendre) { return $lance }
+    return Wait-McieAPart $lance
+}
+# Attend la fin, au plus jusqu'a la limite donnee au lancement ($Secondes : moins longtemps ; 0 = tout de suite). Pas finie : arretee, sauf avec
+# -Laisser (elle continue, Fini = $false, et pourra etre attendue de nouveau).
+function Wait-McieAPart($Lance, [int]$Secondes = -1, [switch]$Laisser) {
+    $p = $Lance.P; $fini = $false; $arrete = -not $p
+    if ($p) {
+        $reste = [int][Math]::Max(0, ($Lance.Limite - (Get-Date)).TotalMilliseconds)
+        if ($Secondes -ge 0) { $reste = [Math]::Min($reste, 1000 * $Secondes) }
+        try { $fini = $p.WaitForExit($reste) } catch { $fini = $true }
+        if (-not $fini -and -not $Laisser) {
+            $arrete = $true
+            if ($env:OS -eq 'Windows_NT') { try { & "$env:SystemRoot\System32\taskkill.exe" /PID $p.Id /T /F 2>&1 | Out-Null } catch { } }
+            try { $p.Kill(); [void]$p.WaitForExit(5000) } catch { }
+            Write-McieLog "Arrete au bout de $([int]((Get-Date) - $Lance.Limite).TotalSeconds + $Lance.Secondes) s (Windows ne repondait pas) : $(@(Get-Content -LiteralPath $Lance.Sortie -Encoding UTF8 -ErrorAction SilentlyContinue)[-1])"
+        }
+    }
+    $texte = "$(Get-Content -LiteralPath $Lance.Sortie -Raw -Encoding UTF8 -ErrorAction SilentlyContinue)".Trim()
+    if ($fini -or $arrete) { Remove-Item -LiteralPath $Lance.Sortie, $Lance.Script -Force -ErrorAction SilentlyContinue }
+    # Pas lancee du tout : une erreur (finie, code 1), pas un delai depasse
+    if ($Lance.Erreur) { Write-McieLog "Commande a part non lancee : $($Lance.Erreur)" ERREUR; return [pscustomobject]@{ Fini = $true; Code = 1; Sortie = "ERREUR|$($Lance.Erreur)" } }
+    return [pscustomobject]@{ Fini = $fini; Code = $(if ($fini) { try { $p.ExitCode } catch { $null } } else { $null }); Sortie = $texte }
+}
+# Demarre un service et l'attend $Secondes au plus. Start-Service attend sans fin un service qui reste « en cours de demarrage ». Rend $true s'il tourne.
+function Start-McieService([string]$Nom, [int]$Secondes = 30) {
+    try {
+        $s = Get-Service -Name $Nom -ErrorAction Stop
+        if ($s.Status -eq 'Stopped') { $s.Start() }
+        $s.WaitForStatus('Running', [TimeSpan]::FromSeconds($Secondes))
+        return $true
+    } catch { return $false }
+}
+# Points de restauration de Windows : @{ Lu ; Points (Description, Date) }. A part : la lecture attend tant qu'un point est en cours de creation.
+function Get-McieRestaurations([int]$Secondes = 120) {
+    $r = Start-McieAPart -Secondes $Secondes -Code {
+        foreach ($p in @(Get-ComputerRestorePoint -ErrorAction SilentlyContinue)) { "POINT|$($p.ConvertToDateTime($p.CreationTime).ToString('dd/MM/yyyy HH:mm'))|$($p.Description)" }
+        'LU'
+    }
+    [pscustomobject]@{ Lu = $r.Fini -and $r.Sortie -match '(?m)^LU\s*$'
+        Points = @(foreach ($l in $r.Sortie -split "`r?`n") { if ($l -match '^POINT\|([^|]*)\|(.*)$') { [pscustomobject]@{ Date = $Matches[1]; Description = $Matches[2].Trim() } } }) }
 }
 
 # Outil "Aide MCIE" : formulaire de demande d'aide, sur les PC des cles Pro (pas Famille), avec ses raccourcis (bureau et menu Demarrer).
@@ -705,15 +789,17 @@ public static class McieAssoc {
 
 # Mises a jour a faire : logiciels Windows (cumulatives, securite, .NET, nouvelle version de Windows) et tous les pilotes,
 # meme "facultatifs" (page Mises a jour facultatives de Windows Update). Pas les preversions (BrowseOnly). Les pilotes graphiques passent en premier (resolution de l'ecran).
-# Importante = compte pour le feu vert du rapport ; les definitions antivirus (2267602) et l'outil de suppression de logiciels
-# malveillants (890830) reviennent chaque jour, ils sont installes mais ne bloquent pas le rapport. La plateforme de Defender (4052623) et
-# celle de Securite Windows (5007651) n'en font pas partie : elles arrivent souvent a la deuxieme recherche et restaient dans Windows Update.
+# Importante = compte pour le feu vert du rapport ; l'outil de suppression de logiciels malveillants (890830) revient chaque jour, il est installe
+# mais ne bloque pas le rapport. La plateforme de Securite Windows (5007651) en fait partie : elle arrive souvent a la deuxieme recherche.
+# Defender = definitions (2267602) et plateforme (4052623) de Microsoft Defender : jamais installees dans la boucle des mises a jour (l'une d'elles
+# a bloque 15 minutes une installation Famille), mais a part, en arriere-plan et avec une limite de temps (Update-McieDefender, PostInstall.ps1).
 # Bloquee = deja essayee 3 fois sans disparaitre de la liste (DejaInstallee : Windows dit pourtant l'avoir installee) : signalee dans le
 # rapport au lieu de tourner en boucle. Un logiciel qui poserait une question a l'ecran n'est pas essaye non plus ; pour un pilote, Windows
 # met cette mention sur presque tous ceux d'Intel et d'AMD pour le chipset alors qu'ils s'installent sans rien demander.
 # Une version de Windows plus recente que celle validee par MCIE (WINDOWS_NOM de config.ini) n'est pas installee non plus : le PC sort avec la version
 # essayee, et Windows Update proposera l'autre au client plus tard.
 $Global:McieEssaisMaj = Join-Path $McieLogs 'maj-essais.txt'
+$Global:McieMotifDefender = '\b(KB)?(2267602|4052623)\b|Defender Antivirus'
 function Get-McieMisesAJour($Session) {
     $nomMax = "$((Get-McieConfig).WINDOWS_NOM)"
     $nomPc = "$(Get-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' 'DisplayVersion')"
@@ -742,9 +828,10 @@ function Get-McieMisesAJour($Session) {
         $versions = @(if (-not $pilote -and $nomMax) { [regex]::Matches("$($u.Title)", '(?i)Windows 1\d,? version (\d\dH\d)') | ForEach-Object { $_.Groups[1].Value.ToUpper() } })
         if ($versions -and -not ($versions | Where-Object { $_ -le $nomMax })) { Write-McieLog "Laissee a Windows Update (version pas encore validee par MCIE, $nomMax au plus) : $($u.Title)"; continue }
         $quotidienne = -not $pilote -and "$(@($u.KBArticleIDs) -join ' ') $($u.Title)" -match '\b(KB)?(2267602|890830)\b'
+        $defender = -not $pilote -and "$(@($u.KBArticleIDs) -join ' ') $($u.Title)" -match $McieMotifDefender
         $classe = if ($pilote) { "$($u.DriverClass)" } else { '' }
         [pscustomobject]@{
-            Maj = $u; Id = "$($u.Identity.UpdateID)"; Titre = "$($u.Title)"; Pilote = $pilote; Importante = -not $quotidienne
+            Maj = $u; Id = "$($u.Identity.UpdateID)"; Titre = "$($u.Title)"; Pilote = $pilote; Importante = -not ($quotidienne -or $defender); Defender = $defender
             Bloquee = ([int]$essais["$($u.Identity.UpdateID)"] -ge 3) -or (-not $pilote -and $u.InstallationBehavior.CanRequestUserInput)
             DejaInstallee = [int]$essais["$($u.Identity.UpdateID)-ok"] -ge 1; Essais = [int]$essais["$($u.Identity.UpdateID)"]
             Taille = [Math]::Max(1.0, [double]$u.MaxDownloadSize)

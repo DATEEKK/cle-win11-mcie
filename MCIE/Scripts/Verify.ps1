@@ -20,7 +20,7 @@ function Check-Eq($Categorie, $Nom, $Attendu, $Constate) {
 }
 
 # ------------------------------------------------------------ Systeme
-$os = Get-CimInstance Win32_OperatingSystem
+$os = Get-CimInstance Win32_OperatingSystem -OperationTimeoutSec 60
 $edition = if ($cfg.EDITION -eq 'Famille') { 'Famille' } else { 'Pro' }
 # Mise a niveau : l'edition de Windows reste celle du PC, quel que soit le profil (Pro, Contrat ou Particulier)
 $editionWin = if (-not $surPlace) { $edition } elseif ($a.EDITION_WINDOWS -eq 'Core') { 'Famille' } else { 'Pro' }
@@ -30,7 +30,7 @@ $validee = [int]"0$($cfg.WINDOWS_MAX)"
 if ($validee -and [int]$os.BuildNumber -gt $validee) { Check 'Systeme' 'Version' 'ATTENTION' "$($cfg.WINDOWS_NOM) au plus (validee par MCIE)" "$($os.Version) (build $($os.BuildNumber)), plus recente" }
 else { Check 'Systeme' 'Version' 'OK' '' "$($os.Version) (build $($os.BuildNumber))" }
 # Seulement Windows et l'etat demande : lire toutes les licences en detail prenait plus de 20 secondes une fois Office installe
-$lic = Get-CimInstance -Query "SELECT ID, Name, LicenseStatus FROM SoftwareLicensingProduct WHERE ApplicationID='$McieLicenceWindows' AND PartialProductKey IS NOT NULL" | Where-Object Name -like 'Windows*' | Select-Object -First 1
+$lic = Get-CimInstance -Query "SELECT ID, Name, LicenseStatus FROM SoftwareLicensingProduct WHERE ApplicationID='$McieLicenceWindows' AND PartialProductKey IS NOT NULL" -OperationTimeoutSec 120 | Where-Object Name -like 'Windows*' | Select-Object -First 1
 $licTxt = @{ 0 = 'Sans licence'; 1 = 'Active'; 2 = 'Periode de grace'; 3 = 'Grace supplementaire'; 4 = 'Non authentique'; 5 = 'Notification'; 6 = 'Grace etendue' }[[int]$lic.LicenseStatus]
 Check 'Systeme' 'Activation Windows' ($(if ($lic.LicenseStatus -eq 1) { 'OK' } else { 'ATTENTION' })) 'Active' $licTxt
 $expectedPc = "$($a.NOMPC)".ToUpper()
@@ -122,7 +122,7 @@ Check-Eq 'Securite' 'Assistance a distance desactivee' 0 (Get-McieReg 'HKLM:\SYS
 
 Check-Eq 'Securite' 'Smart App Control desactive' 0 (Get-McieReg 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy' 'VerifiedAndReputablePolicyState')
 Check-Eq 'Securite' 'Chiffrement automatique du disque desactive' 1 (Get-McieReg 'HKLM:\SYSTEM\CurrentControlSet\Control\BitLocker' 'PreventDeviceEncryption')
-$volume = Get-CimInstance -Namespace 'root\cimv2\Security\MicrosoftVolumeEncryption' -ClassName Win32_EncryptableVolume -Filter "DriveLetter='C:'" -ErrorAction SilentlyContinue
+$volume = Get-CimInstance -Namespace 'root\cimv2\Security\MicrosoftVolumeEncryption' -ClassName Win32_EncryptableVolume -Filter "DriveLetter='C:'" -OperationTimeoutSec 60 -ErrorAction SilentlyContinue
 if ($volume -and -not $surPlace) { Check 'Securite' 'Disque C: non chiffre' ($(if ([int]$volume.ConversionStatus -eq 0) { 'OK' } else { 'ATTENTION' })) 'Non chiffre' ($(if ([int]$volume.ConversionStatus -eq 0) { 'Non chiffre' } else { 'Chiffre par BitLocker (a la main ou par Windows)' })) }
 Check-Eq 'Securite' 'SmartScreen Windows desactive' 0 (Get-McieReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' 'EnableSmartScreen')
 $uac = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'
@@ -169,17 +169,26 @@ if (-not $surPlace -or $edition -eq 'Famille') {
 if (-not $surPlace) {
 $edgeLnk = Test-Path 'C:\Users\Public\Desktop\Microsoft Edge.lnk'
 Check 'Windows' 'Raccourci Edge sur le bureau' ($(if ($edgeLnk) { 'ATTENTION' } else { 'OK' })) 'Absent' ($(if ($edgeLnk) { 'Present' } else { 'Absent' }))
-$restantes = @(Get-AppxPackage -AllUsers -ErrorAction SilentlyContinue | Where-Object { $McieAppsRetirees -contains $_.Name } | ForEach-Object Name | Sort-Object -Unique)
-Check 'Windows' 'Applications Windows retirees' ($(if ($restantes.Count -eq 0) { 'OK' } else { 'ATTENTION' })) 'Aucune restante' ($(if ($restantes.Count -eq 0) { 'Aucune restante' } else { $restantes -join ', ' }))
+# Lu a part, 2 minutes au plus : le service des applications peut faire attendre pendant que le Microsoft Store installe ou met a jour
+$lectureApps = Start-McieAPart -Secondes 120 -Valeurs @{ Noms = $McieAppsRetirees -join ',' } -Code { Get-AppxPackage -AllUsers -ErrorAction SilentlyContinue | Where-Object { ($Noms -split ',') -contains $_.Name } | ForEach-Object { "APP|$($_.Name)" }; 'LU' }
+$restantes = @([regex]::Matches("$($lectureApps.Sortie)", '(?m)^APP\|(.+?)\s*$') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+if ($lectureApps.Sortie -notmatch '(?m)^LU') { Check 'Windows' 'Applications Windows retirees' 'ATTENTION' 'Aucune restante' 'Non lu (Windows occupe)' }
+else { Check 'Windows' 'Applications Windows retirees' ($(if ($restantes.Count -eq 0) { 'OK' } else { 'ATTENTION' })) 'Aucune restante' ($(if ($restantes.Count -eq 0) { 'Aucune restante' } else { $restantes -join ', ' })) }
 }
 
 # ------------------------------------------------------------ Sauvegarde
-$points = @(Get-ComputerRestorePoint -ErrorAction SilentlyContinue)
+# Lu a part, avec une limite de temps : Windows peut faire attendre sans fin la lecture des points et des cliches instantanes (VSS occupe)
+$lecture = Get-McieRestaurations 120
+$points = @($lecture.Points)
 $rp = $points | Where-Object Description -eq $cfg.POINT_RESTAURATION | Select-Object -Last 1
-Check 'Sauvegarde' 'Protection du systeme sur C:' ($(if ($points) { 'OK' } else { 'ERREUR' })) 'Activee' ($(if ($points) { 'Activee' } else { 'Aucun point / desactivee' }))
-$storage = (vssadmin list shadowstorage /for=C: 2>$null | Select-String 'Maximum|maximal') -join ' '
-Check 'Sauvegarde' 'Espace max points de restauration' ($(if ($storage) { 'OK' } else { 'ATTENTION' })) $cfg.PROTECTION_MAX ($storage.Trim())
-Check 'Sauvegarde' 'Point de restauration final' ($(if ($rp) { 'OK' } else { 'ERREUR' })) $cfg.POINT_RESTAURATION ($(if ($rp) { "Cree le $($rp.ConvertToDateTime($rp.CreationTime).ToString('dd/MM/yyyy HH:mm'))" } else { 'Absent' }))
+if (-not $lecture.Lu) { Check 'Sauvegarde' 'Protection du systeme sur C:' 'ATTENTION' 'Activee' 'Pas de reponse de Windows en 2 min (cliches instantanes occupes) : verifier dans Creer un point de restauration' }
+else { Check 'Sauvegarde' 'Protection du systeme sur C:' ($(if ($points) { 'OK' } else { 'ERREUR' })) 'Activee' ($(if ($points) { 'Activee' } else { 'Aucun point / desactivee' })) }
+# Points non lus a temps : les cliches instantanes ne repondent pas, leur taille non plus (une minute de gagnee)
+$storage = if ($lecture.Lu) { (Start-McieAPart -Secondes 60 -Code { vssadmin.exe list shadowstorage /for=C: 2>$null | Select-String 'Maximum|maximal' }).Sortie -replace '\s+', ' ' } else { '' }
+Check 'Sauvegarde' 'Espace max points de restauration' ($(if ($storage) { 'OK' } else { 'ATTENTION' })) $cfg.PROTECTION_MAX ($(if ($lecture.Lu) { $storage.Trim() } else { 'Non lu (Windows occupe)' }))
+# Pas cree a temps pendant l'installation : la raison notee par PostInstall.ps1
+$raisonRp = "$(@(if (Test-Path (Join-Path $McieLogs 'actions.csv')) { Import-Csv (Join-Path $McieLogs 'actions.csv') | Where-Object Etape -eq 'Point de restauration' })[-1].Detail)"
+Check 'Sauvegarde' 'Point de restauration final' ($(if ($rp) { 'OK' } elseif (-not $lecture.Lu) { 'ATTENTION' } else { 'ERREUR' })) $cfg.POINT_RESTAURATION ($(if ($rp) { "Cree le $($rp.Date)" } elseif (-not $lecture.Lu) { 'Non lu (Windows occupe)' } elseif ($raisonRp -and $raisonRp -ne $cfg.POINT_RESTAURATION) { "Absent : $raisonRp" } else { 'Absent' }))
 
 # ------------------------------------------------------------ Applications
 $installed = @(Get-McieInstalles)
@@ -276,9 +285,9 @@ Check 'Mises a jour' 'Windows et pilotes' ($(if (-not $majOk -or $majEtat.RESTAN
     ($(if (-not $majOk) { 'Non verifie jusqu''au bout' } elseif ($majEtat.RESTANTES) { "Refusees par Windows : $($majEtat.RESTANTES)" } elseif ($majEtat.REPOSEES) { "Installees, mais Windows les propose encore : $($majEtat.REPOSEES)" } else { "Aucune restante (recherche du $($majEtat.DATE))" }))
 $facultatifs = $majOk -and $majEtat.FACULTATIFS -eq 'oui'
 Check 'Mises a jour' 'Pilotes facultatifs' ($(if ($facultatifs) { 'OK' } else { 'ATTENTION' })) 'Tous installes' ($(if ($facultatifs) { 'Verifies par la derniere recherche' } else { 'Non verifies : Parametres > Windows Update > Options avancees > Mises a jour facultatives' }))
-$sansPilote = @(Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode=28' -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Name) ($($_.DeviceID))" })
+$sansPilote = @(Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode=28' -OperationTimeoutSec 60 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Name) ($($_.DeviceID))" })
 Check 'Mises a jour' 'Materiel sans pilote' ($(if ($sansPilote) { 'ATTENTION' } else { 'OK' })) 'Aucun' ($(if ($sansPilote) { $sansPilote -join ', ' } else { 'Aucun' }))
-$cartes = @(Get-CimInstance Win32_VideoController)
+$cartes = @(Get-CimInstance Win32_VideoController -OperationTimeoutSec 60)
 $base = @($cartes | Where-Object { $_.Name -match 'Microsoft Basic Display|Carte vid.o de base|Affichage de base' })
 $res = $cartes | Where-Object CurrentHorizontalResolution | Select-Object -First 1
 Check 'Mises a jour' 'Pilote graphique' ($(if ($base) { 'ERREUR' } else { 'OK' })) 'Pilote du constructeur' "$(@($cartes | ForEach-Object Name) -join ', ') - $($res.CurrentHorizontalResolution) x $($res.CurrentVerticalResolution)"
@@ -336,7 +345,7 @@ li.OK{color:#bbb} li.ERREUR{color:#ff6b6b}
 <header><img src="data:image/jpeg;base64,$logoB64" alt="MCIE"><div>
 <h1>$(if ($surPlace) { "Rapport de mise &agrave; niveau vers Windows 11 $editionWin" } else { "Rapport d'installation Windows 11 $edition" })</h1>
 <div class="meta">PC : <b>$env:COMPUTERNAME</b> &middot; Utilisateur : <b>$(& $enc $a.UTILISATEUR)</b> $(if ($edition -eq 'Pro') { "&middot; Client : <b>$($nomClient[$clientVoulu])</b>" }) &middot; $($date.ToString('dd/MM/yyyy HH:mm'))<br>
-$(& $enc $os.Caption) $($os.Version) $(if ($surPlace) { "&middot; Avant : $(& $enc $a.WINDOWS_AVANT)" }) &middot; N&deg; de serie : $((Get-CimInstance Win32_BIOS).SerialNumber) &middot; $((Get-CimInstance Win32_ComputerSystem).Manufacturer) $((Get-CimInstance Win32_ComputerSystem).Model)</div>
+$(& $enc $os.Caption) $($os.Version) $(if ($surPlace) { "&middot; Avant : $(& $enc $a.WINDOWS_AVANT)" }) &middot; N&deg; de serie : $((Get-CimInstance Win32_BIOS -OperationTimeoutSec 60).SerialNumber) &middot; $((Get-CimInstance Win32_ComputerSystem -OperationTimeoutSec 60).Manufacturer) $((Get-CimInstance Win32_ComputerSystem -OperationTimeoutSec 60).Model)</div>
 </div></header>
 <div class="verdict $(if ($err -eq 0) {'v-ok'} else {'v-ko'})">$verdict &mdash; $ok OK, $warn attention, $err erreur(s)</div>
 <div class="anydesk">$(& $enc $ligneAnyDesk)</div>

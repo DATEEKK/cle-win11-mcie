@@ -4,7 +4,7 @@
 # Charge par PostInstall.ps1, une fois Internet disponible.
 $catalogueMs = 'https://www.catalog.update.microsoft.com'
 
-function Get-McieSansPilote { @(Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode=28' -ErrorAction SilentlyContinue) }
+function Get-McieSansPilote { @(Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode=28' -OperationTimeoutSec 60 -ErrorAction SilentlyContinue) }
 # Identifiants a chercher, du plus precis au plus general. Ceux d'une simple famille (CC_, Class_, marque seule) trouveraient n'importe quoi.
 function Get-McieIdentifiants($Materiel) {
     $motif = '^(PCI\\VEN_\w{4}&DEV_\w{4}|USB\\VID_\w{4}&PID_\w{4}|HDAUDIO\\FUNC_\w\w&VEN_\w{4}&DEV_\w{4}|INTELAUDIO\\FUNC_\w\w&VEN_\w{4}&DEV_\w{4}|ACPI\\VEN_\w{3,4}&DEV_\w{4}|ACPI\\[A-Z]{3,4}[0-9A-F]{4}$)'
