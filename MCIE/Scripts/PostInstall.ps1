@@ -485,7 +485,7 @@ elseif ($a.OFFICE -in '365', '2021' -and -not (Test-McieALaMain "Office $($a.OFF
 }
 # Raccourcis des applications bureautiques sur le bureau (Office n'en cree pas)
 $menu = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs'
-$voulus = if ($a.OFFICE -eq 'LIBRE') { 'LibreOffice Writer', 'LibreOffice Calc', 'LibreOffice Impress' } else { 'Word', 'Excel', 'PowerPoint', 'Outlook', 'Outlook (classic)' }
+$voulus = if ($a.OFFICE -eq 'LIBRE') { 'LibreOffice Writer', 'LibreOffice Calc', 'LibreOffice Impress' } else { 'Word', 'Excel', 'PowerPoint', 'Outlook', 'Outlook (classic)', 'Outlook (classique)' }   # Office 365 en francais : « Outlook (classique) »
 if ($surPlace -and $a.OFFICE -notin '365', '2021', 'LIBRE') { $voulus = @() }
 Get-ChildItem $menu -Recurse -Filter *.lnk -ErrorAction SilentlyContinue | Where-Object { $voulus -contains $_.BaseName } |
     ForEach-Object { Copy-Item -LiteralPath $_.FullName 'C:\Users\Public\Desktop' -Force -ErrorAction SilentlyContinue }
@@ -493,7 +493,15 @@ Get-ChildItem $menu -Recurse -Filter *.lnk -ErrorAction SilentlyContinue | Where
 if (-not ($a.OFFICE -in '365', '2021' -and @($results | Where-Object { $_.Etape -eq "Office $($a.OFFICE)" -and -not $_.Ok }))) {
     Remove-Item (Join-Path $McieRoot 'Office\Office'), (Join-Path $McieRoot 'Office\installation.xml') -Recurse -Force -ErrorAction SilentlyContinue
 } elseif (Test-Path (Join-Path $McieRoot 'Office\Office\Data')) {
-    try { $doc.Configuration.Add.Product.RemoveAttribute('PIDKEY'); $doc.Save((Join-Path $McieRoot 'Office\installation.xml')) } catch { }   # la cle ne reste pas sur le PC
+    # La cle ne reste pas sur le PC. Office laisse de cote apres deux coupures ($doc absent) : fichier relu depuis le disque, ou refait sans cle
+    try {
+        $xmlOffice = Join-Path $McieRoot 'Office\installation.xml'
+        if (-not $doc) {
+            [xml]$doc = Get-Content -LiteralPath $(if (Test-Path $xmlOffice) { $xmlOffice } else { Join-Path $McieRoot "Office\office-$($a.OFFICE).xml" }) -Raw
+            $doc.Configuration.Add.SetAttribute('SourcePath', (Join-Path $McieRoot 'Office'))
+        }
+        $doc.Configuration.Add.Product.RemoveAttribute('PIDKEY'); $doc.Save($xmlOffice)
+    } catch { Remove-Item -LiteralPath (Join-Path $McieRoot 'Office\installation.xml') -Force -ErrorAction SilentlyContinue }
     Set-Content -LiteralPath (Join-Path $McieRoot 'Office\Installer-Office.cmd') -Encoding ASCII -Value '@echo off', 'cd /d "%~dp0"', 'echo Installation d''Office, patientez...', 'setup.exe /configure installation.xml', 'pause'
     Add-Action 'Office a refaire' $false "Double-cliquer sur $McieRoot\Office\Installer-Office.cmd"
 }
