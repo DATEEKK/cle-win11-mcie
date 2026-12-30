@@ -45,6 +45,10 @@ if ($lic.LicenseStatus -ne 1) {
     }
 }
 Check 'Systeme' 'Activation Windows' ($(if ($lic.LicenseStatus -eq 1) { 'OK' } else { 'ATTENTION' })) 'Active' $licTxt
+# UUID du PC (SMBIOS, celui du BIOS de la carte mere : demande de Val, 30/12). Pas celui envoye a GLPI sans contrat, qui est un GUID tire au sort
+$uuidPc = "$((Get-CimInstance Win32_ComputerSystemProduct -OperationTimeoutSec 60 -ErrorAction SilentlyContinue).UUID)".Trim()
+$uuidGenerique = $uuidPc -match '^(F{8}-F{4}-F{4}-F{4}-F{12}|0{8}-0{4}-0{4}-0{4}-0{12}|03000200-0400-0500-0006-000700080009)$'
+Check 'Systeme' 'UUID du PC' 'OK' 'Lu dans le BIOS' $(if (-not $uuidPc) { 'Non lu' } elseif ($uuidGenerique) { "$uuidPc (generique : la carte mere n'a pas d'UUID propre)" } else { $uuidPc })
 $expectedPc = "$($a.NOMPC)".ToUpper()
 $pendingPc = Get-McieReg 'HKLM:\SYSTEM\CurrentControlSet\Control\ComputerName\ComputerName' 'ComputerName'
 if ($env:COMPUTERNAME -eq $expectedPc) { Check 'Systeme' 'Nom NetBIOS' 'OK' $expectedPc $env:COMPUTERNAME }
@@ -414,7 +418,7 @@ li.OK{color:#bbb} li.ERREUR{color:#ff6b6b}
 <header><img src="data:image/jpeg;base64,$logoB64" alt="MCIE"><div>
 <h1>$(if ($surPlace) { "Rapport de mise &agrave; niveau vers Windows 11 $editionWin" } else { "Rapport d'installation Windows 11 $edition" })</h1>
 <div class="meta">PC : <b>$env:COMPUTERNAME</b> &middot; Utilisateur : <b>$(& $enc $a.UTILISATEUR)</b> $(if ($edition -eq 'Pro') { "&middot; Client : <b>$($nomClient[$clientVoulu])</b>" }) &middot; $($date.ToString('dd/MM/yyyy HH:mm'))<br>
-$(& $enc $os.Caption) $($os.Version) $(if ($surPlace) { "&middot; Avant : $(& $enc $a.WINDOWS_AVANT)" }) &middot; N&deg; de serie : $((Get-CimInstance Win32_BIOS -OperationTimeoutSec 60).SerialNumber) &middot; $((Get-CimInstance Win32_ComputerSystem -OperationTimeoutSec 60).Manufacturer) $((Get-CimInstance Win32_ComputerSystem -OperationTimeoutSec 60).Model)</div>
+$(& $enc $os.Caption) $($os.Version) $(if ($surPlace) { "&middot; Avant : $(& $enc $a.WINDOWS_AVANT)" }) &middot; N&deg; de serie : $((Get-CimInstance Win32_BIOS -OperationTimeoutSec 60).SerialNumber) &middot; UUID : $(& $enc $uuidPc) &middot; $((Get-CimInstance Win32_ComputerSystem -OperationTimeoutSec 60).Manufacturer) $((Get-CimInstance Win32_ComputerSystem -OperationTimeoutSec 60).Model)</div>
 </div></header>
 <div class="verdict $(if ($err -eq 0) {'v-ok'} else {'v-ko'})">$verdict &mdash; $ok OK, $warn attention, $err erreur(s)</div>
 <div class="anydesk">$(& $enc $ligneAnyDesk)</div>
