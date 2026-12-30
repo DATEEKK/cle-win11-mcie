@@ -407,6 +407,7 @@ namespace Mcie
         {
             try { Lieux.Effacer(Lieux.Sources); } catch { }
             try { if (File.Exists(Path.Combine(Lieux.Mcie, "Scripts", "MiseANiveau.ps1"))) Lieux.Script("Annuler"); } catch { }
+            try { Lieux.Effacer(Path.Combine(Lieux.Mcie, "Scripts")); } catch { }       // le script d'annulation est fini : rien ne reste chez le client, sauf le journal
             foreach (var f in new[] { "config.ini", "answers.ini", "compte.bin" }) try { File.Delete(Path.Combine(Lieux.Mcie, f)); } catch { }
         }
         void Echec(string raison) { echec = raison; etat = "erreur"; try { SetThreadExecutionState(0x80000000); } catch { } Animer(); Invalidate(); }
