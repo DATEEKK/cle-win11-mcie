@@ -165,7 +165,7 @@ function Clear-McieSecrets([bool]$MiseANiveau) {
 # Autre antivirus que celui de Windows et que Bitdefender, d'apres le Centre de securite ('' s'il n'y en a pas) : deux antivirus se genent
 function Get-McieAutreAntivirus {
     @(Get-CimInstance -Namespace 'root\SecurityCenter2' -ClassName AntiVirusProduct -ErrorAction SilentlyContinue | ForEach-Object { "$($_.displayName)" } |
-        Where-Object { $_ -and $_ -notmatch 'Windows Defender|Microsoft Defender|Bitdefender' } | Select-Object -Unique) -join ', '
+        Where-Object { $_ -and $_ -notmatch 'Windows Defender|Microsoft Defender|Bitdefender Endpoint Security' } | Select-Object -Unique) -join ', '   # un Bitdefender grand public compte comme un autre antivirus
 }
 
 # Acces a SystemParametersInfo (effets visuels).
@@ -577,8 +577,8 @@ function Connect-McieWifi($Cfg) {
     foreach ($c in Get-McieWifi) { if ($c.Status -ne 'Up') { netsh.exe wlan connect "name=$($Cfg.WIFI_SSID)" "interface=$($c.Name)" | Out-Null } }
 }
 function Remove-McieWifi([string]$Ssid) {
-    if (-not $Ssid -or -not (Get-McieWifi)) { return }
-    netsh.exe wlan delete profile "name=$Ssid" | Out-Null
+    if (-not $Ssid) { return }   # meme si la carte Wi-Fi n'est plus visible : le mot de passe ne doit pas rester sur le PC
+    netsh.exe wlan delete profile "name=$Ssid" 2>&1 | Out-Null
     # Code different de 0 : le reseau n'etait pas enregistre (cable utilise)
     if ($LASTEXITCODE -eq 0) { Write-McieLog "Wi-Fi de l'atelier efface du PC" OK }
 }
@@ -666,8 +666,14 @@ function Get-McieAnyDesk([int]$Secondes = 0) {
     while ($true) {
         $exe = Get-ChildItem "${env:ProgramFiles(x86)}\AnyDesk*\AnyDesk*.exe", "$env:ProgramFiles\AnyDesk*\AnyDesk*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
         if ($exe) {
-            $id = ("$(& $exe.FullName --get-id 2>$null | Out-String)" -replace '\s', '')
-            if ($id -match '^\d{8,12}$') { return $id }
+            # Arrete au bout de 15 secondes : AnyDesk ne doit jamais bloquer la fin de l'installation ni le rapport
+            $sortie = Join-Path $env:TEMP "mcie-anydesk-$PID.txt"
+            try {
+                $p = Start-Process $exe.FullName -ArgumentList '--get-id' -WindowStyle Hidden -RedirectStandardOutput $sortie -PassThru -ErrorAction Stop
+                if (-not $p.WaitForExit(15000)) { try { $p.Kill() } catch { } }
+                $id = "$(Get-Content -LiteralPath $sortie -Raw -ErrorAction SilentlyContinue)" -replace '\s', ''
+                if ($id -match '^\d{8,12}$') { return $id }
+            } catch { } finally { Remove-Item -LiteralPath $sortie -Force -ErrorAction SilentlyContinue }
         }
         foreach ($f in Get-ChildItem "$env:ProgramData\AnyDesk*\system.conf", "$env:ProgramData\AnyDesk*\*\system.conf" -ErrorAction SilentlyContinue) {
             $m = [regex]::Match((Get-Content -LiteralPath $f.FullName -Raw), '(?m)^ad\.anynet\.id=(\d{8,12})')
@@ -777,12 +783,15 @@ public static class McieGarde {
 }
 '@ } catch { Write-McieLog "Garde-temps indisponible : $_" ERREUR; return }
     }
-    if (@(Get-Content -LiteralPath (Join-Path $McieLogs 'garde.txt') -ErrorAction SilentlyContinue).Count -ge 4) { return }
+    # Apres quatre blocages, plus rien n'est lance sans garde-temps : les mises a jour s'arretent la, le rapport le dit (au pire PROVISOIRE)
+    if (Test-McieGardeEpuisee) { throw 'Windows Update a deja bloque 4 fois (PC redemarre a chaque fois) : mises a jour arretees, a terminer dans Parametres > Windows Update' }
     [McieGarde]::Armer($Minutes, $McieLogs, $Quoi, $(if ($surPlace) { '/g /f /t 0' } else { '/r /f /t 0' }))
 }
 function Stop-McieGarde { if ('McieGarde' -as [type]) { [McieGarde]::Desarmer() } }
+function Test-McieGardeEpuisee { @(Get-Content -LiteralPath (Join-Path $McieLogs 'garde.txt') -ErrorAction SilentlyContinue).Count -ge 4 }
 # Installe une mise a jour deja telechargee. Trois essais : Windows Update peut etre occupe. Rend @{ Ok; Redemarrage }
 function Install-McieMaj($Session, [object]$Maj) {
+    if (Test-McieGardeEpuisee) { return @{ Ok = $false; Redemarrage = $false } }   # plus de garde-temps : une installation bloquee attendrait sans fin
     # Essai note avant l'installation : une mise a jour qui revient sans cesse est ecartee au bout de 3 fois
     Add-McieEssai $Maj.Id 1
     $code = $null; $redemarrage = $false; $attentes = 0

@@ -182,7 +182,10 @@ namespace Mcie
                 case 0xC190020E: case 0x80070070: return "Il n'y a pas assez de place sur C:. Libérez de la place, puis relancez.";
                 case 0xC1900215: return "L'édition de Windows demandée n'est pas sur la clé. Recréez la clé avec MCIE-CLE.";
                 case 0xC1900107: return "Windows doit d'abord finir de nettoyer une mise à niveau précédente. Redémarrez le PC, puis relancez.";
-                default: return "L'installateur de Microsoft s'est arrêté (code 0x" + code.ToString("X8") + ").";
+                case 0xC1900209: var n = Bloquants(); return "Un logiciel installé sur ce PC n'est pas compatible avec Windows 11" + (n != "" ? " : " + n : "") + ". Mettez-le à jour ou retirez-le avec l'accord du client, puis relancez.";
+                case 0xC1900101: case 0x800F0923: return "Un pilote ou un antivirus a fait échouer la préparation de Windows 11. Mettez à jour les pilotes du fabricant (graphique, Wi-Fi, stockage), débranchez les périphériques USB inutiles, désactivez l'antivirus tiers avec l'accord du client, puis relancez.";
+                case 0x80070652: return "Une autre installation est en cours sur ce PC (mise à jour de Windows ou d'un logiciel). Redémarrez le PC, puis relancez.";
+                default: return "L'installateur de Microsoft s'est arrêté (code 0x" + code.ToString("X8") + "). Détail pour MCIE : C:\\$WINDOWS.~BT\\Sources\\Panther\\setupact.log.";
             }
         }
         // Noms donnes par l'installateur dans ses rapports de compatibilite

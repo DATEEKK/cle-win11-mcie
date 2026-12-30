@@ -3,6 +3,10 @@
 #   LibreOffice : Writer, Calc et Impress prennent la place de Word, Excel et PowerPoint, et l'icone blanche LibreOffice celle d'Outlook.
 #   Aide MCIE (cles Pro) : seul, tout en haut a droite de l'ecran.
 # Peut etre relance a tout moment depuis la session de l'utilisateur.
+# Mise a niveau d'un PC client (MiseANiveau.ps1, PostInstall.ps1) : les icones du client ne sont jamais deplacees.
+#   -Releve <fichier> : sous Windows 10, avant la migration, ecrit le nom des icones du client (rien n'est deplace).
+#   -Avant <fichier>  : a la fin, seules les icones ajoutees depuis ce releve sont rangees, en bas a gauche, sur des places libres.
+param([string]$Releve, [string]$Avant)
 . "$PSScriptRoot\Common.ps1"
 Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition @'
 using System;
@@ -48,13 +52,14 @@ interface IMcFolderView2
     void GetCurrentViewMode(); void SetCurrentViewMode(); void GetFolder();
     void Item(int i, out IntPtr pidl);
     void ItemCount(uint quoi, out int n);
-    void Items(); void GetSelectionMarkedItem(); void GetFocusedItem(); void GetItemPosition();
+    void Items(); void GetSelectionMarkedItem(); void GetFocusedItem();
+    void GetItemPosition(IntPtr pidl, out McPoint pos);
     void GetSpacing(ref McPoint p);
     void GetDefaultSpacing(); void GetAutoArrange(); void SelectItem();
     void SelectAndPositionItems(uint n, [MarshalAs(UnmanagedType.LPArray)] IntPtr[] pidl, [MarshalAs(UnmanagedType.LPArray)] McPoint[] pos, uint options);
     void SetGroupBy(); void GetGroupBy(); void SetViewProperty(); void GetViewProperty(); void SetTileViewProperties(); void SetExtendedTileViewProperties(); void SetText();
     void SetCurrentFolderFlags(uint masque, uint valeurs);
-    void GetCurrentFolderFlags(); void GetSortColumnCount(); void SetSortColumns(); void GetSortColumns();
+    void GetCurrentFolderFlags(out uint valeurs); void GetSortColumnCount(); void SetSortColumns(); void GetSortColumns();
     void GetItem(int i, ref Guid iid, [MarshalAs(UnmanagedType.IUnknown)] out object o);
 }
 [ComImport, Guid("43826D1E-E718-42EE-BC55-A1E261C37BFE"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -141,9 +146,99 @@ public static class McieIcones
         ((IMcShellView)v).SaveViewState();
         return nb + " icones, " + lignes + " lignes";
     }
+
+    // ---- Mise a niveau d'un PC client : ses icones restent ou il les a mises
+    static IMcFolderView2 Bureau(out object v)
+    {
+        var fenetres = (IMcShellWindows)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("9BA05972-F6A8-11CF-A442-00A0C90A8F39")));
+        object lieu = 0, racine = null; int hwnd;
+        object bureau = fenetres.FindWindowSW(ref lieu, ref racine, 8, out hwnd, 1);
+        if (bureau == null) throw new Exception("bureau introuvable");
+        Guid service = new Guid("4C96BE40-915C-11CF-99D3-00AA004AE837"), iidBrowser = typeof(IMcShellBrowser).GUID;
+        object o; ((IMcServiceProvider)bureau).QueryService(ref service, ref iidBrowser, out o);
+        ((IMcShellBrowser)o).QueryActiveShellView(out v);
+        return (IMcFolderView2)v;
+    }
+    static string Nom(IMcFolderView2 vue, int i)
+    {
+        Guid iidItem = typeof(IMcShellItem).GUID; object it; string nom; vue.GetItem(i, ref iidItem, out it); ((IMcShellItem)it).GetDisplayName(0, out nom);
+        return nom.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) ? nom.Substring(0, nom.Length - 4) : nom;
+    }
+    // Noms des icones du bureau, tels que l'Explorateur les affiche
+    public static string[] Noms()
+    {
+        object v; var vue = Bureau(out v); int nb; vue.ItemCount(2, out nb);
+        var l = new List<string>(); for (int i = 0; i < nb; i++) l.Add(Nom(vue, i));
+        return l.ToArray();
+    }
+    // Places libres pour le groupe : aucune icone du client sur ces cases (a 3/4 de case pres, la grille peut etre un peu decalee).
+    // Decale vers la droite s'il le faut ; -1 s'il n'y a pas la place
+    public static int Decalage(ICollection<McPoint> places, ICollection<McPoint> occupees, McPoint origine, McPoint pas, int largeur)
+    {
+        int colonnes = 0; foreach (var p in places) colonnes = Math.Max(colonnes, p.X + 1);
+        for (int decal = 0; decal + colonnes <= largeur; decal++)
+        {
+            bool libre = true;
+            foreach (var p in places) foreach (var o in occupees)
+                if (Math.Abs(o.X - (origine.X + (decal + p.X) * pas.X)) * 4 < pas.X * 3 && Math.Abs(o.Y - (origine.Y + p.Y * pas.Y)) * 4 < pas.Y * 3) libre = false;
+            if (libre) return decal;
+        }
+        return -1;
+    }
+    // Range seulement les icones absentes du releve. Rien n'est fait si le client a choisi « Reorganisation automatique », et le groupe ne va
+    // que sur des places ou il n'y a aucune icone du client (decale vers la droite s'il le faut, sinon laisse ou Windows l'a mis).
+    public static string RangerNouveaux(string[] voulus, string[] avant)
+    {
+        try { SetProcessDPIAware(); } catch { }
+        object v; var vue = Bureau(out v);
+        uint drapeaux; vue.GetCurrentFolderFlags(out drapeaux);
+        if ((drapeaux & 1) != 0) return "reorganisation automatique choisie par le client : rien deplace";
+        var vieux = new HashSet<string>(StringComparer.CurrentCultureIgnoreCase); foreach (string a in avant) if (a.Trim() != "") vieux.Add(a.Trim());
+        int nb; vue.ItemCount(2, out nb);
+        var nouveaux = new List<string>(); var indices = new Dictionary<string, int>(); var occupees = new List<McPoint>();
+        for (int i = 0; i < nb; i++)
+        {
+            string nom = Nom(vue, i);
+            if (vieux.Contains(nom.Trim()))
+            {
+                IntPtr pidl; vue.Item(i, out pidl);
+                try { McPoint p; vue.GetItemPosition(pidl, out p); occupees.Add(p); } finally { CoTaskMemFree(pidl); }
+                continue;
+            }
+            while (indices.ContainsKey(nom)) nom += " ";
+            nouveaux.Add(nom); indices[nom] = i;
+        }
+        if (nouveaux.Count == 0) return "aucune icone ajoutee";
+        int lignes; var places = Grille(nouveaux, voulus, out lignes);
+        var pas = new McPoint(); vue.GetSpacing(ref pas);
+        if (pas.X <= 0 || pas.Y <= 0) return "espacement du bureau illisible : rien deplace";
+        var zone = Screen.PrimaryScreen.WorkingArea; var tout = SystemInformation.VirtualScreen;
+        var origine = new McPoint { X = zone.Left - tout.Left, Y = zone.Top - tout.Top + Math.Max(0, zone.Height / pas.Y - lignes) * pas.Y };
+        int decal = Decalage(places.Values, occupees, origine, pas, zone.Width / pas.X);
+        if (decal < 0) return "pas de place libre en bas a gauche : icones ajoutees laissees ou Windows les a mises, celles du client en place";
+        for (int passe = 0; passe < 2; passe++)
+            foreach (var p in places) Poser(vue, indices[p.Key], new McPoint { X = origine.X + (decal + p.Value.X) * pas.X, Y = origine.Y + p.Value.Y * pas.Y });
+        ((IMcShellView)v).SaveViewState();
+        return nouveaux.Count + " icone(s) ajoutee(s) rangee(s)" + (decal > 0 ? ", decalees de " + decal + " colonne(s) pour laisser celles du client" : "") + " ; " + (nb - nouveaux.Count) + " du client laissee(s) en place";
+    }
 }
 '@
 $voulus = 'Ce PC|Documents|Téléchargements|Corbeille', 'Adobe|Google Chrome|Outlook|LibreOffice|VLC', 'Word|LibreOffice Writer|Excel|LibreOffice Calc|PowerPoint|LibreOffice Impress|OneNote|Publisher', '+AnyDesk'
+if ($Releve -or $Avant) {
+    for ($i = 1; $i -le 5; $i++) {
+        try {
+            if ($Releve) {
+                $noms = [string[]][McieIcones]::Noms()
+                # Bureau pas encore pret : une liste vide ferait prendre toutes les icones du client pour des nouvelles
+                if (-not $noms.Count -and (Get-ChildItem ([Environment]::GetFolderPath('Desktop')), ([Environment]::GetFolderPath('CommonDesktopDirectory')) -Force -ErrorAction SilentlyContinue | Where-Object Name -ne 'desktop.ini')) { throw 'bureau pas encore lu' }
+                [IO.File]::WriteAllLines($Releve, $noms, [Text.Encoding]::UTF8); Write-McieLog "Icones du bureau du client relevees avant la mise a niveau : $($noms.Count)" OK
+            }
+            else { Write-McieLog "Icones du bureau ajoutees : $([McieIcones]::RangerNouveaux($voulus, [IO.File]::ReadAllLines($Avant, [Text.Encoding]::UTF8)))" OK }
+            break
+        } catch { Write-McieLog "Icones du bureau (essai $i) : $_" ERREUR; Start-Sleep 5 }
+    }
+    return
+}
 for ($i = 1; $i -le 5; $i++) {
     try { Write-McieLog "Icones du bureau rangees : $([McieIcones]::Ranger($voulus, 'Aide MCIE'))" OK; break }
     catch { Write-McieLog "Rangement des icones (essai $i) : $_" ERREUR; Start-Sleep 5 }   # l'explorateur vient peut-etre de redemarrer

@@ -200,14 +200,15 @@ Check-App 'AnyDesk' '^AnyDesk'
 $codeAnyDesk = Get-McieAnyDesk
 $ligneAnyDesk = "$env:COMPUTERNAME : $(if ($codeAnyDesk) { $codeAnyDesk } else { 'code AnyDesk non attribue' })"
 Check 'Applications' 'Code AnyDesk' ($(if ($codeAnyDesk) { 'OK' } else { 'ERREUR' })) 'Nom NetBIOS : Code AnyDesk' $ligneAnyDesk
+# Type de client choisi au debut (aussi dans l'en-tete du rapport Pro, meme sans l'outil d'aide)
+$clientVoulu = if ($a.CLIENT -eq 'CONTRAT') { 'CONTRAT' } else { 'PRO' }
+$nomClient = @{ CONTRAT = 'Contrat'; PRO = 'Pro' }
 # Outil d'aide (cles Pro seulement, sauf mis de cote) : present, et relie a l'adresse du type de client choisi au debut
 if (Test-McieAide) {
     $aide = Read-McieIni (Join-Path $env:ProgramFiles 'MCIE Aide\aide.ini')
     $aideLa = (Test-Path (Join-Path $env:ProgramFiles 'MCIE Aide\MCIE-Aide.exe')) -and (Test-Path 'C:\Users\Public\Desktop\Aide MCIE.lnk')
-    $clientVoulu = if ($a.CLIENT -eq 'CONTRAT') { 'CONTRAT' } else { 'PRO' }
     $mailVoulu = if ($clientVoulu -eq 'CONTRAT') { $cfg.MAIL_CONTRAT } else { $cfg.MAIL_PRO }
     $mailAide = if ($aide.PROFIL -eq 'CONTRAT') { $aide.MAIL_CONTRAT } else { $aide.MAIL_PRO }
-    $nomClient = @{ CONTRAT = 'Contrat'; PRO = 'Pro' }
     Check 'Applications' 'Aide MCIE' ($(if ($aideLa -and $aide.PROFIL -eq $clientVoulu -and $mailAide -and $mailAide -eq $mailVoulu) { 'OK' } else { 'ERREUR' })) "$($nomClient[$clientVoulu]) : $mailVoulu" `
         ($(if ($aideLa) { "$($nomClient["$($aide.PROFIL)"]) : $mailAide" } else { 'Non installe' }))
     $lanceAide = Get-McieReg 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run' 'Aide MCIE'
@@ -233,9 +234,11 @@ if ($a.CLIENT -eq 'PRO' -and ($installed | Where-Object { $_ -match '^GLPI Agent
 if ($a.ENTREPRISE -and $a.ENTREPRISE -ne 'LISTE') {
     Check 'Applications' 'Entreprise dans GLPI' 'ATTENTION' 'Oui' ($(if ($a.ENTREPRISE -eq 'ABSENTE') { 'Absente de la liste : a creer dans GLPI, avec un TAG' } else { 'Pas verifiee : pas d''Internet au debut de l''installation' }))
 }
-if (-not $surPlace -and ($installed | Where-Object { $_ -match 'Google Chrome' })) {
+# Mise a niveau : seulement le Chrome installe par MCIE pendant la mise a niveau (celui du client n'est pas regle), et le navigateur par defaut du client reste
+$chromeMcie = -not $surPlace -or @(Import-Csv (Join-Path $McieLogs 'actions.csv') -ErrorAction SilentlyContinue | Where-Object { $_.Etape -eq 'Google Chrome' -and $_.Detail -like 'installeur*' -and $_.Ok -eq 'True' }).Count -gt 0
+if ($chromeMcie -and ($installed | Where-Object { $_ -match 'Google Chrome' })) {
     $nav = Get-McieReg 'HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice' 'ProgId'
-    Check 'Applications' 'Chrome navigateur par defaut' ($(if ($nav -eq 'ChromeHTML') { 'OK' } else { 'ATTENTION' })) 'ChromeHTML' $nav
+    if (-not $surPlace) { Check 'Applications' 'Chrome navigateur par defaut' ($(if ($nav -eq 'ChromeHTML') { 'OK' } else { 'ATTENTION' })) 'ChromeHTML' $nav }
     Check-Eq 'Applications' 'Chrome : barre de favoris toujours visible' 1 (Get-McieReg 'HKLM:\SOFTWARE\Policies\Google\Chrome' 'BookmarkBarEnabled')
     $adb = Test-McieChromeRegle
     Check 'Applications' 'AdBlock dans Chrome' ($(if ($adb) { 'OK' } else { 'ERREUR' })) 'Installe et visible en haut' ($(if ($adb) { 'Regle en place' } else { 'Regle absente' }))
@@ -370,5 +373,10 @@ Send-McieEnvoiGlpi $pourGlpi $codeAnyDesk
 if ($repris) {
     if ($cfg.EDITION -eq 'Famille') { Remove-McieWifi $cfg.WIFI_SSID }
     Unregister-ScheduledTask -TaskName 'MCIE-Suite-Installation' -Confirm:$false -ErrorAction SilentlyContinue
+    # Le PC a ete coupe avant le rangement des icones du bureau (fait en dernier par PostInstall.ps1)
+    if (-not $surPlace -and (Test-Path "$PSScriptRoot\Icones.ps1")) {
+        $p = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList "-NoProfile -ExecutionPolicy Bypass -STA -File `"$PSScriptRoot\Icones.ps1`""
+        [void]$p.WaitForExit(60000)
+    }
 }
 if ($Open) { Start-Process $file }
