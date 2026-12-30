@@ -574,8 +574,8 @@ function Get-McieDoublonsBureau($Icones, [switch]$SurPlace) {
     }
 }
 # Retire les doublons (voir Select-McieDoublonsBureau) : avant le rapport et a chaque rangement des icones (Icones.ps1). Renvoie leur nombre.
-# Icone de Windows (Ce PC, Corbeille) ajoutee par MCIE alors que le client en a un raccourci qui ne peut pas partir (bureau dans OneDrive, recopie
-# de son ancien PC) : c'est l'icone de Windows qui est masquee (Icones.ps1 la laisse alors de cote, son raccourci prend sa place).
+# Icone de Windows (Ce PC, Corbeille) ajoutee par MCIE alors que le client en a un raccourci qui ne peut pas partir (bureau dans OneDrive, arrive
+# apres la premiere ouverture de session) : c'est l'icone de Windows qui est masquee (Icones.ps1 la laisse alors de cote, son raccourci prend sa place).
 function Remove-McieDoublonsBureau([string]$Bureau = [Environment]::GetFolderPath('Desktop'), [string]$Public = [Environment]::GetFolderPath('CommonDesktopDirectory')) {
     $surPlace = (Get-McieAnswers).MODE -eq 'MISEANIVEAU'
     $n = 0; $icones = @(Get-McieIconesBureau -SurPlace:$surPlace -Bureau $Bureau -Public $Public)
