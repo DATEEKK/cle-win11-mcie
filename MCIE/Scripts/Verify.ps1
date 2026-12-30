@@ -170,7 +170,7 @@ if (-not $surPlace) {
 $edgeLnk = Test-Path 'C:\Users\Public\Desktop\Microsoft Edge.lnk'
 Check 'Windows' 'Raccourci Edge sur le bureau' ($(if ($edgeLnk) { 'ATTENTION' } else { 'OK' })) 'Absent' ($(if ($edgeLnk) { 'Present' } else { 'Absent' }))
 # Lu a part, 2 minutes au plus : le service des applications peut faire attendre pendant que le Microsoft Store installe ou met a jour
-$lectureApps = Start-McieAPart -Common -Secondes 120 -Code { Get-AppxPackage -AllUsers -ErrorAction SilentlyContinue | Where-Object { $McieAppsRetirees -contains $_.Name } | ForEach-Object { "APP|$($_.Name)" }; 'LU' }
+$lectureApps = Start-McieAPart -Secondes 120 -Valeurs @{ Noms = $McieAppsRetirees -join ',' } -Code { Get-AppxPackage -AllUsers -ErrorAction SilentlyContinue | Where-Object { ($Noms -split ',') -contains $_.Name } | ForEach-Object { "APP|$($_.Name)" }; 'LU' }
 $restantes = @([regex]::Matches("$($lectureApps.Sortie)", '(?m)^APP\|(.+?)\s*$') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
 if ($lectureApps.Sortie -notmatch '(?m)^LU') { Check 'Windows' 'Applications Windows retirees' 'ATTENTION' 'Aucune restante' 'Non lu (Windows occupe)' }
 else { Check 'Windows' 'Applications Windows retirees' ($(if ($restantes.Count -eq 0) { 'OK' } else { 'ATTENTION' })) 'Aucune restante' ($(if ($restantes.Count -eq 0) { 'Aucune restante' } else { $restantes -join ', ' })) }
