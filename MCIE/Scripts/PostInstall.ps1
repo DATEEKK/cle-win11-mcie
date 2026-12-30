@@ -299,7 +299,8 @@ $icones = @{
 }
 # Mise a niveau : les icones que le client affiche restent, seules Ce PC et Corbeille sont ajoutees, et pas s'il en a deja un raccourci (ni
 # Documents et Telechargements, plus bas, s'il a deja un raccourci vers ces dossiers, sous n'importe quel nom) : pas d'icone en double
-$clesBureau = @(if ($surPlace) { try { Get-McieIconesBureau | ForEach-Object Cle | Where-Object { $_ } } catch { Write-McieLog "Icones du bureau du client : $_" ERREUR } })
+# Les icones de Windows deja affichees (Corbeille de Windows 10, sans reglage) ne comptent pas comme un raccourci : le reglage est pose, sinon le rapport la disait absente
+$clesBureau = @(if ($surPlace) { try { Get-McieIconesBureau | Where-Object { -not $_.Systeme } | ForEach-Object Cle | Where-Object { $_ } } catch { Write-McieLog "Icones du bureau du client : $_" ERREUR } })
 foreach ($k in $icones.Keys) { if ($surPlace -and ($icones[$k] -or $clesBureau -contains "::$k".ToLowerInvariant())) { continue }; Set-McieReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel' $k $icones[$k] }
 Add-Action 'Bureau et barre des taches' $true 'Recherche en grand, icones Ce PC / Documents / Telechargements'
 
