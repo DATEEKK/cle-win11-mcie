@@ -922,7 +922,8 @@ if ([int](Read-McieIni $fichierEnCours)['Point de restauration'] -ge 2) {
     else { Add-Action 'Point de restauration' $false "$($r.Sortie -replace '(?s)^.*ERREUR\|')" }
 }
 # ---------------------------------------------------------------- 9 bis. Microsoft Defender, en arriere-plan (apres le point de restauration)
-$defender = if ($enLigne) { Start-McieDefender }
+# Bitdefender vient d'etre installe : il met Defender en veille, sa mise a jour ne servirait a rien et se ferait en meme temps que son demarrage
+$defender = if ($enLigne -and -not (Test-McieInstalle $motifBitdefender)) { Start-McieDefender }
 
 # ---------------------------------------------------------------- 10. Fenetre PowerShell administrateur pour le technicien
 # Seulement si la case a ete cochee au debut. Vide, sur toutes les editions. L'installation attend qu'elle soit fermee, puis fait la verification et le rapport.
