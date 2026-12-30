@@ -667,7 +667,9 @@ function Restart-McieInstallation([switch]$Attente) {
     Write-McieLog "Redemarrage pour les mises a jour (tour $tour)"
     Start-Sleep 3
     try { Stop-Transcript | Out-Null } catch { }
-    if ($surPlace) { shutdown.exe /g /f /t 0 } else { Restart-Computer -Force }
+    # shutdown.exe plutot que Restart-Computer, qui passe par WMI : si WMI ne repond plus (apres certaines mises a jour), Restart-Computer echoue ou attend
+    shutdown.exe $(if ($surPlace) { '/g' } else { '/r' }) /f /t 0
+    if ($LASTEXITCODE -and -not $surPlace) { Restart-Computer -Force -ErrorAction SilentlyContinue }
     exit
 }
 # Bitdefender (console GravityZone de l'entreprise) : installe apres les mises a jour, qu'il ralentirait
