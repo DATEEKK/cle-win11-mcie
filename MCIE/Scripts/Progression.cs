@@ -103,7 +103,9 @@ namespace Mcie
                 boutonBandeau = new RectangleF(l - 154, 21, 130, 46); lt = boutonBandeau.X - 104;
                 verre.Bouton(g, boutonBandeau, "Passer", "clair", survolBouton, appuiBouton, !passe, false, 15);
             }
-            verre.Texte(g, texte, verre.Police("gras", 18), Color.White, new RectangleF(88, 17, lt, 28), -1, 0);
+            var police = verre.Police("gras", 18);   // petit ecran (bandeau Microsoft 365 moins large que prevu) : texte plus petit plutot que coupe
+            if (mode == "office" && verre.Mesure(g, texte, police, 5000).Width > lt) police = verre.Police("gras", 15);
+            verre.Texte(g, texte, police, Color.White, new RectangleF(88, 17, lt, 28), -1, 0);
             verre.Texte(g, mode == "reglage" ? "L'installation continue toute seule ensuite." : mode == "office" ? "L'installation reprendra toute seule ensuite, ou avec le bouton « Passer »." : "L'installation se terminera ensuite et le rapport s'ouvrira.", verre.Police("normal", 14), Teintes.Second, new RectangleF(88, 45, lt, 24), -1, 0);
         }
 
