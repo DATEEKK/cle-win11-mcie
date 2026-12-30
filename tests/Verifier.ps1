@@ -223,9 +223,10 @@ Resultat 'Icones du bureau sans doublon' @(& {
             & $poser $public 'Google Chrome.lnk' $chrome; & $poser $public 'Excel.lnk' $excel '1' 'excel.exe|'; & $poser $public 'Outlook.lnk' 'outlook|'; & $poser $public 'Outlook (classique).lnk' 'outlook|'
             & $poser $bureau 'Documents.lnk' 'dossier|c:\users\val\documents'
             $n = Remove-McieDoublonsBureau $bureau $public; $n2 = Remove-McieDoublonsBureau $bureau $public
-            $lu = "$n retirees, puis $n2 ; Public : $(& $reste $public) ; bureau : $(& $reste $bureau) ; signales : $(@(Get-McieDoublonsBureau @(Get-McieIconesBureau -SurPlace -Bureau $bureau -Public $public) -SurPlace) -join ', ')"
-            $voulu = if ($sansReleve) { '0 retirees, puis 0 ; Public : Excel.lnk, Google Chrome.lnk, Outlook (classique).lnk, Outlook.lnk ; bureau : Ce PC.lnk, Compta 1.lnk, Compta 2.lnk, Documents.lnk, Excel.lnk, Google Chrome.lnk, Mes documents.lnk ; signales : ' }
-                     else { '3 retirees, puis 0 ; Public : Excel.lnk, Outlook.lnk ; bureau : Ce PC.lnk, Compta 1.lnk, Compta 2.lnk, Excel.lnk, Google Chrome.lnk, Mes documents.lnk ; signales : Excel (x2)' }
+            # l'icone Ce PC de Windows que le client affichait deja reste, a cote de son raccourci (rien de ce qu'il avait n'est change)
+            $lu = "$n retirees, puis $n2 ; Public : $(& $reste $public) ; bureau : $(& $reste $bureau) ; signales : $(@(Get-McieDoublonsBureau @(Get-McieIconesBureau -SurPlace -Bureau $bureau -Public $public) -SurPlace) -join ', ') ; Ce PC de Windows : $($registre['{20D04FE0-3AEA-1069-A2D8-08002B30309D}'])"
+            $voulu = if ($sansReleve) { '0 retirees, puis 0 ; Public : Excel.lnk, Google Chrome.lnk, Outlook (classique).lnk, Outlook.lnk ; bureau : Ce PC.lnk, Compta 1.lnk, Compta 2.lnk, Documents.lnk, Excel.lnk, Google Chrome.lnk, Mes documents.lnk ; signales :  ; Ce PC de Windows : 0' }
+                     else { '3 retirees, puis 0 ; Public : Excel.lnk, Outlook.lnk ; bureau : Ce PC.lnk, Compta 1.lnk, Compta 2.lnk, Excel.lnk, Google Chrome.lnk, Mes documents.lnk ; signales : Excel (x2) ; Ce PC de Windows : 0' }
             if ($lu -ne $voulu) { "mise a niveau$(if ($sansReleve) { ' sans releve' }) : $lu (attendu : $voulu)" }
         }
         # 3. Bureau deplace dans OneDrive : ses raccourcis sont aussi sur ses autres PC, c'est celui du bureau Public qui part ; son raccourci
