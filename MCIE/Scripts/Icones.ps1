@@ -268,7 +268,7 @@ public static class McieIcones
     }
 }
 '@
-$voulus = 'Ce PC|Documents|Téléchargements|Corbeille', 'Adobe|Acrobat|Google Chrome|Outlook|LibreOffice|VLC', 'Word|LibreOffice Writer|Excel|LibreOffice Calc|PowerPoint|LibreOffice Impress|OneNote|Publisher', '+AnyDesk'
+$voulus = 'Ce PC|Documents|Téléchargements|Corbeille', 'Adobe Acrobat|Acrobat|Google Chrome|Outlook|LibreOffice|VLC', 'Word|LibreOffice Writer|Excel|LibreOffice Calc|PowerPoint|LibreOffice Impress|OneNote|Publisher', '+AnyDesk'
 # Mise a niveau rangee sans -Avant (apres une coupure, ou a la main) : meme regle, d'apres le releve fait sous Windows 10 ; sans releve, rien ne bouge
 if (-not $Releve -and -not $Avant -and (Get-McieAnswers).MODE -eq 'MISEANIVEAU') {
     $Avant = Join-Path $McieLogs 'bureau-avant.txt'

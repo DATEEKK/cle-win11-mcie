@@ -306,13 +306,13 @@ if ($env:WINDIR -and (Test-Path $csc)) {
             if ($lu -ne $voulu -or $lignes -ne 4) { "ordre $($ordre[0]).. : $lu ($lignes lignes)" }
         })
         # Bureau recopie d'un ancien PC (60 icones de plus) sur un petit ecran (12 x 7 cases) : tout reste dans l'ecran, sans chevauchement,
-        # les colonnes de Val a leur place
+        # les colonnes de Val a leur place (un autre logiciel Adobe ne prend pas la colonne d'Acrobat)
         $noms = [Collections.Generic.List[string]]::new(); foreach ($x in $bureauEssai) { if ($x.Chemin -notlike "$usr*" -or $x.Nom -in 'Documents', 'Téléchargements') { $noms.Add($x.Nom) } }
-        foreach ($k in 1..60) { $noms.Add("Fichier $k") }
+        foreach ($k in 1..60) { $noms.Add("Fichier $k") }; $noms.Add('Adobe Photoshop 2024')
         $lignes = 0; $places = [McieIcones]::Grille($noms, [string[]]$voulus, 12, 7, [ref]$lignes)
         $cases = @($places.Values | ForEach-Object { "$($_.X),$($_.Y)" })
-        $lu = "$(@($places.Values | Where-Object { $_.X -ge 12 -or $_.Y -lt -3 -or $_.Y -gt 3 }).Count) hors ecran, $($cases.Count - @($cases | Sort-Object -Unique).Count) chevauchement(s), Ce PC $($places['Ce PC'].X),$($places['Ce PC'].Y), Corbeille $($places['Corbeille'].X),$($places['Corbeille'].Y), Word $($places['Word'].X),$($places['Word'].Y)"
-        Resultat 'Rangement des icones : petit ecran, beaucoup d''icones' @(if ($lu -ne '0 hors ecran, 0 chevauchement(s), Ce PC 0,0, Corbeille 0,3, Word 2,0') { $lu })
+        $lu = "$(@($places.Values | Where-Object { $_.X -ge 12 -or $_.Y -lt -3 -or $_.Y -gt 3 }).Count) hors ecran, $($cases.Count - @($cases | Sort-Object -Unique).Count) chevauchement(s), Ce PC $($places['Ce PC'].X),$($places['Ce PC'].Y), Corbeille $($places['Corbeille'].X),$($places['Corbeille'].Y), Word $($places['Word'].X),$($places['Word'].Y), Photoshop $(if ($places['Adobe Photoshop 2024'].X -ge 3) { 'avec le reste' } else { $places['Adobe Photoshop 2024'].X })"
+        Resultat 'Rangement des icones : petit ecran, beaucoup d''icones' @(if ($lu -ne '0 hors ecran, 0 chevauchement(s), Ce PC 0,0, Corbeille 0,3, Word 2,0, Photoshop avec le reste') { $lu })
         $ici = [Collections.Generic.List[McieIcones+McIcone]]::new()
         foreach ($x in (& $ic 0 'Excel' "$usr\Excel.lnk"), (& $ic 1 'Excel' "$pub\Excel.lnk"), (& $ic 2 'Ce PC' '::{20D04FE0-3AEA-1069-A2D8-08002B30309D}'), (& $ic 3 'Compta' 'C:\Users\Val\OneDrive\Bureau\Compta.lnk')) { $ici.Add($x) }
         $a = @([McieIcones]::Anciennes($ici, [string[]]@("Excel`t$usr\Excel.lnk", "Compta`t$usr\Compta.lnk", 'Ce PC'))) -join ' '
