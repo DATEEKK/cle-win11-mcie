@@ -200,10 +200,16 @@ if ($a.OFFICE -eq 'LIBRE') { Check-App 'LibreOffice' 'LibreOffice \d' }
 # LibreOffice les ferait manquer sans rien dire
 $bureautiqueLa = if ($a.OFFICE -eq 'LIBRE') { Test-McieInstalle 'LibreOffice \d' } else { $a.OFFICE -in '365', '2021' -and (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Winword.exe') }
 if (-not $surPlace -and $bureautiqueLa) {
-    $icones = @(Get-ChildItem 'C:\Users\Public\Desktop', $bureau -Filter *.lnk -ErrorAction SilentlyContinue | ForEach-Object BaseName)
-    $voulues = if ($a.OFFICE -eq 'LIBRE') { 'LibreOffice Writer', 'LibreOffice Calc', 'LibreOffice Impress' } else { 'Word', 'Excel', 'PowerPoint', 'Outlook*' }
-    $absentes = @($voulues | Where-Object { $m = $_; -not @($icones | Where-Object { $_ -like $m }) } | ForEach-Object { $_.TrimEnd('*') })
-    Check 'Applications' 'Bureautique : icones sur le bureau' ($(if ($absentes) { 'ATTENTION' } else { 'OK' })) (@($voulues | ForEach-Object { $_.TrimEnd('*') }) -join ', ') ($(if ($absentes) { "Absentes : $($absentes -join ', ')" } else { 'Presentes' }))
+    # Reconnues a leur nom ou au programme vise : quand le client a deja la sienne (autre nom, recopiee d'un ancien PC), c'est elle qui reste
+    # (rangement des doublons, Common.ps1)
+    $shell = try { New-Object -ComObject WScript.Shell } catch { $null }
+    $icones = @(Get-ChildItem 'C:\Users\Public\Desktop', $bureau -Filter *.lnk -ErrorAction SilentlyContinue | ForEach-Object {
+        [pscustomobject]@{ Nom = $_.BaseName; Exe = $(try { [IO.Path]::GetFileName($shell.CreateShortcut($_.FullName).TargetPath) } catch { '' }) }
+    })
+    $voulues = if ($a.OFFICE -eq 'LIBRE') { [ordered]@{ 'LibreOffice Writer' = 'swriter.exe'; 'LibreOffice Calc' = 'scalc.exe'; 'LibreOffice Impress' = 'simpress.exe' } }
+               else { [ordered]@{ Word = 'WINWORD.EXE'; Excel = 'EXCEL.EXE'; PowerPoint = 'POWERPNT.EXE'; Outlook = 'OUTLOOK.EXE' } }
+    $absentes = @($voulues.Keys | Where-Object { $n = $_; $e = $voulues[$_]; -not @($icones | Where-Object { $_.Nom -like "*$n*" -or ($_.Exe -and $_.Exe -eq $e) }) })
+    Check 'Applications' 'Bureautique : icones sur le bureau' ($(if ($absentes) { 'ATTENTION' } else { 'OK' })) (@($voulues.Keys) -join ', ') ($(if ($absentes) { "Absentes : $($absentes -join ', ')" } else { 'Presentes' }))
 }
 # Office 365 : compte connecte dans Word par le technicien ou le client lui-meme (PostInstall.ps1 ouvre Word et attend, bouton « Passer »).
 # Pas connecte : a faire par le client, jamais une erreur
