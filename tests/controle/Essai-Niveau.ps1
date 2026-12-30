@@ -93,6 +93,8 @@ try {
         New-Item -ItemType Directory -Force C:\Partage, C:\Users\Client\Documents\Compta, 'C:\Program Files\LogicielMetier' | Out-Null
         Set-Content C:\Users\Client\Documents\Compta\factures.txt 'a garder'; Set-Content 'C:\Program Files\LogicielMetier\metier.exe' 'x'
         New-SmbShare -Name Partage -Path C:\Partage -FullAccess 'Tout le monde' | Out-Null; cmd /c 'net use Z: \\localhost\Partage /persistent:yes 2>&1'
+        # Volet « Reseau : voulez-vous autoriser les autres PC... » de Windows 10 : il couvrait le logiciel et prenait les clics (echec du 30/12 a 18 h)
+        New-Item 'HKLM:\SYSTEM\CurrentControlSet\Control\Network\NewNetworkWindowOff' -Force | Out-Null; Get-NetConnectionProfile | Set-NetConnectionProfile -NetworkCategory Private -ErrorAction SilentlyContinue
         New-Item 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\LogicielMetier' -Force | New-ItemProperty -Name DisplayName -Value 'Logiciel Metier 5' -Force | Out-Null
     }
     Dire 'Client pret'
