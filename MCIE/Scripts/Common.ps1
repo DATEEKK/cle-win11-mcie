@@ -159,7 +159,7 @@ function Clear-McieSecrets([bool]$MiseANiveau) {
         Remove-ItemProperty -Path $wl -Name 'DefaultPassword', 'AutoLogonCount' -ErrorAction SilentlyContinue
     }
     Remove-Item (Join-Path $McieRoot 'answers.ini') -Force -ErrorAction SilentlyContinue
-    Remove-Item (Join-Path ([IO.Path]::GetTempPath()) 'mcie-apart-*.ps1') -Force -ErrorAction SilentlyContinue   # commandes lancees a part (Start-McieAPart) : une cle de licence peut y etre
+    Remove-Item (Join-Path $PSScriptRoot 'mcie-apart-*.ps1'), (Join-Path ([IO.Path]::GetTempPath()) 'mcie-apart-*.ps1') -Force -ErrorAction SilentlyContinue   # commandes lancees a part (Start-McieAPart) : une cle de licence peut y etre
     $cfgPc = Join-Path $McieRoot 'config.ini'
     if (Test-Path $cfgPc) { (Get-Content $cfgPc) -replace '^MDP_ADMIN2=.*', 'MDP_ADMIN2=' -replace '^LIEN_BITDEFENDER=.+', 'LIEN_BITDEFENDER=retire' -replace '^(WIFI_MDP|GLPI_SERVEUR|CLE_WINDOWS|CLE_OFFICE2021)=.*', '$1=' | Set-Content $cfgPc -Encoding UTF8 }
 }
@@ -648,7 +648,9 @@ function Wait-McieInstalleur($Lance) {
 # Rend @{ Fini ; Code ; Sortie } : Fini = $false si elle a ete arretee ; Sortie = ce qu'elle a affiche (ce qui a eu le temps de s'afficher).
 # -SansAttendre : rend la main tout de suite, Wait-McieAPart attend (ou regarde) plus tard.
 function Start-McieAPart([string]$Code, [int]$Secondes = 300, [hashtable]$Valeurs = @{}, [switch]$Common, [switch]$SansAttendre) {
-    $base = Join-Path ([IO.Path]::GetTempPath()) "mcie-apart-$([guid]::NewGuid().ToString('N'))"; $sortie = "$base.txt"
+    # A cote des scripts de la cle (comme Interface.ps1) : un script cache lance depuis le dossier temporaire peut inquieter un antivirus (Bitdefender)
+    $dossier = if ($PSScriptRoot -and (Test-Path -LiteralPath $PSScriptRoot)) { $PSScriptRoot } else { [IO.Path]::GetTempPath() }
+    $base = Join-Path $dossier "mcie-apart-$([guid]::NewGuid().ToString('N'))"; $sortie = "$base.txt"
     $texte = @('$ErrorActionPreference = ''Continue''; $ProgressPreference = ''SilentlyContinue''')
     if ($Common) { $texte += ". '$("$PSScriptRoot\Common.ps1" -replace "['\u2018\u2019\u201A\u201B]", '$0$0')' *>`$null" }
     foreach ($k in $Valeurs.Keys) { $texte += "`$$k = '$("$($Valeurs[$k])" -replace "['\u2018\u2019\u201A\u201B]", '$0$0')'" }
