@@ -12,14 +12,17 @@ function New-Reseau {
     Restart-Service DHCPServer
 }
 # PC courant : 8 Go de memoire, disque de 64 Go vide, sans TPM ni demarrage securise, la cle en second
-function New-Machine([string]$Cle, [string]$Disque) {
-    New-VHD $Disque -SizeBytes 64GB -Dynamic | Out-Null
+# -Existant : disque deja prepare (Windows 10 du client, Essai-Niveau.ps1). -Tpm : PC compatible Windows 11 (TPM et demarrage securise)
+function New-Machine([string]$Cle, [string]$Disque, [switch]$Existant, [switch]$Tpm) {
+    if (-not $Existant) { New-VHD $Disque -SizeBytes 64GB -Dynamic | Out-Null }
     New-VM -Name $vm -Generation 2 -MemoryStartupBytes 8GB -Path (Split-Path $Disque) -NoVHD -SwitchName MCIE-NAT | Out-Null
     Set-VMMemory $vm -DynamicMemoryEnabled $false; Set-VMProcessor $vm -Count 4
     Set-VM $vm -CheckpointType Disabled -AutomaticCheckpointsEnabled $false
+    if ($Tpm) { try { Set-VMKeyProtector -VMName $vm -NewLocalKeyProtector; Enable-VMTPM -VMName $vm } catch { Dire "TPM : $_" } }
     Add-VMHardDiskDrive -VMName $vm -ControllerType SCSI -ControllerNumber 0 -ControllerLocation 0 -Path $Disque
     Add-VMHardDiskDrive -VMName $vm -ControllerType SCSI -ControllerNumber 0 -ControllerLocation 1 -Path $Cle
-    Set-VMFirmware $vm -BootOrder (Get-VMHardDiskDrive $vm -ControllerLocation 0), (Get-VMHardDiskDrive $vm -ControllerLocation 1) -EnableSecureBoot Off
+    if ($Tpm) { Set-VMFirmware $vm -BootOrder (Get-VMHardDiskDrive $vm -ControllerLocation 0), (Get-VMHardDiskDrive $vm -ControllerLocation 1) -EnableSecureBoot On -SecureBootTemplate MicrosoftWindows }
+    else { Set-VMFirmware $vm -BootOrder (Get-VMHardDiskDrive $vm -ControllerLocation 0), (Get-VMHardDiskDrive $vm -ControllerLocation 1) -EnableSecureBoot Off }
     Set-VMVideo $vm -HorizontalResolution 1280 -VerticalResolution 800 -ResolutionType Single -ErrorAction SilentlyContinue
     Start-VM $vm
 }
@@ -32,7 +35,7 @@ function Souris([int]$X, [int]$Y) {
 function Clavier { Get-CimAssociatedInstance (Get-Vmw) -ResultClassName Msvm_Keyboard }
 function Texte([string]$T) { Invoke-CimMethod (Clavier) -MethodName TypeText -Arguments @{ asciiText = $T } | Out-Null; Start-Sleep -Milliseconds 500 }
 function Vider([int]$Fois = 24) { $c = Clavier; Invoke-CimMethod $c -MethodName TypeKey -Arguments @{ keyCode = [uint32]0x23 } | Out-Null; for ($i = 0; $i -lt $Fois; $i++) { Invoke-CimMethod $c -MethodName TypeKey -Arguments @{ keyCode = [uint32]8 } | Out-Null; Start-Sleep -Milliseconds 60 } }
-# Capture de l'ecran de la machine (1280 x 800). Rend la part de pixels qui ne sont pas noirs, de 0 a 1.
+# Capture de l'ecran de la machine (1280 x 800). Rend la part de pixels qui ne sont pas noirs, de 0 a 1 ; $script:blancs = la part de pixels presque blancs.
 function Save-Ecran([string]$Fichier) {
     $vsd = Get-CimAssociatedInstance (Get-Vmw) -ResultClassName Msvm_VirtualSystemSettingData | Where-Object VirtualSystemType -eq 'Microsoft:Hyper-V:System:Realized'
     $ms = Get-CimInstance -Namespace $ns -ClassName Msvm_VirtualSystemManagementService; $w = 1280; $h = 800
@@ -43,11 +46,13 @@ function Save-Ecran([string]$Fichier) {
     $bd = $bmp.LockBits((New-Object Drawing.Rectangle 0, 0, $w, $h), 'WriteOnly', $bmp.PixelFormat)
     [Runtime.InteropServices.Marshal]::Copy($octets, 0, $bd.Scan0, [Math]::Min($octets.Length, $bd.Stride * $h)); $bmp.UnlockBits($bd)
     $bmp.Save("$Fichier.tmp", [Drawing.Imaging.ImageFormat]::Jpeg); $bmp.Dispose(); Move-Item "$Fichier.tmp" $Fichier -Force
-    $clairs = 0; $vus = 0; for ($i = 0; $i -lt $octets.Length; $i += 1998) { $vus++; if ($octets[$i] -or $octets[$i + 1]) { $clairs++ } }
+    $clairs = 0; $vus = 0; $b = 0
+    for ($i = 0; $i -lt $octets.Length - 1; $i += 1998) { $vus++; if ($octets[$i] -or $octets[$i + 1]) { $clairs++ }; $v = [int]$octets[$i] + 256 * $octets[$i + 1]; if (($v -shr 11) -gt 26 -and (($v -shr 5) -band 63) -gt 52 -and ($v -band 31) -gt 26) { $b++ } }
+    $script:blancs = $b / [Math]::Max(1, $vus)
     return $clairs / [Math]::Max(1, $vus)
 }
-# Commande executee dans le Windows installe, avec le compte de secours de l'essai
+# Commande executee dans le Windows installe, avec le compte de secours de l'essai (ou $compteVm, le compte du client de Essai-Niveau.ps1)
 function Dans-Vm([scriptblock]$Bloc) {
-    $id = New-Object Management.Automation.PSCredential 'MCIE07', (ConvertTo-SecureString $motSecours -AsPlainText -Force)
+    $id = New-Object Management.Automation.PSCredential $(if ($compteVm) { $compteVm } else { 'MCIE07' }), (ConvertTo-SecureString $motSecours -AsPlainText -Force)
     Invoke-Command -VMName $vm -Credential $id -ScriptBlock $Bloc -ErrorAction Stop
 }

@@ -1,5 +1,7 @@
 # Une fois par mois, apres les mises a jour de Microsoft : une cle Pro est creee et installe Windows toute seule dans une machine virtuelle (environ 1 h).
 # Lance aussi par le controle de la semaine quand une nouvelle version de Windows 11 sort, ou a la main avec "Run workflow". Voir docs/controles.md.
+# A la main seulement : client FAMILLE (cle Famille, tests\controle\Essai-Famille.ps1) ou NIVEAU (cle de mise a niveau sur un vrai Windows 10,
+# tests\controle\Essai-Niveau.ps1). Ces deux essais ne publient rien.
 name: Essai complet
 on:
   schedule:
@@ -13,7 +15,7 @@ on:
         description: Son numero, par exemple 29500
         required: false
       client:
-        description: PRO (sans contrat) ou CONTRAT (vide = un mois sur deux)
+        description: PRO (sans contrat), CONTRAT, FAMILLE ou NIVEAU (mise a niveau de Windows 10) ; vide = PRO ou CONTRAT un mois sur deux
         required: false
 permissions:
   contents: write
@@ -33,6 +35,8 @@ jobs:
       - name: Cle, puis installation de Windows
         shell: powershell
         run: |
+          if ($env:CLIENT -eq 'FAMILLE') { .\tests\controle\Essai-Famille.ps1; exit $LASTEXITCODE }
+          if ($env:CLIENT -eq 'NIVEAU') { .\tests\controle\Essai-Niveau.ps1; exit $LASTEXITCODE }
           $version = @{}; if ($env:NOM) { $version = @{ Nom = $env:NOM; Numero = [int]$env:NUMERO } }
           if ($env:CLIENT) { $version.Client = $env:CLIENT }
           # Une autre branche essaie un changement pas encore publie : rien ne va dans l'etat affiche par MCIE-CLE

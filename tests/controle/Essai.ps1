@@ -59,6 +59,8 @@ try {
     $l = (Get-Partition -DiskNumber $disque.Number | Where-Object DriveLetter | Select-Object -First 1).DriveLetter
     $versionCle = "$(Get-Content "${l}:\MCIE\version.txt" -Raw)".Trim(); Dire "Cle creee en $([int]$chrono.Elapsed.TotalMinutes) min : $versionCle"
     if ($nouvelle -and $versionCle -notmatch "(?<!\d)$Numero\.") { throw "la cle ne contient pas la version $Nom ($Numero)" }
+    # Separation des cles : rien du programme de mise a niveau sur une cle Pro
+    $separation = @('MISE-A-NIVEAU-WIN11.exe', 'Windows11', 'MCIE\mise-a-niveau.ini', 'MCIE\Scripts\MiseANiveau.ps1' | Where-Object { Test-Path "${l}:\$_" } | ForEach-Object { "sur la cle Pro : $_" })
     # Bouton « Rafraîchir » : la liste a relire est celle de ce depot, avec le jeton de l'essai. Elle a une entreprise de plus que la cle
     if (-not $env:JETON -or -not (Test-Path "${l}:\MCIE\GLPI\tags.txt")) { throw 'liste des entreprises absente de la cle, ou pas de jeton pour la relire' }
     Set-Content "${l}:\MCIE\GLPI\acces.ini" "LISTE=https://api.github.com/repos/$env:GITHUB_REPOSITORY/contents/tests/controle/entreprises-essai.txt?ref=$env:GITHUB_SHA", "TOKEN=$env:JETON" -Encoding ASCII
@@ -110,7 +112,7 @@ try {
     $rapport = Get-ChildItem "$etat\pc-Rapport-MCIE-*.html" | Sort-Object Name | Select-Object -Last 1
     $texte = [IO.File]::ReadAllText($rapport.FullName)
     $lignes = { param($classe) @([regex]::Matches($texte, "<tr class='$classe'>(.*?)</tr>", 'Singleline') | ForEach-Object { ([Net.WebUtility]::HtmlDecode(($_.Groups[1].Value -replace '</td>', ' | ' -replace '<[^>]+>', '')) -replace '\s+', ' ').Trim(' ', '|') }) }
-    $erreurs = @(& $lignes 'ERREUR'); $attentions = @(& $lignes 'ATTENTION')
+    $erreurs = @(& $lignes 'ERREUR') + @($separation); $attentions = @(& $lignes 'ATTENTION')
     foreach ($e in $erreurs) { Dire "   ERREUR $e" }; foreach ($e in $attentions) { Dire "   ATTENTION $e" }
     $recup = Dans-Vm {
         $p = Get-Partition | Where-Object { $_.GptType -eq '{de94bba4-06d1-4d40-a16a-bfd50179d6ac}' } | Select-Object -First 1
