@@ -91,7 +91,7 @@ try {
     }
     if (-not $lance) { throw 'l''installation ne demarre pas depuis l''ecran des questions (voir les captures)' }
     Dire 'Installation de Windows commencee'
-    $debutPc = $chrono.Elapsed; $avant = ''; $ligne = ''; $n = 0
+    $debutPc = $chrono.Elapsed; $avant = ''; $ligne = ''; $n = 0; $passe365 = $null
     while ($true) {
         Start-Sleep 10
         if ((Get-Date) -gt $fin.AddMinutes(-15)) { throw "l'installation ne se termine pas (derniere etape : $avant)" }
@@ -101,6 +101,9 @@ try {
         if ($ligne -match '^[1-9]') { break }
         # La fenetre PowerShell de la fin, cochee au depart, attend le technicien : refermee ici (la seule lancee sans rien apres son nom)
         if ($ligne -match 'attente de sa fermeture') { [void](Save-Ecran "$etat\powershell.jpg"); Dans-Vm { Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -match 'powershell\.exe"?\s*$' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force } } }
+        # Office 365 : Word attend que le technicien se connecte a son compte, personne ici. Comme le bouton « Passer » du bandeau, jusqu'a la fin de l'etape
+        if ($ligne -match 'Compte Microsoft 365 : attente' -and $null -eq $passe365) { $passe365 = $true; [void](Save-Ecran "$etat\office365.jpg"); Dire '   Office 365 : connexion passee (personne pour se connecter)' }
+        if ($passe365) { try { $passe365 = 'fini' -ne (Dans-Vm { if (Test-Path C:\MCIE\Logs\office365.ini) { 'fini' } else { Set-Content C:\MCIE\Logs\office365-passer.txt 'essai' -Encoding ASCII; 'oui' } }) } catch { } }
     }
     Start-Sleep 60; [void](Save-Ecran "$etat\fin.jpg")
     $dureePc = [int]($chrono.Elapsed - $debutPc).TotalMinutes
@@ -142,8 +145,8 @@ try {
     elseif ($pc.Tag -or $envois.Count -ne 1 -or $envois[0].tag -ne 'ESSAI3' -or $envois[0].content.hardware.name -ne $pc.Nom -or $envois[0].content.bios.ssn -ne "MCIE-$($envois[0].content.hardware.uuid)" -or -not $envois[0].content.remote_mgmt.id) { $erreurs += 'envoi a GLPI d''un client sans contrat incorrect' }
     if ($reglages -notmatch '(?m)^AIDE_MCIE=OUI' -and $pc.Aide) { $erreurs += "Aide MCIE devait rester de cote : $($pc.Aide -join ', ')" }
     if ($pc.Restes) { $erreurs += "reste sur le PC : $($pc.Restes -join ', ')" }
-    # Sans vraie licence, une machine virtuelle n'est jamais activee : ce seul point est normal
-    $autres = @($attentions | Where-Object { $_ -notmatch 'Activation Windows' })
+    # Sans vraie licence, une machine virtuelle n'est jamais activee, et personne n'y connecte de compte Microsoft 365 : ces points sont normaux
+    $autres = @($attentions | Where-Object { $_ -notmatch 'Activation Windows|Office 365 : compte' })
     $detail = "cle en $([int]$debutPc.TotalMinutes) min, PC en $dureePc min, $($erreurs.Count) erreur(s)$(if ($erreurs) { ' : ' + ($erreurs -join ' ; ') })$(if ($autres) { ", a voir : $($autres -join ' ; ')" })"
     if (-not $erreurs) { $resultat = 'OK' }
 } catch {

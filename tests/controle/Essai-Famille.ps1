@@ -99,6 +99,12 @@ try {
         try {
             $r = @(Get-ChildItem "${c}:\MCIE\Logs\Rapport*.html" -ErrorAction SilentlyContinue | Sort-Object Name)
             Dire "   $(Get-Content "${c}:\MCIE\Logs\mcie.log" -Tail 1 -Encoding UTF8 -ErrorAction SilentlyContinue)"
+            # Office 365 : Word attend que quelqu'un se connecte a son compte, personne ici. Comme le bouton « Passer » : l'etape est notee faite,
+            # et l'installation reprend apres le redemarrage de la machine
+            if (-not $r -and -not (Test-Path "${c}:\MCIE\Logs\office365.ini") -and (Select-String -LiteralPath "${c}:\MCIE\Logs\mcie.log" -Pattern 'Compte Microsoft 365 : attente' -SimpleMatch -Quiet -ErrorAction SilentlyContinue)) {
+                Set-Content "${c}:\MCIE\Logs\office365.ini" 'STATUT=PASSE', 'COMPTE=', 'DETAIL=passe par l''essai automatique, personne pour se connecter', "DATE=$(Get-Date -Format 'dd/MM/yyyy HH:mm')" -Encoding UTF8
+                Dire '   Office 365 : connexion passee (personne pour se connecter)'
+            }
             if ($r -or $lectures -ge 4) {
                 Get-ChildItem "${c}:\MCIE\Logs" -File | Where-Object Length -lt 3MB | ForEach-Object { Copy-Item $_.FullName "$etat\pc-$($_.Name)" }
                 $lu = [pscustomobject]@{
@@ -131,7 +137,7 @@ try {
     if ($reglages -notmatch '(?m)^AIDE_MCIE=OUI' -and $lu.Aide) { $erreurs += "Aide MCIE devait rester de cote : $($lu.Aide -join ', ')" }
     if ($lu.Recup -lt 1000) { $erreurs += "partition de recuperation absente ou trop petite ($($lu.Recup) Mo)" }
     if ($lu.ReAgent -notmatch 'WinreBCD id="\{[0-9a-fA-F]') { $erreurs += 'environnement de recuperation non configure (ReAgent.xml)' }
-    $autres = @($attentions | Where-Object { $_ -notmatch 'Activation Windows' })
+    $autres = @($attentions | Where-Object { $_ -notmatch 'Activation Windows|Office 365 : compte' })
     $detail = "cle en $([int]$debutPc.TotalMinutes) min, PC en $dureePc min, $($erreurs.Count) erreur(s)$(if ($erreurs) { ' : ' + ($erreurs -join ' ; ') })$(if ($autres) { ", a voir : $($autres -join ' ; ')" })"
     if (-not $erreurs) { $resultat = 'OK' }
 } catch {
