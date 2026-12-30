@@ -132,7 +132,7 @@ if "%NBDISK%"=="0" (
     if not "!R_LIGNE:VEN_8086=!"=="!R_LIGNE!" if not "!R_LIGNE:DEV_282A=!"=="!R_LIGNE!" set "RAID_INTEL=1"
     if not "!R_LIGNE:VEN_8086=!"=="!R_LIGNE!" if not "!R_LIGNE:DEV_2822=!"=="!R_LIGNE!" set "RAID_INTEL=1"
     rem AMD en mode RAID : SATA 7905, 7916, 7917 et NVMe B000. Pilote AMD RAID absent ou refuse par ce PC
-    if not "!R_LIGNE:VEN_1022=!"=="!R_LIGNE!" for %%r in (7905 7916 7917 B000) do if not "!R_LIGNE:DEV_%%r=!"=="!R_LIGNE!" set "RAID_AMD=1"
+    if not "!R_LIGNE:VEN_1022=!"=="!R_LIGNE!" for %%d in (7905 7916 7917 B000) do if not "!R_LIGNE:DEV_%%d=!"=="!R_LIGNE!" set "RAID_AMD=1"
   )
   if defined RAID_INTEL echo  CE PC : controleur Intel en mode RAID. Dans le BIOS, passez le stockage en AHCI, puis recommencez.
   if defined RAID_INTEL echo Controleur Intel en mode RAID ^(282A ou 2822^) >> "%LOG%"

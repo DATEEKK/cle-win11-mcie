@@ -224,12 +224,12 @@ Resultat 'Ecran de progression et PostInstall accordes' @(
     }
     foreach ($f in @([regex]::Matches($ecran, 'Path\.Combine\(dossier, "([\w-]+\.txt)"\)') | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique)) { if (-not $post.Contains("'$f'")) { "$f (ecran de progression) jamais lu par PostInstall.ps1" } }
 )
-# Office 365 (PostInstall.ps1, etape 10 a) : Word s'ouvre, le technicien se connecte lui-meme, puis l'installation reprend. Elle ne reste jamais
+# Office 365 (PostInstall.ps1, etape 10 b) : Word s'ouvre, le technicien se connecte lui-meme, puis l'installation reprend. Elle ne reste jamais
 # bloquee : bouton « Passer », Word ferme, pas d'Internet, Word qui ne s'ouvre pas, personne pendant 2 h. Rien sans Office 365 ou deja fait.
 Resultat 'Connexion Microsoft 365 jamais bloquante' @(& {
     $texte = Lire 'MCIE\Scripts\PostInstall.ps1'
-    $i = $texte.IndexOf('# ---------------------------------------------------------------- 10 a.'); $j = $texte.IndexOf('# ---------------------------------------------------------------- 10 bis.')
-    if ($i -lt 0 -or $j -lt $i) { 'etape 10 a introuvable dans PostInstall.ps1'; return }
+    $i = $texte.IndexOf('# ---------------------------------------------------------------- 10 b.'); $j = $texte.IndexOf('# ---------------------------------------------------------------- 10 c.')
+    if ($i -lt 0 -or $j -lt $i) { 'etape 10 b introuvable dans PostInstall.ps1'; return }
     $bloc = [scriptblock]::Create($texte.Substring($i, $j - $i))
     $McieLogs = Join-Path ([IO.Path]::GetTempPath()) "mcie-365-$PID"
     function Get-Date { param([string]$Format) $d = ([datetime]'2026-12-30').AddSeconds($s.T); if ($Format) { $d.ToString($Format) } else { $d } }
@@ -284,7 +284,7 @@ Resultat 'Rapport Office 365 jamais en erreur' @(& {
 # Internet est revenu
 Resultat 'Cle Office 2021 jamais perdue' @(& {
     $texte = Lire 'MCIE\Scripts\PostInstall.ps1'
-    $i = $texte.IndexOf('# Office 2021 : cle donnee au debut mais pas entree'); $j = $texte.IndexOf('# ---------------------------------------------------------------- 10 bis.')
+    $i = $texte.IndexOf('# Office 2021 : cle donnee au debut mais pas entree'); $j = $texte.IndexOf('# ---------------------------------------------------------------- 10 c.')
     if ($i -lt 0 -or $j -lt $i) { 'reprise de la cle Office 2021 introuvable dans PostInstall.ps1'; return }
     $bloc = [scriptblock]::Create($texte.Substring($i, $j - $i))
     function Set-McieProgression { }; function Test-McieInternet { $cas.Net }
