@@ -6,10 +6,12 @@ $catalogueMs = 'https://www.catalog.update.microsoft.com'
 
 function Get-McieSansPilote { @(Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode=28' -OperationTimeoutSec 60 -ErrorAction SilentlyContinue) }
 # Identifiants a chercher, du plus precis au plus general. Ceux d'une simple famille (CC_, Class_, marque seule) trouveraient n'importe quoi.
+# ACPI\PNPxxxx (HID sur I2C, WMI...) : numeros communs a tous les PC, cites par des pilotes de fabricant (pave tactile, filtres) qui
+# seraient alors installes sur un autre composant. Comme dans Creer-Cle.ps1, ils ne sont jamais cherches.
 function Get-McieIdentifiants($Materiel) {
     $motif = '^(PCI\\VEN_\w{4}&DEV_\w{4}|USB\\VID_\w{4}&PID_\w{4}|HDAUDIO\\FUNC_\w\w&VEN_\w{4}&DEV_\w{4}|INTELAUDIO\\FUNC_\w\w&VEN_\w{4}&DEV_\w{4}|ACPI\\VEN_\w{3,4}&DEV_\w{4}|ACPI\\[A-Z]{3,4}[0-9A-F]{4}$)'
     @(@($Materiel.HardwareID) + @($Materiel.CompatibleID) | Where-Object { $_ } | ForEach-Object { "$_".ToUpper() } |
-        Where-Object { $_ -match $motif -and $_ -notmatch '&CC_' } | Select-Object -Unique)
+        Where-Object { $_ -match $motif -and $_ -notmatch '&CC_' -and $_ -notmatch '^ACPI\\(VEN_)?PNP' } | Select-Object -Unique)
 }
 function Read-McieCatalogue([string]$Adresse, [string]$Corps = '') {
     for ($i = 1; ; $i++) {
