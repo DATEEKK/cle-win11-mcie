@@ -42,6 +42,8 @@ else { Check 'Systeme' 'Nom NetBIOS' 'ERREUR' $expectedPc $env:COMPUTERNAME }
 if (-not $surPlace) {
 $u = Get-LocalUser -Name $a.UTILISATEUR -ErrorAction SilentlyContinue
 Check 'Systeme' 'Compte utilisateur' ($(if ($u -and $u.Enabled) { 'OK' } else { 'ERREUR' })) $a.UTILISATEUR ($(if ($u) { "$($u.Name) (actif : $($u.Enabled))" } else { 'introuvable' }))
+# Compte local devenu compte Microsoft (Windows le propose a la connexion a Office) : son mot de passe est demande a l'ouverture de session
+if ("$($u.PrincipalSource)" -eq 'MicrosoftAccount') { Check 'Systeme' 'Compte utilisateur : compte local' 'ATTENTION' 'Compte local, sans mot de passe' 'Lie a un compte Microsoft (connexion a Office ?) : son mot de passe est demande a l''ouverture de session' }
 $isAdmin = Test-McieAdmin $a.UTILISATEUR
 Check 'Systeme' 'Compte administrateur' ($(if ($isAdmin) { 'OK' } else { 'ERREUR' })) 'Membre des Administrateurs' ($(if ($isAdmin) { 'Oui' } else { 'Non' }))
 }

@@ -916,6 +916,11 @@ if (-not $surPlace -and $a.OFFICE -eq '365' -and -not $officeRate -and $exeWord 
             if ($c.Comptes) { $detail = "compte $adresse connecte, mais sans licence Microsoft 365 ; $detail" }
         }
     } catch { $statut = 'ERREUR'; $detail = "$detail $_".Trim() }
+    try {
+        if ("$((Get-LocalUser -Name $env:USERNAME -ErrorAction Stop).PrincipalSource)" -eq 'MicrosoftAccount') {
+            Write-McieLog 'Compte Windows lie au compte Microsoft pendant la connexion a Office : son mot de passe sera demande a l''ouverture de session' ERREUR
+        }
+    } catch { }
     @("STATUT=$statut", "COMPTE=$(if ($statut -eq 'CONNECTE' -and $c.Adresses) { $adresse })", "DETAIL=$detail", "DATE=$(Get-Date -Format 'dd/MM/yyyy HH:mm')") | Set-Content $statut365 -Encoding UTF8
     Remove-Item $passer365 -Force -ErrorAction SilentlyContinue
     Add-Action 'Compte Microsoft 365' ($statut -ne 'ERREUR') $(if ($statut -eq 'CONNECTE') { $detail } else { "non connecte, a faire par le client : $detail" })
