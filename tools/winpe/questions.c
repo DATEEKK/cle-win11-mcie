@@ -155,11 +155,12 @@ static int permis(int c, WCHAR x) { if (c == F_TAG) return 1; int an = (x >= L'0
 static void rogner(Champ *c) { while (c->n && c->t[c->n - 1] == L' ') c->t[--c->n] = 0; int d = 0; while (c->t[d] == L' ') d++; if (d) { memmove(c->t, c->t + d, (c->n - d + 1) * sizeof(WCHAR)); c->n -= d; } if (c->curseur > c->n) c->curseur = c->n; }
 static int verifier(void)
 {
-    static const WCHAR *pris[] = { L"administrateur", L"administrator", L"invite", L"guest", L"defaultaccount", L"defaultuser0", L"wdagutilityaccount", L"system" };
+    static const WCHAR *pris[] = { L"administrateur", L"administrator", L"invite", L"guest", L"defaultaccount", L"defaultuser0", L"wdagutilityaccount", L"system",
+                                    L"administrateurs", L"administrators", L"utilisateurs", L"users", L"invites", L"guests" };      // groupes de Windows : meme espace de noms que les comptes
     Champ *u = &champs[F_USER], *p = &champs[F_PC]; memset(erreurs, 0, sizeof erreurs); rogner(u);
     if (!u->n) lstrcpyW(erreurs[1], L"Indiquez un nom d'utilisateur.");
     else if (u->t[u->n - 1] == L'.') lstrcpyW(erreurs[1], L"Le nom ne peut pas finir par un point.");
-    else { int r = reserves[0] && !_wcsicmp(u->t, reserves); for (int i = 0; i < 8; i++) r |= !_wcsicmp(u->t, pris[i]); if (r) lstrcpyW(erreurs[1], L"Ce nom est déjà pris par Windows ou MCIE."); }
+    else { int r = reserves[0] && !_wcsicmp(u->t, reserves); for (int i = 0; i < (int)(sizeof pris / sizeof *pris); i++) r |= !_wcsicmp(u->t, pris[i]); if (r) lstrcpyW(erreurs[1], L"Ce nom est déjà pris par Windows ou MCIE."); }
     int ch = 1; for (int i = 0; i < p->n; i++) if (p->t[i] < L'0' || p->t[i] > L'9') ch = 0;
     if (!p->n) lstrcpyW(erreurs[2], L"Indiquez un nom NetBIOS.");
     else if (ch) lstrcpyW(erreurs[2], L"Ajoutez au moins une lettre.");
