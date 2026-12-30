@@ -241,9 +241,10 @@ Resultat 'Icones du bureau sans doublon' @(& {
             foreach ($n in 'Get-McieCibleRaccourci', 'Get-McieCibleMsi') { . $charger $n }
             Remove-Item $bureau, $public -Recurse -Force -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force $bureau, $public | Out-Null
             $registre = @{ '{20D04FE0-3AEA-1069-A2D8-08002B30309D}' = 0 }
-            $wsh = New-Object -ComObject WScript.Shell
+            $wsh = New-Object -ComObject WScript.Shell; Copy-Item "$env:WINDIR\notepad.exe" "$essai\Acrobat.exe"   # Reader 64 bits de la cle, et le 32 bits d'un ancien PC
             foreach ($r in @(@($public, 'Bloc-notes', "$env:WINDIR\notepad.exe", ''), @($bureau, 'Notepad', "$env:WINDIR\notepad.exe", ''), @($bureau, 'Ce PC', "$env:WINDIR\explorer.exe", '::{20D04FE0-3AEA-1069-A2D8-08002B30309D}'),
-                    @($bureau, 'Ancien', "$env:SystemDrive\Program Files (x86)\MCIE-absent\notepad.exe", ''), @($bureau, 'Dossier', "$env:WINDIR\System32", ''))) {
+                    @($bureau, 'Ancien', "$env:SystemDrive\Program Files (x86)\MCIE-absent\notepad.exe", ''), @($bureau, 'Dossier', "$env:WINDIR\System32", ''),
+                    @($public, 'Adobe Acrobat', "$essai\Acrobat.exe", ''), @($bureau, 'Acrobat Reader DC', "$env:SystemDrive\Program Files (x86)\MCIE-absent\Reader\AcroRd32.exe", ''))) {
                 $l = $wsh.CreateShortcut((Join-Path $r[0] "$($r[1]).lnk")); $l.TargetPath = $r[2]; $l.Arguments = $r[3]; $l.Save()
             }
             $icones = @(Get-McieIconesBureau -Bureau $bureau -Public $public)
@@ -253,7 +254,7 @@ Resultat 'Icones du bureau sans doublon' @(& {
             if ($lu['Ancien'] -notlike '* False') { "vrai raccourci d'un ancien PC lu : $($lu['Ancien'])" }
             if ($lu['Dossier'] -notlike 'dossier|*\system32 True') { "vrai raccourci vers un dossier lu : $($lu['Dossier'])" }
             $partis = @(Select-McieDoublonsBureau $icones | ForEach-Object Nom | Sort-Object) -join ', '
-            if ($partis -ne 'Ancien, Ce PC, Notepad') { "vrais raccourcis : $partis retires (attendu : Ancien, Ce PC, Notepad)" }
+            if ($partis -ne 'Acrobat Reader DC, Ancien, Ce PC, Notepad') { "vrais raccourcis : $partis retires (attendu : Acrobat Reader DC, Ancien, Ce PC, Notepad)" }
         }
     } finally { $env:USERPROFILE = $profil; Remove-Item $essai -Recurse -Force -ErrorAction SilentlyContinue }
 })

@@ -490,7 +490,8 @@ function Get-McieCibleRaccourci([string]$Chemin) {
         }
         $local = $cible -match '^[a-zA-Z]:\\' -and $cible.Substring(0, 2) -eq $env:SystemDrive
         if ($local) { $r.Vivant = Test-Path -LiteralPath $cible }
-        if ($cible -match '\.exe$') { $r.Exe = "$([IO.Path]::GetFileName($cible))|$("$($l.Arguments)".Trim())".ToLowerInvariant() }
+        # Adobe Reader 32 bits d'un ancien PC (AcroRd32.exe) : meme logiciel que le Reader 64 bits installe par la cle (Acrobat.exe)
+        if ($cible -match '\.exe$') { $r.Exe = "$([IO.Path]::GetFileName($cible))|$("$($l.Arguments)".Trim())".ToLowerInvariant() -replace '^acrord32\.exe\|', 'acrobat.exe|' }
         if (-not $r.Cle) { $r.Cle = ConvertTo-McieCleBureau $cible $l.Arguments ($local -and (Test-Path -LiteralPath $cible -PathType Container)) }
     } catch { }
     return $r
