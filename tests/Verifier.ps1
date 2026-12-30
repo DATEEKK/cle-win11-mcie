@@ -210,6 +210,22 @@ Resultat 'Connexion Microsoft 365 jamais bloquante' @(& {
         }
     } finally { Remove-Item $McieLogs -Recurse -Force -ErrorAction SilentlyContinue }
 })
+# Rapport (Verify.ps1) : le compte Microsoft 365 n'est jamais une erreur, et une licence presente veut dire Office active
+Resultat 'Rapport Office 365 jamais en erreur' @(& {
+    $texte = Lire 'MCIE\Scripts\Verify.ps1'
+    $i = $texte.IndexOf('# Office 365 : compte connecte dans Word'); $j = $texte.IndexOf("Check-App 'AnyDesk'")
+    if ($i -lt 0 -or $j -lt $i) { 'controle « Office 365 : compte » introuvable dans Verify.ps1'; return }
+    $bloc = [scriptblock]::Create($texte.Substring($i, $j - $i))
+    function Check($Categorie, $Nom, $Etat) { $script:etat = $Etat }
+    $McieLogs = [IO.Path]::GetTempPath(); $surPlace = $false; $installed = @('Microsoft 365 Apps pour les entreprises - fr-fr'); $a = @{ OFFICE = '365' }
+    foreach ($cas in @(@{ L = 1; C = 1; Voulu = 'OK' }, @{ L = 1; C = 0; Voulu = 'OK' }, @{ L = 0; C = 1; Voulu = 'ATTENTION' }, @{ L = 0; C = 0; Voulu = 'ATTENTION' },
+            @{ L = 0; C = 0; I = 'CONNECTE'; Voulu = 'OK' }, @{ L = 0; C = 0; I = 'ERREUR'; Voulu = 'ATTENTION' })) {
+        function Get-McieCompte365 { [pscustomobject]@{ Licences = $cas.L; Comptes = $cas.C; Adresses = @(if ($cas.C) { 'client@exemple.fr' }); Connecte = $cas.L -and $cas.C } }
+        function Read-McieIni { @{ STATUT = $cas.I; DETAIL = 'detail'; DATE = '30/12/2026' } }
+        $script:etat = ''; & $bloc
+        if ($script:etat -ne $cas.Voulu) { "licence $($cas.L), compte $($cas.C), office365.ini $($cas.I) : $($script:etat) au lieu de $($cas.Voulu)" }
+    }
+})
 # Puces lues dans les pilotes : ce que contient l'index de la cle, compare par Ask.cmd aux puces du PC. Un composant de la carte mere (ACPI)
 # doit y etre, sinon son pilote irait sur tous les PC ; un numero commun a tous les PC (PNP) n'y est jamais.
 Resultat 'Puces lues dans les pilotes' @(
