@@ -9,7 +9,7 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 - Fin de la copie : le PC attend que la clé soit retirée (20 secondes au plus) avant de redémarrer. Retirée pendant le redémarrage, elle pouvait provoquer l'erreur 0xc000000f
 - Création : la présence de tous les fichiers de démarrage est contrôlée avant de toucher à la clé
 - Création : un disque USB qui porte Windows ou MCIE-CLE n'est jamais proposé ni effacé, et une clé sans lettre garde son dossier Rapports
-- Écran rouge « Aucun disque interne trouvé » : il dit quoi vérifier (mode RAID/VMD du BIOS, emplacement M.2 qui n'accepte que le SATA, disque mal enfoncé) et note les détails sur la clé, dans Rapports
+- Écran rouge « Aucun disque interne trouvé » : il dit quoi vérifier (mode RAID/VMD du BIOS, emplacement M.2 qui n'accepte que le SATA, disque mal enfoncé), dit quand le PC a un contrôleur Intel en mode RAID et note les détails sur la clé, dans Rapports
 
 ### 27 décembre 2026
 - Mises à jour de Windows : chacune s'installe dès qu'elle est téléchargée, pendant qu'Office s'installe
@@ -88,7 +88,7 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 - Fin de la copie : le PC attend que la clé soit retirée (20 secondes au plus) avant de redémarrer. Retirée pendant le redémarrage, elle pouvait provoquer l'erreur 0xc000000f
 - Création : la présence de tous les fichiers de démarrage est contrôlée avant de toucher à la clé
 - Création : un disque USB qui porte Windows ou MCIE-CLE n'est jamais proposé ni effacé, et une clé sans lettre garde son dossier Rapports
-- Écran rouge « Aucun disque interne trouvé » : il dit quoi vérifier (mode RAID/VMD du BIOS, emplacement M.2 qui n'accepte que le SATA, disque mal enfoncé) et note les détails sur la clé, dans Rapports
+- Écran rouge « Aucun disque interne trouvé » : il dit quoi vérifier (mode RAID/VMD du BIOS, emplacement M.2 qui n'accepte que le SATA, disque mal enfoncé), dit quand le PC a un contrôleur Intel en mode RAID et note les détails sur la clé, dans Rapports
 
 ### 27 décembre 2026
 - Mises à jour de Windows : chacune s'installe dès qu'elle est téléchargée, pendant qu'Office ou LibreOffice s'installe

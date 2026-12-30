@@ -120,6 +120,15 @@ if "%NBDISK%"=="0" (
   echo   - Disque M.2 NVMe dans un emplacement M.2 qui n'accepte que le SATA ^(PC anciens^) : il n'apparait pas
   echo     non plus dans le BIOS. Prenez un disque M.2 SATA, ou un autre emplacement M.2.
   echo   - Disque mal enfonce ou en panne : remettez-le en place et verifiez qu'il apparait dans le BIOS.
+  rem Controleur Intel en mode RAID, RST ou Optane : la cle n'a pas son pilote, le disque NVMe reste cache derriere lui
+  set "RAID_INTEL="
+  for /f "delims=" %%k in ('reg query HKLM\SYSTEM\CurrentControlSet\Enum\PCI 2^>nul') do (
+    set "R_LIGNE=%%k"
+    if not "!R_LIGNE:VEN_8086=!"=="!R_LIGNE!" if not "!R_LIGNE:DEV_282A=!"=="!R_LIGNE!" set "RAID_INTEL=1"
+    if not "!R_LIGNE:VEN_8086=!"=="!R_LIGNE!" if not "!R_LIGNE:DEV_2822=!"=="!R_LIGNE!" set "RAID_INTEL=1"
+  )
+  if defined RAID_INTEL echo  CE PC : controleur Intel en mode RAID. Dans le BIOS, passez le stockage en AHCI, puis recommencez.
+  if defined RAID_INTEL echo Controleur Intel en mode RAID ^(282A ou 2822^) >> "%LOG%"
   type X:\dp-list-out.txt
   rem Pour savoir ce qui manque : journal, disques et composants PCI du PC notes sur la cle
   if not "%USBDISK%"=="CD" (
