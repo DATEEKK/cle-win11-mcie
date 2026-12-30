@@ -893,7 +893,7 @@ if (-not $surPlace -and $a.OFFICE -eq '365' -and -not $officeRate -and $exeWord 
                 }
             } elseif (((Get-Date) - $lance).TotalMinutes -ge 15) { $statut = 'ERREUR'; $detail = 'Word ne s''est pas ouvert'; break }
             # Toujours rien (Office peut finir une mise a jour avant d'ouvrir Word) : le technicien peut l'ouvrir lui-meme, 15 min au plus
-            elseif (((Get-Date) - $relance).TotalSeconds -ge 90) { Set-McieProgression 96 96 'Word ne s''ouvre pas : ouvrez-le depuis le bureau, ou cliquez sur « Passer »' 'office' }
+            elseif (((Get-Date) - $relance).TotalSeconds -ge 90) { Set-McieProgression 96 96 'Word ne s''ouvre pas : ouvrez-le depuis le bureau' 'office' }
             Start-Sleep 2
         }
     } catch { $statut = 'ERREUR'; $detail = "$_" }
