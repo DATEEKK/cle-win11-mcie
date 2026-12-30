@@ -94,7 +94,7 @@ try {
     }
     if (-not $lance) { throw 'l''installation ne demarre pas depuis l''ecran des questions (voir les captures)' }
     Dire 'Installation de Windows commencee'
-    $debutPc = $chrono.Elapsed; $avant = ''; $ligne = ''; $n = 0; $passe365 = $null
+    $debutPc = $chrono.Elapsed; $avant = ''; $ligne = ''; $n = 0; $passe365 = $null; $passeTests = $null
     while ($true) {
         Start-Sleep 10
         if ((Get-Date) -gt $fin.AddMinutes(-15)) { throw "l'installation ne se termine pas (derniere etape : $avant)" }
@@ -106,6 +106,9 @@ try {
         if ($ligne -match 'attente de sa fermeture') { [void](Save-Ecran "$etat\powershell.jpg"); Dans-Vm { Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -match 'powershell\.exe"?\s*$' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force } } }
         # Office 365 : Word attend que le technicien se connecte a son compte, personne ici. Comme le bouton « Passer » du bandeau, jusqu'a la fin de l'etape
         if ($ligne -match 'Compte Microsoft 365 : attente' -and $null -eq $passe365) { $passe365 = $true; [void](Save-Ecran "$etat\office365.jpg"); Dire '   Office 365 : connexion passee (personne pour se connecter)' }
+        # Tests du son et de la camera : personne pour les faire, la fenetre est fermee (resultat « passe » dans le rapport)
+        if ($ligne -match 'Tests du son, du casque et de la camera : attente' -and $null -eq $passeTests) { $passeTests = $true; [void](Save-Ecran "$etat\tests-materiel.jpg"); Dire '   Tests du son et de la camera : passes (personne pour les faire)' }
+        if ($passeTests) { try { $passeTests = 'fini' -ne (Dans-Vm { if (Test-Path C:\MCIE\Logs\tests-materiel.ini) { 'fini' } else { Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object CommandLine -match 'TestsMateriel' | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }; 'oui' } }) } catch { } }
         if ($passe365) { try { $passe365 = 'fini' -ne (Dans-Vm { if (Test-Path C:\MCIE\Logs\office365.ini) { 'fini' } else { Set-Content C:\MCIE\Logs\office365-passer.txt 'essai' -Encoding ASCII; 'oui' } }) } catch { } }
     }
     Start-Sleep 60; [void](Save-Ecran "$etat\fin.jpg")

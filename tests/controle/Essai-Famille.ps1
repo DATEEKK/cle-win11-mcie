@@ -102,6 +102,11 @@ try {
             Dire "   $(Get-Content "${c}:\MCIE\Logs\mcie.log" -Tail 1 -Encoding UTF8 -ErrorAction SilentlyContinue)"
             # Office 365 : Word attend que quelqu'un se connecte a son compte, personne ici. Comme le bouton « Passer » : l'etape est notee faite,
             # et l'installation reprend apres le redemarrage de la machine
+            # Tests du son et de la camera : personne pour les faire, notes « passes » (la machine reprend apres l'etape)
+            if (-not $r -and -not (Test-Path "${c}:\MCIE\Logs\tests-materiel.ini") -and (Select-String -LiteralPath "${c}:\MCIE\Logs\mcie.log" -Pattern 'Tests du son, du casque et de la camera : attente' -SimpleMatch -Quiet -ErrorAction SilentlyContinue)) {
+                Set-Content "${c}:\MCIE\Logs\tests-materiel.ini" 'HAUTPARLEURS=PASSE', 'CASQUE=PASSE', 'CAMERA=PASSE', "DATE=$(Get-Date -Format 'dd/MM/yyyy HH:mm')" -Encoding UTF8
+                Dire '   Tests du son et de la camera : passes (personne pour les faire)'
+            }
             if (-not $r -and -not (Test-Path "${c}:\MCIE\Logs\office365.ini") -and (Select-String -LiteralPath "${c}:\MCIE\Logs\mcie.log" -Pattern 'Compte Microsoft 365 : attente' -SimpleMatch -Quiet -ErrorAction SilentlyContinue)) {
                 Set-Content "${c}:\MCIE\Logs\office365.ini" 'STATUT=PASSE', 'COMPTE=', 'DETAIL=passe par l''essai automatique, personne pour se connecter', "DATE=$(Get-Date -Format 'dd/MM/yyyy HH:mm')" -Encoding UTF8
                 Dire '   Office 365 : connexion passee (personne pour se connecter)'

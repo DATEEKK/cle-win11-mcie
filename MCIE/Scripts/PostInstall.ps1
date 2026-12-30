@@ -972,6 +972,23 @@ if ($a.POWERSHELL -eq 'OUI' -and $etat.POWERSHELL -ne 'fait') {
     } catch { Add-Action 'Fenetre PowerShell' $false "$_" }
 }
 
+# ---------------------------------------------------------------- 10. Tests du son, du casque et de la camera (demande de Val, 30/12)
+# Cles Pro et Famille, pas la mise a niveau. Le technicien fait chaque test et le valide (TestsMateriel.ps1). Jamais bloquant : bouton
+# « Passer les tests », et 2 h au plus. Fait une seule fois : apres un redemarrage, le fichier de resultat existe deja.
+$testsMateriel = Join-Path $McieLogs 'tests-materiel.ini'
+if (-not $surPlace -and -not (Test-Path $testsMateriel)) {
+    Write-McieLog 'Tests du son, du casque et de la camera : attente du technicien' ETAPE
+    Start-McieEtape 'Tests du son et de la caméra (attente du technicien)'
+    try {
+        Set-McieProgression 96 96 'Testez le son, le casque et la caméra, puis validez' 'reglage'
+        Start-Sleep 2   # l'ecran de progression se reduit en un bandeau
+        $pTests = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ErrorAction Stop -ArgumentList "-NoProfile -ExecutionPolicy Bypass -STA -File `"$PSScriptRoot\TestsMateriel.ps1`" -Sortie `"$testsMateriel`""
+        if (-not $pTests.WaitForExit(7200000)) { Stop-Process -Id $pTests.Id -Force -ErrorAction SilentlyContinue }
+        if (-not (Test-Path $testsMateriel)) { @('HAUTPARLEURS=PASSE', 'CASQUE=PASSE', 'CAMERA=PASSE', "DATE=$(Get-Date -Format 'dd/MM/yyyy HH:mm')") | Set-Content $testsMateriel -Encoding UTF8 }
+        Write-McieLog "Tests du materiel : $((Get-Content $testsMateriel -Encoding UTF8 | Where-Object { $_ -notmatch '^DATE=' }) -join ', ')" OK
+    } catch { Write-McieLog "Tests du son et de la camera : $_" ERREUR }
+}
+
 # ---------------------------------------------------------------- 10 a. Compte Microsoft 365 (Office 365 choisi au debut, et installe)
 # Le technicien ou le client se connecte lui-meme a son compte, dans Word, sur la page officielle de Microsoft : le script n'entre jamais d'adresse
 # ni de mot de passe (connexion automatique abandonnee par Val le 22/12). L'ecran de progression se reduit en un bandeau avec un bouton « Passer »,

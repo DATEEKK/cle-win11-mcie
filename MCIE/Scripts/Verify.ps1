@@ -267,6 +267,15 @@ if ($a.OFFICE -eq '365' -and -not $surPlace -and ($installed | Where-Object { $_
 Check-App 'AnyDesk' '^AnyDesk'
 $codeAnyDesk = Get-McieAnyDesk
 $ligneAnyDesk = "$env:COMPUTERNAME : $(if ($codeAnyDesk) { $codeAnyDesk } else { 'code AnyDesk non attribue' })"
+# Tests du son, du casque et de la camera faits par le technicien (TestsMateriel.ps1) : jamais une erreur, un probleme est une ATTENTION
+$tm = @{}; Get-Content (Join-Path $McieLogs 'tests-materiel.ini') -Encoding UTF8 -ErrorAction SilentlyContinue | ForEach-Object { $k, $v = "$_".Split('=', 2); if ($v -ne $null) { $tm[$k.Trim()] = $v.Trim() } }
+if ($tm.Count) {
+    foreach ($t in @(@('HAUTPARLEURS', 'Haut-parleurs du PC'), @('CASQUE', 'Son dans le casque'), @('CAMERA', 'Camera'))) {
+        $v = "$($tm[$t[0]])"
+        $texte = switch ($v) { 'OK' { 'Valide par le technicien' } 'NON' { 'Probleme signale par le technicien' } 'SANS' { 'Pas de casque pour le test' } 'ABSENTE' { 'Pas de camera sur ce PC' } default { 'Test passe' } }
+        Check 'Materiel' $t[1] ($(if ($v -in 'OK', 'ABSENTE', 'SANS') { 'OK' } else { 'ATTENTION' })) 'Valide par le technicien' "$texte (le $($tm.DATE))"
+    }
+}
 Check 'Applications' 'Code AnyDesk' ($(if ($codeAnyDesk) { 'OK' } else { 'ERREUR' })) 'Nom NetBIOS : Code AnyDesk' $ligneAnyDesk
 # Type de client choisi au debut (aussi dans l'en-tete du rapport Pro, meme sans l'outil d'aide)
 $clientVoulu = if ($a.CLIENT -eq 'CONTRAT') { 'CONTRAT' } else { 'PRO' }
@@ -371,7 +380,7 @@ $err = @($checks | Where-Object Etat -eq 'ERREUR').Count
 $verdict = if (-not $majOk) { 'RAPPORT PROVISOIRE : mises a jour Windows et pilotes non verifiees' } elseif ($err -eq 0) { if ($surPlace) { 'Mise a niveau conforme' } else { 'Installation conforme' } } else { "$err point(s) a corriger" }
 $logoB64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $McieRoot 'Assets\logo-mcie-07.jpg')))
 $enc = { param($s) [System.Net.WebUtility]::HtmlEncode("$s") }
-$libelles = @{ Systeme = 'Système'; Securite = 'Sécurité'; 'Mises a jour' = 'Mises à jour'; Conserve = 'Conservé'; Transfert = 'Données' }
+$libelles = @{ Systeme = 'Système'; Securite = 'Sécurité'; 'Mises a jour' = 'Mises à jour'; Conserve = 'Conservé'; Transfert = 'Données'; Materiel = 'Matériel' }
 # Ce qu'il faut regarder en premier : les erreurs, puis les points d'attention
 $rows = foreach ($c in @($checks | Where-Object Etat -eq 'ERREUR') + @($checks | Where-Object Etat -eq 'ATTENTION') + @($checks | Where-Object Etat -eq 'OK')) {
     "<tr class='$($c.Etat)'><td class='cat'>$(& $enc $(if ($libelles[$c.Categorie]) { $libelles[$c.Categorie] } else { $c.Categorie }))</td><td>$(& $enc $c.Nom)</td><td>$(& $enc $c.Attendu)</td><td>$(& $enc $c.Constate)</td><td class='etat'>$($c.Etat)</td></tr>"
