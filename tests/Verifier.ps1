@@ -118,7 +118,7 @@ Resultat 'Rien qui attend sans limite' @(foreach ($f in $fichiers | Where-Object
     foreach ($a in $arbre.FindAll({ param($x) $x -is [Management.Automation.Language.CommandAst] }, $true)) {
         $nom = "$($a.GetCommandName())"
         if ($f.Name -eq 'Specialize.ps1' -and $nom -eq 'Remove-AppxProvisionedPackage') { continue }   # avant la premiere session : ni Store, ni autre travail sur les applications
-        if ($nom -notmatch '^(Checkpoint-Computer|Enable-ComputerRestore|Disable-ComputerRestore|Get-ComputerRestorePoint|vssadmin(\.exe)?|Update-MpSignature|Get-MpComputerStatus|Start-Job|Wait-Job|Receive-Job|Remove-Job|Stop-Job|Start-Service|Restart-Service|Get-PhysicalDisk|Get-Disk|Get-Partition|Get-Volume|Remove-AppxPackage|Remove-AppxProvisionedPackage)$') { continue }
+        if ($nom -notmatch '^(Checkpoint-Computer|Enable-ComputerRestore|Disable-ComputerRestore|Get-ComputerRestorePoint|vssadmin(\.exe)?|Update-MpSignature|Get-MpComputerStatus|Start-Job|Wait-Job|Receive-Job|Remove-Job|Stop-Job|Start-Service|Restart-Service|Get-PhysicalDisk|Get-Disk|Get-Partition|Get-Volume|Get-AppxPackage|Remove-AppxPackage|Remove-AppxProvisionedPackage)$') { continue }
         $p = $a.Parent; $aPart = $false
         while ($p -and -not $aPart) { $aPart = $p -is [Management.Automation.Language.ScriptBlockExpressionAst] -and $p.Parent -is [Management.Automation.Language.CommandAst] -and $p.Parent.GetCommandName() -eq 'Start-McieAPart'; $p = $p.Parent }
         if (-not $aPart) { "$($f.Name) ligne $($a.Extent.StartLineNumber) : $nom en direct (peut attendre sans fin : Start-McieAPart)" }
