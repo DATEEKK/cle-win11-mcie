@@ -101,8 +101,6 @@ try {
         if ($ligne -match '^[1-9]') { break }
         # La fenetre PowerShell de la fin, cochee au depart, attend le technicien : refermee ici (la seule lancee sans rien apres son nom)
         if ($ligne -match 'attente de sa fermeture') { [void](Save-Ecran "$etat\powershell.jpg"); Dans-Vm { Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -match 'powershell\.exe"?\s*$' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force } } }
-        # Office 365 : la connexion au compte Microsoft 365, que fait le technicien dans Word, est passee comme avec le bouton « Passer » du bandeau
-        if ($ligne -match 'Compte Microsoft 365 : attente') { Start-Sleep 30; [void](Save-Ecran "$etat\office365.jpg"); Dans-Vm { Set-Content C:\MCIE\Logs\office365-passer.txt 'essai' -Encoding ASCII } }
     }
     Start-Sleep 60; [void](Save-Ecran "$etat\fin.jpg")
     $dureePc = [int]($chrono.Elapsed - $debutPc).TotalMinutes
