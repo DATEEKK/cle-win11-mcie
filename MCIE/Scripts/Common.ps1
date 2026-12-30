@@ -345,7 +345,8 @@ function Test-McieOfficeActive {
     if ((Test-McieVbs) -and (Get-McieOspp)) { return (Invoke-McieOspp '/dstatus') -match 'LICENSE STATUS:\s*---LICENSED---' }
     return [bool](Get-McieLicences $McieLicenceOffice | Where-Object LicenseStatus -eq 1)
 }
-# -SansActiver : pas d'Internet, la cle est seulement posee (elle n'est gardee nulle part ailleurs) ; Word s'activera une fois le PC connecte
+# -SansActiver : cle seulement posee, Word s'activera une fois le PC connecte (prevu a l'etape 7 sans Internet : answers.ini, seul endroit ou
+# la cle tapee au debut est gardee, est efface a la fin)
 function Set-McieCleOffice([string]$Cle, [switch]$SansActiver) {
     if (-not (Test-McieVbs) -or -not (Get-McieOspp)) { return Set-McieLicence $McieLicenceOffice $Cle -SansActiver:$SansActiver }
     $r = Invoke-McieOspp "/inpkey:$Cle"
@@ -354,19 +355,6 @@ function Set-McieCleOffice([string]$Cle, [switch]$SansActiver) {
     $r = Invoke-McieOspp '/act'
     if (Test-McieOfficeActive) { return '' }
     return "cle acceptee, activation a terminer dans Word$(if ($r -match '0x[0-9A-Fa-f]{8}') { " ($($Matches[0]))" })"
-}
-# Office 365 : compte Microsoft 365 connecte dans Office par le technicien ou le client lui-meme (le script n'entre jamais d'adresse ni de mot de
-# passe). Lu dans la session de l'utilisateur, aux endroits que Microsoft donne pour remettre a zero l'activation de Microsoft 365 Apps
-# (learn.microsoft.com, « Reset Microsoft 365 Apps for enterprise activation state » et « vnextdiag ») : licence de l'abonnement, un fichier par
-# licence dans %LOCALAPPDATA%\Microsoft\Office\Licenses, et comptes connectes dans HKCU\...\Office\16.0\Common\Identity\Identities.
-function Get-McieCompte365 {
-    $licences = @(Get-ChildItem -LiteralPath (Join-Path $env:LOCALAPPDATA 'Microsoft\Office\Licenses') -Recurse -File -Force -ErrorAction SilentlyContinue).Count
-    $comptes = @(Get-ChildItem 'HKCU:\Software\Microsoft\Office\16.0\Common\Identity\Identities' -ErrorAction SilentlyContinue)
-    $adresses = @(foreach ($c in $comptes) {
-        $p = Get-ItemProperty -LiteralPath $c.PSPath -ErrorAction SilentlyContinue
-        @("$($p.EmailAddress)", "$($p.SignInName)") -match '^[^@\s]+@[^@\s]+\.[^@\s]+$' | Select-Object -First 1
-    }) | Select-Object -Unique
-    [pscustomobject]@{ Licences = $licences; Comptes = $comptes.Count; Adresses = @($adresses); Connecte = $licences -gt 0 -and $comptes.Count -gt 0 }
 }
 
 # Lance Interface.ps1 a part et rend sa reponse : @{ Ok; Detail }. Arrete au bout de $Secondes, quoi qu'il arrive.
@@ -391,6 +379,20 @@ function Start-McieCommeClient([string]$Exe, [string]$Options = '') {
     $l = (New-Object -ComObject WScript.Shell).CreateShortcut($lien); $l.TargetPath = $Exe; $l.Arguments = $Options; $l.Save()
     Start-Process explorer.exe -ArgumentList "`"$lien`""
     Start-Sleep 4; Remove-Item $lien -Force -ErrorAction SilentlyContinue
+}
+
+# Office 365 : compte Microsoft 365 connecte dans Office par le technicien ou le client lui-meme (le script n'entre jamais d'adresse ni de mot de
+# passe). Lu dans la session de l'utilisateur, aux endroits que Microsoft donne pour remettre a zero l'activation de Microsoft 365 Apps
+# (learn.microsoft.com, « Reset Microsoft 365 Apps for enterprise activation state » et « vnextdiag ») : licence de l'abonnement, un fichier par
+# licence dans %LOCALAPPDATA%\Microsoft\Office\Licenses, et comptes connectes dans HKCU\...\Office\16.0\Common\Identity\Identities.
+function Get-McieCompte365 {
+    $licences = @(Get-ChildItem -LiteralPath (Join-Path $env:LOCALAPPDATA 'Microsoft\Office\Licenses') -Recurse -File -Force -ErrorAction SilentlyContinue).Count
+    $comptes = @(Get-ChildItem 'HKCU:\Software\Microsoft\Office\16.0\Common\Identity\Identities' -ErrorAction SilentlyContinue)
+    $adresses = @(foreach ($c in $comptes) {
+        $p = Get-ItemProperty -LiteralPath $c.PSPath -ErrorAction SilentlyContinue
+        @("$($p.EmailAddress)", "$($p.SignInName)") -match '^[^@\s]+@[^@\s]+\.[^@\s]+$' | Select-Object -First 1
+    }) | Select-Object -Unique
+    [pscustomobject]@{ Licences = $licences; Comptes = $comptes.Count; Adresses = @($adresses); Connecte = $licences -gt 0 -and $comptes.Count -gt 0 }
 }
 
 # Applications Windows retirees : par Specialize.ps1, puis une seconde fois a la fin (Office ou une mise a jour peut en ramener une)
