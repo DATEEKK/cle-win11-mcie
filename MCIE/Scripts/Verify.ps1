@@ -221,8 +221,9 @@ if ($a.OFFICE -eq '365' -and -not $surPlace -and ($installed | Where-Object { $_
     $adresse365 = if ($c365.Adresses) { $c365.Adresses -join ', ' } else { 'adresse non lue' }
     if ($c365.Licences) { Check 'Applications' 'Office 365 : compte' 'OK' 'Connecte' $(if ($c365.Comptes) { "Compte connecte ($adresse365)" } else { 'Office active (licence Microsoft 365), adresse du compte non lue' }) }
     else {
-        Check 'Applications' 'Office 365 : compte' 'ATTENTION' 'Connecte' ('Non connecte, a faire par le client (Word > Se connecter)' +
-            $(if ($c365.Comptes) { " : compte $adresse365 sans licence Microsoft 365" } elseif ($s365.STATUT -and $s365.STATUT -ne 'CONNECTE') { " : $($s365.DETAIL)" }))
+        # Compte sans licence : sans abonnement, ou abonnement d'un autre type que l'Office installe (« mauvais ID de produit » pour Microsoft)
+        Check 'Applications' 'Office 365 : compte' 'ATTENTION' 'Connecte' $(if ($c365.Comptes) { "Compte $adresse365 connecte, mais sans licence Microsoft 365 (pas d'abonnement, ou abonnement qui ne couvre pas Microsoft 365 Apps pour les entreprises)" }
+            else { 'Non connecte, a faire par le client (Word > Se connecter)' + $(if ($s365.STATUT -and $s365.STATUT -ne 'CONNECTE') { " : $($s365.DETAIL)" }) })
     }
 }
 Check-App 'AnyDesk' '^AnyDesk'
