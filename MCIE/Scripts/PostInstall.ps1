@@ -865,11 +865,11 @@ if (-not $surPlace -and $a.OFFICE -eq '365' -and -not $officeRate -and $exeWord 
     Start-McieEtape 'Compte Microsoft 365 (attente du technicien)'
     $passer365 = Join-Path $McieLogs 'office365-passer.txt'   # ecrit par le bouton « Passer » du bandeau (Progression.cs)
     Remove-Item $passer365 -Force -ErrorAction SilentlyContinue
-    $statut = ''; $detail = ''
+    $statut = ''; $detail = ''; $lance = $null
     try { Save-McieReprise 1 $(if ($a.POWERSHELL -eq 'OUI') { 'fait' } else { "$($etat.POWERSHELL)" }) } catch { Write-McieLog "Reprise automatique indisponible : $_" ERREUR }
     try {
         $limite = (Get-Date).AddHours(2); $limiteReseau = (Get-Date).AddMinutes(10)
-        $lance = $null; $vu = $false; $relance = $false; $ferme = $null
+        $vu = $false; $relance = $false; $ferme = $null
         while (-not $statut) {
             if ((Get-McieCompte365).Connecte) { $statut = 'CONNECTE'; if ($lance) { Start-Sleep 10 }; break }   # Office finit d'enregistrer le compte
             if (Test-Path $passer365) { $statut = 'PASSE'; $detail = 'passe par le technicien'; break }
@@ -896,10 +896,9 @@ if (-not $surPlace -and $a.OFFICE -eq '365' -and -not $officeRate -and $exeWord 
             Start-Sleep 2
         }
     } catch { $statut = 'ERREUR'; $detail = "$_" }
-    Set-McieProgression 96 96 'Fermeture de Word' 'reglage'
     $c = $null
     try {
-        Close-McieWord
+        if ($lance) { Set-McieProgression 96 96 'Fermeture de Word' 'reglage'; Close-McieWord }   # seulement le Word ouvert ici
         $c = Get-McieCompte365   # lu apres la fermeture : le technicien a pu se connecter puis fermer Word lui-meme
         $adresse = if ($c.Adresses) { $c.Adresses -join ', ' } else { 'adresse non lue' }
         if ($c.Connecte) { $statut = 'CONNECTE'; $detail = "compte connecte ($adresse)" }
