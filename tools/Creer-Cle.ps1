@@ -2305,7 +2305,8 @@ elseif ($usb) {
             $rel = $f.FullName.Substring($racine.Length)
             if ($rel -eq '\pret.txt') { continue }
             $sur = New-Object IO.FileInfo "$letter`:$sous$rel"
-            if (-not $sur.Exists -or $sur.Length -ne $f.Length) { throw "Fichier mal copié sur la clé : $rel. La clé est peut-être défectueuse." }
+            if (-not $sur.Exists) { throw "Fichier absent de la clé juste après sa copie : $rel. Un antivirus l'a peut-être retiré (voir sa quarantaine), sinon la clé est défectueuse." }
+            if ($sur.Length -ne $f.Length) { throw "Fichier mal copié sur la clé : $rel. La clé est peut-être défectueuse." }
             if ($plan -and $plan.Relus[$sur.FullName]) { continue }
             if ($plan -or $f.Length -lt 1MB -or $(if ($d -eq $base) { $rel -notmatch '^\\sources\\install' } else { $rel -match '^\\(autounattend\.xml|MCIE\\(WinPE|Scripts)\\.+|[^\\]+\.exe)$' })) { $aRelire.Add(@{ De = $f.FullName; Vers = $sur.FullName; Nom = $rel }) }
         }
