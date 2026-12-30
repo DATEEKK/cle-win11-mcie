@@ -316,6 +316,12 @@ if ($env:WINDIR -and (Test-Path $csc)) {
         $cases = @($places.Values | ForEach-Object { "$($_.X),$($_.Y)" })
         $lu = "$(@($places.Values | Where-Object { $_.X -ge 12 -or $_.Y -lt -3 -or $_.Y -gt 3 }).Count) hors ecran, $($cases.Count - @($cases | Sort-Object -Unique).Count) chevauchement(s), Ce PC $($places['Ce PC'].X),$($places['Ce PC'].Y), Corbeille $($places['Corbeille'].X),$($places['Corbeille'].Y), Word $($places['Word'].X),$($places['Word'].Y), Photoshop $(if ($places['Adobe Photoshop 2024'].X -ge 3) { 'avec le reste' } else { $places['Adobe Photoshop 2024'].X })"
         Resultat 'Rangement des icones : petit ecran, beaucoup d''icones' @(if ($lu -ne '0 hors ecran, 0 chevauchement(s), Ce PC 0,0, Corbeille 0,3, Word 2,0, Photoshop avec le reste') { $lu })
+        # Raccourcis d'un ancien Office gardes (bureau dans OneDrive) : « Microsoft Excel » a la place d'Excel, pas avec le reste
+        $noms = [Collections.Generic.List[string]]::new(); foreach ($n in 'AnyDesk', 'Microsoft PowerPoint', 'Word', 'Microsoft Excel', 'Microsoft Outlook', 'Google Chrome', 'Ce PC') { $noms.Add($n) }
+        $lignes = 0; $places = [McieIcones]::Grille($noms, [string[]]$voulus, [ref]$lignes)
+        $lu = @($noms | ForEach-Object { "$_=$($places[$_].X),$($places[$_].Y)" }) -join ' '
+        $voulu = 'AnyDesk=3,0 Microsoft PowerPoint=2,2 Word=2,0 Microsoft Excel=2,1 Microsoft Outlook=1,1 Google Chrome=1,0 Ce PC=0,0'
+        Resultat 'Rangement des icones : Microsoft Excel a la place d''Excel' @(if ($lu -ne $voulu) { "$lu (attendu : $voulu)" })
         $ici = [Collections.Generic.List[McieIcones+McIcone]]::new()
         foreach ($x in (& $ic 0 'Excel' "$usr\Excel.lnk"), (& $ic 1 'Excel' "$pub\Excel.lnk"), (& $ic 2 'Ce PC' '::{20D04FE0-3AEA-1069-A2D8-08002B30309D}'), (& $ic 3 'Compta' 'C:\Users\Val\OneDrive\Bureau\Compta.lnk')) { $ici.Add($x) }
         $a = @([McieIcones]::Anciennes($ici, [string[]]@("Excel`t$usr\Excel.lnk", "Compta`t$usr\Compta.lnk", 'Ce PC'))) -join ' '

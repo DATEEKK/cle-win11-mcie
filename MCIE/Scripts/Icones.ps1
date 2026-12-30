@@ -109,7 +109,12 @@ public static class McieIcones
     }
     static bool PlusPrecis(string n, string m, string[] voulus) { foreach (string g in voulus) foreach (string p in g.TrimStart('+').Split('|')) if (p.Length > m.Length && Commence(n, p)) return true; return false; }
     static bool Meme(string a, string b) { return string.Equals(a, b, StringComparison.CurrentCultureIgnoreCase); }
-    static bool Commence(string a, string b) { return Meme(a, b) || a.StartsWith(b + " ", StringComparison.CurrentCultureIgnoreCase); }
+    // « Microsoft Excel », « Microsoft Outlook » (raccourcis d'un ancien Office, gardes chez le client) vont a la place d'Excel et d'Outlook
+    static bool Commence(string a, string b)
+    {
+        if (a.StartsWith("Microsoft ", StringComparison.CurrentCultureIgnoreCase) && !b.StartsWith("Microsoft ", StringComparison.CurrentCultureIgnoreCase)) a = a.Substring(10);
+        return Meme(a, b) || a.StartsWith(b + " ", StringComparison.CurrentCultureIgnoreCase);
+    }
 
     static void Poser(IMcFolderView2 vue, int i, McPoint pos)
     {
