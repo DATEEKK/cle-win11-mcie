@@ -1,11 +1,18 @@
 ﻿# Tests du materiel par le technicien, juste apres la fenetre PowerShell (cles Pro et Famille, pas la mise a niveau) : haut-parleurs,
 # casque et camera. Une page avec les trois tests : un bouton fait le son (ou ouvre la camera), le technicien valide ou signale un probleme.
-# Rien n'est decide a sa place : sans reponse, le test est note « passe ». Resultat dans Logs\tests-materiel.ini, repris par Verify.ps1
+# Rien n'est decide a sa place : sans reponse (bouton « Passer les tests » ou croix), le test est note « passe ». Resultat dans Logs\tests-materiel.ini, repris par Verify.ps1
 # (jamais une erreur : un probleme de son ou de camera est une ATTENTION dans le rapport). Lance par PostInstall.ps1 en -STA.
 param([string]$Sortie = 'C:\MCIE\Logs\tests-materiel.ini')
 $ErrorActionPreference = 'Stop'
+# Page qui ne s'ouvre pas (erreur) : la raison va dans le rapport, au lieu d'un simple « Test passe »
+trap {
+    $msg = "$_" -replace '[\r\n=]+', ' '
+    try { [IO.File]::WriteAllLines($Sortie, [string[]]@('HAUTPARLEURS=PASSE', 'CASQUE=PASSE', 'CAMERA=PASSE', "ERREUR=$msg", "DATE=$(Get-Date -Format 'dd/MM/yyyy HH:mm')"), (New-Object Text.UTF8Encoding $false)) } catch { }
+    exit 1
+}
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 try { Add-Type -Namespace Mcie -Name Dpi -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();'; [void][Mcie.Dpi]::SetProcessDPIAware() } catch { }
+try { Add-Type -Namespace Mcie -Name Fenetre -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);' } catch { }
 [Windows.Forms.Application]::EnableVisualStyles()
 
 # Son de test fabrique ici (aucun fichier de Windows necessaire) : une note a gauche, puis a droite, puis des deux cotes
@@ -78,8 +85,22 @@ $terminer.Text = 'Valider et continuer'; $terminer.FlatStyle = 'Flat'; $terminer
 $terminer.SetBounds(472, 552, 220, 36); $terminer.Enabled = $false; $terminer.Add_Click({ $f.Close() }); $f.Controls.Add($terminer)
 # Fenetre fermee par la croix : ce qui n'a pas ete valide est note « passe »
 $f.Add_FormClosing({ foreach ($k in @($reponses.Keys)) { if (-not $reponses[$k]) { $reponses[$k] = 'PASSE' } } })
+# Lance par PostInstall.ps1 avec -WindowStyle Hidden : Windows cache la premiere fenetre affichee par le programme. Avec ShowDialog, la fenetre
+# cachee se fermait aussitot et les trois tests etaient notes « passe » sans avoir ete vus (Acer de Val, 31/12). La page est donc ouverte sans
+# ShowDialog, remontree si elle est cachee, et gardee devant le bandeau de l'ecran de progression jusqu'a ce que le technicien la ferme.
+$garde = New-Object Windows.Forms.Timer; $garde.Interval = 1000
+$garde.Add_Tick({
+    try {
+        if (-not $f.IsHandleCreated -or $f.IsDisposed) { return }
+        if ($f.WindowState -eq 'Minimized') { $f.WindowState = 'Normal' }
+        if (-not [Mcie.Fenetre]::IsWindowVisible($f.Handle)) { [void][Mcie.Fenetre]::ShowWindow($f.Handle, 5); [void][Mcie.Fenetre]::SetForegroundWindow($f.Handle) }
+        if (-not $f.TopMost) { $f.TopMost = $true }
+    } catch { }
+})
 $f.Add_Shown({ $f.Activate() })
-[void]$f.ShowDialog()
+$f.Add_FormClosed({ $garde.Stop() })
+$garde.Start()
+[Windows.Forms.Application]::Run($f)
 try { if ($son) { $son.Stop() } } catch { }
 $lignes = @($reponses.Keys | ForEach-Object { "$_=$($reponses[$_])" }) + "CAMERA_DETECTEE=$camera" + "DATE=$(Get-Date -Format 'dd/MM/yyyy HH:mm')"
 [IO.File]::WriteAllLines($Sortie, [string[]]$lignes, (New-Object Text.UTF8Encoding $false))

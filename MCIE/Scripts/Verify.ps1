@@ -276,7 +276,7 @@ $tm = @{}; Get-Content (Join-Path $McieLogs 'tests-materiel.ini') -Encoding UTF8
 if ($tm.Count) {
     foreach ($t in @(@('HAUTPARLEURS', 'Haut-parleurs du PC'), @('CASQUE', 'Son dans le casque'), @('CAMERA', 'Camera'))) {
         $v = "$($tm[$t[0]])"
-        $texte = switch ($v) { 'OK' { 'Valide par le technicien' } 'NON' { 'Probleme signale par le technicien' } 'SANS' { 'Pas de casque pour le test' } 'ABSENTE' { 'Pas de camera sur ce PC' } default { 'Test passe' } }
+        $texte = switch ($v) { 'OK' { 'Valide par le technicien' } 'NON' { 'Probleme signale par le technicien' } 'SANS' { 'Pas de casque pour le test' } 'ABSENTE' { 'Pas de camera sur ce PC' } default { if ($tm.ERREUR) { "Page des tests en erreur : $($tm.ERREUR)" } else { 'Test passe' } } }
         Check 'Materiel' $t[1] ($(if ($v -in 'OK', 'ABSENTE', 'SANS') { 'OK' } else { 'ATTENTION' })) 'Valide par le technicien' "$texte (le $($tm.DATE))"
     }
 }

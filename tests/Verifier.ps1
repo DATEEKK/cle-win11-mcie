@@ -482,6 +482,9 @@ if ($env:WINDIR -and (Test-Path $csc)) {
             $lu = @($l | Sort-Object Index | ForEach-Object { "$($_.Unique)=$($places[$_.Unique].X),$($places[$_.Unique].Y)" }) -join ' '
             if ($lu -ne $voulu -or $lignes -ne 4) { "ordre $($ordre[0]).. : $lu ($lignes lignes)" }
         })
+        # Ce PC et la Corbeille (« ::{...} ») ne sont jamais pris pour des fichiers effaces : ils restent dans le carre en bas a gauche (31/12)
+        $lu = @('::{20D04FE0-3AEA-1069-A2D8-08002B30309D}', '::{645FF040-5081-101B-9F08-00AA002F954E}', "$env:WINDIR", 'C:\mcie-absent-verif.lnk' | ForEach-Object { [McieIcones]::Efface($_) }) -join ' '
+        Resultat 'Rangement des icones : Ce PC et Corbeille rangees' @(if ($lu -ne 'False False False True') { "$lu (attendu : False False False True)" })
         # Bureau recopie d'un ancien PC (60 icones de plus) sur un petit ecran (12 x 7 cases) : tout reste dans l'ecran, sans chevauchement,
         # les colonnes de Val a leur place (un autre logiciel Adobe ne prend pas la colonne d'Acrobat)
         $noms = [Collections.Generic.List[string]]::new(); foreach ($x in $bureauEssai) { if ($x.Chemin -notlike "$usr*" -or $x.Nom -in 'Documents', 'Téléchargements') { $noms.Add($x.Nom) } }

@@ -198,12 +198,18 @@ public static class McieIcones
             if (nom.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase)) nom = nom.Substring(0, nom.Length - 4);
             try { si.GetDisplayName(0x80028000, out chemin); } catch { }   // chemin du fichier, ou ::{...} pour Ce PC, la Corbeille...
             if (chemin == null) chemin = "";
-            if (chemin.Length > 2 && chemin[1] == ':' && !System.IO.File.Exists(chemin) && !System.IO.Directory.Exists(chemin)) continue;
+            if (Efface(chemin)) continue;
             if (Masquee(chemin)) { masquees = true; continue; }
             l.Add(new McIcone { Index = i, Nom = nom, Chemin = chemin });
         }
         Trier(l, Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory));
         return l;
+    }
+    // Fichier du bureau deja efface. Seulement un chemin « C:\... » : Ce PC et la Corbeille (« ::{...} », deux-points aussi en 2e position)
+    // etaient pris pour des fichiers effaces et n'etaient plus ranges (vu par Val le 31/12 : restes en haut a gauche)
+    public static bool Efface(string chemin)
+    {
+        return chemin.Length > 2 && char.IsLetter(chemin[0]) && chemin[1] == ':' && !System.IO.File.Exists(chemin) && !System.IO.Directory.Exists(chemin);
     }
     // Icone de Windows qui vient d'etre masquee (Ce PC en double d'un raccourci du client, Remove-McieDoublonsBureau) : l'Explorateur la montre
     // encore. Elle ne prend pas la place du raccourci, et la vue est rafraichie avant de ranger pour qu'elle disparaisse et laisse sa case libre
