@@ -96,12 +96,14 @@ Resultat 'Tri des mises a jour' @(
         # Versions de Windows : pas plus recente que celle de config.ini. Une mise a jour du mois de la version en place est prise
         (& $maj 'i' 1 'Windows 11, version 27H2' '5000001' $false), (& $maj 'j' 1 'Mise a jour de fonctionnalites vers Windows 11, version 27H2' '5000002' $false),
         (& $maj 'k' 1 'Windows 11, version 26H2' '5000003' $false), (& $maj 'l' 1 '2026-12 Mise a jour cumulative pour Windows 11, version 26H2 pour les systemes x64 (KB5000004)' '5000004' $false),
-        (& $maj 'm' 1 '2026-12 .NET Framework 4.8.1 pour Windows 11, version 26H2 et Windows 11, version 27H2 (KB5000005)' '5000005' $false))
+        (& $maj 'm' 1 '2026-12 .NET Framework 4.8.1 pour Windows 11, version 26H2 et Windows 11, version 27H2 (KB5000005)' '5000005' $false),
+        # Outil de suppression de logiciels malveillants : il analyse le PC en s'installant (plus de 30 min sur un Acer), a part comme Defender
+        (& $maj 'n' 1 'Outil de suppression de logiciels malveillants Windows x64 - v5.148 (KB890830)' '890830' $false))
     $chercheur = [pscustomobject]@{} | Add-Member ScriptMethod Search { param($c) [pscustomobject]@{ ResultCode = 2; Updates = $(if ($c -match 'Optional') { @() } else { $proposees }) } } -PassThru
     $r = Get-McieMisesAJour ([pscustomobject]@{} | Add-Member ScriptMethod CreateUpdateSearcher { $chercheur } -PassThru)
     # Defender (definitions et plateforme) : jamais dans la boucle des mises a jour, a part avec une limite de temps, et sans bloquer le rapport
     $lu = @{}; foreach ($x in $r) { $lu[$x.Id] = "$(if ($x.Defender) { 'Defender a part' } elseif ($x.Bloquee) { 'laissee' } else { 'a installer' })$(if (-not $x.Importante -and -not $x.Defender) { ', du jour' } elseif ($x.Importante -and $x.Defender) { ', importante' })$(if ($x.DejaInstallee) { ', deja installee' })" }
-    $voulu = @{ a = 'a installer'; b = 'a installer'; c = 'Defender a part'; d = 'a installer'; e = 'Defender a part'; f = 'laissee'; g = 'laissee, deja installee'; h = 'laissee'; i = $null; j = $null; k = 'a installer'; l = 'a installer'; m = 'a installer' }
+    $voulu = @{ a = 'a installer'; b = 'a installer'; c = 'Defender a part'; d = 'a installer'; e = 'Defender a part'; f = 'laissee'; g = 'laissee, deja installee'; h = 'laissee'; i = $null; j = $null; k = 'a installer'; l = 'a installer'; m = 'a installer'; n = 'Defender a part' }
     foreach ($k in $voulu.Keys | Sort-Object) { if ($lu[$k] -ne $voulu[$k]) { "$(($proposees | Where-Object { $_.Identity.UpdateID -eq $k }).Title) : $($lu[$k]) au lieu de $($voulu[$k])" } }
 )
 # Une seule version de Windows validee, dans config.ini : la creation des cles, les PC et le logiciel la lisent la

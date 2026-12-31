@@ -735,20 +735,24 @@ function Install-McieBitdefender {
     } catch { Add-Action 'Bitdefender' $false "$_" }
     Remove-Item -LiteralPath $dossier -Recurse -Force -ErrorAction SilentlyContinue
 }
-# Microsoft Defender (definitions et plateforme) : a part, en arriere-plan, 10 minutes au plus. Dans la boucle, une de ses mises a jour a bloque
+# Microsoft Defender (definitions et plateforme) et l'outil de suppression de logiciels malveillants (KB890830, qui analyse le PC en s'installant) :
+# a part, en arriere-plan, 15 minutes au plus en tout. Avec Bitdefender, seulement l'outil. Dans la boucle, une de ses mises a jour a bloque
 # 15 minutes une installation Famille : des que le reseau revient, Defender se met deja a jour tout seul et analyse ce qui vient d'etre installe.
 # D'abord par Windows Update, sinon directement aupres de Microsoft (MpCmdRun). Rien ne l'attend ; pas finie a temps : Windows la termine tout
 # seul ensuite, ce n'est pas une erreur. Jamais desactive : un autre antivirus (Bitdefender) le met lui-meme en veille, il n'y a alors rien a faire.
-function Start-McieDefender {
-    Start-McieAPart -SansAttendre -Secondes 600 -Valeurs @{ Motif = $McieMotifDefender } -Code {
+function Start-McieDefender([switch]$OutilSeul) {
+    Start-McieAPart -SansAttendre -Secondes 900 -Valeurs @{ Motif = $McieMotifDefender; MotifOutil = $McieMotifOutilMrt; OutilSeul = [int][bool]$OutilSeul } -Code {
         $etat = { try { $m = Get-MpComputerStatus -ErrorAction Stop; "$($m.AMRunningMode)|$($m.AntivirusSignatureVersion)|$($m.AMProductVersion)|$([int]$m.AntivirusSignatureAge)" } catch { 'absent|||' } }
         $avant = & $etat; "AVANT|$avant"
-        if ($avant -notmatch '^Normal') { "VEILLE|$avant"; return }   # remplace par un autre antivirus
+        $veille = $OutilSeul -eq '1' -or $avant -notmatch '^Normal'
+        if ($veille) { "VEILLE|$avant" }   # remplace par un autre antivirus (Bitdefender) : seulement l'outil de suppression
         try {
             $session = New-Object -ComObject Microsoft.Update.Session; $session.ClientApplicationID = 'MCIE'
             $trouvees = $session.CreateUpdateSearcher().Search("IsInstalled=0 and IsHidden=0 and Type='Software'")
-            # Definitions d'abord, plateforme ensuite
-            foreach ($u in @(@($trouvees.Updates) | Where-Object { "$(@($_.KBArticleIDs) -join ' ') $($_.Title)" -match $Motif } | Sort-Object { "$(@($_.KBArticleIDs) -join ' ')" -match '4052623' })) {
+            # Definitions d'abord, plateforme ensuite, l'outil de suppression (le plus long) en dernier
+            $rang = { $k = "$(@($_.KBArticleIDs) -join ' ') $($_.Title)"; if ($k -match $MotifOutil) { 2 } elseif ($k -match '4052623') { 1 } else { 0 } }
+            foreach ($u in @(@($trouvees.Updates) | Where-Object { "$(@($_.KBArticleIDs) -join ' ') $($_.Title)" -match $Motif } | Where-Object { -not $veille -or "$(@($_.KBArticleIDs) -join ' ') $($_.Title)" -match $MotifOutil } | Sort-Object $rang)) {
+                "DEBUT|$($u.Title)"
                 if (-not $u.EulaAccepted) { $u.AcceptEula() }
                 $lot = New-Object -ComObject Microsoft.Update.UpdateColl; [void]$lot.Add($u)
                 if (-not $u.IsDownloaded) { $d = $session.CreateUpdateDownloader(); $d.Updates = $lot; [void]$d.Download() }
@@ -757,7 +761,7 @@ function Start-McieDefender {
             }
         } catch { "WU|$_" }
         # Definitions encore anciennes (Windows Update refuse ou occupe) : directement aupres de Microsoft, comme Defender le fait seul
-        if ([int]"0$((& $etat).Split('|')[3])" -ge 1) {
+        if (-not $veille -and [int]"0$((& $etat).Split('|')[3])" -ge 1) {
             $outil = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'
             if (Test-Path $outil) { $t = @(& $outil -SignatureUpdate -MMPC 2>&1 | Where-Object { "$_".Trim() }); "MMPC|$LASTEXITCODE|$("$($t[-1])".Trim())" }
         }
@@ -772,10 +776,16 @@ function Stop-McieDefender($Lance, [int]$Secondes) {
     $r = Wait-McieAPart $Lance $Secondes
     $l = @{}; foreach ($x in $r.Sortie -split "`r?`n") { if ($x -match '^(\w+)\|(.*)$') { $l[$Matches[1]] += @($Matches[2]) } }
     Write-McieLog "Microsoft Defender : $($r.Sortie -replace "`r?`n", ' ; ')"
-    if ($l.VEILLE) { return }   # un autre antivirus le remplace
     $apres = "$(@($l.APRES)[-1])".Split('|')
     $faites = @($l.MAJ | Where-Object { $_ -match '^[23]\|' } | ForEach-Object { ($_ -split '\|', 2)[1] })
     $minutes = [int][Math]::Min([Math]::Ceiling($Lance.Secondes / 60), [Math]::Ceiling(((Get-Date) - $Lance.Limite.AddSeconds(-$Lance.Secondes)).TotalMinutes))   # fenetre PowerShell restee ouverte : sa limite
+    # Outil de suppression de logiciels malveillants : sa propre ligne. Pas fini a temps : Windows Update le reprend plus tard, ce n'est pas une erreur
+    $outil = @($l.DEBUT | Where-Object { $_ -match $McieMotifOutilMrt })[-1]
+    if ($outil) {
+        Add-Action 'Outil de suppression de logiciels malveillants' $true $(if ($faites -contains $outil) { "installe ($outil)" } else { "pas fini en $minutes min (analyse du PC), laisse a Windows Update : $outil" })
+    }
+    $faites = @($faites | Where-Object { $_ -notmatch $McieMotifOutilMrt })
+    if ($l.VEILLE) { return }   # un autre antivirus remplace Defender
     $texte = if ($Lance.Erreur) { "mise a jour non lancee ($($Lance.Erreur)) : Windows la fera tout seul" }
              elseif (-not $r.Fini) { "mise a jour pas finie en $minutes min, arretee : Windows la termine tout seul" }
              elseif ($apres.Count -ge 4 -and $apres[1] -and [int]"0$($apres[3])" -lt 1) { "a jour (definitions $($apres[1]), version $($apres[2]))" }
@@ -954,7 +964,8 @@ if ([int](Read-McieIni $fichierEnCours)['Point de restauration'] -ge 2) {
 }
 # ---------------------------------------------------------------- 9 bis. Microsoft Defender, en arriere-plan (apres le point de restauration)
 # Bitdefender vient d'etre installe : il met Defender en veille, sa mise a jour ne servirait a rien et se ferait en meme temps que son demarrage
-$defender = if ($enLigne -and -not (Test-McieInstalle $motifBitdefender)) { Start-McieDefender }
+# L'outil de suppression de logiciels malveillants est lance dans tous les cas (seul avec Bitdefender)
+$defender = if ($enLigne) { Start-McieDefender -OutilSeul:(Test-McieInstalle $motifBitdefender) }
 
 # ---------------------------------------------------------------- 10. Etapes du technicien, toutes ensemble a la fin (demande de Val, 30/12)
 # Tout ce qui se fait seul est fini (mises a jour, Bitdefender, GLPI, point de restauration) : le technicien n'est appele qu'une fois. Ordre :

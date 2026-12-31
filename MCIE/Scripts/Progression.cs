@@ -28,6 +28,7 @@ namespace Mcie
         string[] noms = { "Réglages de Windows", "Applications", "Office", "Bureau et Internet", "Mises à jour Windows", "Bitdefender", "Vérification finale" };
         bool[] reportes = new bool[7];
         double depuis, lu = -1, fin = double.MaxValue;   // en secondes depuis l'ouverture : l'horloge du PC change quand Internet arrive
+        double texteDepuis; int minutesVues = -1;   // chrono d'une mise a jour longue (meme texte depuis plus d'une minute)
         bool interrompu;
         float survolBouton, appuiBouton; bool survol, appui;
         bool passe;   // bouton « Passer » du bandeau Microsoft 365 deja clique
@@ -163,6 +164,7 @@ namespace Mcie
             if (p.Length < 3 || !double.TryParse(p[0], NumberStyles.Float, CultureInfo.InvariantCulture, out a) || !double.TryParse(p[1], NumberStyles.Float, CultureInfo.InvariantCulture, out b)) return change;
             b = Math.Max(a, b); var m = p.Length > 3 ? p[3] : "";
             if (a != pct || b != cible) depuis = temps.Elapsed.TotalSeconds;
+            if (p[2] != texte) texteDepuis = temps.Elapsed.TotalSeconds;
             if (a != pct || p[2] != texte || m != mode) change = true;
             pct = a; cible = b; texte = p[2]; mode = m;
             if (mode != "office") passe = false;
@@ -178,6 +180,7 @@ namespace Mcie
                 if (pct >= 100) { fin = t + 2.6; tout = true; }
                 else if (pidSuivi > 0 && mode != "redemarrage" && !Vivant(pidSuivi)) { interrompu = true; mode = ""; fin = t + 12; tout = true; }
             }
+            int mn = Chrono(t); if (mn != minutesVues) { minutesVues = mn; tout = true; }
             // avance doucement vers la fin de l'etape (longues etapes : Office), sans jamais l'atteindre
             double objectif = pct >= 100 ? 100 : pct + (cible - pct) * (1 - Math.Exp(-(t - depuis) / 180.0));
             affiche = Math.Max(affiche, affiche + (objectif - affiche) * 0.06);
@@ -187,6 +190,14 @@ namespace Mcie
             else if (Bandeau) { if (mode == "office" && (Math.Abs(survolBouton - (survol ? 1 : 0)) > 0.01f || Math.Abs(appuiBouton - (appui ? 1 : 0)) > 0.01f)) Invalidate(Px(Verre.Reduit(boutonBandeau, -10))); return; }
             else if (mode == "cable") { Invalidate(Px(zoneAnneaux)); Invalidate(Px(Verre.Reduit(bouton, -10))); Invalidate(Px(zoneRoue)); }
             else if (fin == double.MaxValue) { Invalidate(Px(zoneBarre)); Invalidate(Px(zoneRoue)); }
+        }
+        // Minutes passees sur la meme mise a jour (installation ou telechargement), -1 avant la premiere minute ou pour une autre etape.
+        // Windows ne dit pas ou il en est pendant l'installation d'une mise a jour : sans cela, l'ecran semble bloque (outil KB890830 sur un Acer).
+        int Chrono(double t)
+        {
+            if (mode != "" || !(texte.StartsWith("Installation des mises à jour") || texte.StartsWith("Téléchargement des mises à jour"))) return -1;
+            int mn = (int)((t - texteDepuis) / 60);
+            return mn >= 1 ? mn : -1;
         }
         static bool Vivant(int pid) { try { using (var p = Process.GetProcessById(pid)) return !p.HasExited; } catch (ArgumentException) { return false; } catch { return true; } }
 
@@ -302,6 +313,7 @@ namespace Mcie
             verre.Texte(g, titre, gras, Teintes.Texte, new RectangleF(x, carte.Y + 262, w, 56), -1, -1, true);
             float bas = carte.Y + 270 + Math.Min(56, verre.Mesure(g, titre, gras, w).Height);
             verre.Texte(g, mode == "redemarrage" && detail == "" ? "L'installation reprendra toute seule." : detail, verre.Police("normal", 14.5f), Teintes.Second, new RectangleF(x, bas, w, 42), -1, -1, true);
+            if (minutesVues >= 1) verre.Texte(g, "En cours depuis " + minutesVues + " min : certaines mises à jour sont longues, c'est normal.", verre.Police("normal", 13), Teintes.Tiers, new RectangleF(x, bas + 46, w, 22));
             if (pct < 88) verre.Texte(g, "Le PC peut redémarrer tout seul plusieurs fois pendant les mises à jour.", verre.Police("normal", 13), Teintes.Tiers, new RectangleF(x, carte.Bottom - 104, w, 22));
             verre.Texte(g, "Ne pas éteindre l'ordinateur.", verre.Police("normal", 13), Teintes.Orange, new RectangleF(x, carte.Bottom - 78, w, 22));
         }
