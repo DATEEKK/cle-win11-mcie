@@ -51,8 +51,9 @@ $sous.SetBounds(30, 60, 660, 24); $f.Controls.Add($sous)
 $reponses = [ordered]@{ HAUTPARLEURS = ''; CASQUE = ''; CAMERA = '' }
 $terminer = New-Object Windows.Forms.Button
 function Update-Fin { $terminer.Enabled = -not @($reponses.Values | Where-Object { -not $_ }).Count }
-function New-Bouton([string]$Texte, [Drawing.Color]$Couleur, [int]$X, [int]$Y, [int]$L) {
-    $b = New-Object Windows.Forms.Button; $b.Text = $Texte; $b.FlatStyle = 'Flat'; $b.FlatAppearance.BorderSize = 0; $b.BackColor = $Couleur; $b.ForeColor = $texte
+# Pas de parametre $Texte : PowerShell ne distingue pas les majuscules, il cacherait la couleur $texte (page en erreur, vu le 31/12)
+function New-Bouton([string]$Mot, [Drawing.Color]$Couleur, [int]$X, [int]$Y, [int]$L) {
+    $b = New-Object Windows.Forms.Button; $b.Text = $Mot; $b.FlatStyle = 'Flat'; $b.FlatAppearance.BorderSize = 0; $b.BackColor = $Couleur; $b.ForeColor = $texte
     $b.SetBounds($X, $Y, $L, 36); $b.Cursor = [Windows.Forms.Cursors]::Hand; return $b
 }
 # Une carte par test : titre, consigne, bouton d'action, puis « OK » / « Probleme » (et « Pas de camera » pour la camera)
