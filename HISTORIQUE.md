@@ -5,6 +5,11 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 
 ## Pro
 
+### 31 décembre 2026
+- Tests du son et de la caméra : la page s'affiche vraiment et attend le technicien (elle se fermait seule, cachée, et les tests étaient notés « passés »)
+- Icônes du bureau : Ce PC et la Corbeille reviennent dans le carré en bas à gauche (elles restaient en haut à gauche)
+- Mises à jour : l'outil de suppression de logiciels malveillants (KB890830) s'installe à part, en arrière-plan, et ne bloque plus la barre à 70 %. Un chrono montre depuis combien de temps une mise à jour est en cours
+
 ### 30 décembre 2026
 - Fin d'installation : un son et le message « Le PC est prêt pour vous » préviennent le technicien, puis toutes ses actions s'enchaînent : tests, Microsoft 365, PowerShell, transfert
 - Nouvelle page de tests : haut-parleurs, casque et caméra, validés par le technicien (bouton « Passer les tests »). Le résultat est dans le rapport
@@ -98,6 +103,11 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 
 ## Famille
 
+### 31 décembre 2026
+- Tests du son et de la caméra : la page s'affiche vraiment et attend le technicien (elle se fermait seule, cachée, et les tests étaient notés « passés »)
+- Icônes du bureau : Ce PC et la Corbeille reviennent dans le carré en bas à gauche (elles restaient en haut à gauche)
+- Mises à jour : l'outil de suppression de logiciels malveillants (KB890830) s'installe à part, en arrière-plan, et ne bloque plus la barre à 70 %. Un chrono montre depuis combien de temps une mise à jour est en cours
+
 ### 30 décembre 2026
 - Fin d'installation : un son et le message « Le PC est prêt pour vous » préviennent le technicien, puis toutes ses actions s'enchaînent : tests, Microsoft 365, PowerShell, transfert
 - Nouvelle page de tests : haut-parleurs, casque et caméra, validés par le technicien (bouton « Passer les tests »). Le résultat est dans le rapport
@@ -172,6 +182,10 @@ Une partie par sorte de clé (`##`), une date (`###`), puis une ligne par change
 - Première version de la clé Windows 11 Famille, sans compte de secours
 
 ## Mise à niveau
+
+### 31 décembre 2026
+- Icônes ajoutées (Ce PC, Corbeille) de nouveau rangées en bas à gauche, sans toucher à celles du client
+- Mises à jour : l'outil de suppression de logiciels malveillants (KB890830) s'installe à part, en arrière-plan, et ne bloque plus la barre à 70 %
 
 ### 30 décembre 2026
 - Si Windows attend encore un redémarrage, le PC redémarre seul avant le rapport : plus aucune mise à jour en attente à la fin
